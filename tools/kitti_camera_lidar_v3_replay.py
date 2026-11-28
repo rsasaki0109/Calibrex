@@ -238,6 +238,10 @@ class FrameRecord(StrictModel):
     cloud_frame_id: str
     image_frame_id: str
     has_point_times: bool
+    # The returns as measured, when a motion source moved ``points`` to the image time:
+    # depth edges read beams from them (since a6e64ef1). Snapshots taken before that
+    # have no such field and load as before.
+    has_measured_points: bool = False
 
 
 class Snapshot(StrictModel):
@@ -294,6 +298,8 @@ def save_snapshot(
         arrays[f"points_{i}"] = frame.points
         if frame.point_time_offsets_s is not None:
             arrays[f"times_{i}"] = frame.point_time_offsets_s
+        if frame.measured_points is not None:
+            arrays[f"measured_{i}"] = frame.measured_points
         records.append(
             FrameRecord(
                 time_s=frame.time_s,
@@ -301,6 +307,7 @@ def save_snapshot(
                 cloud_frame_id=frame.cloud_frame_id,
                 image_frame_id=frame.image_frame_id,
                 has_point_times=frame.point_time_offsets_s is not None,
+                has_measured_points=frame.measured_points is not None,
             )
         )
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -371,6 +378,12 @@ def load_snapshot(
             times = arrays[f"times_{i}"]
             if times.dtype != np.float64 or times.shape != (len(points),):
                 raise ValueError("snapshot point times must be float64, one per point")
+        measured = None
+        if record.has_measured_points:
+            expected.add(f"measured_{i}")
+            measured = arrays[f"measured_{i}"]
+            if measured.dtype != np.float32 or measured.shape != points.shape:
+                raise ValueError("snapshot measured points must be float32, row for row")
         frames_out.append(
             CameraLidarFrame(
                 time_s=record.time_s,
@@ -380,6 +393,7 @@ def load_snapshot(
                 cloud_frame_id=record.cloud_frame_id,
                 image_frame_id=record.image_frame_id,
                 point_time_offsets_s=times,
+                measured_points=measured,
             )
         )
     candidate = arrays["candidate"]
