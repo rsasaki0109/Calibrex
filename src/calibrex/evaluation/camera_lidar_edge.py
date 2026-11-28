@@ -254,6 +254,15 @@ class EdgeAlignmentOptions:
     # many degrees: comparably supported optima then disagree on that axis. None keeps
     # the v2 rule and is left out of ``as_dict``. A development proposal, not a default.
     start_agreement_deg: float | None = None
+    # Optional cross-beam depth edges. Along-beam range jumps are the sides of objects, so
+    # they constrain the image's horizontal direction well and its vertical direction only
+    # through their ends; on Argoverse 2 the VLP-32C's side edges crowd the horizon band
+    # and a camera tilt of a few degrees moves them onto ground-level image edges. With
+    # this set, near-side range jumps between vertically adjacent beams at the same
+    # azimuth (object tops and undersides) are added, placed halfway between the two
+    # beams so that the beam spacing does not bias them. False keeps the v2 inputs and is
+    # left out of ``as_dict``. A development option, not a validated default.
+    cross_beam_edges: bool = False
     preparation_workers: int = 1
 
     def __post_init__(self) -> None:
@@ -300,6 +309,7 @@ class EdgeAlignmentOptions:
             key: list(value) if isinstance(value, tuple) else value
             for key, value in asdict(self).items()
             if not (key == "start_agreement_deg" and value is None)
+            and not (key == "cross_beam_edges" and value is False)
         }
 
 
@@ -454,6 +464,7 @@ def lidar_depth_edges(
     min_ring_fraction: float,
     unstructured: bool = False,
     measured_points: Float32Array | None = None,
+    cross_beam: bool = False,
 ) -> tuple[Float32Array, Float32Array, int, float]:
     """Near-side depth discontinuities along each beam (Levinson-Thrun Eq. 2).
 
@@ -468,6 +479,9 @@ def lidar_depth_edges(
     jumps are then read from them, and the edge points are placed at ``points``: moving a
     sweep by up to a few degrees smears the elevation of its beams, which a 16-beam
     LiDAR's 2 degree spacing does not survive.
+
+    ``cross_beam`` adds near-side jumps between vertically adjacent beams, see
+    :func:`_cross_beam_depth_edges`; the ``max_points`` strongest of both kinds are kept.
     """
 
     xyz = np.asarray(points, dtype=np.float64)
@@ -534,11 +548,100 @@ def lidar_depth_edges(
     selected = jump >= min_jump_m
     edge_points = xyz[order][selected].astype(np.float32)
     weights = np.power(jump[selected], exponent).astype(np.float32)
+    if cross_beam:
+        extra_points, extra_weights = _cross_beam_depth_edges(
+            xyz[order],
+            ring_s,
+            azimuth_s,
+            range_s,
+            max_gap_deg=max_gap,
+            min_jump_m=min_jump_m,
+            exponent=exponent,
+        )
+        edge_points = np.concatenate((edge_points, extra_points))
+        weights = np.concatenate((weights, extra_weights))
     if edge_points.shape[0] > max_points:
         top = np.argsort(-weights, kind="stable")[:max_points]
         top.sort()
         edge_points, weights = edge_points[top], weights[top]
     return edge_points, weights, int(centers.size), on_beam
+
+
+_CROSS_BEAM_SMOOTHNESS: float = 3.0
+
+
+def _cross_beam_depth_edges(
+    xyz: FloatArray,
+    ring: NDArray[np.intp],
+    azimuth_deg: FloatArray,
+    ranges: FloatArray,
+    *,
+    max_gap_deg: float,
+    min_jump_m: float,
+    exponent: float,
+) -> tuple[Float32Array, Float32Array]:
+    """Near-side range jumps between vertically adjacent beams (object tops, undersides).
+
+    Inputs are sorted by ``(ring, azimuth)``; rings are numbered by increasing elevation.
+    Each return is paired with the return of the beam above and of the beam below that is
+    nearest in azimuth, within ``max_gap_deg``. A flat road also changes range from beam to
+    beam (by more than ``min_jump_m`` beyond a few metres), but by about as much on both
+    sides: a jump to one side counts only when it is ``_CROSS_BEAM_SMOOTHNESS`` times the
+    change to the other side, so both sides need a return (the outermost beams give none,
+    and neither does a top against the sky). The edge point is placed at the
+    near return's range halfway, in direction, between the two returns: the silhouette lies
+    somewhere between the beams, and the near return alone would sit below every top.
+    """
+
+    empty = np.empty((0, 3), dtype=np.float32), np.empty(0, dtype=np.float32)
+    count = ring.shape[0]
+    if count == 0:
+        return empty
+    last = int(ring.max())
+    starts = np.searchsorted(ring, np.arange(last + 2), side="left")
+    partner = {+1: np.full(count, -1, dtype=np.intp), -1: np.full(count, -1, dtype=np.intp)}
+    for r in range(last + 1):
+        lo, hi = int(starts[r]), int(starts[r + 1])
+        if hi == lo:
+            continue
+        source = azimuth_deg[lo:hi]
+        for side in (+1, -1):
+            other = r + side
+            if other < 0 or other > last:
+                continue
+            olo, ohi = int(starts[other]), int(starts[other + 1])
+            if ohi == olo:
+                continue
+            target = azimuth_deg[olo:ohi]
+            right = np.clip(np.searchsorted(target, source), 0, ohi - olo - 1)
+            left = np.clip(right - 1, 0, ohi - olo - 1)
+            pick = np.where(
+                np.abs(target[left] - source) <= np.abs(target[right] - source), left, right
+            )
+            close = np.abs(target[pick] - source) <= max_gap_deg
+            partner[side][lo:hi] = np.where(close, olo + pick, -1)
+    points: list[FloatArray] = []
+    weights: list[FloatArray] = []
+    for side in (+1, -1):
+        mate, opposite = partner[side], partner[-side]
+        has = (mate >= 0) & (opposite >= 0)
+        jump = np.where(has, ranges[np.maximum(mate, 0)] - ranges, 0.0)
+        other_change = np.abs(ranges[np.maximum(opposite, 0)] - ranges)
+        selected = has & (jump >= min_jump_m) & (jump >= _CROSS_BEAM_SMOOTHNESS * other_change)
+        if not np.any(selected):
+            continue
+        near = xyz[selected]
+        far = xyz[mate[selected]]
+        far_direction = far / np.linalg.norm(far, axis=1, keepdims=True)
+        near_range = np.linalg.norm(near, axis=1, keepdims=True)
+        points.append(0.5 * (near + far_direction * near_range))
+        weights.append(np.power(jump[selected], exponent))
+    if not points:
+        return empty
+    return (
+        np.concatenate(points).astype(np.float32),
+        np.concatenate(weights).astype(np.float32),
+    )
 
 
 def _unstructured_depth_edges(
@@ -631,6 +734,7 @@ def _body_frame_diagnosis(
             min_ring_fraction=options.min_ring_fraction,
             unstructured=options.unstructured_lidar,
             measured_points=frame.measured_points,
+            cross_beam=options.cross_beam_edges,
         )[0]
         for frame in sample
     ]
@@ -824,6 +928,7 @@ def _depth_edge_inputs(
             min_ring_fraction=options.min_ring_fraction,
             unstructured=options.unstructured_lidar,
             measured_points=frame.measured_points,
+            cross_beam=options.cross_beam_edges,
         )
 
     if preparation_cache is None:
@@ -835,6 +940,8 @@ def _depth_edge_inputs(
         options.min_ring_fraction,
         options.unstructured_lidar,
     )
+    if options.cross_beam_edges:
+        settings += ("cross-beam",)
     if frame.measured_points is not None:
         measured = np.ascontiguousarray(frame.measured_points)
         settings += (hashlib.sha256(measured).hexdigest(), measured.dtype.str, measured.shape)
