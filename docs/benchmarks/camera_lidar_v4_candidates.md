@@ -472,7 +472,7 @@ of them is that 3° detection may drop by at most 0.05.
 
 **Result (ran once, 2026-11-29): `carried forward`, 7 of 7**
 ([screen](../assets/camera_lidar_v4/av2_dev_r3_20261128/cross_beam_alone_agreement_screen.json),
-[cross-beam-alone fits](../assets/camera_lidar_v4/av2_dev_r3_20261128/cross_beam_alone/)).
+[cross-beam-alone fits](https://github.com/rsasaki0109/Calibrex/tree/main/docs/assets/camera_lidar_v4/av2_dev_r3_20261128/cross_beam_alone)).
 All 30 replays completed with no failed attempt. Their default fits reproduce the
 third batch's exactly.
 
@@ -513,11 +513,11 @@ long. It then withholds the rotation axes on which the two fits differ. A withhe
 becomes unobservable, and its reason names the difference. The artifact records it in
 `edge_disagreement_deg`. Replayed through the estimator on the saved inputs of all 30
 development logs, the check's scores equal the screen's on every log and every run, to
-1e-9 ([replays](../assets/camera_lidar_v4/av2_dev_r3_20261128/edge_agreement_parity/replay/)).
+1e-9 ([replays](https://github.com/rsasaki0109/Calibrex/tree/main/docs/assets/camera_lidar_v4/av2_dev_r3_20261128/edge_agreement_parity/replay)).
 A real `calibrex check` on a reconverted bag of 22052525 gives the same baseline as the
 replay (pass, roll and pitch judged). On the camera turned +3° about camera-x, the check
 withholds roll, because the cross-beam-alone fit differs by 3.15°, so the turn is not
-judged right ([outputs](../assets/camera_lidar_v4/av2_dev_r3_20261128/edge_agreement_parity/)).
+judged right ([outputs](https://github.com/rsasaki0109/Calibrex/tree/main/docs/assets/camera_lidar_v4/av2_dev_r3_20261128/edge_agreement_parity)).
 Its verdict there is still `pass`, on pitch alone. The v2 scorer counts such a turn as
 missed, and the claim's 20 % allowance must hold it.
 
@@ -534,7 +534,7 @@ frozen at code commit `393c3ffc`. The harness is `tools/av2_camera_lidar_v4_eval
 the scorer `tools/score_av2_camera_lidar_v4.py`, and the audit builder
 `tools/build_av2_camera_lidar_v4_audit.py`. A dry run on development log 22052525 took
 123 s, and its scores equal the parity replay
-([record](../assets/camera_lidar_v4/v4_dry_run_20261129/)). No test log's sensor data has
+([record](https://github.com/rsasaki0109/Calibrex/tree/main/docs/assets/camera_lidar_v4/v4_dry_run_20261129)). No test log's sensor data has
 been read. The evaluation runs once, from `main`, after this file is merged.
 
 ## Next steps (not yet decided)

@@ -126,7 +126,7 @@ The four evaluation missions are now spent for `lidar-lidar`. No SOTA claim is m
 
 *Post hoc*, on missions now spent. It explains the verdict and does not change it. The
 analysis ran on the four evaluation missions and the development mission. The files are
-in [`post_hoc/`](../assets/grand_tour_lidar_lidar/post_hoc/).
+in [`post_hoc/`](https://github.com/rsasaki0109/Calibrex/tree/main/docs/assets/grand_tour_lidar_lidar/post_hoc).
 
 ### Translation: the map window biases it
 

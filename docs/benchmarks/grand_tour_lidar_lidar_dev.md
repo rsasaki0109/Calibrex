@@ -121,7 +121,7 @@ this is resolved. An audit would need either:
 
 ## Artifacts
 
-[`docs/assets/grand_tour_lidar_lidar/`](../assets/grand_tour_lidar_lidar/):
+[`docs/assets/grand_tour_lidar_lidar/`](https://github.com/rsasaki0109/Calibrex/tree/main/docs/assets/grand_tour_lidar_lidar):
 
 - the five lidar-lidar artifacts (schema-valid, with provenance);
 - the conversion summaries;
