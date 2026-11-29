@@ -593,7 +593,7 @@
     },
     "EstimateAxis": {
       "additionalProperties": false,
-      "description": "One axis of a pair's estimate.\n\n``value`` is the estimated value (degrees about the parent frame's axes for\na rotation axis, metres for a translation axis); it is absent unless the\nestimator produced one. ``status`` says whether the data observed it:\n``observed``; ``unobservable`` (the data did not constrain it);\n``control_not_detected`` (the estimator's known-bad control on this axis was\nnot detected on held-out data, so the value is not trusted);\n``no_estimate`` (the estimator produced no value); ``not_estimated`` (this\nestimator does not attempt the axis, for example the translation of a\ncamera-IMU rotation estimate); ``start_disagreement`` (opt-in camera-lidar rule:\nsupported optima from different search starts disagree on the axis).",
+      "description": "One axis of a pair's estimate.\n\n``value`` is the estimated value (degrees about the parent frame's axes for\na rotation axis, metres for a translation axis); it is absent unless the\nestimator produced one. ``status`` says whether the data observed it:\n``observed``; ``unobservable`` (the data did not constrain it);\n``control_not_detected`` (the estimator's known-bad control on this axis was\nnot detected on held-out data, so the value is not trusted);\n``no_estimate`` (the estimator produced no value); ``not_estimated`` (this\nestimator does not attempt the axis, for example the translation of a\ncamera-IMU rotation estimate); ``start_disagreement`` (opt-in camera-lidar rule:\nsupported optima from different search starts disagree on the axis);\n``edge_disagreement`` (opt-in camera-lidar rule: a fit from the cross-beam depth edges\nalone disagrees with the fit from all edges on the axis).",
       "properties": {
         "excitation": {
           "anyOf": [
@@ -638,7 +638,8 @@
             "control_not_detected",
             "no_estimate",
             "not_estimated",
-            "start_disagreement"
+            "start_disagreement",
+            "edge_disagreement"
           ],
           "title": "Status",
           "type": "string"

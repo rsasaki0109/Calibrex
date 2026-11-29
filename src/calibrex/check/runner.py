@@ -1101,6 +1101,24 @@ def _clip(
     return text[:limit].rstrip() + suffix
 
 
+_DISPUTED_CODES = frozenset({"edge_disagreement"})
+
+
+def disputed_axes(pair: Any) -> list[str]:
+    """Unchecked axes on which two fits of the recording disagree (the candidate may be off).
+
+    These are not merely unobservable: the opt-in camera-lidar edge-kind agreement rule
+    withheld them because a fit from the cross-beam edges alone disagrees with the fit from
+    all edges. The verdict does not count them; the summary names them.
+    """
+
+    return [
+        item.name
+        for item in getattr(pair, "unchecked_axes", ())
+        if item.reason_code in _DISPUTED_CODES
+    ]
+
+
 def _unchecked_lines(pair: Any) -> list[str]:
     """``unchecked AXES: reason`` with axes that share a reason on one line.
 
@@ -1164,7 +1182,14 @@ def _verdict_lines(
             rows.append([pair.pair, sensors, "skipped", pair.reason_code or "", "", "", ""])
             continue
         judged = "; ".join(_format_axis(axis) for axis in pair.axes) or "-"
-        unchecked = ", ".join(axis.name for axis in pair.unchecked_axes) or "-"
+        disputed = disputed_axes(pair)
+        unchecked = (
+            ", ".join(
+                f"{axis.name} (disputed)" if axis.name in disputed else axis.name
+                for axis in pair.unchecked_axes
+            )
+            or "-"
+        )
         detect = "; ".join(
             f"{axis.name} {axis.detectable_error:.3g} {axis.unit}" for axis in pair.axes
         )
@@ -1179,7 +1204,8 @@ def _verdict_lines(
             judged_names = [item.name for item in scale.components]
         verdict: str = pair.status
         if pair.coverage == "partial" and judged_names:
-            verdict += f" (partial: {', '.join(judged_names)} only)"
+            verdict += f" (partial: {', '.join(judged_names)} only"
+            verdict += f"; {', '.join(disputed)} disputed)" if disputed else ")"
         rows.append(
             [
                 pair.pair,
@@ -1240,6 +1266,17 @@ def _verdict_lines(
     lines.append(f"overall verdict: {paint_verdict(overall) if color else overall}")
     if overall in OVERALL_MEANING:
         lines.append(f"  {OVERALL_MEANING[overall]}")
+    for pair in artifact.pairs:
+        disputed = disputed_axes(pair)
+        if pair.status == "pass" and disputed:
+            judged = ", ".join(axis.name for axis in pair.axes)
+            lines.append(
+                f"WARNING: {pair.pair} passed on {judged} only; {', '.join(disputed)} "
+                f"{'is' if len(disputed) == 1 else 'are'} disputed: two fits of the recording "
+                "disagree there, so the candidate may be off on "
+                f"{'it' if len(disputed) == 1 else 'them'} (see the unchecked line above; "
+                "--fail-on partial exits 1 on it)"
+            )
     partial_passes = partial_pass_count(artifact)
     if partial_passes:
         lines.append(

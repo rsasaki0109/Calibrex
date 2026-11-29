@@ -357,6 +357,35 @@ def test_cli_plan_is_unchanged_and_fast(
     assert "overall verdict" not in out
 
 
+def test_a_disputed_axis_is_named_without_changing_the_verdict(
+    tmp_path: Path, bag: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run = _run((0.0, 0.0, 0.0))
+    axes = list(run.estimates)
+    axes[0] = AxisEstimate(
+        "roll", "deg", 0.0, 0.3, False, "the cross-beam-alone fit differs by 3.15 deg",
+        "edge_disagreement",
+    )
+    axes[2] = AxisEstimate("yaw", "deg", 0.0, 3.0, False, "x", "unobservable")
+    run = EstimatorRun(**{**run.__dict__, "estimates": tuple(axes)})
+    monkeypatch.setattr(estimators, "ESTIMATORS", {"lidar-lidar": lambda ctx: run})
+
+    artifact = build_calibration_check(
+        bag, run=CheckRunOptions(evidence_dir=tmp_path / "ev", pairs=("lidar-lidar",))
+    )
+
+    record = _by(artifact, "lidar-lidar")[0]
+    # The verdict is the judged axes' alone; the disputed axis is only named.
+    assert (record.status, record.coverage) == ("pass", "partial")
+    codes = {item.name: item.reason_code for item in record.unchecked_axes}
+    assert codes == {"roll": "edge_disagreement", "yaw": "unobservable"}
+    table = format_check_table(artifact)
+    assert "pass (partial: pitch only; roll disputed)" in table
+    assert "roll (disputed), yaw" in table
+    assert "WARNING: lidar-lidar passed on pitch only; roll is disputed" in table
+    assert "candidate may be off on it" in table
+
+
 def test_partial_coverage_is_recorded_and_printed(
     tmp_path: Path, bag: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

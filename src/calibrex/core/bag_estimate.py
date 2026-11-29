@@ -51,6 +51,7 @@ EstimateAxisStatus = Literal[
     "no_estimate",
     "not_estimated",
     "start_disagreement",
+    "edge_disagreement",
 ]
 EstimatePairStatus = Literal["estimated", "partial", "failed", "skipped"]
 EstimateExportKind = Literal[
@@ -76,7 +77,9 @@ class EstimateAxis(StrictModel):
     ``no_estimate`` (the estimator produced no value); ``not_estimated`` (this
     estimator does not attempt the axis, for example the translation of a
     camera-IMU rotation estimate); ``start_disagreement`` (opt-in camera-lidar rule:
-    supported optima from different search starts disagree on the axis).
+    supported optima from different search starts disagree on the axis);
+    ``edge_disagreement`` (opt-in camera-lidar rule: a fit from the cross-beam depth edges
+    alone disagrees with the fit from all edges on the axis).
     """
 
     name: CheckAxisName

@@ -3472,8 +3472,9 @@ def _build_parser() -> argparse.ArgumentParser:
         metavar="DEG",
         help="experimental camera-lidar rule: also use depth edges between vertically "
         "adjacent beams (object tops), fit a second time from those edges alone, and withhold "
-        "a rotation axis on which the two fits differ by more than DEG; doubles the "
-        "camera-lidar run time (0.5 passed a development screen on Argoverse 2; default: off)",
+        "a rotation axis on which the two fits differ by more than DEG (listed as disputed: "
+        "the verdict is the judged axes' alone, and a WARNING names the disputed axes); "
+        "doubles the camera-lidar run time (default: off)",
     )
     check.add_argument(
         "--rigid-scan-rotation-floor-deg",

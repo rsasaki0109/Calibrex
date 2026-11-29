@@ -212,7 +212,14 @@ class CheckUncheckedAxis(StrictModel):
     std: float | None = Field(default=None, ge=0.0)
     reason: str
     reason_code: (
-        Literal["unobservable", "control_not_detected", "no_estimate", "start_disagreement"] | None
+        Literal[
+            "unobservable",
+            "control_not_detected",
+            "no_estimate",
+            "start_disagreement",
+            "edge_disagreement",
+        ]
+        | None
     ) = None
     excitation: AxisExcitation | None = Field(
         default=None,

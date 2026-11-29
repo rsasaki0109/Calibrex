@@ -1,0 +1,3647 @@
+schema_version: slac.benchmark/v0.1
+benchmark_id: av2-camera-lidar-check-v4-coverage
+title: 'Argoverse 2 camera-lidar check: baseline axes not judged'
+protocol:
+  protocol_id: av2-camera-lidar-check-v4
+  dataset_id: argoverse2_sensor_test_150_ring_front_center_up_lidar
+  dataset_source_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+  data_license: CC BY-NC-SA 4.0
+  split_policy: one split per scored log
+  splits:
+  - split_id: 0c6e62d7-bdfa-3061-8d3d-03b13aa21f68
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: df2b72bfeba029dae46ba8d202875652199c73417cd1527e3fe035844f91288e
+    holdout_ids_sha256: ca894dc0828dcf1b558efdeb7ca2ade58f6071423cccd1f270d352fe15461a52
+  - split_id: 0f0cdd79-bc6c-35cd-9d99-7ae2fc7e165c
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 6d63648bf6fc1253e37cf9d2f7f2bf5585b56c60e7527af96aa471a130c66621
+    holdout_ids_sha256: 72c672a1716b8e165c916c1d0fc9ed11105541e2cf09f9ccc32fe38e69152b69
+  - split_id: 0fdbd56a-1ff7-3624-81f9-03cd68fd5616
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 263e4954cdecce6184b8cc3ae29cc74213520908500981c6b37045ec424a618d
+    holdout_ids_sha256: 03767d28a754941d6a9397bdc0a4dc52bb0aada182319314a8bf78cd5ec8413d
+  - split_id: 11a84740-18a3-3798-91c5-21dc9c765350
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: d5058f049a4b9963e2fc2d494064c2cd19b3efba85f02b28f14a27a6302ad621
+    holdout_ids_sha256: af6abf7e3c32295b0fc067ef012067d7e397f8aac2e1380e8b4c67df0245502f
+  - split_id: 14896a70-a440-34d0-b68e-fd9882557da6
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 726f9acd129b332a885b3ea721c9d5f9ae1f69808fba572f05a40e0a68239f9f
+    holdout_ids_sha256: afcd378fc8a0ee46f0012a0a294930bc19469d6601788dce5618a4a664e68583
+  - split_id: 1613c3d4-6350-37dc-9633-17125d9b6083
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 8a9bf9c0d6c873c56b4e74a2ffeef3719574101173319860657a53cffbca813f
+    holdout_ids_sha256: a468f5301c503fbec8dba92fc451ea69e2ff1d64b6984be9b94b8d5ea1ebec55
+  - split_id: 1ad57a00-cc61-3f5f-9e2a-9981a57e9856
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 509b7af6bab7f69612a86efe6603db4bd9c1dd04b6041009179d2c20be1ee3b4
+    holdout_ids_sha256: 94a367ca55a25dffabd75c0e5f0767f473a17b75c3450c74f97ce848b4b45a46
+  - split_id: 1bd7db3a-0b42-31cf-ac1a-de88fd9fa721
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 37ae1184c5cfe01eecbeaf3a11e623b105e71d1815b896dbf3e333a1e150acdf
+    holdout_ids_sha256: 53d040687fb16140ab7343da6ec40557fe1a569390686144f36912bfc3322bfc
+  - split_id: 1c8648f9-e7a1-3056-a2c0-19c8827a6a50
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 3fe806dc68f8985394eb777dc25d2c46042b35c247616ddd402dc9a09ff42db7
+    holdout_ids_sha256: ae1cfeddadfc6d5e9bbe3a4b744092387fd7f3a733274b4a6275fe1e25d946c4
+  - split_id: 1ca5291b-3178-3a93-a117-001497899b79
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 4d3cd68716ffee4e8f3e140ffdddbb21776ef9cbbbbffae3e8c8784466bbbd17
+    holdout_ids_sha256: 0dc9b7ccea9360d360d17d044d7b906612dd1dfbce899f7037673ca3bc1654c1
+  - split_id: 1eb3360f-4c34-3310-9ce6-845ea9272c56
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: b66e88f84fcd0674859445e8a0a1d7cd0ecac192aa7611cce17226d0f918316f
+    holdout_ids_sha256: d849acb200884269721cf7968e7ac9505053b8938bd40756479d3869ea13c246
+  - split_id: 21c0472c-5ba2-3276-aad4-b9aa66cb5fa3
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: d5b996d32c9362bddc5781cfd01231e3b8251ea53cbf15592bb5c7c783d9ee83
+    holdout_ids_sha256: 16a6ba77c5ae2feb9be178011602a1f49cb4f984aa85874d062cc412bbfccfd1
+  - split_id: 28bd43de-e2b7-3c60-a626-0e525f639357
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 3fb285227349488ba656b66d465d4bdbdeadd5c0caeba7c0e3bcbabfcf058a96
+    holdout_ids_sha256: 263874b06194f9b4e621655f049b70f9d00be8df5ace38338f2c73cfdd819c42
+  - split_id: 295c7cd1-afe3-3dc3-be31-c63f3e9d65dc
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: c569172534c9750f8643f47d9ea178c4ae8a0af11ff1be5ca591f2c6e37e5448
+    holdout_ids_sha256: 9133b4a31775a20dc6f75a8423ee60930015ae5c3460fb9406cf322644b10f80
+  - split_id: 2a930061-3d8c-3915-8aac-f81199db95d8
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 672a07c3665bcbd11a615278709ea1dd9a952475cb086cb9486e44633f76eabb
+    holdout_ids_sha256: d4fdf4904701344ab89efd7db77f86bef10ee86ff751ab8bf9c97de95b4bca92
+  - split_id: 2d403b7b-06e8-320c-b013-4f684ad53be2
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 0593baf2fa7295b773de5bb13ce4abab71f17cdc05d8d8075b59f28e5596f962
+    holdout_ids_sha256: dbb9d720b171d5196a8b9f527f228e89fb7d0926a7419d4725305ad1b700e347
+  - split_id: 2ddc4ec4-99ea-35a4-9f5a-e036df1c0b25
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 2c39140633aca3d542fcbbd33e693f3bee99c5a5a85404ba425abd9d51ad23c2
+    holdout_ids_sha256: fc93e01d045d45b458d901f8c0a96c9d0bdccdd7daf3056ef707a6efe81e983a
+  - split_id: 2ee0eda7-151a-3957-bab5-1e5370192122
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 8ee8e27843c392251fb812933562cd3656ae33329d4d4294cd5e314b9a0c0a70
+    holdout_ids_sha256: d1bd7554ec07637fc6a9fffd35d53a9f5952ad9d84d9700096a30c33a631beb1
+  - split_id: 307e27f2-6442-39a2-b62c-1e3d000cebaf
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 75dc276bf7d0fae429af7bc20efd2ab2f567e41959c3fd13ffb4d39dc4ab7bba
+    holdout_ids_sha256: 288ce630b3f0cdd3abb474a36a2881a34443c022a99e42813d7e4a0c423ac8c8
+  - split_id: 32835bfa-e53b-3526-9ec0-b0efcd11cbdf
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 86f5bf762eac9ef1cd2ef6cd11b94f7ad79aa68d61a12c4f22d04966e9cd343e
+    holdout_ids_sha256: 8fd68264a34b338d27eb7fa9be5c57444f7bf03e07973ed378b09e5c769a4e3d
+  - split_id: 34c79495-dbdf-393d-bcc6-e6f92f797628
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: d82d2486c068555d5de9090e92f4272c5ada0ea06ff924f66727547567d9e873
+    holdout_ids_sha256: be7e34afb1f34a4a07d5d13b50db8a78c1717dae7d5ea63b1c78634b3fe6f5b7
+  - split_id: 3503b283-fbcd-3835-8779-0cb2b7ef55b0
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 9d605af9e686dbed5004649bc6379d26ce6ef24cd813d78c56f035bfe17818d9
+    holdout_ids_sha256: 64d7f773ca21f7b3ea0d7ce23257d65409cc99e3a3e4c65ce70ff1d72c7455fc
+  - split_id: 386c34fc-ff56-371c-9288-6ba42620f23a
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: a963ea31af5661346196f4831edbc7fb1732d69a48ce80ad1220e207ab9590f6
+    holdout_ids_sha256: 602f403f048eaf5efffc50b01ddc65d234796ea1f57ec182fbbd92ed946beec7
+  - split_id: 399064b4-6df3-3de8-8793-2738f8723ee3
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 8dbd22cd27efb6bce4e91ee2b348f91cb9dc7971bfa7caf01200aab1c96f4c3a
+    holdout_ids_sha256: ff62c3b1cec3c25a3cf59a9f6a2a2ff01e8479b0b34ab74e7e7cedd703dbdfe1
+  - split_id: 3fca5366-2b2c-387b-b63c-7ae8f9e0cec1
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: fad145da9e34daa7802edec5f9b829fffa16c6229ff4c66d29df7568a1cef7ce
+    holdout_ids_sha256: cc79cc2b88f2644e2542169ad4b3d2a37cfa726c90e38e6c17894262e9fbc02d
+  - split_id: 412ccada-28df-3de2-b394-9cba3fca5bdf
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 02e77a464037605cdf0e4492d25bb0b6779781bd71f0f244d300321b86c248e7
+    holdout_ids_sha256: a1b2772b8dbe08cd742218f336de40c9e423bba49a699636738f4538d069207a
+  - split_id: 416f2e1c-0ffd-3089-97d2-0514b818f8d1
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 0da9d1b10eddcedf176acbfc5a624d475144c7707d332093d1109f57bb613ab2
+    holdout_ids_sha256: b830afe9d1009c545d8b805c198191b618586e61644de0168ee9a5c901d50bc8
+  - split_id: 418da7f6-88e4-388b-a69f-44cabd24ed55
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 50403c3319cd6ff1ab8d22b57aa9422c43e691a1caef3669d9b2c4aadb2c07af
+    holdout_ids_sha256: 53c340d1bd3c97a1496d6c10543162409626c91c4dab95c000bd7c8445a3b180
+  - split_id: 44e49f1b-17e1-3da6-9b8b-97e754d58f7a
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: e8553877a978571b919088ba63206b82b9d0a4f39d4efa7e9197decc19dd7bdd
+    holdout_ids_sha256: 71d167082c9c63f63a0f6c1cd0455551619ab4ffba8b1e859f13c303b61ed98b
+  - split_id: 45488531-3648-3e2d-8f9c-3c287032112d
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 91f431ea793b0b7bfe1d7f4b3dac30f5ed5a8c44637606993a1bb4691ead93a5
+    holdout_ids_sha256: 382816664445caf9855986925c86e2252beda426f4e62ae22363dc5ce329be00
+  - split_id: 4612f4a4-59b0-37d4-b3d1-400a1324920c
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 11782708c9b6edd87049dabe79338edc004d612d9b765b252add3b1fb0e0e8db
+    holdout_ids_sha256: d15e005f7dd185c9bca63faa4affe03f3e46cc1b717cdafd730b603a0be7fb4a
+  - split_id: 48c9cd36-68bf-3bb9-ab95-5e0a6fee61ab
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 24507fa0bcaaee0be25b586108b1e8600ab953689fcc15e89956fe73860a1952
+    holdout_ids_sha256: 0deb1013dd213761b7c36ab684b33a2ba4417da38474a430192b3c8b5a3f1c8a
+  - split_id: 4a60c567-f167-3890-aa7e-01e75ccc40e0
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 11dcb14cc9fe03249a53034752bbfca7d7b26adfd5c6a11d340bd16a20c50f20
+    holdout_ids_sha256: bde10eec25a0833afa3040639f2eafcc19c1a3f664c11dda3a41235bd7e06e7e
+  - split_id: 4a78c5db-041b-347b-9821-ceb82f99e3f8
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: c3377cc3d16442976c1f05e60b6bb8dea19114c768d92b3938a5eecb2951a64b
+    holdout_ids_sha256: 95670e3f00ad64e51ff8cde1e9a011f2db97906844c18396c44e011d024738dc
+  - split_id: 4abe4fc9-183a-3ec1-9434-bc74fb724c0f
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 81bdc1b22969e72bcfa4065d8db65aa29d04fdff6cf38981cca6a5accd98a2ae
+    holdout_ids_sha256: 26dae0216be38d592b7b878abc74942c62c55e337206f0654e94744b127aad31
+  - split_id: 4b6fd841-5e08-30cd-b61b-d51aa36d71dd
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 0b079aee429c5918e9d7530ebde5042dabe5baf8e04ffec84335c42df84173d5
+    holdout_ids_sha256: 73740799f651741c429a0b370c764593ee8aa023d51a065f4f60401304dbcb93
+  - split_id: 4bf8e9ff-e1a1-3a22-a9d1-80f3846c0263
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 3883b26a4b6713bfa71cd2a4674d23845f3651afc1dc83c9dd44070f0ed20eae
+    holdout_ids_sha256: 21cf2b714235b6588ed4a14ccbe0d7c0bee6f57a72a44432ea611f26ebdf6d6d
+  - split_id: 4d73c4eb-5de9-300c-b34f-ff5d0af89653
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 85142a3e4f895857326f06dba8ef419eb6c0d83fea62e64e869e67a3bbf05836
+    holdout_ids_sha256: a06983cb7e308528c88de30db5d2f2aa8d97436422ae7eb0b1c5fb11e6e42357
+  - split_id: 4e6d6bcd-8718-3e71-b9c1-7c352c991a56
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: d66ac89805f8a85ae6fe9f2b8b60847a4a7582ebf4ab261f370d4678c7f15d31
+    holdout_ids_sha256: 36931c36d24f28cc9d025a520b5b14a038d15579a7768bcfe05cbcb930963f00
+  - split_id: 4fae2ef6-7112-309a-b926-448a5a3e1802
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: e7299e52c32e09cb5f1c322f87f684eba8e71c2b33a428fe803f41afee708d36
+    holdout_ids_sha256: f7130182b416f2518ed25bfdcd22d61560dfe19acd668c4159f64974d9900f4b
+  - split_id: 4fcdebe7-b52f-39e7-a5bc-c664eeba5e7b
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 75bdd1b83e53dd83579265bf039f1ba60dd29780bb81cc751349b2e9b413300d
+    holdout_ids_sha256: 680b5a3f3a8cc818437d7deff3b691e35374678d7459fd8d4f3d59547981b8fb
+  - split_id: 5133fc11-ecb7-318d-8338-6502d2390f24
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: d6922cf5c701e1d30d771d364f36d6d13dd039e7357d06b5978d80faf7d1fb78
+    holdout_ids_sha256: 38cc127238f22b0fa632e71ad24c1fe4c57464f052fec4dd1b4082c0ed698de0
+  - split_id: 51428934-b0a7-3507-94e3-31d37bba38a3
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 1da9c8868cff51ca430ec95ae412862ecc7918b043ae09833100203d42a87fd2
+    holdout_ids_sha256: 44a151339e1c7607b7c5680957eef44c316928ce832df94386b387e125689711
+  - split_id: 5546df9c-9310-3ed5-929a-d7da19e18bf8
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 965dd393516b741da1942320585446bb84b4ad8e201551449aaf6c633392024c
+    holdout_ids_sha256: c66e4af74ef1da26e6a6e46815e7697bc43de3d886f6d1c2537c793383413bd8
+  - split_id: 557dd6a4-2b80-3264-9c13-f70094526174
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: f2c52be490c71727dabbb79a693794330d73f024361b346defca11396a0bb6e5
+    holdout_ids_sha256: 3bb09efa0aa372c6f7e7cc2f70232b3a12e81a2af006c6216a3aa4bea814b936
+  - split_id: 5677a441-abd2-3b29-9f0b-333e181cc907
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: de716208406781d8a9be7d73f747482ff35521b135c2345942838ccc2a340aef
+    holdout_ids_sha256: 7ac65031b946c9c7c70696277968244307e38089cac30c7104dcf28756636212
+  - split_id: 5b614cfd-21c2-3b03-94c8-2a6c6bee166c
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 2d3e6e6da3d8c3716cd54d967d10a3c361fd82e2df03b3889b4b8ac4823948e6
+    holdout_ids_sha256: c189d5291355b1d720b1dcb9ebd9cdb7ea6019d9e0b7ecf1e991df746b3d1409
+  - split_id: 5c0afbc0-a6ee-37c2-aebd-c1927caf7340
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 13e60b883d3cce9e8944f1e3de2db7f9a89c75d873411e06b836d81a1081fe04
+    holdout_ids_sha256: 6e5bcba46cc01b3cb297fd0b744f0ea3a5e00d6e5c852d1411440b7a4660fcd4
+  - split_id: 5ea3cd9c-15d0-3b80-9cc4-02c8b5ad523a
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 59b6c542beb6091b6c4e15998510c90f2b8c877b018e324d6ea942e07117bdaf
+    holdout_ids_sha256: d296c89ea3351ab07ba17cbab2d59f792264011c657472917c0caa2777d7e77d
+  - split_id: 5f016e44-0f38-3837-9111-58ec18d1a5e6
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: b8700f0a8c09d0a75c1594c800729842cc2f9384677d6176098640094e56f160
+    holdout_ids_sha256: 53fe885f465270c2898adff791281dbcf59a5fa572751b4393c0e357932a9bfb
+  - split_id: 613558a1-6a8e-3fda-8fa6-1045a064a0f9
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 28482329315abfaa271820ae0d7ba2baf71a367bee1cf4132f7b3a6895f92886
+    holdout_ids_sha256: 7eca88f11f24b835994e9b00a164327ed6ad70c4a108e122413e712907fd6b68
+  - split_id: 65f1eefa-cbc3-3d53-9991-dc0500ae9183
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 5cccfcec0f15ce08191c6201f1bb06433410a47850a78e2a3144146d1c5e779b
+    holdout_ids_sha256: 6c6418de31f22dec69bdae679e1160288bbdbbf9cf9cb7d1ed7afc505eef1a44
+  - split_id: 6626b7b2-bcc8-4497-ae92-307ceacd5010
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 659c233fe228ba833ea2bf2103b3fbc7d68007e54299fef461d2afb2af8ae572
+    holdout_ids_sha256: 0c556353eae1f87a4ebb138577f6769ff8bab982f2cb7d259152a1272cad0f60
+  - split_id: 6784f175-e69d-3802-99df-d21ec2081878
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 0695f37104f73183d1ec7a75d477c9bd0ac9c017145965a6bb3c6d5331cf78fb
+    holdout_ids_sha256: 1aef99ac162c24f8ec0cead8aaf2971dba4130586a70bcf592f351215019bcd5
+  - split_id: 6a6e93f0-a130-3340-975b-b2c88b16d343
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: ecb2d94dccc3501b93a4245f01aab3fdc1033fe41aaaa6f562d8418bc9477e5f
+    holdout_ids_sha256: 106e029fb54b93528557912197b2366f093f12563e475ced0926929fa34b3cd4
+  - split_id: 6b6b2e8b-3f4d-3b7d-acaa-8f970cb12adb
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 2b3169770e272f8ea06c1eb4807fcdf026b33428f6876d39042becdbf6c5ad7b
+    holdout_ids_sha256: 3608b9737f0991b6c29b3d7e4b27c8f080e0216d5b4c21f4a9902e07aec9b69d
+  - split_id: 6da5d01e-54a7-3d7a-b86b-e0d6f8d3971d
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 6579eeebf971a5796677c850bf7452c984816080244255eb9761706754b05be5
+    holdout_ids_sha256: 2b279cac76d0b0b78eebacc6204a07364e3dd4a16d4ff847451382dee81b45dc
+  - split_id: 6ef553eb-6dbb-3a2a-ae3e-ed7090b8826a
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 2ea1d18030ddf003a713a54d48fa194c7cdd9e28ae27fba0414d0d51791682d5
+    holdout_ids_sha256: 9690cdbc8fafcab462c8c85f4bcb6e41f0479856e627b05e7d1f9d603f1dbcd9
+  - split_id: 6f3dbf4b-9559-340c-a3e4-cbe655bf2059
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 35b039089098b826f64b3e7cf263078858372d025648b6762e28f9c3bf7801ab
+    holdout_ids_sha256: 584d226947ded4b22b35c70a7ca31eda914c5dd502cd3c00a01135ddfb811fe3
+  - split_id: 7905533a-694b-35db-b39f-aec9e33fb3de
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 74988948d98e1f0746176dd46e761630c03750afddb8bf540ec8cbfa57a05198
+    holdout_ids_sha256: 081a0d2efa41b4366864927a9a63b6ef27624802459213324917a808261fffa4
+  - split_id: 798354fc-30ee-36f4-83b4-f49c3b307db5
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 9d64fd01fa5cb20c02390e984bc47d845961e228a3eed7075c7823493fffd315
+    holdout_ids_sha256: 1ccf91e224311603c282d78cfd5cff4935037553498fecb40d36238a2e4513a0
+  - split_id: 7a8ec82c-1149-308b-8a12-477460843f35
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: e62a081cc69488851d9871b47114839f7e079bf1888d96589ba0925717bf7d62
+    holdout_ids_sha256: c26504ab68658355da09ed92895a1d1473c103993911cb3c95e003ec49660967
+  - split_id: 7b7f86ca-b430-3872-a131-ff5b4a6b5dcf
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: a7e817abd5cba7a68cd217202a9aefec549c995c00431fb643f4d87e9e432a29
+    holdout_ids_sha256: 283aef3e1d14b8aa6ad8cb3e4149d4a7d18801850475b872d8e570045affe1db
+  - split_id: 7c4e5ad1-d604-3e44-81ae-68f7bfe21d27
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 613f7d036bb2348516c58a49dac0bd28743636903d42ce4c2231a116c7a38691
+    holdout_ids_sha256: 841f36e362a5d62d66228f6f1a4d661e2826a2e93e3856aea560a0de8841cdc3
+  - split_id: 7e48bba5-438c-3813-9ce2-97c98868afed
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: d77b4275dbca63cc3567b80f378bf3ac4dc3d77b19cdef67559e9481a7009e66
+    holdout_ids_sha256: a67c6f5d0b8c331f9df7a4578ef62467448833278d47fc85f894a4fc416494e5
+  - split_id: 803c44cc-e1de-3797-9b5f-15324a1604f8
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 6ef0db750dba39ecc0181d1cf82f7ad802dc6fcebb28965ed0502935619fa2a7
+    holdout_ids_sha256: 564a794d734fdfa480f19ecd8a0d2182ce0acfa1b7ffd989b06b9a4dae273c0b
+  - split_id: 840b2b3f-5f52-32ae-b833-ad030063533d
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 8a975f1830c6a66683a4718cdd886fdf0f60f97d9df8e4aa20f3558abaf75979
+    holdout_ids_sha256: 5ceab17218c8b29a9f30dc6bf4cfef8dd1935b9b1d5d00e87c48e1e0ff3848a8
+  - split_id: 84c98474-28d8-309e-91c7-9cf9539825ab
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 6e0231dc0cfe43b56f5f5aac0b9adfc93bc326f6098794ff810a0c65684c3e49
+    holdout_ids_sha256: b1597d5eb43018df89d78bf83d35d59f40aac310c516aa29149d4ee8b6460f28
+  - split_id: 84ed050c-635f-36ec-9c28-8a0c10f5cf11
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 8518591d8ccb1a917d0f2c583c49c4ff23243d892fb27e666367863d2619eb2e
+    holdout_ids_sha256: 2e328dd9e0c5a1862e22a9c3a760a976a2c4a4fbe735d13a168e1397954fa066
+  - split_id: 87621780-827a-3df5-8fa5-a94267d2d807
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 4568e6e0f7d99ae919282d8c1155e929f5f8c30cf1feb465c162b8423dadb5d5
+    holdout_ids_sha256: 0666af8f984dca2d0c753c0dccc2e5cf0ca3c87cd32ddb040b7fd1d286e78622
+  - split_id: 87e61f5a-083c-305e-9ff4-5f699e85900a
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: e61c7cd34d5b11e882d0dca8c47809ef7b17b174a0a5de2a1d720208ec138615
+    holdout_ids_sha256: 54718660a5e84c78881e3a7f358b0905423a468fba1532c9721429ffb9ddf072
+  - split_id: 91ac892f-d2c1-3143-b5c5-f0d4640cfc0d
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: d5e5e57a773ff31b94e26b820ef754e34106dff84a713d54529097c238dd7acc
+    holdout_ids_sha256: d06551b32a7fd0d72a66a9a2920a86691f5f62cca578cb208ccdb23abb4e6a47
+  - split_id: 9282db22-c361-3456-a7b5-414959f5f25e
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 4fd9f5e5490e06014d8f4dfa4bf12719898ff3876907f2afc5a773365f674266
+    holdout_ids_sha256: 68f192aa9b5ae177cedc3bd5e9a4c491e2bdf9c023ea1489a7f22b54db80c418
+  - split_id: 9320afa3-ed05-3364-a017-ae7ddc5d26c7
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: d4898867d1a19565d2cb49bf3ce5bce2dfdd6d68767db95dfbd04c016aa388a2
+    holdout_ids_sha256: d949c5fd2fa30008ce6915d1cbba575ee5b0195540d4efbf8180bd79f7aca7ae
+  - split_id: 97ae6596-a903-3045-836b-34f8206c6cfe
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 56c121eaaf2f51cffda8b38893620ac43d90fa53266832fe0420e06e10ce22cb
+    holdout_ids_sha256: 98282d8b9438012bd6131e26d31ad3f60f3d7cb793e595a26f0b0d944681c2f4
+  - split_id: 98e7f0eb-4676-3120-94f1-8a790581e6a4
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 18c9e4f9d28b8f3701c1a279861fdaecaa0573e849fcee1227082f0de152b260
+    holdout_ids_sha256: 38e7cec790cb89830225016eea27de8468b1c44bb92ff87e489a0a87d2ad3c15
+  - split_id: 9a82e3c8-1738-3f85-9245-1d3717171d2f
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 713ea4571c6c88a58613ba51079edd1e2bdd46f7435a989dfa46ef069b31be88
+    holdout_ids_sha256: e44a88ee3f445986b39a8a90ffd35989993017fbf7b086af081c991dfabd2890
+  - split_id: 9ad6d7f8-0173-302a-a1ac-de99ef600dd2
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: c45b38da033d54854e77b66b057802eb9ab215d513ddd4b21dc60e7644fe74a2
+    holdout_ids_sha256: 50a4e6e962565ac9c6f56b89ffff21ea1b3871fe8195088fb73636a8e7da28c5
+  - split_id: 9d16e76e-46ae-38c6-8399-99218514afde
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 793b61a3d20ed18d118d0af20a06e0d56550dbf8d72e19d8335a853aa1ec0219
+    holdout_ids_sha256: 50d97b74219170fc8ee2b64cb040fc6fdef97063180f399d4d8972fa0def7c76
+  - split_id: 9da07440-1001-3b00-a29f-c8bdc2f2b7d4
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 7e5643bcb45ff7ee40fc5d082293faf02c5d2975cfbf55cfae7cf5213337d3c0
+    holdout_ids_sha256: b0027cf7a726cb73d1a5b47a8c494d04b19ba3657d69fa7fd24ee712fbf7c831
+  - split_id: a1358c59-b28d-3ddb-af1c-3a5d1c394ef5
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 73cab54be01eaa258d9688bedfa7bd28b1cb31573420f7708ba7ee4d18f7c37b
+    holdout_ids_sha256: 5dc553df98333a9d1d30cd79a048f6116630babd493a52152b1a8a402d3560da
+  - split_id: a315b370-623a-3e19-8ffb-ba62661286ae
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 25902104d151e6e5e782422c32be232f9e596648020ef3a0b8388b37c7dc27c6
+    holdout_ids_sha256: dda6e0c0707e1d4af319983e93db4da0106bf4b6de30a127bf8ad412fe06f0b5
+  - split_id: a4400a38-bc38-391c-b102-ba385d7e475e
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 1501b17d5a68300adf3adfcda3410544e780c2e75c4d9d964231b71455753a31
+    holdout_ids_sha256: dd9b25c99a93e3fb9cfd2d95ff14ba8f7e6d0855de467c01448792a43e4fc82b
+  - split_id: a674e2e5-3dfd-3dd5-8503-192357b0e96c
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 917dd1439a15b23918eafcef725eaffa21cca281e16a4e70b8429d38fe158c3c
+    holdout_ids_sha256: cdf516a2f749a92df5422d420093e15a34471c88f6a0d4ad7288fb37ed4844b4
+  - split_id: a69fa035-5121-3a39-a3ce-e33e9f54b506
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 1053c05f76448ff7252e1e57263211572ea771b80f60c58dea5f6e542de57786
+    holdout_ids_sha256: 86922e3c91a130312da941869b5752b82c90e1174934238009cf219e8745ebbd
+  - split_id: a7f532a3-87de-3129-8864-258396fd0b50
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: ff97322b9c8f702b730baf6923dfef1021e6cc8936cef2124b5e4ad4ca11da9f
+    holdout_ids_sha256: b2b8ff189e30fbff0905c3144a2580f2d3cbd5ccfcc57f1ecf7d28d43d0313fc
+  - split_id: aaed41a5-47f2-3e0a-9645-2dbd871f744f
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 2e36b62729d334a385892fd9b3a095dd1f075a36aef2d598bee64546e0726ea3
+    holdout_ids_sha256: fcb2a92edd373d4d334baa614b0fdcb8274b826627779c27f8cb5d0864d3502c
+  - split_id: ae908cc4-7301-3390-8940-eb9b679a8a39
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: eeab52bbe08f2133c831eb775ba74beb63c8be6d5ce0fdffb7db4c16acdae139
+    holdout_ids_sha256: 6790c45a44f03e9ca5037b72c441f0d1673b3ab7ffac9a64dcde80b2d2008e4e
+  - split_id: af8471e6-6780-3df2-bc6a-1982a4b1b437
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: cdeac182099708f8a079a61c96a2bbabc77018cd9a2bf91dc465115c594e76c2
+    holdout_ids_sha256: 428331203eb197fcced6edd609ec7ac55c99406da85cca90d9ea8bcb07d5f504
+  - split_id: b0116f1c-f88f-3c09-b4bf-fc3c8ebeda56
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 535cd8c602cf9fd01a294661c79564d4e2a00435ca745e11a09e759f5a80935c
+    holdout_ids_sha256: 7bfef2d34c93984b3fd8d012eb299ebdf66bf20b6911e6f3daf70fd80004d8ba
+  - split_id: b248d26b-9c48-3d5f-bda1-a05ec99c2d97
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 8d3329fbdab7c73a7bb62bbd67e46637e955a4026c81ea236a6e0db6d44cd620
+    holdout_ids_sha256: a8a69a2b2dda02f5eb3e7d595fbd7052b9ceeb479460252809a9b2b1a5bdc2e3
+  - split_id: b2d9d8a5-847b-3c3b-aed1-c414319d20af
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 737733be8af1e566f95dcb74a542e1780d2679993deae970be2b2d86bb960ef0
+    holdout_ids_sha256: a29821137b9dc9800eeff192556d2ec57d64a1807c0f6bf3c1bea32d52a8ce61
+  - split_id: b40c0cbf-5d35-30df-9f63-de088ada278e
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: c4970a402106ef0ec7b1d4088e4cf7ec4a21127558c11896f83ae76e16b1a55c
+    holdout_ids_sha256: 5fe8c412141a0d0a69414622b69b00ef08cd5c73bea41186708a3c45c6cf80a4
+  - split_id: b42dc943-8b33-3b79-a260-14eb9f58a991
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 7643141988e4a444a043ffef10b6d5776e973c133ccd1d1f1fefd6941f439243
+    holdout_ids_sha256: b32e8c63b291f92cfeeeb083f4b1328aa3a59c699cb7e76afce994abd1323b86
+  - split_id: b48a15fb-2e84-34df-946f-ad72b3d7296f
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 5660f2c9e6879a2b9d789789abf96309cec2159ec263ee1083764dae3df534e5
+    holdout_ids_sha256: 025f601767d07271cbb1ac0203372a2e705a4096316f97a0a9d188a12fbfc340
+  - split_id: b4c0dac8-09d8-3f4b-be7b-9f89473c250c
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 91c82bd305379d53687c436b4697a655b19c98c307cbc4c16e699689ef57e705
+    holdout_ids_sha256: f41c393b25210ddf4e067b9a734e90a83e5e46b2598008e5ee97ca4335bf9fbe
+  - split_id: b6c4361a-7dd8-32a0-83d4-7f9d2beaed08
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: af8c34ce830b5a6de38dbefc0b6c844f9880a8373399712f24ce41c7f93ed45e
+    holdout_ids_sha256: c942016b081685be635ba6b840513e2ccd33ef06c397105fc9c229b009816d77
+  - split_id: b7cbdba9-18ac-393a-8352-4841ffee722e
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: f68e27a0db27b5ed886349f1bac0daf811231450faf156c5c3879624acd180af
+    holdout_ids_sha256: d93271efa6001ecea8dd40e61b411e34be8c2c2418ce082fcbde0f6df436d787
+  - split_id: b869e2cb-3804-389a-a3c7-b80f57c7d2ac
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 6ebf795ee709ea0d9abc0474bf5ac28d00c2d1b2d832dc6ef521ce78aa20767a
+    holdout_ids_sha256: 20eab756455e67a690a994a78698740852eaa144769b479b2dae757663fdd10b
+  - split_id: bc20a6d3-2db2-3849-8843-1e1b8c93e5db
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 26621f2d51ba69aa1b0140095377136a54bc6da6c16be3f8000fe2062b656dc9
+    holdout_ids_sha256: 000e10625785956f2bd57324881cc5f4538cd61cb8de86794d4daa2bc4aa5ee8
+  - split_id: be0615bc-1d82-334b-9c98-6adf40406955
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 090ac350e24066f9e819a71e8708e22f3e15dc95b39eeaa15119ae0a454e3c5a
+    holdout_ids_sha256: 2871f8fa387bf0adb042fd3d8e3cce9915e3d6100380267f570a7c4d9bff02c8
+  - split_id: c0e93b69-158e-3f05-931b-999bdf9d753a
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 22a945c859c89d41a13dff5602f688609c3521962727ea8be418574d2332a276
+    holdout_ids_sha256: b50aa11b58e5ee669db70ab844755b53d6de97b5f39b7933674dfac473fc6ecb
+  - split_id: c19d4b20-814d-3b2e-94e5-5d3003631496
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: b586f840b6a35e71c00eeec5bcaf74743014f2e48dd0c4d5a06ea8186efa00d4
+    holdout_ids_sha256: f8157127dd3ceb57ab33711c314ae80848fecee993092ca3c59cef80818d9fc3
+  - split_id: c2bbb391-a453-36af-b987-9d15f46b8589
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 2314ff142910f650be99b061fea813d23565663db429b0e85083a5c93a1a1f0a
+    holdout_ids_sha256: 8a006be0dcb14260e2832ade62985871b19e94bc4bb73d7492fb6e87f71c3dca
+  - split_id: c3388791-4fef-3278-a085-26121cf5f513
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 725e423ebac15b58eb99daedc74010834f4bed9093720ac57c0d63a95c434fdd
+    holdout_ids_sha256: af0d9eb9dfc788d66830cca3a1752ebb53484ea9819f3b9cd74a0d32d5057ddd
+  - split_id: c42d34f3-78d5-35be-9c47-77d297caebfe
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: ad3d343cf7584250b554e813c6e49ab31e9581db83634368bdffe9ae88821d1e
+    holdout_ids_sha256: 442e6168cf8c51fb9dce8f1950148a5dcaea1e7daf1323c87922423c56080a40
+  - split_id: c45888cf-30f5-3e27-abeb-4f55caecc1f0
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 3509715d7183896b477d81d96caaf5bf0e55e56a1308891c2a124f239335ef4a
+    holdout_ids_sha256: 3e006f4fbdbeef2556202ab2158d2312facab83169eee4e943ccb217c2a6c6f7
+  - split_id: c6b7a5fb-8cd8-3ee2-8e99-b788eb02e731
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: edfdf2c67bfb554442b0a6425026d1883d7305cbb5fb30c5297aae4ffce488ea
+    holdout_ids_sha256: 3761519daf329264988feb07a5925649574f6285a17ac80eac31dde7e9650df1
+  - split_id: c83da752-b12f-3fbd-b728-4abb9551723b
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 369fb40474ee48baf3a40eda24e5443e8fef309c738f0a64ded29df989c72f3b
+    holdout_ids_sha256: 2c670d1ce880a672334d12c15ab7a9cfcbd6568290e0332a332ca389551669b4
+  - split_id: c91f95de-d041-32f6-8b18-628a220be100
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 0cb2ecfdd3d7d3dae7f59fa356f4d9f7d0ae7414ea9038c31962f332bbfd7274
+    holdout_ids_sha256: b466a78fd53980fd847fb0e4a9bf6550667b14478abf1af43bcd05bef75a123f
+  - split_id: c9fc62c5-a289-36e3-a900-7e7807eb2716
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 3f57ad3c7c053c405dc60f9c21d03adab135b62e77f5ae87ee09f16c076c4f9f
+    holdout_ids_sha256: c15884fc53065586338e3c8bc74ed036531f21a3c17eeed19c0c2daede7c0eb1
+  - split_id: cf79d751-5d2a-3d5c-96a2-bb8d603f21e0
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: ba6004a5148dda0bc57f9adbbe9e1fd4f5a0a8429ac71d9440d7f7d94480871d
+    holdout_ids_sha256: 94c39e73bd0c391b8363a4cfab421e88827b3f377c5b1e54fd3a5535341f1baf
+  - split_id: d029a394-7118-33c9-896d-eabb894f58c4
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 71c909f6bd961885a1a3c95014695571244cfa5a507eaa13ff989ea9fb85e3cb
+    holdout_ids_sha256: ee1af6b2b553e41b382866b36afdf84abfbdb8f48acf4d9fb28ef24865f860e9
+  - split_id: d4c7aa45-dfd6-3d71-bb8a-40efd5110d3b
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 93a0591bb9a9e10ce8d254a464f8fd1dc2fa550f7cf91edfd377a32131dc8d7a
+    holdout_ids_sha256: 1eb0a68380fa638e9d4dd47d47d0ff8534823632732ab5f150d52b0c4225ef34
+  - split_id: d67d020a-4d28-3bfd-891d-d6aa7dcf0a69
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: d8d1dcfbf6c1825aa8a60b0d8bf984ea2ed50bf8ec1e829ed78ebf0fa7bbec55
+    holdout_ids_sha256: 60ddb271e467c4296510a4ad2bbbe42584811da6998628d3ac750f24ae0755df
+  - split_id: d70bc0a2-9d7f-36bd-bf37-ed798b10b71b
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 611ccb3ee23db4f5f7d9bf2f99187b6cb8c8c0923f6d09b74835d374d9efcf66
+    holdout_ids_sha256: c0cb7d960c5beeb5c5b56e66d799ebd97de0017e6f41c64a122fc75d53d35d95
+  - split_id: d70dae33-b4b2-36da-a4eb-345ef1c484cc
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 4451fcc3151755b397b668b8385462c0813ecbcdab45f4df57a1095d25b21aab
+    holdout_ids_sha256: 39ba13e8e6126bee4d4c36292901442de9fff32be3d1ddf10ec0a5adb75cd306
+  - split_id: d8192bbb-3b00-3c68-a79a-65872ea4276f
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 89fe7abf5a0cfb5aa996c00bd73909ad0c60ac39ecda96b5a0dadf668db63ca7
+    holdout_ids_sha256: 0e2ed6b9fd002bcfecde9a33732b96b2581b98bad93d4ee1464afdd433415d4c
+  - split_id: de23dfe1-c0b1-441b-810b-324090dc171b
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 7dd07d19b02d9bc01e63e1a85c3ec64876ac3362aeda2e4a225fc49d08039087
+    holdout_ids_sha256: 341b0f66cc169d316e12bcf0cc75b7ffb84c3aa2104a8e0a7f28119c49af7cae
+  - split_id: e35a6aae-3608-38a7-b6e9-b5d6108b921d
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: a67cb0362ac28c7fa5df5c125b7099dbd3ad06bd4204c017a40dfdfe8955e5fc
+    holdout_ids_sha256: 0dde12033091f95d05b01fe1ea295b3e6e51459223187de8a13aef212ed36898
+  - split_id: e368d49a-e02a-3374-876e-8325f66c3574
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: bcb7aba2c677129593d48efa04881fe60d12c3e915901b7b69d37974f5c937a4
+    holdout_ids_sha256: e48efc5dddf249c2bcf4b4c51b0978d95e348b545813e7880bbf00d2c531fee5
+  - split_id: e4221cc6-a19d-31ca-bf94-031adb0ea390
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: e08e2087acfa73bd26d3d591a371b351b0a9d7ece2eadea784998fd9349ffb1a
+    holdout_ids_sha256: 708c31bf7f44a31d9ca0f3f6be0bcc09a54d91b9622972118b43892bd797ff54
+  - split_id: e858fb96-6b1f-3025-b40a-f71fd8d28c32
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: b62bf1fbb2a4509831b052453a1cba091a7f79becf79f6fdc62319289c7e452a
+    holdout_ids_sha256: a4c948921e11987b3dee30e6098f84b844e2742e00a2af1bc96cc81c367a2fe7
+  - split_id: e95c8cc2-ddb3-3e7b-b8c3-e7584a778464
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 3c4fc48e28e446dd0891cd21ea7642b38a18b9b2a0f2134c886fd0384bbf0b7b
+    holdout_ids_sha256: f02230f860a6b8f2cfd0febd4b70a57659f4b7b11b9dc6cd740b506216734f7c
+  - split_id: e95e20d1-7f04-34b9-9105-4333f11bf6b9
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: b64d05590dbfba1b7d2cc9e1d0af98a64b7a6c67f3adefa6a5e0f6d085d79482
+    holdout_ids_sha256: 7f60d3b9aa264197a176485fd0988e21993657d36f97c0ec838066cb791bfc87
+  - split_id: ed5fc860-c172-39c5-91c0-d712957fb1cd
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 17330310649161effbb25e991e79d402176842fa66262870f27d8e4ebc9a4333
+    holdout_ids_sha256: a771528804ad383a1e623c7203822c2113fee304993e2b25c25832fde480be18
+  - split_id: f2325996-961e-3f63-bbc0-44b7e76aeac9
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 9ac5509380c855fe376b8db3caba9dc315cf14c4b08e9e74fed7e89a394f4de9
+    holdout_ids_sha256: 838f57195cb4a862deb57de4d578910d66c9440e0b6e709ca8d4f644b568d15d
+  - split_id: f3887a09-2881-3de6-bdb9-55b62a0d15f5
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 9776547ef35c9cda97cfa2affb920ea0c09766a44de165eadfa7cf19af86f215
+    holdout_ids_sha256: 18a8557064bafd2bf8890c6b34435dd06c89d4461983a96aa9ec1b5fbe686ddb
+  - split_id: f554d503-4901-3b97-9516-a16398c66631
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 51476aa14e8574777d4ee75a51984ae68c864a2bb2966e2986c8e12c742086aa
+    holdout_ids_sha256: b1f8ac682e0dd2f6689f17af2a48b1f5b5fbb6df59ff12449b3465cf4ed44e65
+  - split_id: f6107596-76e0-3064-a4a6-86332a90e539
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 118396c9ab0978c5d834ad0191e53e55488c9b569c8d2d518294824353b3ebd3
+    holdout_ids_sha256: 6765b712092f09f09f419fa4970f7f7bdf594ed0bd445da226274dcfa3efbb92
+  - split_id: f77889f6-ef5a-4eed-a4cd-5d67d4a6e9c5
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 83549a30d5888298fa06e28e87ce36661bad38fc4665d58bb97b12702c270b97
+    holdout_ids_sha256: 6ec3b96a1b616f5b528525f586da76be58bc8e3b2ca23a00323bc905ded3a0a2
+  - split_id: f7c4cf87-6bab-3723-bd74-1c9ac5add9cb
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: f7694ca1ff0d79b42e045dd388b840a869a2f233bd14a46291f11cca6cb229cd
+    holdout_ids_sha256: d993b41694e40c6164273f0151751e67241351d3d1f371d3aceba2962e085d60
+  - split_id: f7d568d4-0836-3f47-b330-f8d204c4b96e
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 351c89c66c6116fa2b943a1ab91c4eaccd5b20bc014d33bf306d35aa3e5c6009
+    holdout_ids_sha256: 0252ce66c2fe616973dd48801d6a27b9715baa5cb3f80cf32c634baf86f21bc0
+  - split_id: f849731b-d288-3bec-8f35-6bea979f7dd8
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 27eb05191166667bf0290c353d804f6e9bc61447ee996d32546c038184f1ad9e
+    holdout_ids_sha256: dcdfb2f5fc6a0e8864906034e4f0ec1a5326869c075c1aa14f4ec43c22b11d6a
+  - split_id: fb207d3b-d2d5-3100-94c0-9145aebc770b
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 444781d959cf9d32ded08e14db8575e29e85c8d6086c58888715f2bf03b01cdf
+    holdout_ids_sha256: b4b8b02990a68ce8e6c1b0c5c49af455ee6fce1c8be0ff907171be9448a5102f
+  - split_id: fee0f78c-cf00-35c5-975b-72724f53fd64
+    seed: 0
+    fit_count: 1
+    holdout_count: 1
+    fit_ids_sha256: 65c3afdb7b8090ee051dc6867aebd47ccc48fceb771d1ecaca0425c7d5e1dd55
+    holdout_ids_sha256: 86952c38073c44d6c96f63fa94a6b5889c44b6b23e2a6abbfa9ee25e0b3ff805
+  initial_estimate_policy: 'the check starts at the candidate: the log''s calibration,
+    or it turned by the pre-registered injection'
+  tuning_policy: procedure and thresholds pre-registered before the evaluation runs
+  failure_policy: a download, conversion or check failure fails the log (after the
+    pre-registered rerun policy)
+metrics:
+- name: unjudged_axes
+  label: number of the log's rotation axes not judged
+  unit: '1'
+  display_scale: 1.0
+  direction: lower
+  primary: true
+  interpretation: 3 - judged
+methods:
+- method_id: av2_published_calibration
+  label: Argoverse 2 egovehicle_SE3_sensor (the reference; error against itself is
+    0)
+  implementation: calibrex_native
+  tool_name: argoverse2
+- method_id: calibrex_check
+  label: calibrex check camera-lidar (targetless edge alignment from the candidate)
+  implementation: calibrex_native
+  tool_name: calibrex
+trials:
+- method_id: av2_published_calibration
+  split_id: 0c6e62d7-bdfa-3061-8d3d-03b13aa21f68
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 0f0cdd79-bc6c-35cd-9d99-7ae2fc7e165c
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 0fdbd56a-1ff7-3624-81f9-03cd68fd5616
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 11a84740-18a3-3798-91c5-21dc9c765350
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 14896a70-a440-34d0-b68e-fd9882557da6
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 1613c3d4-6350-37dc-9633-17125d9b6083
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 1ad57a00-cc61-3f5f-9e2a-9981a57e9856
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 1bd7db3a-0b42-31cf-ac1a-de88fd9fa721
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 1c8648f9-e7a1-3056-a2c0-19c8827a6a50
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 1ca5291b-3178-3a93-a117-001497899b79
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 1eb3360f-4c34-3310-9ce6-845ea9272c56
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 21c0472c-5ba2-3276-aad4-b9aa66cb5fa3
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 28bd43de-e2b7-3c60-a626-0e525f639357
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 295c7cd1-afe3-3dc3-be31-c63f3e9d65dc
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 2a930061-3d8c-3915-8aac-f81199db95d8
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 2d403b7b-06e8-320c-b013-4f684ad53be2
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 2ddc4ec4-99ea-35a4-9f5a-e036df1c0b25
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 2ee0eda7-151a-3957-bab5-1e5370192122
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 307e27f2-6442-39a2-b62c-1e3d000cebaf
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 32835bfa-e53b-3526-9ec0-b0efcd11cbdf
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 34c79495-dbdf-393d-bcc6-e6f92f797628
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 3503b283-fbcd-3835-8779-0cb2b7ef55b0
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 386c34fc-ff56-371c-9288-6ba42620f23a
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 399064b4-6df3-3de8-8793-2738f8723ee3
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 3fca5366-2b2c-387b-b63c-7ae8f9e0cec1
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 412ccada-28df-3de2-b394-9cba3fca5bdf
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 416f2e1c-0ffd-3089-97d2-0514b818f8d1
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 418da7f6-88e4-388b-a69f-44cabd24ed55
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 44e49f1b-17e1-3da6-9b8b-97e754d58f7a
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 45488531-3648-3e2d-8f9c-3c287032112d
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 4612f4a4-59b0-37d4-b3d1-400a1324920c
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 48c9cd36-68bf-3bb9-ab95-5e0a6fee61ab
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 4a60c567-f167-3890-aa7e-01e75ccc40e0
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 4a78c5db-041b-347b-9821-ceb82f99e3f8
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 4abe4fc9-183a-3ec1-9434-bc74fb724c0f
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 4b6fd841-5e08-30cd-b61b-d51aa36d71dd
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 4bf8e9ff-e1a1-3a22-a9d1-80f3846c0263
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 4d73c4eb-5de9-300c-b34f-ff5d0af89653
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 4e6d6bcd-8718-3e71-b9c1-7c352c991a56
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 4fae2ef6-7112-309a-b926-448a5a3e1802
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 4fcdebe7-b52f-39e7-a5bc-c664eeba5e7b
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 5133fc11-ecb7-318d-8338-6502d2390f24
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 51428934-b0a7-3507-94e3-31d37bba38a3
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 5546df9c-9310-3ed5-929a-d7da19e18bf8
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 557dd6a4-2b80-3264-9c13-f70094526174
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 5677a441-abd2-3b29-9f0b-333e181cc907
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 5b614cfd-21c2-3b03-94c8-2a6c6bee166c
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 5c0afbc0-a6ee-37c2-aebd-c1927caf7340
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 5ea3cd9c-15d0-3b80-9cc4-02c8b5ad523a
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 5f016e44-0f38-3837-9111-58ec18d1a5e6
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 613558a1-6a8e-3fda-8fa6-1045a064a0f9
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 65f1eefa-cbc3-3d53-9991-dc0500ae9183
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 6626b7b2-bcc8-4497-ae92-307ceacd5010
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 6784f175-e69d-3802-99df-d21ec2081878
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 6a6e93f0-a130-3340-975b-b2c88b16d343
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 6b6b2e8b-3f4d-3b7d-acaa-8f970cb12adb
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 6da5d01e-54a7-3d7a-b86b-e0d6f8d3971d
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 6ef553eb-6dbb-3a2a-ae3e-ed7090b8826a
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 6f3dbf4b-9559-340c-a3e4-cbe655bf2059
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 7905533a-694b-35db-b39f-aec9e33fb3de
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 798354fc-30ee-36f4-83b4-f49c3b307db5
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 7a8ec82c-1149-308b-8a12-477460843f35
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 7b7f86ca-b430-3872-a131-ff5b4a6b5dcf
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 7c4e5ad1-d604-3e44-81ae-68f7bfe21d27
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 7e48bba5-438c-3813-9ce2-97c98868afed
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 803c44cc-e1de-3797-9b5f-15324a1604f8
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 840b2b3f-5f52-32ae-b833-ad030063533d
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 84c98474-28d8-309e-91c7-9cf9539825ab
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 84ed050c-635f-36ec-9c28-8a0c10f5cf11
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 87621780-827a-3df5-8fa5-a94267d2d807
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 87e61f5a-083c-305e-9ff4-5f699e85900a
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 91ac892f-d2c1-3143-b5c5-f0d4640cfc0d
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 9282db22-c361-3456-a7b5-414959f5f25e
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 9320afa3-ed05-3364-a017-ae7ddc5d26c7
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 97ae6596-a903-3045-836b-34f8206c6cfe
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 98e7f0eb-4676-3120-94f1-8a790581e6a4
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 9a82e3c8-1738-3f85-9245-1d3717171d2f
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 9ad6d7f8-0173-302a-a1ac-de99ef600dd2
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 9d16e76e-46ae-38c6-8399-99218514afde
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: 9da07440-1001-3b00-a29f-c8bdc2f2b7d4
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: a1358c59-b28d-3ddb-af1c-3a5d1c394ef5
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: a315b370-623a-3e19-8ffb-ba62661286ae
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: a4400a38-bc38-391c-b102-ba385d7e475e
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: a674e2e5-3dfd-3dd5-8503-192357b0e96c
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: a69fa035-5121-3a39-a3ce-e33e9f54b506
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: a7f532a3-87de-3129-8864-258396fd0b50
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: aaed41a5-47f2-3e0a-9645-2dbd871f744f
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: ae908cc4-7301-3390-8940-eb9b679a8a39
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: af8471e6-6780-3df2-bc6a-1982a4b1b437
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: b0116f1c-f88f-3c09-b4bf-fc3c8ebeda56
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: b248d26b-9c48-3d5f-bda1-a05ec99c2d97
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: b2d9d8a5-847b-3c3b-aed1-c414319d20af
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: b40c0cbf-5d35-30df-9f63-de088ada278e
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: b42dc943-8b33-3b79-a260-14eb9f58a991
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: b48a15fb-2e84-34df-946f-ad72b3d7296f
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: b4c0dac8-09d8-3f4b-be7b-9f89473c250c
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: b6c4361a-7dd8-32a0-83d4-7f9d2beaed08
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: b7cbdba9-18ac-393a-8352-4841ffee722e
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: b869e2cb-3804-389a-a3c7-b80f57c7d2ac
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: bc20a6d3-2db2-3849-8843-1e1b8c93e5db
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: be0615bc-1d82-334b-9c98-6adf40406955
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: c0e93b69-158e-3f05-931b-999bdf9d753a
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: c19d4b20-814d-3b2e-94e5-5d3003631496
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: c2bbb391-a453-36af-b987-9d15f46b8589
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: c3388791-4fef-3278-a085-26121cf5f513
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: c42d34f3-78d5-35be-9c47-77d297caebfe
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: c45888cf-30f5-3e27-abeb-4f55caecc1f0
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: c6b7a5fb-8cd8-3ee2-8e99-b788eb02e731
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: c83da752-b12f-3fbd-b728-4abb9551723b
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: c91f95de-d041-32f6-8b18-628a220be100
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: c9fc62c5-a289-36e3-a900-7e7807eb2716
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: cf79d751-5d2a-3d5c-96a2-bb8d603f21e0
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: d029a394-7118-33c9-896d-eabb894f58c4
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: d4c7aa45-dfd6-3d71-bb8a-40efd5110d3b
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: d67d020a-4d28-3bfd-891d-d6aa7dcf0a69
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: d70bc0a2-9d7f-36bd-bf37-ed798b10b71b
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: d70dae33-b4b2-36da-a4eb-345ef1c484cc
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: d8192bbb-3b00-3c68-a79a-65872ea4276f
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: de23dfe1-c0b1-441b-810b-324090dc171b
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: e35a6aae-3608-38a7-b6e9-b5d6108b921d
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: e368d49a-e02a-3374-876e-8325f66c3574
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: e4221cc6-a19d-31ca-bf94-031adb0ea390
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: e858fb96-6b1f-3025-b40a-f71fd8d28c32
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: e95c8cc2-ddb3-3e7b-b8c3-e7584a778464
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: e95e20d1-7f04-34b9-9105-4333f11bf6b9
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: ed5fc860-c172-39c5-91c0-d712957fb1cd
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: f2325996-961e-3f63-bbc0-44b7e76aeac9
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: f3887a09-2881-3de6-bdb9-55b62a0d15f5
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: f554d503-4901-3b97-9516-a16398c66631
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: f6107596-76e0-3064-a4a6-86332a90e539
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: f77889f6-ef5a-4eed-a4cd-5d67d4a6e9c5
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: f7c4cf87-6bab-3723-bd74-1c9ac5add9cb
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: f7d568d4-0836-3f47-b330-f8d204c4b96e
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: f849731b-d288-3bec-8f35-6bea979f7dd8
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: fb207d3b-d2d5-3100-94c0-9145aebc770b
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: av2_published_calibration
+  split_id: fee0f78c-cf00-35c5-975b-72724f53fd64
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 0c6e62d7-bdfa-3061-8d3d-03b13aa21f68
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 0f0cdd79-bc6c-35cd-9d99-7ae2fc7e165c
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 0fdbd56a-1ff7-3624-81f9-03cd68fd5616
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 11a84740-18a3-3798-91c5-21dc9c765350
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 14896a70-a440-34d0-b68e-fd9882557da6
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 1613c3d4-6350-37dc-9633-17125d9b6083
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 1ad57a00-cc61-3f5f-9e2a-9981a57e9856
+  status: success
+  metrics:
+    unjudged_axes: 2.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 1bd7db3a-0b42-31cf-ac1a-de88fd9fa721
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 1c8648f9-e7a1-3056-a2c0-19c8827a6a50
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 1ca5291b-3178-3a93-a117-001497899b79
+  status: success
+  metrics:
+    unjudged_axes: 3.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 1eb3360f-4c34-3310-9ce6-845ea9272c56
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 21c0472c-5ba2-3276-aad4-b9aa66cb5fa3
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 28bd43de-e2b7-3c60-a626-0e525f639357
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 295c7cd1-afe3-3dc3-be31-c63f3e9d65dc
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 2a930061-3d8c-3915-8aac-f81199db95d8
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 2d403b7b-06e8-320c-b013-4f684ad53be2
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 2ddc4ec4-99ea-35a4-9f5a-e036df1c0b25
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 2ee0eda7-151a-3957-bab5-1e5370192122
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 307e27f2-6442-39a2-b62c-1e3d000cebaf
+  status: success
+  metrics:
+    unjudged_axes: 3.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 32835bfa-e53b-3526-9ec0-b0efcd11cbdf
+  status: success
+  metrics:
+    unjudged_axes: 3.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 34c79495-dbdf-393d-bcc6-e6f92f797628
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 3503b283-fbcd-3835-8779-0cb2b7ef55b0
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 386c34fc-ff56-371c-9288-6ba42620f23a
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 399064b4-6df3-3de8-8793-2738f8723ee3
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 3fca5366-2b2c-387b-b63c-7ae8f9e0cec1
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 412ccada-28df-3de2-b394-9cba3fca5bdf
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 416f2e1c-0ffd-3089-97d2-0514b818f8d1
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 418da7f6-88e4-388b-a69f-44cabd24ed55
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 44e49f1b-17e1-3da6-9b8b-97e754d58f7a
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 45488531-3648-3e2d-8f9c-3c287032112d
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 4612f4a4-59b0-37d4-b3d1-400a1324920c
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 48c9cd36-68bf-3bb9-ab95-5e0a6fee61ab
+  status: success
+  metrics:
+    unjudged_axes: 3.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 4a60c567-f167-3890-aa7e-01e75ccc40e0
+  status: success
+  metrics:
+    unjudged_axes: 3.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 4a78c5db-041b-347b-9821-ceb82f99e3f8
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 4abe4fc9-183a-3ec1-9434-bc74fb724c0f
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 4b6fd841-5e08-30cd-b61b-d51aa36d71dd
+  status: success
+  metrics:
+    unjudged_axes: 2.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 4bf8e9ff-e1a1-3a22-a9d1-80f3846c0263
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 4d73c4eb-5de9-300c-b34f-ff5d0af89653
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 4e6d6bcd-8718-3e71-b9c1-7c352c991a56
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 4fae2ef6-7112-309a-b926-448a5a3e1802
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 4fcdebe7-b52f-39e7-a5bc-c664eeba5e7b
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 5133fc11-ecb7-318d-8338-6502d2390f24
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 51428934-b0a7-3507-94e3-31d37bba38a3
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 5546df9c-9310-3ed5-929a-d7da19e18bf8
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 557dd6a4-2b80-3264-9c13-f70094526174
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 5677a441-abd2-3b29-9f0b-333e181cc907
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 5b614cfd-21c2-3b03-94c8-2a6c6bee166c
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 5c0afbc0-a6ee-37c2-aebd-c1927caf7340
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 5ea3cd9c-15d0-3b80-9cc4-02c8b5ad523a
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 5f016e44-0f38-3837-9111-58ec18d1a5e6
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 613558a1-6a8e-3fda-8fa6-1045a064a0f9
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 65f1eefa-cbc3-3d53-9991-dc0500ae9183
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 6626b7b2-bcc8-4497-ae92-307ceacd5010
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 6784f175-e69d-3802-99df-d21ec2081878
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 6a6e93f0-a130-3340-975b-b2c88b16d343
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 6b6b2e8b-3f4d-3b7d-acaa-8f970cb12adb
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 6da5d01e-54a7-3d7a-b86b-e0d6f8d3971d
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 6ef553eb-6dbb-3a2a-ae3e-ed7090b8826a
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 6f3dbf4b-9559-340c-a3e4-cbe655bf2059
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 7905533a-694b-35db-b39f-aec9e33fb3de
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 798354fc-30ee-36f4-83b4-f49c3b307db5
+  status: success
+  metrics:
+    unjudged_axes: 2.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 7a8ec82c-1149-308b-8a12-477460843f35
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 7b7f86ca-b430-3872-a131-ff5b4a6b5dcf
+  status: success
+  metrics:
+    unjudged_axes: 2.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 7c4e5ad1-d604-3e44-81ae-68f7bfe21d27
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 7e48bba5-438c-3813-9ce2-97c98868afed
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 803c44cc-e1de-3797-9b5f-15324a1604f8
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 840b2b3f-5f52-32ae-b833-ad030063533d
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 84c98474-28d8-309e-91c7-9cf9539825ab
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 84ed050c-635f-36ec-9c28-8a0c10f5cf11
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 87621780-827a-3df5-8fa5-a94267d2d807
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 87e61f5a-083c-305e-9ff4-5f699e85900a
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 91ac892f-d2c1-3143-b5c5-f0d4640cfc0d
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 9282db22-c361-3456-a7b5-414959f5f25e
+  status: success
+  metrics:
+    unjudged_axes: 2.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 9320afa3-ed05-3364-a017-ae7ddc5d26c7
+  status: success
+  metrics:
+    unjudged_axes: 2.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 97ae6596-a903-3045-836b-34f8206c6cfe
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 98e7f0eb-4676-3120-94f1-8a790581e6a4
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 9a82e3c8-1738-3f85-9245-1d3717171d2f
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 9ad6d7f8-0173-302a-a1ac-de99ef600dd2
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 9d16e76e-46ae-38c6-8399-99218514afde
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: 9da07440-1001-3b00-a29f-c8bdc2f2b7d4
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: a1358c59-b28d-3ddb-af1c-3a5d1c394ef5
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: a315b370-623a-3e19-8ffb-ba62661286ae
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: a4400a38-bc38-391c-b102-ba385d7e475e
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: a674e2e5-3dfd-3dd5-8503-192357b0e96c
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: a69fa035-5121-3a39-a3ce-e33e9f54b506
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: a7f532a3-87de-3129-8864-258396fd0b50
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: aaed41a5-47f2-3e0a-9645-2dbd871f744f
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: ae908cc4-7301-3390-8940-eb9b679a8a39
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: af8471e6-6780-3df2-bc6a-1982a4b1b437
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: b0116f1c-f88f-3c09-b4bf-fc3c8ebeda56
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: b248d26b-9c48-3d5f-bda1-a05ec99c2d97
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: b2d9d8a5-847b-3c3b-aed1-c414319d20af
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: b40c0cbf-5d35-30df-9f63-de088ada278e
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: b42dc943-8b33-3b79-a260-14eb9f58a991
+  status: success
+  metrics:
+    unjudged_axes: 2.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: b48a15fb-2e84-34df-946f-ad72b3d7296f
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: b4c0dac8-09d8-3f4b-be7b-9f89473c250c
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: b6c4361a-7dd8-32a0-83d4-7f9d2beaed08
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: b7cbdba9-18ac-393a-8352-4841ffee722e
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: b869e2cb-3804-389a-a3c7-b80f57c7d2ac
+  status: success
+  metrics:
+    unjudged_axes: 3.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: bc20a6d3-2db2-3849-8843-1e1b8c93e5db
+  status: success
+  metrics:
+    unjudged_axes: 2.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: be0615bc-1d82-334b-9c98-6adf40406955
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: c0e93b69-158e-3f05-931b-999bdf9d753a
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: c19d4b20-814d-3b2e-94e5-5d3003631496
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: c2bbb391-a453-36af-b987-9d15f46b8589
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: c3388791-4fef-3278-a085-26121cf5f513
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: c42d34f3-78d5-35be-9c47-77d297caebfe
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: c45888cf-30f5-3e27-abeb-4f55caecc1f0
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: c6b7a5fb-8cd8-3ee2-8e99-b788eb02e731
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: c83da752-b12f-3fbd-b728-4abb9551723b
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: c91f95de-d041-32f6-8b18-628a220be100
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: c9fc62c5-a289-36e3-a900-7e7807eb2716
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: cf79d751-5d2a-3d5c-96a2-bb8d603f21e0
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: d029a394-7118-33c9-896d-eabb894f58c4
+  status: success
+  metrics:
+    unjudged_axes: 2.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: d4c7aa45-dfd6-3d71-bb8a-40efd5110d3b
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: d67d020a-4d28-3bfd-891d-d6aa7dcf0a69
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: d70bc0a2-9d7f-36bd-bf37-ed798b10b71b
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: d70dae33-b4b2-36da-a4eb-345ef1c484cc
+  status: success
+  metrics:
+    unjudged_axes: 3.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: d8192bbb-3b00-3c68-a79a-65872ea4276f
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: de23dfe1-c0b1-441b-810b-324090dc171b
+  status: success
+  metrics:
+    unjudged_axes: 2.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: e35a6aae-3608-38a7-b6e9-b5d6108b921d
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: e368d49a-e02a-3374-876e-8325f66c3574
+  status: success
+  metrics:
+    unjudged_axes: 3.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: e4221cc6-a19d-31ca-bf94-031adb0ea390
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: e858fb96-6b1f-3025-b40a-f71fd8d28c32
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: e95c8cc2-ddb3-3e7b-b8c3-e7584a778464
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: e95e20d1-7f04-34b9-9105-4333f11bf6b9
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: ed5fc860-c172-39c5-91c0-d712957fb1cd
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: f2325996-961e-3f63-bbc0-44b7e76aeac9
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: f3887a09-2881-3de6-bdb9-55b62a0d15f5
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: f554d503-4901-3b97-9516-a16398c66631
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: f6107596-76e0-3064-a4a6-86332a90e539
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: f77889f6-ef5a-4eed-a4cd-5d67d4a6e9c5
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: f7c4cf87-6bab-3723-bd74-1c9ac5add9cb
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: f7d568d4-0836-3f47-b330-f8d204c4b96e
+  status: success
+  metrics:
+    unjudged_axes: 1.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: f849731b-d288-3bec-8f35-6bea979f7dd8
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: fb207d3b-d2d5-3100-94c0-9145aebc770b
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+- method_id: calibrex_check
+  split_id: fee0f78c-cf00-35c5-975b-72724f53fd64
+  status: success
+  metrics:
+    unjudged_axes: 0.0
+  provenance:
+    command: calibrex check --pairs camera-lidar
+    config_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    input_sha256: ec3630a5c9b59dc5919fa6b121863083480dab48e1b48319e7b5b4850af27437
+    notes: []
+method_summaries:
+  av2_published_calibration:
+    method_id: av2_published_calibration
+    trial_count: 136
+    success_count: 136
+    failure_count: 0
+    failure_rate: 0.0
+    runtime_seconds:
+      count: 0
+    peak_memory_mb:
+      count: 0
+    metrics:
+      unjudged_axes:
+        metric: unjudged_axes
+        distribution:
+          count: 136
+          mean: 0.0
+          median: 0.0
+          standard_deviation: 0.0
+          minimum: 0.0
+          maximum: 0.0
+          p90: 0.0
+          p95: 0.0
+          mean_ci95_low: 0.0
+          mean_ci95_high: 0.0
+        rank: 1
+  calibrex_check:
+    method_id: calibrex_check
+    trial_count: 136
+    success_count: 136
+    failure_count: 0
+    failure_rate: 0.0
+    runtime_seconds:
+      count: 0
+    peak_memory_mb:
+      count: 0
+    metrics:
+      unjudged_axes:
+        metric: unjudged_axes
+        distribution:
+          count: 136
+          mean: 0.5735294117647058
+          median: 0.0
+          standard_deviation: 0.8628982707165059
+          minimum: 0.0
+          maximum: 3.0
+          p90: 2.0
+          p95: 3.0
+          mean_ci95_low: 0.4338235294117647
+          mean_ci95_high: 0.7352941176470589
+        rank: 2
+paired_comparisons:
+- reference_method_id: av2_published_calibration
+  candidate_method_id: calibrex_check
+  metric: unjudged_axes
+  direction: lower
+  paired_count: 136
+  raw_delta_mean: 0.5735294117647058
+  improvement_mean: -0.5735294117647058
+  improvement_ci95_low: -0.7352941176470589
+  improvement_ci95_high: -0.4338235294117647
+reference_method_id: av2_published_calibration
+bootstrap_samples: 2000
+bootstrap_seed: 0
+limitations:
+- The reference is each log's published calibration, not ground truth.
+- The logs come from one dataset family and one vehicle model.
+- Exposure of the logs outside git could not be confirmed by the owner.
+- Only the axes the check judges are gated; the others are counted by coverage.
+- Turned candidates are the reference turned about one camera axis at a time.
+provenance:
+  generator: tools/build_av2_camera_lidar_v4_audit.py
+  generator_version: 0.6.5
+  generated_at: '2026-11-29T09:49:52.192573+00:00'
+  command: python tools/build_av2_camera_lidar_v4_audit.py SCORES.json PREREG OUT
+  source_artifacts: {}
+  data_verified: true
