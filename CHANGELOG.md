@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Argoverse 2 camera-LiDAR check audit v4: refuted, 7 of 9 gates.** 150 unseen test
+  logs, `calibrex check --camera-lidar-edge-agreement-deg 0.5`, every log on its first
+  attempt.
+  - Held: no failed log; the published calibration flagged on 8 of 136 scored logs (gate
+    25 %); coverage 0.81; 3 deg turns missed 0.145 (gate 0.2); 1 deg 0.048.
+  - Failed: one log judged roll 2.0 deg off (gate 1.25 deg), and one 3 deg turn was
+    judged right. See the
+    [result](docs/benchmarks/camera_lidar_v4_candidates.md#result-refuted-7-of-9-gates).
 - Camera-LiDAR v4 development, Argoverse 2:
   - The v3 replay snapshots now keep the measured points. Since `a6e64ef1` the check
     reads beams from them, and the 30-log development batch had stopped matching its

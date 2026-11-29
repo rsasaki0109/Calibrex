@@ -57,10 +57,16 @@ Five pairs have only refuted audits:
   - Accuracy against Kalibr held: every scored pair was within 0.33 deg.
   - A 1 deg turn of a camera was flagged in only 70 percent of the trials and named
     in 48 percent.
-- **`camera-lidar`**: two refuted audits of `calibrex check`'s per-axis verdicts, and a
+- **`camera-lidar`**: three refuted audits of `calibrex check`'s per-axis verdicts, and a
   refuted checkerboard audit
   ([KITTI calibration recordings, 0 of 5 gates](board_camera_lidar.md#result-both-claims-refuted-no-estimate-on-any-day):
   no estimate on any day).
+  - **v4 (Argoverse 2): 7 of 9 gates**
+    ([v4 result](camera_lidar_v4_candidates.md#result-refuted-7-of-9-gates)).
+    - On 136 scored logs of 150 unseen test logs, with the opt-in edge-kind agreement
+      rule, the check flagged the published calibration on 8 (gate 25 percent). It
+      judged 0.81 of the axes and flagged 85 percent of the 3 deg turns.
+    - One log judged roll 2.0 deg off (gate 1.25), and one 3 deg turn was judged right.
   - **v2: 8 of 9 gates**
     ([KITTI camera-LiDAR check audit v2](kitti_camera_lidar_v2_check.md#results-refuted-8-of-9-gates)).
     - On 15 scored drives of KITTI's other four days, each checked against its own day's
@@ -98,7 +104,7 @@ pair has a native method but no audited claim yet.
 | `camera` | supported | 1 | 0 | 0 | yes |
 | `camera-camera` | refuted | 0 | 1 | 0 | yes |
 | `camera-imu` | supported | 2 | 3 | 0 | yes |
-| `camera-lidar` | refuted | 0 | 3 | 0 | yes |
+| `camera-lidar` | refuted | 0 | 4 | 0 | yes |
 | `gnss-imu` | no_claim | 0 | 0 | 0 | yes |
 | `imu-lidar` | supported | 2 | 1 | 0 | yes |
 | `imu-vehicle` | no_claim | 0 | 0 | 0 | yes |
@@ -116,6 +122,7 @@ pair has a native method but no audited claim yet.
 | `camera-imu` | targetless_camera_imu | rotation, time_offset | supported | 7/7 | `hilti-camera-imu-v3` |
 | `camera-imu` | targetless_camera_imu_check | rotation | refuted | 4/5 | `tumvi-camera-imu-check-v1` |
 | `camera-imu` | targetless_camera_imu_check | rotation | supported | 5/5 | `tumvi-camera-imu-check-v2` |
+| `camera-lidar` | targetless_camera_lidar_check | rotation | refuted | 7/9 | `av2-camera-lidar-check-v4` |
 | `camera-lidar` | target_board_camera_lidar | rotation, translation | refuted | 0/5 | `kitti-board-camera-lidar-v1` |
 | `camera-lidar` | targetless_camera_lidar_check | rotation | refuted | 5/9 | `kitti-camera-lidar-check-v1` |
 | `camera-lidar` | targetless_camera_lidar_check | rotation | refuted | 8/9 | `kitti-camera-lidar-check-v2` |

@@ -527,7 +527,7 @@ evaluation logs stay unread.
 
 ## Pre-registration (2026-11-29)
 
-**Status: pre-registered, not yet run.** The claim, the 150 test logs, the check command,
+**Status: run once, refuted 7 of 9 gates** ([results](#result-refuted-7-of-9-gates)). The claim, the 150 test logs, the check command,
 the scoring and the gates are in
 [`av2_camera_lidar_v4_preregistration.yaml`](av2_camera_lidar_v4_preregistration.yaml),
 frozen at code commit `bf23d939` (moved from `393c3ffc` before any evaluation read, to include three regenerated tool schemas). The harness is `tools/av2_camera_lidar_v4_evaluate.py`,
@@ -536,6 +536,48 @@ the scorer `tools/score_av2_camera_lidar_v4.py`, and the audit builder
 123 s, and its scores equal the parity replay
 ([record](https://github.com/rsasaki0109/Calibrex/tree/main/docs/assets/camera_lidar_v4/v4_dry_run_20261129)). No test log's sensor data has
 been read. The evaluation runs once, from `main`, after this file is merged.
+
+## Result: refuted, 7 of 9 gates
+
+All 150 test logs ran once from `main` at `c1956667`, whose `src/` and `tools/` equal the
+frozen `bf23d939`. Every log completed on its first attempt, so no rerun was needed
+([runs, scores and audit](https://github.com/rsasaki0109/Calibrex/tree/main/docs/assets/camera_lidar_v4/evaluation); `scores.json`; the audit
+`audit/av2_camera_lidar_v4_sota_audit.yaml`, which `calibrex sota audit` records as
+refuted).
+
+| Requirement | Result | Gate | Status |
+| --- | --- | --- | --- |
+| Failed logs | 0 of 150 | none | pass |
+| Vendor calibration flagged | 8 of 136 scored (0.059) | ≤ 0.25 | pass |
+| Worst judged baseline axis | **2.00°** (798354fc roll) | ≤ 1.25° | **fail** |
+| Judged baseline axes | 0.81 | ≥ 0.5 | pass |
+| Worst judged turned-run axis | 4.45° | ≤ 4.5° | pass |
+| 3° turns missed | 48 of 330 (0.145) | ≤ 0.2 | pass |
+| 3° turns judged right | **1** (87e61f5a, camera-x) | none | **fail** |
+| 1° turns missed | 16 of 330 (0.048) | ≤ 0.25 | pass |
+| Scored logs | 136 of 150 | ≥ 93 | pass |
+
+Fourteen logs were not usable: their baseline estimator refused, with too few usable
+frames.
+
+**What failed (post hoc; the verdict stands).**
+
+- **798354fc.** The check judges only roll, at −2.0° from the published calibration,
+  and fails the baseline. Pitch and yaw are withheld or unobserved. This is the
+  development failure again: one of the edge kinds holds an optimum that the published
+  calibration does not have. Here both kinds hold it, so the agreement rule keeps the
+  axis.
+- **87e61f5a.** With the camera turned +3° about camera-x, both fits stay at the turned
+  candidate. The check reads −0.1° and judges roll pass, 3.1° from the published
+  calibration. A second judged-right turn (7b7f86ca, camera-y) is not counted, because
+  that log's baseline does not judge pitch.
+
+**What held.** Only 10 of 330 judged baseline axes are more than 0.5° off, and one is
+more than 1°. The vendor calibration is flagged on 6 % of the logs (development: 7 %),
+and coverage is 0.81 (development: 0.79). 3° detection is 0.855 (development: 0.894),
+and 1° detection is 0.952. So the rule generalised for coverage, flags and detection.
+The claim fails on two single cases, a scene where both edge kinds agree on a wrong
+optimum. The 150 test logs are now spent for camera-LiDAR.
 
 ## Next steps (not yet decided)
 

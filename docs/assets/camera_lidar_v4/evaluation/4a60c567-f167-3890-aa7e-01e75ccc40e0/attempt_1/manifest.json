@@ -1,0 +1,172 @@
+{
+  "log": "4a60c567-f167-3890-aa7e-01e75ccc40e0",
+  "convert": {
+    "exit_code": 0
+  },
+  "runs": {
+    "baseline": {
+      "command": [
+        "/home/user/Calibrex/.venv/bin/calibrex",
+        "check",
+        "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v4eval/4a60c567-f167-3890-aa7e-01e75ccc40e0/attempt_1/bag",
+        "--pairs",
+        "camera-lidar",
+        "--no-cache",
+        "--fail-on",
+        "never",
+        "--camera-lidar-edge-agreement-deg",
+        "0.5",
+        "--evidence-dir",
+        "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v4eval/4a60c567-f167-3890-aa7e-01e75ccc40e0/attempt_1/baseline_evidence",
+        "--output",
+        "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v4eval/4a60c567-f167-3890-aa7e-01e75ccc40e0/attempt_1/baseline.json"
+      ],
+      "exit_code": 0,
+      "wall_s": 84.1
+    },
+    "inject_x+3": {
+      "axis": "x",
+      "degrees": 3.0,
+      "command": [
+        "/home/user/Calibrex/.venv/bin/calibrex",
+        "check",
+        "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v4eval/4a60c567-f167-3890-aa7e-01e75ccc40e0/attempt_1/bag",
+        "--pairs",
+        "camera-lidar",
+        "--no-cache",
+        "--fail-on",
+        "never",
+        "--camera-lidar-edge-agreement-deg",
+        "0.5",
+        "--tf",
+        "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v4eval/4a60c567-f167-3890-aa7e-01e75ccc40e0/attempt_1/inject_x+3_frames.yaml",
+        "--evidence-dir",
+        "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v4eval/4a60c567-f167-3890-aa7e-01e75ccc40e0/attempt_1/inject_x+3_evidence",
+        "--output",
+        "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v4eval/4a60c567-f167-3890-aa7e-01e75ccc40e0/attempt_1/inject_x+3.json"
+      ],
+      "exit_code": 0,
+      "wall_s": 110.6
+    },
+    "inject_y+3": {
+      "axis": "y",
+      "degrees": 3.0,
+      "command": [
+        "/home/user/Calibrex/.venv/bin/calibrex",
+        "check",
+        "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v4eval/4a60c567-f167-3890-aa7e-01e75ccc40e0/attempt_1/bag",
+        "--pairs",
+        "camera-lidar",
+        "--no-cache",
+        "--fail-on",
+        "never",
+        "--camera-lidar-edge-agreement-deg",
+        "0.5",
+        "--tf",
+        "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v4eval/4a60c567-f167-3890-aa7e-01e75ccc40e0/attempt_1/inject_y+3_frames.yaml",
+        "--evidence-dir",
+        "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v4eval/4a60c567-f167-3890-aa7e-01e75ccc40e0/attempt_1/inject_y+3_evidence",
+        "--output",
+        "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v4eval/4a60c567-f167-3890-aa7e-01e75ccc40e0/attempt_1/inject_y+3.json"
+      ],
+      "exit_code": 0,
+      "wall_s": 108.2
+    },
+    "inject_z+3": {
+      "axis": "z",
+      "degrees": 3.0,
+      "command": [
+        "/home/user/Calibrex/.venv/bin/calibrex",
+        "check",
+        "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v4eval/4a60c567-f167-3890-aa7e-01e75ccc40e0/attempt_1/bag",
+        "--pairs",
+        "camera-lidar",
+        "--no-cache",
+        "--fail-on",
+        "never",
+        "--camera-lidar-edge-agreement-deg",
+        "0.5",
+        "--tf",
+        "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v4eval/4a60c567-f167-3890-aa7e-01e75ccc40e0/attempt_1/inject_z+3_frames.yaml",
+        "--evidence-dir",
+        "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v4eval/4a60c567-f167-3890-aa7e-01e75ccc40e0/attempt_1/inject_z+3_evidence",
+        "--output",
+        "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v4eval/4a60c567-f167-3890-aa7e-01e75ccc40e0/attempt_1/inject_z+3.json"
+      ],
+      "exit_code": 0,
+      "wall_s": 98.5
+    },
+    "inject_x+1": {
+      "axis": "x",
+      "degrees": 1.0,
+      "command": [
+        "/home/user/Calibrex/.venv/bin/calibrex",
+        "check",
+        "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v4eval/4a60c567-f167-3890-aa7e-01e75ccc40e0/attempt_1/bag",
+        "--pairs",
+        "camera-lidar",
+        "--no-cache",
+        "--fail-on",
+        "never",
+        "--camera-lidar-edge-agreement-deg",
+        "0.5",
+        "--tf",
+        "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v4eval/4a60c567-f167-3890-aa7e-01e75ccc40e0/attempt_1/inject_x+1_frames.yaml",
+        "--evidence-dir",
+        "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v4eval/4a60c567-f167-3890-aa7e-01e75ccc40e0/attempt_1/inject_x+1_evidence",
+        "--output",
+        "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v4eval/4a60c567-f167-3890-aa7e-01e75ccc40e0/attempt_1/inject_x+1.json"
+      ],
+      "exit_code": 0,
+      "wall_s": 111.2
+    },
+    "inject_y+1": {
+      "axis": "y",
+      "degrees": 1.0,
+      "command": [
+        "/home/user/Calibrex/.venv/bin/calibrex",
+        "check",
+        "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v4eval/4a60c567-f167-3890-aa7e-01e75ccc40e0/attempt_1/bag",
+        "--pairs",
+        "camera-lidar",
+        "--no-cache",
+        "--fail-on",
+        "never",
+        "--camera-lidar-edge-agreement-deg",
+        "0.5",
+        "--tf",
+        "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v4eval/4a60c567-f167-3890-aa7e-01e75ccc40e0/attempt_1/inject_y+1_frames.yaml",
+        "--evidence-dir",
+        "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v4eval/4a60c567-f167-3890-aa7e-01e75ccc40e0/attempt_1/inject_y+1_evidence",
+        "--output",
+        "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v4eval/4a60c567-f167-3890-aa7e-01e75ccc40e0/attempt_1/inject_y+1.json"
+      ],
+      "exit_code": 0,
+      "wall_s": 98.0
+    },
+    "inject_z+1": {
+      "axis": "z",
+      "degrees": 1.0,
+      "command": [
+        "/home/user/Calibrex/.venv/bin/calibrex",
+        "check",
+        "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v4eval/4a60c567-f167-3890-aa7e-01e75ccc40e0/attempt_1/bag",
+        "--pairs",
+        "camera-lidar",
+        "--no-cache",
+        "--fail-on",
+        "never",
+        "--camera-lidar-edge-agreement-deg",
+        "0.5",
+        "--tf",
+        "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v4eval/4a60c567-f167-3890-aa7e-01e75ccc40e0/attempt_1/inject_z+1_frames.yaml",
+        "--evidence-dir",
+        "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v4eval/4a60c567-f167-3890-aa7e-01e75ccc40e0/attempt_1/inject_z+1_evidence",
+        "--output",
+        "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v4eval/4a60c567-f167-3890-aa7e-01e75ccc40e0/attempt_1/inject_z+1.json"
+      ],
+      "exit_code": 0,
+      "wall_s": 83.9
+    }
+  }
+}
