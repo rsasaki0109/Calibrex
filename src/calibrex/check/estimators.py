@@ -180,6 +180,7 @@ class RunControls:
     """Per-run results shared by pairs (the LiDAR odometry of the vehicle pairs)."""
     camera_lidar_start_scan_min_control_t: float | None = None
     camera_lidar_start_agreement_deg: float | None = None
+    camera_lidar_edge_agreement_deg: float | None = None
     camera_lidar_overlay: bool = False
     """Draw one scan on its image under the candidate and the estimate (``check --html``)."""
     board: str | None = None
@@ -2590,6 +2591,7 @@ def camera_lidar_axis_estimates(
             "unobservable", "control_not_detected", "no_estimate", "start_disagreement"
         ] = "unobservable"
         disagreement = (artifact.start_disagreement_deg or {}).get(name)
+        edge_disagreement = (artifact.edge_disagreement_deg or {}).get(name)
         if not solved:
             reason, code = "the estimator produced no estimate", "no_estimate"
         elif disagreement is not None:
@@ -2600,6 +2602,18 @@ def camera_lidar_axis_estimates(
                 "value; the candidate may be off on this axis"
             )
             code = "start_disagreement"
+        elif edge_disagreement is not None:
+            bound = artifact.options.get("edge_agreement_deg")
+            reason = (
+                "a fit from the cross-beam depth edges alone (object tops and undersides) "
+                + (
+                    "gave no estimate"
+                    if edge_disagreement >= 180.0
+                    else f"differs on this axis by {edge_disagreement:.3g} deg"
+                )
+                + (f" (above {bound:g} deg)" if isinstance(bound, (int, float)) else "")
+                + ", so one kind of edge alone may hold this optimum"
+            )
         elif not rotation:
             reason = CAMERA_LIDAR_TRANSLATION_REASON
         elif control is not None and not control.detected:
@@ -2646,6 +2660,8 @@ def run_camera_lidar(ctx: PairContext) -> EstimatorRun:
         max_seconds=ctx.controls.max_duration_s,
         start_scan_min_control_t=ctx.controls.camera_lidar_start_scan_min_control_t,
         start_agreement_deg=ctx.controls.camera_lidar_start_agreement_deg,
+        cross_beam_edges=ctx.controls.camera_lidar_edge_agreement_deg is not None,
+        edge_agreement_deg=ctx.controls.camera_lidar_edge_agreement_deg,
     )
     motion_source = camera_lidar_motion_source(ctx, lidar_frame)
     motions: list[Any] = []

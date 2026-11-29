@@ -531,6 +531,32 @@
       "title": "Dofs",
       "type": "array"
     },
+    "edge_disagreement_deg": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "propertyNames": {
+            "enum": [
+              "roll",
+              "pitch",
+              "yaw",
+              "x",
+              "y",
+              "z"
+            ]
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "rotation DoFs on which the opt-in edge-kind agreement rule found the fit from cross-beam edges alone to differ by more than its bound, with that difference (deg; 180 when the second fit has no estimate); absent when the rule is off or found no difference",
+      "title": "Edge Disagreement Deg"
+    },
     "jackknife_fits": {
       "minimum": 0,
       "title": "Jackknife Fits",

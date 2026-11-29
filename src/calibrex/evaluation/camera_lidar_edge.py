@@ -29,7 +29,7 @@ from __future__ import annotations
 import hashlib
 import math
 from collections.abc import Callable, Generator, Sequence
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any, Literal, TypeAlias, TypedDict, TypeVar
 from weakref import WeakKeyDictionary
@@ -48,6 +48,7 @@ from calibrex.core.camera_lidar_edge import (
     CameraLidarEdgeDofRecord,
     CameraLidarEdgeMotion,
     CameraLidarEdgeObjective,
+    CameraLidarEdgePolicyStatus,
     CameraLidarEdgeProvenance,
     CameraLidarEdgeSamples,
     CameraLidarEdgeTransform,
@@ -268,6 +269,15 @@ class EdgeAlignmentOptions:
     # with the fit from both. True keeps them and is left out of ``as_dict``. A development
     # option, not a validated default.
     along_beam_edges: bool = True
+    # Optional edge-kind agreement (needs ``cross_beam_edges``). The frames are fitted a
+    # second time from the cross-beam edges alone, and a rotation axis the main fit would
+    # report is withheld (unobservable, no forced warning) where the two fits' rotations
+    # differ there by more than this many degrees, or every axis when the second fit has
+    # no estimate. A false optimum held by one kind of edge does not survive this; a real
+    # error moves both fits. None is left out of ``as_dict``. On the 30 Argoverse 2
+    # development logs 0.5 deg passed a pre-registered screen (development evidence only,
+    # not a validated default).
+    edge_agreement_deg: float | None = None
     preparation_workers: int = 1
 
     def __post_init__(self) -> None:
@@ -296,6 +306,16 @@ class EdgeAlignmentOptions:
             raise ValueError("start_scan_min_control_t must be finite and at least min_control_t")
         if not self.along_beam_edges and not self.cross_beam_edges:
             raise ValueError("dropping the along-beam edges needs cross_beam_edges")
+        if self.edge_agreement_deg is not None and not (
+            math.isfinite(self.edge_agreement_deg)
+            and self.edge_agreement_deg > 0.0
+            and self.cross_beam_edges
+            and self.along_beam_edges
+        ):
+            raise ValueError(
+                "edge_agreement_deg must be finite and positive, with cross_beam_edges and "
+                "the along-beam edges kept"
+            )
         if self.start_agreement_deg is not None and not (
             math.isfinite(self.start_agreement_deg) and self.start_agreement_deg > 0.0
         ):
@@ -318,6 +338,7 @@ class EdgeAlignmentOptions:
             if not (key == "start_agreement_deg" and value is None)
             and not (key == "cross_beam_edges" and value is False)
             and not (key == "along_beam_edges" and value is True)
+            and not (key == "edge_agreement_deg" and value is None)
         }
 
 
@@ -1540,20 +1561,108 @@ def estimate_from_frames(
     scores expire on completion or error and never cross calibration calls.
     """
 
-    return _drive_edge_workflow(
-        _estimate_workflow(
-            frames,
-            camera,
-            candidate,
-            options=options,
-            provenance=provenance,
-            parent_frame=parent_frame,
-            child_frame=child_frame,
-            reference_label=reference_label,
-            start_note=start_note,
-            motion_compensation=motion_compensation,
-            preparation_cache=preparation_cache,
+    def fit(selected: EdgeAlignmentOptions | None) -> CameraLidarEdgeArtifact:
+        return _drive_edge_workflow(
+            _estimate_workflow(
+                frames,
+                camera,
+                candidate,
+                options=selected,
+                provenance=provenance,
+                parent_frame=parent_frame,
+                child_frame=child_frame,
+                reference_label=reference_label,
+                start_note=start_note,
+                motion_compensation=motion_compensation,
+                preparation_cache=preparation_cache,
+            )
         )
+
+    artifact = fit(options)
+    if options is None or options.edge_agreement_deg is None:
+        return artifact
+    emit_stage("camera-lidar: refitting from the cross-beam edges alone (edge agreement)")
+    alone = fit(replace(options, along_beam_edges=False, edge_agreement_deg=None))
+    return apply_edge_agreement(artifact, alone, candidate, options.edge_agreement_deg)
+
+
+def _rotation_from_start_deg(
+    artifact: CameraLidarEdgeArtifact, candidate: FloatArray
+) -> FloatArray | None:
+    if artifact.transform is None:
+        return None
+    estimate = Rotation.from_quat(artifact.transform.rotation_quat_xyzw).as_matrix()
+    return np.asarray(
+        Rotation.from_matrix(estimate @ candidate[:3, :3].T).as_rotvec(degrees=True),
+        dtype=np.float64,
+    )
+
+
+def apply_edge_agreement(
+    artifact: CameraLidarEdgeArtifact,
+    alone: CameraLidarEdgeArtifact,
+    candidate: FloatArray,
+    limit_deg: float,
+) -> CameraLidarEdgeArtifact:
+    """Withhold the rotation axes on which the fit from cross-beam edges alone disagrees.
+
+    Each fit's rotation is compared as a rotation vector (deg, camera axes) relative to the
+    candidate. An estimated rotation axis becomes unobservable where the two differ by more
+    than ``limit_deg``, and every one does when the second fit has no estimate (recorded
+    as 180 deg, the largest possible difference). The verdict follows from the remaining
+    axes, as for any other unobservable axis; no warning is forced.
+    """
+
+    main = _rotation_from_start_deg(artifact, candidate)
+    other = _rotation_from_start_deg(alone, candidate)
+    if main is None:
+        return artifact
+    withheld: dict[CameraLidarEdgeDofName, float] = {}
+    for index, name in enumerate(DOF_NAMES[:3]):
+        difference = 180.0 if other is None else float(abs(main[index] - other[index]))
+        if difference > limit_deg:
+            withheld[name] = difference
+    dofs = [
+        record.model_copy(update={"status": "unobservable"})
+        if record.status == "estimated" and record.name in withheld
+        else record
+        for record in artifact.dofs
+    ]
+    changed = {
+        record.name
+        for record, before in zip(dofs, artifact.dofs, strict=True)
+        if record.status != before.status
+    }
+    if not changed:
+        return artifact.model_copy(update={"edge_disagreement_deg": withheld or None})
+    rotation_estimated = [
+        record.name
+        for record in dofs
+        if record.status == "estimated" and record.name in {"roll", "pitch", "yaw"}
+    ]
+    policy: CameraLidarEdgePolicyStatus = (
+        "pass" if len(rotation_estimated) == 3 else "warn" if rotation_estimated else "inconclusive"
+    )
+    reasons = [
+        f"only {', '.join(rotation_estimated)} of the rotation DoFs are observed"
+        if rotation_estimated
+        else "no rotation DoF is observed with a detected held-out control",
+        *(
+            f"{name}: the fit from cross-beam edges alone "
+            + ("has no estimate" if other is None else f"differs on it by {withheld[name]:.3g} deg")
+            + f" (edge agreement bound {limit_deg:g} deg)"
+            for name in sorted(changed)
+        ),
+        *artifact.policy_reasons[1:],
+    ]
+    return artifact.model_copy(
+        update={
+            "dofs": dofs,
+            "calibrated_dofs": [record.name for record in dofs if record.status == "estimated"],
+            "policy_status": policy,
+            "policy_reasons": reasons,
+            "edge_disagreement_deg": withheld,
+        }
     )
 
 

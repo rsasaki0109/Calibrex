@@ -175,6 +175,13 @@ class CameraLidarEdgeArtifact(StrictModel):
         "largest difference (deg) between the final optimum and another evidenced optimum; "
         "absent when the rule is off or nothing was withheld",
     )
+    edge_disagreement_deg: dict[CameraLidarEdgeDofName, float] | None = Field(
+        default=None,
+        description="rotation DoFs on which the opt-in edge-kind agreement rule found the fit "
+        "from cross-beam edges alone to differ by more than its bound, with that difference "
+        "(deg; 180 when the second fit has no estimate); absent when the rule is off or "
+        "found no difference",
+    )
 
     @model_validator(mode="after")
     def check_policy(self) -> CameraLidarEdgeArtifact:

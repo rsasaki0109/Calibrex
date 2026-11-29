@@ -373,6 +373,14 @@ class CheckOptions(StrictModel):
         "optima from different search starts differ by more than this (deg) and warn about "
         "it; absent keeps the ordinary rule",
     )
+    camera_lidar_edge_agreement_deg: float | None = Field(
+        default=None,
+        gt=0.0,
+        allow_inf_nan=False,
+        description="experimental: add cross-beam depth edges and withhold camera-lidar "
+        "rotation axes on which a fit from those edges alone differs by more than this "
+        "(deg); absent keeps the ordinary rule",
+    )
     board: str | None = Field(
         default=None,
         description="camera-lidar judged from a checkerboard held still at several poses "

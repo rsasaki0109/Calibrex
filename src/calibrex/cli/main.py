@@ -3465,6 +3465,17 @@ def _build_parser() -> argparse.ArgumentParser:
         "(0.5 matches the observability std bound; default: off)",
     )
     check.add_argument(
+        "--camera-lidar-edge-agreement-deg",
+        dest="camera_lidar_edge_agreement_deg",
+        type=_positive_float,
+        default=None,
+        metavar="DEG",
+        help="experimental camera-lidar rule: also use depth edges between vertically "
+        "adjacent beams (object tops), fit a second time from those edges alone, and withhold "
+        "a rotation axis on which the two fits differ by more than DEG; doubles the "
+        "camera-lidar run time (0.5 passed a development screen on Argoverse 2; default: off)",
+    )
+    check.add_argument(
         "--rigid-scan-rotation-floor-deg",
         type=_positive_float,
         default=None,
@@ -5012,6 +5023,7 @@ _ESTIMATE_SHARED_DESTS = frozenset(
         "camera_lidar_motion",
         "camera_lidar_start_scan_min_control_t",
         "camera_lidar_start_agreement_deg",
+        "camera_lidar_edge_agreement_deg",
         "acceleration_unit",
         "cache_dir",
         "no_cache",
@@ -5078,6 +5090,7 @@ def _cmd_estimate(args: argparse.Namespace) -> int:
         camera_lidar_motion=args.camera_lidar_motion,
         camera_lidar_start_scan_min_control_t=args.camera_lidar_start_scan_min_control_t,
         camera_lidar_start_agreement_deg=args.camera_lidar_start_agreement_deg,
+        camera_lidar_edge_agreement_deg=args.camera_lidar_edge_agreement_deg,
         board=args.board,
         intrinsics=tuple(args.intrinsics),
         evidence_dir=output_dir / "evidence",
@@ -5163,6 +5176,7 @@ def _cmd_drift(args: argparse.Namespace) -> int:
         camera_lidar_motion=args.camera_lidar_motion,
         camera_lidar_start_scan_min_control_t=args.camera_lidar_start_scan_min_control_t,
         camera_lidar_start_agreement_deg=args.camera_lidar_start_agreement_deg,
+        camera_lidar_edge_agreement_deg=args.camera_lidar_edge_agreement_deg,
         intrinsics=tuple(args.intrinsics),
         cache_dir=None
         if args.no_cache
@@ -5274,6 +5288,7 @@ def _cmd_check(args: argparse.Namespace) -> int:
             camera_lidar_motion=args.camera_lidar_motion,
             camera_lidar_start_scan_min_control_t=args.camera_lidar_start_scan_min_control_t,
             camera_lidar_start_agreement_deg=args.camera_lidar_start_agreement_deg,
+            camera_lidar_edge_agreement_deg=args.camera_lidar_edge_agreement_deg,
             camera_lidar_overlay=bool(args.html),
             board=args.board,
             intrinsics=tuple(args.intrinsics),
