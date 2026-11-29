@@ -1,0 +1,324 @@
+{
+  "analysis": "post hoc development",
+  "status": "incomplete",
+  "drives": [
+    "24642607-2a51-384a-90a7-228067956d05"
+  ],
+  "errors": {},
+  "metrics": {
+    "current": {
+      "drives": 1,
+      "scored_drives": 1,
+      "failed_drives": [],
+      "inconclusive_drives": [],
+      "flagged_baselines": [],
+      "max_baseline_judged_error_deg": 0.10000000000000278,
+      "max_turned_judged_error_deg": 0.14999847710743938,
+      "judged_axes": 3,
+      "scored_axes": 3,
+      "all_axes": 3,
+      "judged_fraction_scored": 1.0,
+      "judged_fraction_all": 1.0,
+      "trials": {
+        "3deg": {
+          "counted": 3,
+          "flagged": 3,
+          "flagged_fraction": 1.0,
+          "judged_right": 0
+        },
+        "1deg": {
+          "counted": 3,
+          "flagged": 3,
+          "flagged_fraction": 1.0,
+          "judged_right": 0
+        }
+      }
+    },
+    "proposed": {
+      "drives": 1,
+      "scored_drives": 1,
+      "failed_drives": [],
+      "inconclusive_drives": [],
+      "flagged_baselines": [],
+      "max_baseline_judged_error_deg": 0.10000000000000278,
+      "max_turned_judged_error_deg": 0.14999752529940508,
+      "judged_axes": 3,
+      "scored_axes": 3,
+      "all_axes": 3,
+      "judged_fraction_scored": 1.0,
+      "judged_fraction_all": 1.0,
+      "trials": {
+        "3deg": {
+          "counted": 3,
+          "flagged": 3,
+          "flagged_fraction": 1.0,
+          "judged_right": 0
+        },
+        "1deg": {
+          "counted": 3,
+          "flagged": 3,
+          "flagged_fraction": 1.0,
+          "judged_right": 0
+        }
+      }
+    }
+  },
+  "scores": {
+    "current": {
+      "24642607-2a51-384a-90a7-228067956d05": {
+        "state": "scored",
+        "reason": "",
+        "verdict": "pass",
+        "axes": {
+          "roll": {
+            "judged": true,
+            "status": "pass",
+            "error_deg": 0.05000000000000635
+          },
+          "pitch": {
+            "judged": true,
+            "status": "pass",
+            "error_deg": 0.10000000000000278
+          },
+          "yaw": {
+            "judged": true,
+            "status": "pass",
+            "error_deg": -0.1000000000000018
+          }
+        },
+        "trials": {
+          "x:3": {
+            "counted": true,
+            "flagged": true,
+            "judged_right": false,
+            "outcome": "flagged",
+            "verdict": "fail",
+            "turned_axis_status": "fail",
+            "reading_deg": 2.8999999999999977,
+            "other_axes_flagged": [],
+            "judged_errors_deg": {
+              "roll": 0.09999923855612712,
+              "pitch": 0.09995507487825346,
+              "yaw": -0.0026174157512102426
+            }
+          },
+          "y:3": {
+            "counted": true,
+            "flagged": true,
+            "judged_right": false,
+            "outcome": "flagged",
+            "verdict": "fail",
+            "turned_axis_status": "fail",
+            "reading_deg": 2.8499999999999925,
+            "other_axes_flagged": [],
+            "judged_errors_deg": {
+              "roll": 0.1025728812094929,
+              "pitch": 0.14999847710743938,
+              "yaw": -0.09733802977367671
+            }
+          },
+          "z:3": {
+            "counted": true,
+            "flagged": true,
+            "judged_right": false,
+            "outcome": "flagged",
+            "verdict": "fail",
+            "turned_axis_status": "fail",
+            "reading_deg": 3.0500000000000016,
+            "other_axes_flagged": [],
+            "judged_errors_deg": {
+              "roll": 0.052594352366269595,
+              "pitch": 0.09864524010534699,
+              "yaw": -0.0500009517961258
+            }
+          },
+          "x:1": {
+            "counted": true,
+            "flagged": true,
+            "judged_right": false,
+            "outcome": "flagged",
+            "verdict": "warn",
+            "turned_axis_status": "warn",
+            "reading_deg": 0.9000000000000148,
+            "other_axes_flagged": [],
+            "judged_errors_deg": {
+              "roll": 0.09999968269433301,
+              "pitch": 0.09955885461174645,
+              "yaw": -0.05087023316713815
+            }
+          },
+          "y:1": {
+            "counted": true,
+            "flagged": true,
+            "judged_right": false,
+            "outcome": "flagged",
+            "verdict": "warn",
+            "turned_axis_status": "warn",
+            "reading_deg": 0.9000000000000086,
+            "other_axes_flagged": [],
+            "judged_errors_deg": {
+              "roll": 0.05087023316713636,
+              "pitch": 0.09999968269432986,
+              "yaw": -0.09955885461174518
+            }
+          },
+          "z:1": {
+            "counted": true,
+            "flagged": true,
+            "judged_right": false,
+            "outcome": "flagged",
+            "verdict": "fail",
+            "turned_axis_status": "fail",
+            "reading_deg": 1.0000000000000195,
+            "other_axes_flagged": [],
+            "judged_errors_deg": {
+              "roll": 0.10086756559334609,
+              "pitch": 0.0991222806457343,
+              "yaw": -5.07688038825685e-07
+            }
+          }
+        },
+        "fetch": {}
+      }
+    },
+    "proposed": {
+      "24642607-2a51-384a-90a7-228067956d05": {
+        "state": "scored",
+        "reason": "",
+        "verdict": "pass",
+        "axes": {
+          "roll": {
+            "judged": true,
+            "status": "pass",
+            "error_deg": 0.05000000000000635
+          },
+          "pitch": {
+            "judged": true,
+            "status": "pass",
+            "error_deg": 0.10000000000000278
+          },
+          "yaw": {
+            "judged": true,
+            "status": "pass",
+            "error_deg": -0.1000000000000018
+          }
+        },
+        "trials": {
+          "x:3": {
+            "counted": true,
+            "flagged": true,
+            "judged_right": false,
+            "outcome": "flagged",
+            "verdict": "fail",
+            "turned_axis_status": "fail",
+            "reading_deg": 2.9000000000000083,
+            "other_axes_flagged": [],
+            "judged_errors_deg": {
+              "roll": 0.09999904819513362,
+              "pitch": 0.1012637827529829,
+              "yaw": 0.047360121687503316
+            }
+          },
+          "y:3": {
+            "counted": true,
+            "flagged": true,
+            "judged_right": false,
+            "outcome": "flagged",
+            "verdict": "fail",
+            "turned_axis_status": "fail",
+            "reading_deg": 2.8500000000000103,
+            "other_axes_flagged": [],
+            "judged_errors_deg": {
+              "roll": 0.10388159406400138,
+              "pitch": 0.14999752529940508,
+              "yaw": -0.14731575751316123
+            }
+          },
+          "z:3": {
+            "counted": true,
+            "flagged": true,
+            "judged_right": false,
+            "outcome": "flagged",
+            "verdict": "fail",
+            "turned_axis_status": "fail",
+            "reading_deg": 3.049999999999987,
+            "other_axes_flagged": [],
+            "judged_errors_deg": {
+              "roll": 0.05128565944219277,
+              "pitch": 0.048668273591219925,
+              "yaw": -0.050000380718418704
+            }
+          },
+          "x:1": {
+            "counted": true,
+            "flagged": true,
+            "judged_right": false,
+            "outcome": "flagged",
+            "verdict": "warn",
+            "turned_axis_status": "warn",
+            "reading_deg": 0.8999999999999989,
+            "other_axes_flagged": [],
+            "judged_errors_deg": {
+              "roll": 0.09999949231093332,
+              "pitch": 0.09912253226697637,
+              "yaw": -0.10086782164496871
+            }
+          },
+          "y:1": {
+            "counted": true,
+            "flagged": true,
+            "judged_right": false,
+            "outcome": "flagged",
+            "verdict": "warn",
+            "turned_axis_status": "warn",
+            "reading_deg": 0.9000000000000086,
+            "other_axes_flagged": [],
+            "judged_errors_deg": {
+              "roll": 0.05087023316713636,
+              "pitch": 0.09999968269432986,
+              "yaw": -0.09955885461174518
+            }
+          },
+          "z:1": {
+            "counted": true,
+            "flagged": true,
+            "judged_right": false,
+            "outcome": "flagged",
+            "verdict": "fail",
+            "turned_axis_status": "fail",
+            "reading_deg": 1.0499999999999907,
+            "other_axes_flagged": [],
+            "judged_errors_deg": {
+              "roll": 0.05087003946709788,
+              "pitch": 0.09955847551863402,
+              "yaw": -0.05000031730467286
+            }
+          }
+        },
+        "fetch": {}
+      }
+    }
+  },
+  "proposed_margin": null,
+  "proposed_options": {
+    "cross_beam_edges": true,
+    "edge_agreement_deg": 0.5
+  },
+  "coverage_change_percentage_points": 0.0,
+  "audit_thresholds": null,
+  "provenance": {
+    "generator": "tools/kitti_camera_lidar_v3_replay.py",
+    "generator_version": "1",
+    "git_commit": "d0e87c235287b1e41fd252590eac609a1f2353b0",
+    "generator_sha256": "9b28868c694e1d32ca458834026121f350cc02a78e0bf03995211bd2bd4f425a",
+    "estimator_sha256": "1a4512e143dcca9f3d6ea377079f5c1148cd0cc5eaa8ccbfab2809736b92d368",
+    "scoring_helpers_sha256": {
+      "score_kitti_camera_lidar_v2": "8e0bf8b1dca37ac33b1b7818ec28c22353ca5b79fcd7f49591c7d65a7674ce7d",
+      "kitti_camera_lidar_v3_development": "06b3e6035ce17c41c0427ed0ad02f57d65e49d1806e01d0a3155fed95c411dfd"
+    },
+    "capture_manifests_sha256": {
+      "24642607-2a51-384a-90a7-228067956d05": "df92ba61a7cf39eec780f700e671bdd696ede1d57c9732efc584e13e309cf263"
+    },
+    "reference": "each Argoverse 2 log's published calibration, not ground truth"
+  }
+}

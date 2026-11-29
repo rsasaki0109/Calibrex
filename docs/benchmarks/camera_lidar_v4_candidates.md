@@ -506,6 +506,21 @@ exists as a screen over saved fits; `calibrex check` does not run it yet. A v4 f
 first needs the rule inside the check (two fits per run), its parity with this screen
 on the 30 logs, and then a pre-registration of the 150 test logs.
 
+**The rule inside the check (2026-11-29).** `calibrex check|estimate|drift
+--camera-lidar-edge-agreement-deg 0.5` (opt-in, `d0e87c23`) adds the cross-beam edges
+and fits a second time from them alone, so the camera-LiDAR pair takes about twice as
+long. It then withholds the rotation axes on which the two fits differ. A withheld axis
+becomes unobservable, and its reason names the difference. The artifact records it in
+`edge_disagreement_deg`. Replayed through the estimator on the saved inputs of all 30
+development logs, the check's scores equal the screen's on every log and every run, to
+1e-9 ([replays](../assets/camera_lidar_v4/av2_dev_r3_20261128/edge_agreement_parity/replay/)).
+A real `calibrex check` on a reconverted bag of 22052525 gives the same baseline as the
+replay (pass, roll and pitch judged). On the camera turned +3° about camera-x, the check
+withholds roll, because the cross-beam-alone fit differs by 3.15°, so the turn is not
+judged right ([outputs](../assets/camera_lidar_v4/av2_dev_r3_20261128/edge_agreement_parity/)).
+Its verdict there is still `pass`, on pitch alone. The v2 scorer counts such a turn as
+missed, and the claim's 20 % allowance must hold it.
+
 **No v4 claim is frozen.** Gates of 4.5° and a 45 % vendor-flag allowance would
 be honest, but they would not support a meaningful check claim. The 150
 evaluation logs stay unread.
