@@ -263,6 +263,11 @@ class EdgeAlignmentOptions:
     # beams so that the beam spacing does not bias them. False keeps the v2 inputs and is
     # left out of ``as_dict``. A development option, not a validated default.
     cross_beam_edges: bool = False
+    # Optional: drop the along-beam edges, keeping only the cross-beam ones (needs
+    # ``cross_beam_edges``). A second fit from object tops and undersides alone, to compare
+    # with the fit from both. True keeps them and is left out of ``as_dict``. A development
+    # option, not a validated default.
+    along_beam_edges: bool = True
     preparation_workers: int = 1
 
     def __post_init__(self) -> None:
@@ -289,6 +294,8 @@ class EdgeAlignmentOptions:
             and self.start_scan_min_control_t >= self.min_control_t
         ):
             raise ValueError("start_scan_min_control_t must be finite and at least min_control_t")
+        if not self.along_beam_edges and not self.cross_beam_edges:
+            raise ValueError("dropping the along-beam edges needs cross_beam_edges")
         if self.start_agreement_deg is not None and not (
             math.isfinite(self.start_agreement_deg) and self.start_agreement_deg > 0.0
         ):
@@ -310,6 +317,7 @@ class EdgeAlignmentOptions:
             for key, value in asdict(self).items()
             if not (key == "start_agreement_deg" and value is None)
             and not (key == "cross_beam_edges" and value is False)
+            and not (key == "along_beam_edges" and value is True)
         }
 
 
@@ -465,6 +473,7 @@ def lidar_depth_edges(
     unstructured: bool = False,
     measured_points: Float32Array | None = None,
     cross_beam: bool = False,
+    along_beam: bool = True,
 ) -> tuple[Float32Array, Float32Array, int, float]:
     """Near-side depth discontinuities along each beam (Levinson-Thrun Eq. 2).
 
@@ -482,6 +491,7 @@ def lidar_depth_edges(
 
     ``cross_beam`` adds near-side jumps between vertically adjacent beams, see
     :func:`_cross_beam_depth_edges`; the ``max_points`` strongest of both kinds are kept.
+    ``along_beam=False`` (with ``cross_beam``) keeps the cross-beam edges alone.
     """
 
     xyz = np.asarray(points, dtype=np.float64)
@@ -545,7 +555,7 @@ def lidar_depth_edges(
             np.zeros_like(range_s),
         ]
     )
-    selected = jump >= min_jump_m
+    selected = (jump >= min_jump_m) & along_beam
     edge_points = xyz[order][selected].astype(np.float32)
     weights = np.power(jump[selected], exponent).astype(np.float32)
     if cross_beam:
@@ -735,6 +745,7 @@ def _body_frame_diagnosis(
             unstructured=options.unstructured_lidar,
             measured_points=frame.measured_points,
             cross_beam=options.cross_beam_edges,
+            along_beam=options.along_beam_edges,
         )[0]
         for frame in sample
     ]
@@ -929,6 +940,7 @@ def _depth_edge_inputs(
             unstructured=options.unstructured_lidar,
             measured_points=frame.measured_points,
             cross_beam=options.cross_beam_edges,
+            along_beam=options.along_beam_edges,
         )
 
     if preparation_cache is None:
@@ -942,6 +954,8 @@ def _depth_edge_inputs(
     )
     if options.cross_beam_edges:
         settings += ("cross-beam",)
+    if not options.along_beam_edges:
+        settings += ("no-along-beam",)
     if frame.measured_points is not None:
         measured = np.ascontiguousarray(frame.measured_points)
         settings += (hashlib.sha256(measured).hexdigest(), measured.dtype.str, measured.shape)

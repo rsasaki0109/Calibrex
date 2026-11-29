@@ -199,7 +199,14 @@ def _same(left: Any, right: Any) -> bool:
     return bool(left == right)
 
 
-def screen(directory: Path, candidates: dict[str, dict[str, np.ndarray]]) -> dict[str, Any]:
+def screen(
+    directory: Path,
+    candidates: dict[str, dict[str, np.ndarray]],
+    compare_with: Path | None = None,
+) -> dict[str, Any]:
+    """Score default, cross-beam and agreement; the agreement compares the cross-beam fit
+    with the default fit, or with ``compare_with``'s proposed fit of the same run."""
+
     scorer = _tool("score_kitti_camera_lidar_v2")
     rules = ("default", "cross_beam", "agreement")
     scores: dict[str, dict[str, Any]] = {rule: {} for rule in rules}
@@ -217,16 +224,23 @@ def screen(directory: Path, candidates: dict[str, dict[str, np.ndarray]]) -> dic
         for run in RUNS:
             default = load_camera_lidar_edge(root / "current" / f"{run}.json")
             cross = load_camera_lidar_edge(root / "proposed" / f"{run}.json")
+            other = (
+                default
+                if compare_with is None
+                else load_camera_lidar_edge(compare_with / log / log / "proposed" / f"{run}.json")
+            )
             _CANDIDATES.clear()
-            for fit in (default, cross):
+            for fit in (default, cross, other):
                 assert fit.start_transform is not None
                 _CANDIDATES[fit.start_transform.model_dump_json()] = candidates[log][run]
-            withheld = withheld_axes(cross, default)
+            withheld = withheld_axes(cross, other)
             withheld_log[log][run] = {
                 "default": raw_delta(default),
                 "cross_beam": raw_delta(cross),
                 "withheld": sorted(withheld),
             }
+            if compare_with is not None:
+                withheld_log[log][run]["compared_fit"] = raw_delta(other)
             inputs["default"][run] = run_input(default, set())
             inputs["cross_beam"][run] = run_input(cross, set())
             inputs["agreement"][run] = run_input(cross, withheld)
@@ -272,10 +286,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("directory", type=Path)
     parser.add_argument("candidates", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument(
+        "--compare-with",
+        type=Path,
+        default=None,
+        help="replay directory whose proposed fits the cross-beam fits must agree with "
+        "(default: the default fits of DIRECTORY)",
+    )
     args = parser.parse_args(argv)
     if args.output.exists():
         raise ValueError("refuse overwrite: the screen runs once")
-    found = screen(args.directory, load_candidates(args.candidates))
+    found = screen(args.directory, load_candidates(args.candidates), args.compare_with)
     result = {"schema_version": SCHEMA, **found, "criteria_text": CRITERIA}
     result["provenance"] = {
         "generator": "tools/av2_cross_beam_agreement_screen.py",
@@ -285,6 +306,7 @@ def main(argv: list[str] | None = None) -> int:
         ).stdout.strip(),
         "created_at": datetime.now(timezone.utc).isoformat(),
         "inputs": str(args.directory),
+        "compared_with": None if args.compare_with is None else str(args.compare_with),
         "candidates_sha256": hashlib.sha256(args.candidates.read_bytes()).hexdigest(),
         "scope": "post hoc development on the AV2 logs that motivated the rule; not a claim",
         "reference": "each Argoverse 2 log's published calibration, not ground truth",

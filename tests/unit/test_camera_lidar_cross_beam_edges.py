@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from calibrex.evaluation.camera_lidar_edge import EdgeAlignmentOptions, lidar_depth_edges
 
@@ -77,3 +78,17 @@ def test_cross_beam_option_is_off_and_absent_by_default() -> None:
     default = lidar_depth_edges(points, **OPTIONS)
     off = lidar_depth_edges(points, cross_beam=False, **OPTIONS)
     assert all(np.array_equal(a, b) for a, b in zip(default[:2], off[:2], strict=True))
+
+
+def test_cross_beam_edges_alone() -> None:
+    points = _cast(np.arange(-15.0, 10.01, 1.0))
+    along, _, _, _ = lidar_depth_edges(points, **OPTIONS)
+    both, _, _, _ = lidar_depth_edges(points, cross_beam=True, **OPTIONS)
+    alone, _, _, _ = lidar_depth_edges(points, cross_beam=True, along_beam=False, **OPTIONS)
+    assert len(alone) == len(both) - len(along) > 50
+    assert np.allclose(alone[:, 0], BOX_X, atol=0.05)
+    assert "along_beam_edges" not in EdgeAlignmentOptions(cross_beam_edges=True).as_dict()
+    record = EdgeAlignmentOptions(cross_beam_edges=True, along_beam_edges=False).as_dict()
+    assert record["along_beam_edges"] is False
+    with pytest.raises(ValueError, match="needs cross_beam_edges"):
+        EdgeAlignmentOptions(along_beam_edges=False)

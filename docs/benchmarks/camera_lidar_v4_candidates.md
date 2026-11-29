@@ -447,6 +447,29 @@ not lean on the along-beam fit would need its own protocol. One candidate is a f
 from cross-beam edges alone, or a cross-start check within the cross-beam fit. These
 logs have now shaped two rules.
 
+### Cross-beam alone agreement screen (protocol, committed before it ran)
+
+This is a one-shot development screen and the second rule shaped by these 30 logs. It is
+not a claim.
+
+**Rule.** The along-beam fit was the weaker partner above. This screen compares the
+cross-beam fit with a fit from the cross-beam edges alone instead (`cross_beam_edges`
+with `along_beam_edges=False`, an opt-in development option). Both fits use the same
+saved inputs and the unchanged estimator. An axis the cross-beam fit judges is withheld
+(unchecked, with no forced warning) in two cases:
+
+- the two raw estimates differ by more than 0.5°;
+- either fit returned no transform.
+
+`tools/av2_cross_beam_agreement_screen.py --compare-with` applies the rule. The
+alone fits come from one replay of all 30 development logs with
+`tools/kitti_camera_lidar_v3_replay.py compare`, from this commit. Every failed replay is
+kept and reported.
+
+**Carried forward**, as the cross-beam check option for a v4 freeze, only if all seven
+criteria of the previous screen hold against the default rule on the same runs. One
+of them is that 3° detection may drop by at most 0.05.
+
 **No v4 claim is frozen.** Gates of 4.5° and a 45 % vendor-flag allowance would
 be honest, but they would not support a meaningful check claim. The 150
 evaluation logs stay unread.
