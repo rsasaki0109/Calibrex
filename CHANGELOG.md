@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Camera-LiDAR v4 development, Argoverse 2:
+  - The v3 replay snapshots now keep the measured points. Since `a6e64ef1` the check
+    reads beams from them, and the 30-log development batch had stopped matching its
+    replays.
+  - The third batch (current check) flags the vendor calibration on 9 of 28 logs.
+  - The opt-in `cross_beam_edges` adds range jumps between vertically adjacent beams.
+    It cuts the flags to 4 and the worst judged baseline axis from 2.8 to 1.4 deg.
+    But it judges one 3 deg turn right, so it is not carried forward.
+  - Development only, no claim
+    ([page](docs/benchmarks/camera_lidar_v4_candidates.md#third-development-batch-and-cross-beam-edges-2026-11-28)).
 - `calibrex intrinsics rotate` accepts raw ROS 1 bag images and can select a bag interval
   with `--start-seconds` and `--seconds`.
 - The preregistered TUM-VI rotation-intrinsics audit passed 0 of 10 evaluation cases.

@@ -1,0 +1,179 @@
+{
+  "schema_version": "calibrex.av2_camera_lidar_v4_batch/v0.1",
+  "analysis": "gate derivation from the 30 Argoverse 2 development logs; no verdict",
+  "primary": {
+    "metrics": {
+      "drives": 30,
+      "scored_drives": 28,
+      "failed_drives": [],
+      "inconclusive_drives": [
+        "185d3943-dd15-397a-8b2e-69cd86628fb7",
+        "25e5c600-36fe-3245-9cc0-40ef91620c22"
+      ],
+      "flagged_baselines": [
+        "04994d08-156c-3018-9717-ba0e29be8153",
+        "05fa5048-f355-3274-b565-c0ddc547b315",
+        "0b86f508-5df9-4a46-bc59-5b9536dbde9f",
+        "0fb7276f-ecb5-3e5b-87a8-cc74c709c715",
+        "11ba4e81-c26f-3cd1-827d-b6913bcef64e",
+        "182ba3f7-b89a-36cc-ae40-32a341b0d3e9",
+        "19350c96-623d-4d77-af96-f8c23f00c358",
+        "214e388e-cbd7-3dde-a204-d2ec42298808",
+        "27be7d34-ecb4-377b-8477-ccfd7cf4d0bc"
+      ],
+      "max_baseline_judged_error_deg": 2.799999999999989,
+      "max_turned_judged_error_deg": 7.467391425110394,
+      "judged_axes": 64,
+      "scored_axes": 84,
+      "all_axes": 90,
+      "judged_fraction_scored": 0.7619047619047619,
+      "judged_fraction_all": 0.7111111111111111,
+      "trials": {
+        "3deg": {
+          "counted": 64,
+          "flagged": 56,
+          "flagged_fraction": 0.875,
+          "judged_right": 0
+        },
+        "1deg": {
+          "counted": 64,
+          "flagged": 57,
+          "flagged_fraction": 0.890625,
+          "judged_right": 5
+        }
+      }
+    },
+    "gates": {
+      "judged-axis-accuracy": {
+        "development_worst_deg": 2.799999999999989,
+        "times_1_5": 4.199999999999983,
+        "threshold_deg": 4.25
+      },
+      "turned-judged-axis-accuracy": {
+        "development_worst_deg": 7.467391425110394,
+        "times_1_5": 11.201087137665592,
+        "threshold_deg": 11.25
+      },
+      "judged-axis-coverage": {
+        "development": 0.7619047619047619,
+        "threshold": 0.5
+      },
+      "scored-segments-coverage": {
+        "development": "28 of 30",
+        "threshold_segments": 93
+      },
+      "turn-3deg-flagged": {
+        "development": "8 of 64",
+        "upper_bound_95": 0.2142556703086208,
+        "allowance": 0.25
+      },
+      "turn-1deg-flagged": {
+        "development": "7 of 64",
+        "allowance": 0.25
+      },
+      "turn-3deg-never-judged-right": {
+        "development": 0,
+        "allowed": 0
+      },
+      "no-failed-segments": {
+        "development": [],
+        "allowed": 0
+      },
+      "vendor-calibration-flagged": {
+        "development": "9 of 28",
+        "upper_bound_95": 0.4937889719191345,
+        "allowance": 0.5,
+        "flagged": [
+          "04994d08-156c-3018-9717-ba0e29be8153",
+          "05fa5048-f355-3274-b565-c0ddc547b315",
+          "0b86f508-5df9-4a46-bc59-5b9536dbde9f",
+          "0fb7276f-ecb5-3e5b-87a8-cc74c709c715",
+          "11ba4e81-c26f-3cd1-827d-b6913bcef64e",
+          "182ba3f7-b89a-36cc-ae40-32a341b0d3e9",
+          "19350c96-623d-4d77-af96-f8c23f00c358",
+          "214e388e-cbd7-3dde-a204-d2ec42298808",
+          "27be7d34-ecb4-377b-8477-ccfd7cf4d0bc"
+        ]
+      }
+    }
+  },
+  "secondary": {
+    "metrics": {
+      "drives": 30,
+      "scored_drives": 28,
+      "failed_drives": [],
+      "inconclusive_drives": [
+        "185d3943-dd15-397a-8b2e-69cd86628fb7",
+        "25e5c600-36fe-3245-9cc0-40ef91620c22"
+      ],
+      "flagged_baselines": [
+        "04994d08-156c-3018-9717-ba0e29be8153",
+        "05fa5048-f355-3274-b565-c0ddc547b315",
+        "0b86f508-5df9-4a46-bc59-5b9536dbde9f",
+        "0fb7276f-ecb5-3e5b-87a8-cc74c709c715",
+        "11ba4e81-c26f-3cd1-827d-b6913bcef64e",
+        "182ba3f7-b89a-36cc-ae40-32a341b0d3e9",
+        "19350c96-623d-4d77-af96-f8c23f00c358",
+        "19f53e16-9f99-3035-9672-7e860f3b0048",
+        "214e388e-cbd7-3dde-a204-d2ec42298808",
+        "27be7d34-ecb4-377b-8477-ccfd7cf4d0bc"
+      ],
+      "max_baseline_judged_error_deg": 2.799999999999989,
+      "max_turned_judged_error_deg": 4.499561042395209,
+      "judged_axes": 61,
+      "scored_axes": 84,
+      "all_axes": 90,
+      "judged_fraction_scored": 0.7261904761904762,
+      "judged_fraction_all": 0.6777777777777778,
+      "trials": {
+        "3deg": {
+          "counted": 61,
+          "flagged": 23,
+          "flagged_fraction": 0.3770491803278688,
+          "judged_right": 0
+        },
+        "1deg": {
+          "counted": 61,
+          "flagged": 50,
+          "flagged_fraction": 0.819672131147541,
+          "judged_right": 3
+        }
+      }
+    },
+    "gates": {
+      "baseline-warned": {
+        "development": "10 of 28",
+        "upper_bound_95": 0.5299788880143323,
+        "allowance": 0.55
+      },
+      "judged-axis-accuracy": {
+        "development_worst_deg": 2.799999999999989,
+        "times_1_5": 4.199999999999983,
+        "threshold_deg": 4.25
+      },
+      "turned-judged-axis-accuracy": {
+        "development_worst_deg": 4.499561042395209,
+        "times_1_5": 6.749341563592814,
+        "threshold_deg": 6.75
+      },
+      "turn-3deg-run-flagged": {
+        "development": "2 of 61",
+        "upper_bound_95": 0.0996348801942324,
+        "allowance": 0.1
+      },
+      "turn-1deg-run-flagged": {
+        "development": "3 of 61",
+        "upper_bound_95": 0.12223140113067367,
+        "allowance": 0.15
+      }
+    }
+  },
+  "provenance": {
+    "generator": "tools/av2_camera_lidar_v4_batch.py",
+    "generator_sha256": "cada0a6da022d92a2428494770cb20a182b238ec4c8aad99fe2ab959114e9d02",
+    "git_commit": "aae0ce76a27ba46377ba6626122589d1ca3987b4",
+    "created_at": "2026-11-29T02:00:11.743673+00:00",
+    "rule_document_sha256": "facf45bec46b7e4b5e3730fb49520f38f99d45e09e2b753a2e1302126929d586",
+    "manifest_sha256": "7f943d2c9bb61e9ff32258bb49606777d68375beb57a8b9d17a59bc3bca7cd9d"
+  }
+}

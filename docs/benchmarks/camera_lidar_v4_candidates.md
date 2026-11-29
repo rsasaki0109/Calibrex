@@ -301,6 +301,81 @@ gives noisy raw estimates. Clean logs therefore lose axes too (17 of 23 lose
 at least one), and turned runs lose the axis that was turned. As committed,
 it is recorded and not adopted. Per-log forensics on Argoverse 2 stop here.
 
+## Third development batch and cross-beam edges (2026-11-28)
+
+**Status: development only. No v4 claim is frozen, and the 150 evaluation logs stay
+unread.**
+
+### The batch had stopped matching its own replays
+
+`a6e64ef1` (2026-11-21) made the check read depth-edge beams from the points as
+measured, before they are moved to the image time. The v3 replay snapshots kept only
+the moved points. A replay then found different beams from the real check (02678d04
+baseline: 79 median rings replayed, 71 captured), and the batch failed its parity
+check on the first log. `48d19adf` stores the measured points in the snapshots
+(`has_measured_points`; older snapshots still load). All 30 development logs then ran
+from commit `aae0ce76` with no failed attempt
+([receipts and gates](../assets/camera_lidar_v4/av2_dev_r3_20261128/gates.json)).
+The second batch predates `a6e64ef1`, so its numbers are not those of the current check.
+The current default rule gives:
+
+| Requirement | Second batch | Third batch (current check) | Gate by the rule |
+| --- | --- | --- | --- |
+| Vendor calibration flagged | 7 of 28 | 9 of 28 | ≤ 0.5 |
+| Worst judged baseline axis | 3.00° | 2.80° | ≤ 4.25° |
+| Worst judged turned-run axis | 7.12° | 7.47° | ≤ 11.25° |
+| Judged baseline axes | 0.75 | 0.76 | ≥ 0.5 |
+| 3° turns missed / judged right | 5 of 63 / 0 | 8 of 64 / 0 | ≤ 0.25 / none |
+| 1° turns missed | 6 of 63 | 7 of 64 | ≤ 0.25 |
+
+### Cross-beam depth edges (opt-in, replayed on the same inputs)
+
+The default edges are range jumps along a beam. These are the sides of objects, so they
+fix the camera's tilt only through their ends. `cross_beam_edges` (opt-in, `aae0ce76`)
+adds near-side range jumps between vertically adjacent beams at one azimuth. These
+are object tops and undersides, and each is placed halfway between the two beams. A
+jump counts only when it is three times the range change to the other side, so a flat
+road gives none. The option was written after the tilt diagnosis above and tried on
+0fb7276f before the full replay. The replay ran every log once
+([per-log comparisons and gates](../assets/camera_lidar_v4/av2_dev_r3_20261128/cross_beam/gates.json)):
+
+| 28 scored development logs | Default | Cross-beam |
+| --- | ---: | ---: |
+| Vendor calibration flagged (warn or fail) | 9 | 4 |
+| Judged baseline axes beyond 0.5° | 10 | 4 |
+| Worst judged baseline / turned-run axis | 2.80° / 7.47° | 1.40° / 3.00° |
+| Judged baseline axes | 0.76 | 0.81 |
+| 3° turns missed | 8 of 64 | 6 of 68 |
+| 1° turns missed | 7 of 64 | 4 of 68 |
+| 3° turns judged right | 0 | **1** (22052525, camera-x +3°) |
+| 1° turns judged right | 5 | 3 |
+
+Cross-beam edges halve the wrong judgements and the vendor flags, and they keep the
+coverage. 0fb7276f goes from fail (camera-x −2.8°) to inconclusive. 05fa5048 and
+214e388e still fail, at −1.4° and −1.25°. The rule's gates from these values would be
+2.25°, 4.5° and a 30 % vendor-flag allowance. However, the development batch already
+breaks its own "no 3° turn judged right" gate. On 22052525 the camera turned +3° about
+camera-x stays where it starts, and the cross-beam evidence judges it right. The
+default rule flags that turn. **So the option is not carried forward as it stands.** A
+v4 freeze with it would expect several such cases on 150 logs.
+
+### Diagnostics on 0fb7276f (post hoc, development data)
+
+These diagnostics changed nothing in the check:
+
+- **Not the lens model.** Scaling the published `k1..k3` from −1 to +1 leaves the
+  objective's camera-x maximum at −2.75° to −3.0°. On 02678d04 the pinhole projection
+  (0) scores best, so the images are already undistorted, as `av2-api` assumes.
+- **Not the edge's orientation.** Scoring along-beam edges only against the horizontal
+  image gradient (vertical image edges) still peaks at −2.5°.
+- **Not a range effect.** Edge points at 20–40 m and beyond 40 m both peak at −2.75°
+  to −3.5°. Only those within 20 m with cross-beam edges peak near the vendor
+  calibration (+0.25°).
+- **The beams are smeared in the measured points.** Argoverse 2 sweeps are already
+  motion-compensated into one ego pose. Moving frames therefore show 37–88 elevation
+  clusters for the 32-beam `up_lidar`, with elevations down to −43°, while the stationary
+  frames show 32. Whether this causes the tilt is not tested.
+
 **No v4 claim is frozen.** Gates of 4.5° and a 45 % vendor-flag allowance would
 be honest, but they would not support a meaningful check claim. The 150
 evaluation logs stay unread.
@@ -312,6 +387,10 @@ evaluation logs stay unread.
    not remove them at an acceptable cost. A v4 freeze needs an objective that
    avoids that optimum (for example more vertical evidence from `down_lidar`,
    or a different edge weighting), developed only on development data.
+   Cross-beam edges (2026-11-28, above) halve the wrong judgements but judge one
+   3° turn right. Next, make a cross-beam optimum agree with the along-beam one, or
+   withhold the axis. This must not cost the 3° detection that the half-image screen
+   lost.
 2. **Boreas.** A camera, LiDAR and Applanix converter, and a split with the
    two INS-LiDAR sequences as development data. Boreas is the second dataset
    family the research plan's final gate needs.
