@@ -690,7 +690,7 @@ def test_edge_agreement_keeps_agreeing_axes_and_withholds_the_others(
     assert turned.edge_disagreement_deg["roll"] == pytest.approx(2.0, abs=0.05)
     assert any("cross-beam edges alone" in reason for reason in turned.policy_reasons)
     (roll,) = [a for a in camera_lidar_axis_estimates(turned, candidate) if a.name == "roll"]
-    assert not roll.estimated and roll.unchecked_code == "unobservable"
+    assert not roll.estimated and roll.unchecked_code == "edge_disagreement"
     assert roll.unchecked_reason is not None and "cross-beam" in roll.unchecked_reason
     # The schema-validated artifact round-trips with the new field.
     again = type(turned).model_validate(turned.model_dump(mode="json"))

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- `calibrex check` names disputed axes. With `--camera-lidar-edge-agreement-deg`, an axis
+  withheld because the two fits disagree gets the reason code `edge_disagreement`.
+  - The table shows it as `pass (partial: pitch only; roll disputed)` and
+    `roll (disputed)`, and a `WARNING` line says the candidate may be off there.
+  - The verdict is unchanged. Forcing `warn` was weighed and rejected on the v4 runs:
+    it would warn on about 23 of 136 correct calibrations to catch 64 of 900 turned
+    runs that read pass.
+  - `--fail-on partial` still exits 1 on such a pass.
 - **Argoverse 2 camera-LiDAR check audit v4: refuted, 7 of 9 gates.** 150 unseen test
   logs, `calibrex check --camera-lidar-edge-agreement-deg 0.5`, every log on its first
   attempt.

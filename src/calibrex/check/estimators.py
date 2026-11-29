@@ -2588,7 +2588,11 @@ def camera_lidar_axis_estimates(
             estimates.append(AxisEstimate(name, unit, error, record.std_reported, True))
             continue
         code: Literal[
-            "unobservable", "control_not_detected", "no_estimate", "start_disagreement"
+            "unobservable",
+            "control_not_detected",
+            "no_estimate",
+            "start_disagreement",
+            "edge_disagreement",
         ] = "unobservable"
         disagreement = (artifact.start_disagreement_deg or {}).get(name)
         edge_disagreement = (artifact.edge_disagreement_deg or {}).get(name)
@@ -2614,6 +2618,7 @@ def camera_lidar_axis_estimates(
                 + (f" (above {bound:g} deg)" if isinstance(bound, (int, float)) else "")
                 + ", so one kind of edge alone may hold this optimum"
             )
+            code = "edge_disagreement"
         elif not rotation:
             reason = CAMERA_LIDAR_TRANSLATION_REASON
         elif control is not None and not control.detected:

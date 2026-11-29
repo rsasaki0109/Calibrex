@@ -102,7 +102,14 @@ class AxisEstimate:
     estimated: bool
     unchecked_reason: str | None = None
     unchecked_code: (
-        Literal["unobservable", "control_not_detected", "no_estimate", "start_disagreement"] | None
+        Literal[
+            "unobservable",
+            "control_not_detected",
+            "no_estimate",
+            "start_disagreement",
+            "edge_disagreement",
+        ]
+        | None
     ) = None
     floor: float | None = None
     """A floor for this axis (in ``unit``) that applies when larger than the option's floor."""

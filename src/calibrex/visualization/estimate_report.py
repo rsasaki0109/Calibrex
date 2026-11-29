@@ -33,6 +33,7 @@ _STATUS_TEXT = {
     "no_estimate": "no estimate",
     "not_estimated": "not estimated",
     "start_disagreement": "starts disagree",
+    "edge_disagreement": "edge kinds disagree",
 }
 _PAIR_CLASS = {"estimated": "pass", "partial": "warn", "failed": "fail", "skipped": "skipped"}
 _POLICY_CLASS = {"pass": "pass", "warn": "warn", "fail": "fail"}
@@ -44,7 +45,7 @@ _CSS = (
     _CHECK_CSS
     + """
 .observed { background: var(--pass-bg); color: var(--pass-fg); }
-.unobservable, .control_not_detected, .start_disagreement {
+.unobservable, .control_not_detected, .start_disagreement, .edge_disagreement {
   background: var(--warn-bg); color: var(--warn-fg);
 }
 .no_estimate { background: var(--fail-bg); color: var(--fail-fg); }
