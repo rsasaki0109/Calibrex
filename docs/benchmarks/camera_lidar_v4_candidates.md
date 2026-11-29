@@ -525,6 +525,18 @@ missed, and the claim's 20 % allowance must hold it.
 be honest, but they would not support a meaningful check claim. The 150
 evaluation logs stay unread.
 
+## Pre-registration (2026-11-29)
+
+**Status: pre-registered, not yet run.** The claim, the 150 test logs, the check command,
+the scoring and the gates are in
+[`av2_camera_lidar_v4_preregistration.yaml`](av2_camera_lidar_v4_preregistration.yaml),
+frozen at code commit `393c3ffc`. The harness is `tools/av2_camera_lidar_v4_evaluate.py`,
+the scorer `tools/score_av2_camera_lidar_v4.py`, and the audit builder
+`tools/build_av2_camera_lidar_v4_audit.py`. A dry run on development log 22052525 took
+123 s, and its scores equal the parity replay
+([record](../assets/camera_lidar_v4/v4_dry_run_20261129/)). No test log's sensor data has
+been read. The evaluation runs once, from `main`, after this file is merged.
+
 ## Next steps (not yet decided)
 
 1. **Edge objective.** The negative camera-x readings are a false optimum of
