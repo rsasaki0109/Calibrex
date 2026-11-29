@@ -1578,12 +1578,29 @@ def estimate_from_frames(
             )
         )
 
+    if options is not None and options.edge_agreement_deg is not None and preparation_cache is None:
+        # Both fits read the same images: hold every frame's edge response for the second
+        # fit. A cache returns exact copies, so the artifacts are unchanged.
+        preparation_cache = EdgePreparationCache(_response_budget_bytes(frames, options))
     artifact = fit(options)
     if options is None or options.edge_agreement_deg is None:
         return artifact
     emit_stage("camera-lidar: refitting from the cross-beam edges alone (edge agreement)")
     alone = fit(replace(options, along_beam_edges=False, edge_agreement_deg=None))
     return apply_edge_agreement(artifact, alone, candidate, options.edge_agreement_deg)
+
+
+def _response_budget_bytes(
+    frames: Sequence[CameraLidarFrame], options: EdgeAlignmentOptions
+) -> int:
+    """Bytes that hold every frame's downscaled float32 edge response, with headroom."""
+
+    total = 0
+    for frame in frames:
+        height, width = frame.image.shape[:2]
+        factor = max(1, math.ceil(width / options.image_max_width))
+        total += (height // factor) * (width // factor) * 4
+    return int(total * 1.25) + 64 * 1024 * 1024
 
 
 def _rotation_from_start_deg(

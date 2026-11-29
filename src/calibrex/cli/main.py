@@ -3474,7 +3474,8 @@ def _build_parser() -> argparse.ArgumentParser:
         "adjacent beams (object tops), fit a second time from those edges alone, and withhold "
         "a rotation axis on which the two fits differ by more than DEG (listed as disputed: "
         "the verdict is the judged axes' alone, and a WARNING names the disputed axes); "
-        "doubles the camera-lidar run time (default: off)",
+        "the second fit reuses the image edges, so camera-lidar takes about 1.2-1.5 times "
+        "as long (default: off)",
     )
     check.add_argument(
         "--rigid-scan-rotation-floor-deg",
