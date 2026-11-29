@@ -420,6 +420,33 @@ exact candidate from the snapshot arrays
 ([`candidates.json`](../assets/camera_lidar_v4/av2_dev_r3_20261128/candidates.json),
 digest-checked against each `snapshot.json`). The rule and the criteria are unchanged.
 
+**Result (ran once, 2026-11-29): `not carried forward`**
+([screen](../assets/camera_lidar_v4/av2_dev_r3_20261128/cross_beam_agreement_screen.json)).
+One of the seven criteria fails:
+
+| 28 scored development logs | Default | Cross-beam | Agreement |
+| --- | ---: | ---: | ---: |
+| Judged baseline axes beyond 0.5° | 10 | 4 | 3 |
+| Baseline fail verdicts | 3 | 2 | 2 |
+| Vendor calibration flagged (warn or fail) | 9 | 4 | 3 |
+| Judged turned-run axes beyond 1.0° | 33 | 14 | 13 |
+| 3° turns judged right | 0 | 1 | 0 |
+| 1° turns judged right | 5 | 2 | 1 |
+| Judged baseline axes | 0.76 | 0.81 | 0.75 |
+| Counted 3° turns flagged | 0.875 | 0.91 | **0.81** (needs ≥ 0.825) |
+| Counted 1° turns flagged | 0.89 | 0.94 | 0.90 |
+
+**Post hoc: the weaker fit holds the agreement back.** The rule loses eleven 3° turns
+that the cross-beam fit flagged. In ten of them the cross-beam fit reads the turn at
+about −3°. The default fit either misses the turn (eight cases, seven of them
+camera-z) or reads it wrongly (camera-x turns on 15ec0778, 19f53e16 and 20bcd747,
+with other axes off by 2.4–7.1°). Agreement then withholds the cross-beam fit's right
+answer because the default fit is wrong. So the rule removes the one 3° turn judged
+right, at the cost of turns the cross-beam fit had judged correctly. A rule that does
+not lean on the along-beam fit would need its own protocol. One candidate is a fit
+from cross-beam edges alone, or a cross-start check within the cross-beam fit. These
+logs have now shaped two rules.
+
 **No v4 claim is frozen.** Gates of 4.5° and a 45 % vendor-flag allowance would
 be honest, but they would not support a meaningful check claim. The 150
 evaluation logs stay unread.

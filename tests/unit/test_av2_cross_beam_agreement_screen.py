@@ -22,7 +22,11 @@ START = Rotation.from_euler("xyz", [-90.0, 0.0, -90.0], degrees=True)
 
 
 def _fit(delta_deg: tuple[float, float, float] | None) -> SimpleNamespace:
-    start = SimpleNamespace(translation_m=[0.1, 0.0, -0.2], rotation_quat_xyzw=START.as_quat())
+    start = SimpleNamespace(
+        translation_m=[0.1, 0.0, -0.2],
+        rotation_quat_xyzw=START.as_quat(),
+        model_dump_json=lambda: "start",
+    )
     if delta_deg is None:
         return SimpleNamespace(start_transform=start, transform=None)
     estimate = Rotation.from_rotvec(delta_deg, degrees=True) * START

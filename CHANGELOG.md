@@ -10,6 +10,9 @@
   - The opt-in `cross_beam_edges` adds range jumps between vertically adjacent beams.
     It cuts the flags to 4 and the worst judged baseline axis from 2.8 to 1.4 deg.
     But it judges one 3 deg turn right, so it is not carried forward.
+  - A pre-registered agreement screen withholds cross-beam axes that the along-beam
+    fit disagrees with. It removes that case and leaves 3 vendor flags, but 3 deg
+    detection falls from 0.875 to 0.81 (0.825 needed). Not carried forward.
   - Development only, no claim
     ([page](docs/benchmarks/camera_lidar_v4_candidates.md#third-development-batch-and-cross-beam-edges-2026-11-28)).
 - `calibrex intrinsics rotate` accepts raw ROS 1 bag images and can select a bag interval
