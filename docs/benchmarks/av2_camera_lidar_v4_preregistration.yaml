@@ -188,4 +188,14 @@ coverage:
   note: >-
     One dataset family (Argoverse 2 sensor) and one vehicle model, with per-log
     calibrations.  The turned candidates of a log share its images and sweeps.
-frozen_code_commit: 393c3ffc75e1f4a6d11caaeeab4fda2a1669e8f5
+amendments:
+  - date: 2026-11-29
+    before_any_evaluation_read: true
+    change: >-
+      frozen_code_commit moves from 393c3ffc to bf23d939a25a10ce9901154841bb0aa36a9fc596.  The only difference under src/
+      and tools/ is three generated report schemas in tools/schemas
+      (browser_edge_preparation_probe, its v2, browser_webgpu_calibration_probe) that
+      embed the camera-LiDAR edge artifact and had missed its new optional field
+      edge_disagreement_deg; CI's schema tests caught it on the pull request.  No code,
+      threshold, log or rule changed, and no evaluation log had been read.
+frozen_code_commit: bf23d939a25a10ce9901154841bb0aa36a9fc596
