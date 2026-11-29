@@ -812,3 +812,16 @@ def test_a_camera_that_cannot_be_placed_on_the_imu_clock_is_inconclusive(
     # not skipped: a skipped pair would not count towards the overall verdict
     assert (record.status, record.reason_code) == ("inconclusive", "estimator_failed")
     assert artifact.overall_verdict == "inconclusive"
+
+
+def test_narrow_terminals_wrap_warnings_but_not_table_rows() -> None:
+    from calibrex.check.runner import wrap_notes
+
+    warning = "WARNING: " + "word " * 30
+    row = "camera-lidar  " + "x" * 90
+    note = "  camera-lidar: " + "reason " * 20
+    lines = wrap_notes([warning.rstrip(), row, note.rstrip()], 60)
+    assert all(len(line) <= 60 for line in lines if not line.startswith("camera-lidar  "))
+    assert lines[0].startswith("WARNING: ") and lines[1].startswith("    word")
+    assert row in lines  # a table row stays whole
+    assert any(line.startswith("      reason") for line in lines)  # notes hang as before

@@ -722,7 +722,19 @@ def test_edge_agreement_option_needs_cross_beam_edges() -> None:
             EdgeAlignmentOptions(**bad)
 
 
-def test_edge_agreement_refits_from_cross_beam_edges_alone(truth: np.ndarray) -> None:
+def test_edge_agreement_refits_from_cross_beam_edges_alone(
+    truth: np.ndarray, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from calibrex.evaluation import camera_lidar_edge as edge_module
+
+    calls = []
+    original = edge_module._image_edge_response_with_gradient
+
+    def counted(*args: object, **kwargs: object) -> object:
+        calls.append(1)
+        return original(*args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(edge_module, "_image_edge_response_with_gradient", counted)
     frames = _frames(truth)
     candidate = perturbed(truth, (0.8, -1.2, 0.0))
     options = EdgeAlignmentOptions(
@@ -736,3 +748,5 @@ def test_edge_agreement_refits_from_cross_beam_edges_alone(truth: np.ndarray) ->
     # Every rotation axis the rule kept agrees with the second fit; withheld ones are listed.
     withheld = set(artifact.edge_disagreement_deg or {})
     assert not withheld & set(artifact.calibrated_dofs)
+    # The second fit reuses every frame's image edge response: one computation per frame.
+    assert len(calls) == len(frames)
