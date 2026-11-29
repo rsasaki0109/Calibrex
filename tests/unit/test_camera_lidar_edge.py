@@ -640,3 +640,99 @@ def test_moving_a_frame_keeps_its_measured_points(truth: np.ndarray) -> None:
     assert not np.allclose(moved.points, points)
     again = move_to_image_time(moved, motion)
     assert again is not None and again[0].measured_points is points
+
+
+def _turned_alone(
+    artifact: CameraLidarEdgeArtifact, rotvec_deg: tuple[float, float, float]
+) -> CameraLidarEdgeArtifact:
+    """The same artifact with its rotation turned about the camera axes (a second fit)."""
+
+    assert artifact.transform is not None
+    turned = Rotation.from_rotvec(rotvec_deg, degrees=True) * Rotation.from_quat(
+        artifact.transform.rotation_quat_xyzw
+    )
+    return artifact.model_copy(
+        update={
+            "transform": artifact.transform.model_copy(
+                update={"rotation_quat_xyzw": [float(v) for v in turned.as_quat()]}
+            )
+        }
+    )
+
+
+def _start(artifact: CameraLidarEdgeArtifact) -> np.ndarray:
+    assert artifact.start_transform is not None
+    start = np.eye(4)
+    start[:3, :3] = Rotation.from_quat(artifact.start_transform.rotation_quat_xyzw).as_matrix()
+    start[:3, 3] = artifact.start_transform.translation_m
+    return start
+
+
+def test_edge_agreement_keeps_agreeing_axes_and_withholds_the_others(
+    recovered: CameraLidarEdgeArtifact,
+) -> None:
+    from calibrex.check.estimators import camera_lidar_axis_estimates
+    from calibrex.evaluation.camera_lidar_edge import apply_edge_agreement
+
+    rotation = {"roll", "pitch", "yaw"}
+    assert rotation <= set(recovered.calibrated_dofs)
+    candidate = _start(recovered)
+    agreeing = _turned_alone(recovered, (0.3, -0.2, 0.0))
+    same = apply_edge_agreement(recovered, agreeing, candidate, 0.5)
+    assert same.calibrated_dofs == recovered.calibrated_dofs
+    assert same.policy_status == recovered.policy_status and same.edge_disagreement_deg is None
+
+    disagreeing = _turned_alone(recovered, (2.0, 0.0, 0.0))
+    turned = apply_edge_agreement(recovered, disagreeing, candidate, 0.5)
+    assert set(turned.calibrated_dofs) & rotation == {"pitch", "yaw"}
+    assert turned.policy_status == "warn"
+    assert turned.edge_disagreement_deg is not None
+    assert turned.edge_disagreement_deg["roll"] == pytest.approx(2.0, abs=0.05)
+    assert any("cross-beam edges alone" in reason for reason in turned.policy_reasons)
+    (roll,) = [a for a in camera_lidar_axis_estimates(turned, candidate) if a.name == "roll"]
+    assert not roll.estimated and roll.unchecked_code == "unobservable"
+    assert roll.unchecked_reason is not None and "cross-beam" in roll.unchecked_reason
+    # The schema-validated artifact round-trips with the new field.
+    again = type(turned).model_validate(turned.model_dump(mode="json"))
+    assert again.edge_disagreement_deg == turned.edge_disagreement_deg
+
+
+def test_edge_agreement_without_a_second_estimate_withholds_every_rotation_axis(
+    recovered: CameraLidarEdgeArtifact,
+) -> None:
+    from calibrex.evaluation.camera_lidar_edge import apply_edge_agreement
+
+    unsolved = recovered.model_copy(update={"transform": None})
+    result = apply_edge_agreement(recovered, unsolved, _start(recovered), 0.5)
+    assert not {"roll", "pitch", "yaw"} & set(result.calibrated_dofs)
+    assert result.policy_status == "inconclusive"
+    assert result.edge_disagreement_deg == {"roll": 180.0, "pitch": 180.0, "yaw": 180.0}
+
+
+def test_edge_agreement_option_needs_cross_beam_edges() -> None:
+    assert "edge_agreement_deg" not in EdgeAlignmentOptions().as_dict()
+    options = EdgeAlignmentOptions(cross_beam_edges=True, edge_agreement_deg=0.5)
+    assert options.as_dict()["edge_agreement_deg"] == 0.5
+    for bad in (
+        {"edge_agreement_deg": 0.5},
+        {"cross_beam_edges": True, "edge_agreement_deg": 0.0},
+        {"cross_beam_edges": True, "along_beam_edges": False, "edge_agreement_deg": 0.5},
+    ):
+        with pytest.raises(ValueError, match="edge_agreement_deg"):
+            EdgeAlignmentOptions(**bad)
+
+
+def test_edge_agreement_refits_from_cross_beam_edges_alone(truth: np.ndarray) -> None:
+    frames = _frames(truth)
+    candidate = perturbed(truth, (0.8, -1.2, 0.0))
+    options = EdgeAlignmentOptions(
+        min_frames=8, blocks=4, cross_beam_edges=True, edge_agreement_deg=0.5
+    )
+    artifact = estimate_from_frames(
+        frames, CAMERA, candidate, options=options, provenance=_provenance()
+    )
+    assert artifact.options["edge_agreement_deg"] == 0.5
+    assert artifact.options["cross_beam_edges"] is True
+    # Every rotation axis the rule kept agrees with the second fit; withheld ones are listed.
+    withheld = set(artifact.edge_disagreement_deg or {})
+    assert not withheld & set(artifact.calibrated_dofs)

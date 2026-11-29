@@ -1165,6 +1165,20 @@
           "default": null,
           "title": "Camera"
         },
+        "camera_lidar_edge_agreement_deg": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "experimental: add cross-beam depth edges and withhold camera-lidar rotation axes on which a fit from those edges alone differs by more than this (deg); absent keeps the ordinary rule",
+          "title": "Camera Lidar Edge Agreement Deg"
+        },
         "camera_lidar_motion": {
           "anyOf": [
             {

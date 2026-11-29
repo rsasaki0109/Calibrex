@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+- Camera-LiDAR v4 development, Argoverse 2:
+  - The v3 replay snapshots now keep the measured points. Since `a6e64ef1` the check
+    reads beams from them, and the 30-log development batch had stopped matching its
+    replays.
+  - The third batch (current check) flags the vendor calibration on 9 of 28 logs.
+  - The opt-in `cross_beam_edges` adds range jumps between vertically adjacent beams.
+    It cuts the flags to 4 and the worst judged baseline axis from 2.8 to 1.4 deg.
+    But it judges one 3 deg turn right, so it is not carried forward.
+  - A pre-registered agreement screen withholds cross-beam axes that the along-beam
+    fit disagrees with. It removes that case and leaves 3 vendor flags, but 3 deg
+    detection falls from 0.875 to 0.81 (0.825 needed). Not carried forward.
+  - A second pre-registered screen withholds cross-beam axes that disagree with a fit
+    from cross-beam edges alone (`along_beam_edges=False`). It is carried forward, 7/7:
+    2 of 28 vendor flags, no fail, worst judged baseline axis 0.75 deg, 3 deg detection
+    0.89, none judged right. Development only.
+  - `calibrex check|estimate|drift --camera-lidar-edge-agreement-deg DEG` runs that rule
+    in the check. It is opt-in and doubles the camera-LiDAR time. On all 30 development
+    logs it reproduces the screen exactly.
+  - Development only, no claim
+    ([page](docs/benchmarks/camera_lidar_v4_candidates.md#third-development-batch-and-cross-beam-edges-2026-11-28)).
 - `calibrex intrinsics rotate` accepts raw ROS 1 bag images and can select a bag interval
   with `--start-seconds` and `--seconds`.
 - The preregistered TUM-VI rotation-intrinsics audit passed 0 of 10 evaluation cases.

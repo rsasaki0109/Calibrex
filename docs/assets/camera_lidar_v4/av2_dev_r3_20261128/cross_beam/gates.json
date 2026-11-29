@@ -1,0 +1,222 @@
+{
+  "schema_version": "calibrex.av2_cross_beam_dev_gates/v0.1",
+  "analysis": "v4 gate rule applied to the current and cross_beam_edges replays of the 30 development logs; development only, no verdict",
+  "options": {
+    "cross_beam_edges": true
+  },
+  "current": {
+    "gates": {
+      "judged-axis-accuracy": {
+        "development_worst_deg": 2.799999999999989,
+        "times_1_5": 4.199999999999983,
+        "threshold_deg": 4.25
+      },
+      "turned-judged-axis-accuracy": {
+        "development_worst_deg": 7.467391425110394,
+        "times_1_5": 11.201087137665592,
+        "threshold_deg": 11.25
+      },
+      "judged-axis-coverage": {
+        "development": 0.7619047619047619,
+        "threshold": 0.5
+      },
+      "scored-segments-coverage": {
+        "development": "28 of 30",
+        "threshold_segments": 93
+      },
+      "turn-3deg-flagged": {
+        "development": "8 of 64",
+        "upper_bound_95": 0.2142556703086208,
+        "allowance": 0.25
+      },
+      "turn-1deg-flagged": {
+        "development": "7 of 64",
+        "allowance": 0.25
+      },
+      "turn-3deg-never-judged-right": {
+        "development": 0,
+        "allowed": 0
+      },
+      "no-failed-segments": {
+        "development": [],
+        "allowed": 0
+      },
+      "vendor-calibration-flagged": {
+        "development": "9 of 28",
+        "upper_bound_95": 0.4937889719191345,
+        "allowance": 0.5,
+        "flagged": [
+          "04994d08-156c-3018-9717-ba0e29be8153",
+          "05fa5048-f355-3274-b565-c0ddc547b315",
+          "0b86f508-5df9-4a46-bc59-5b9536dbde9f",
+          "0fb7276f-ecb5-3e5b-87a8-cc74c709c715",
+          "11ba4e81-c26f-3cd1-827d-b6913bcef64e",
+          "182ba3f7-b89a-36cc-ae40-32a341b0d3e9",
+          "19350c96-623d-4d77-af96-f8c23f00c358",
+          "214e388e-cbd7-3dde-a204-d2ec42298808",
+          "27be7d34-ecb4-377b-8477-ccfd7cf4d0bc"
+        ]
+      }
+    },
+    "judged_right_trials": [
+      {
+        "log": "070bbf42-31d3-3aa9-aca4-c262afc9077d",
+        "trial": "z:1",
+        "judged_errors_deg": {
+          "roll": 0.0008726480117948215,
+          "pitch": 0.09999555771160538,
+          "yaw": 0.24999974615461568
+        }
+      },
+      {
+        "log": "0b5142c1-420b-3fea-9e98-b87327ae22c6",
+        "trial": "y:1",
+        "judged_errors_deg": {
+          "roll": -2.026568066701334,
+          "pitch": 1.049662292143027
+        }
+      },
+      {
+        "log": "11ba4e81-c26f-3cd1-827d-b6913bcef64e",
+        "trial": "z:1",
+        "judged_errors_deg": {
+          "roll": 1.9176032857816242e-14,
+          "pitch": 9.026359774099026e-15,
+          "yaw": 0.8000000000000127
+        }
+      },
+      {
+        "log": "182ba3f7-b89a-36cc-ae40-32a341b0d3e9",
+        "trial": "z:1",
+        "judged_errors_deg": {
+          "roll": -0.2504277610937809,
+          "pitch": -0.04781664434988269,
+          "yaw": 0.6499983499882557
+        }
+      },
+      {
+        "log": "19350c96-623d-4d77-af96-f8c23f00c358",
+        "trial": "z:1",
+        "judged_errors_deg": {
+          "pitch": 0.3991131287950072,
+          "yaw": 0.5999956845880806
+        }
+      }
+    ]
+  },
+  "proposed": {
+    "gates": {
+      "judged-axis-accuracy": {
+        "development_worst_deg": 1.3999999999999897,
+        "times_1_5": 2.0999999999999845,
+        "threshold_deg": 2.25
+      },
+      "turned-judged-axis-accuracy": {
+        "development_worst_deg": 2.99955825136947,
+        "times_1_5": 4.499337377054205,
+        "threshold_deg": 4.5
+      },
+      "judged-axis-coverage": {
+        "development": 0.8095238095238095,
+        "threshold": 0.5
+      },
+      "scored-segments-coverage": {
+        "development": "28 of 30",
+        "threshold_segments": 93
+      },
+      "turn-3deg-flagged": {
+        "development": "6 of 68",
+        "upper_bound_95": 0.1667362135056188,
+        "allowance": 0.2
+      },
+      "turn-1deg-flagged": {
+        "development": "4 of 68",
+        "allowance": 0.25
+      },
+      "turn-3deg-never-judged-right": {
+        "development": 1,
+        "allowed": 0
+      },
+      "no-failed-segments": {
+        "development": [],
+        "allowed": 0
+      },
+      "vendor-calibration-flagged": {
+        "development": "4 of 28",
+        "upper_bound_95": 0.2976906419408023,
+        "allowance": 0.3,
+        "flagged": [
+          "04994d08-156c-3018-9717-ba0e29be8153",
+          "05fa5048-f355-3274-b565-c0ddc547b315",
+          "19350c96-623d-4d77-af96-f8c23f00c358",
+          "214e388e-cbd7-3dde-a204-d2ec42298808"
+        ]
+      }
+    },
+    "judged_right_trials": [
+      {
+        "log": "04994d08-156c-3018-9717-ba0e29be8153",
+        "trial": "z:1",
+        "judged_errors_deg": {
+          "roll": -0.24868307862428532,
+          "pitch": 0.15217688807331228,
+          "yaw": 0.7499978422861759
+        }
+      },
+      {
+        "log": "19350c96-623d-4d77-af96-f8c23f00c358",
+        "trial": "z:1",
+        "judged_errors_deg": {
+          "pitch": 0.3986778129473076,
+          "yaw": 0.699995367265622
+        }
+      },
+      {
+        "log": "22052525-4f85-3fe8-9d7d-000a9fffce36",
+        "trial": "x:3",
+        "judged_errors_deg": {
+          "roll": 2.99955825136947,
+          "pitch": 0.13712245038205087
+        }
+      }
+    ]
+  },
+  "provenance": {
+    "generator": "inline aggregation of tools/kitti360_camera_lidar_v3_gates.primary",
+    "git_commit": "aae0ce76a27ba46377ba6626122589d1ca3987b4",
+    "comparisons_sha256": {
+      "02678d04-cc9f-3148-9f95-1ba66347dff9": "4818223406c17bed561795cd03cf79050d81dcedc7fd80ccfb4620a87bd042e9",
+      "02a00399-3857-444e-8db3-a8f58489c394": "aa050dc43948573070f9ade1d46623400b40d3eaa6cdc80185b8c0fd8d0afc73",
+      "04994d08-156c-3018-9717-ba0e29be8153": "d040cdad44c5935deb67d7a585079a8d552f03c519f00d6d0291a5a7cac98148",
+      "05fa5048-f355-3274-b565-c0ddc547b315": "4a27293894c15917ca37b15c512d8e9a91597b494ef0669d4a04246aaf470b2b",
+      "070bbf42-31d3-3aa9-aca4-c262afc9077d": "25ec5461c37d37a965c794c7a260f7886307570ce19486d9f91d2c59dd6950d5",
+      "0aa4e8f5-2f9a-39a1-8f80-c2fdde4405a2": "70b0cfdafa1d476b630eb270c244cd7ef78b6f3b73f868de42033f4a1a964fb6",
+      "0b5142c1-420b-3fea-9e98-b87327ae22c6": "c115d9b61a24a029bc6f3ca88c327674228133e14bbe8bbc15c4396acdd675ae",
+      "0b86f508-5df9-4a46-bc59-5b9536dbde9f": "afdaf479f38575b7980656be2f4c3723d47c17d9865eb8901bd9a780bc25ecf8",
+      "0bae3b5e-417d-3b03-abaa-806b433233b8": "5af8ea0261761e215df5b4f2efbe9193ff79cc20797064ef0cadf5fe4bbcc107",
+      "0c3bad78-9f1e-395d-a376-2eb7499229fd": "260e207fa820bae2b3a623330eb5fa08ae74c115684a7f6953b5fb8fc8f0fa5c",
+      "0fb7276f-ecb5-3e5b-87a8-cc74c709c715": "4a342fbd36c0171c60e30a9695fa97b0aca80c23eff20f71f02772eccd398f0d",
+      "11ba4e81-c26f-3cd1-827d-b6913bcef64e": "6ec7afbb45feeda58d957c2a97c9fe01fa74f8f503a99295278fc2ded1eb00e0",
+      "15ec0778-826e-3ed7-9775-54fbf66997f4": "924493644cc4623fe224c0efb3ae8bb3c1ad95b868b1e4ce9f0d92b934af710c",
+      "182ba3f7-b89a-36cc-ae40-32a341b0d3e9": "d02fc577353c190af7e8824149c3e34958996f8db66695924e66725085656c2d",
+      "185d3943-dd15-397a-8b2e-69cd86628fb7": "60c8fae9ef416a66de4d1fdf8f9fa65bfbb01e8245400c44a9fbc810f575d629",
+      "19350c96-623d-4d77-af96-f8c23f00c358": "6f9b43482a350c0b66a05e0c6b048c4cb2613a7fbead8d76b591f8505ccb61bb",
+      "19f53e16-9f99-3035-9672-7e860f3b0048": "ceb467dc3d0996568119eed8943fcd2be98a498ff3fd54d46e973bfdeb6811a6",
+      "1da4a0aa-22ae-3958-856d-05303de1f576": "63d2d8d4e1ad6280680d233da0f124cea6cd069aa0b5a0248de9d636cf4dbc7b",
+      "1f434d15-8745-3fba-9c3e-ccb026688397": "39aeb119562f696a58e9765d5aae5331d62f03f4938e609e539f690807aae5d1",
+      "201fe83b-7dd7-38f4-9d26-7b4a668638a9": "4ac32e77006926a15e88a49243869d6b3c7d4666f1e9eabeb54ac57fbec7e556",
+      "20bcd747-ef60-391a-9f4a-ae99f049c260": "5d53837f84739ffcda4eca27fb15f154fa4ab1501c791dbe51d225c9a377047e",
+      "20d47f81-46e8-3adf-a0ca-564fbb5c599d": "ea2dd7ffbef03601374650b088a18814896ce2cdafd26c3ae8389fa6e801d833",
+      "20dd185d-b4eb-3024-a17a-b4e5d8b15b65": "ba78e988691bf8edd6604b35ad6ab5608d07221fb7a9cfb9ef90bcd2ff2b3df2",
+      "214e388e-cbd7-3dde-a204-d2ec42298808": "4e8571491b107da256ff8a1b6f76ef6c226a8bb3235af0e49e388c87c0e45227",
+      "22052525-4f85-3fe8-9d7d-000a9fffce36": "976403bf6022e88d9d23f5d132a3534442b1db7576ff474307d8211f79c4cda4",
+      "24642607-2a51-384a-90a7-228067956d05": "c62ce7cea46bc5521d05d299602fc87d0906d90169f1441aeab8dea548d57e1a",
+      "25e5c600-36fe-3245-9cc0-40ef91620c22": "b6e52bc121046493af6118bde4bc97b15b9f64ccbfb93504e794e711625a7d74",
+      "27be7d34-ecb4-377b-8477-ccfd7cf4d0bc": "e25bcd4a7e07969396a1a5790bade3eeae8eeafa34979e3718232bf780b20d68",
+      "27c03d98-6ac3-38a3-ba5e-102b184d01ef": "16613e0884cc9bd1eb786a48933785f40cbf8ab5f3c788497aeb5e4afa6b640b",
+      "280269f9-6111-311d-b351-ce9f63f88c81": "9dfb5f1c86c0defe9925241eacb91b56ffb56dd738ec611ced32589263895882"
+    },
+    "created_at": "2026-11-29T02:00:25.706015+00:00",
+    "reference": "each Argoverse 2 log's published calibration, not ground truth"
+  }
+}

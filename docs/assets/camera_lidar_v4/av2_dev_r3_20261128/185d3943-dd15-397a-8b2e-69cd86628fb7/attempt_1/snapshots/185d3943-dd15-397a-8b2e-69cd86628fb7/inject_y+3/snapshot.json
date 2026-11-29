@@ -1,0 +1,235 @@
+{
+  "schema_version": "calibrex.camera_lidar_development_input/v1",
+  "drive": "185d3943-dd15-397a-8b2e-69cd86628fb7",
+  "run": "inject_y+3",
+  "arrays_sha256": "423d0714f313733530e29a9a89fd24b9f3de683f6f3d4d654f1db28bd6c2df01",
+  "conversion_sha256": "1a33fd14a4666b2389dd40bd6ae047f6827fa0b0ba73f7143eb8bfe7ce3eb302",
+  "camera": {
+    "fx": 1773.8730292175076,
+    "fy": 1773.8730292175076,
+    "cx": 772.6504666390089,
+    "cy": 1013.6122766719453,
+    "distortion_model": "none",
+    "distortion": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "options": {
+    "spacing_s": 1.0,
+    "max_frames": 48,
+    "max_seconds": null,
+    "short_recording_spacing_s": 0.25,
+    "short_recording_min_view_change": 0.05,
+    "max_gap_s": 0.06,
+    "min_frames": 8,
+    "blocks": 6,
+    "min_jump_m": 0.3,
+    "jump_exponent": 0.5,
+    "max_edge_points_per_frame": 4000,
+    "min_edge_points_per_frame": 150,
+    "image_max_width": 960,
+    "spill_gamma": 0.98,
+    "spill_radius_px": 40,
+    "edge_background_sigma_px": 20.0,
+    "repeated_view_change": 0.05,
+    "image_margin_px": 80.0,
+    "rotation_bound_deg": 12.0,
+    "translation_bound_m": 0.2,
+    "rotation_levels_deg": [
+      1.0,
+      0.5,
+      0.25,
+      0.1,
+      0.05
+    ],
+    "translation_levels_m": [
+      0.02,
+      0.01,
+      0.005,
+      0.0025,
+      0.001
+    ],
+    "jackknife_first_level": 1,
+    "max_moves_per_level": 12,
+    "rotation_control_deg": 2.0,
+    "translation_control_m": 0.05,
+    "min_control_t": 2.5,
+    "observable_rotation_std_deg": 0.5,
+    "observable_translation_std_m": 0.03,
+    "min_ring_fraction": 0.5,
+    "min_gain": 2e-05,
+    "estimate_translation": false,
+    "start_scan_deg": 8.0,
+    "start_scan_step_deg": 0.5,
+    "start_scan_min_observed": 2,
+    "unstructured_lidar": true,
+    "start_scan_min_control_t": null,
+    "preparation_workers": 1
+  },
+  "frames": [
+    {
+      "time_s": 315974089.960098,
+      "image_time_s": 315974089.9999272,
+      "cloud_frame_id": "velo_link",
+      "image_frame_id": "ring_front_center_optical",
+      "has_point_times": false,
+      "has_measured_points": true
+    },
+    {
+      "time_s": 315974091.06024504,
+      "image_time_s": 315974091.04992723,
+      "cloud_frame_id": "velo_link",
+      "image_frame_id": "ring_front_center_optical",
+      "has_point_times": false,
+      "has_measured_points": true
+    },
+    {
+      "time_s": 315974092.159739,
+      "image_time_s": 315974092.14992726,
+      "cloud_frame_id": "velo_link",
+      "image_frame_id": "ring_front_center_optical",
+      "has_point_times": false,
+      "has_measured_points": true
+    },
+    {
+      "time_s": 315974093.25989705,
+      "image_time_s": 315974093.2499272,
+      "cloud_frame_id": "velo_link",
+      "image_frame_id": "ring_front_center_optical",
+      "has_point_times": false,
+      "has_measured_points": true
+    },
+    {
+      "time_s": 315974094.36005604,
+      "image_time_s": 315974094.34992725,
+      "cloud_frame_id": "velo_link",
+      "image_frame_id": "ring_front_center_optical",
+      "has_point_times": false,
+      "has_measured_points": true
+    },
+    {
+      "time_s": 315974095.460214,
+      "image_time_s": 315974095.4499273,
+      "cloud_frame_id": "velo_link",
+      "image_frame_id": "ring_front_center_optical",
+      "has_point_times": false,
+      "has_measured_points": true
+    },
+    {
+      "time_s": 315974096.559709,
+      "image_time_s": 315974096.54992723,
+      "cloud_frame_id": "velo_link",
+      "image_frame_id": "ring_front_center_optical",
+      "has_point_times": false,
+      "has_measured_points": true
+    },
+    {
+      "time_s": 315974097.659866,
+      "image_time_s": 315974097.64992726,
+      "cloud_frame_id": "velo_link",
+      "image_frame_id": "ring_front_center_optical",
+      "has_point_times": false,
+      "has_measured_points": true
+    },
+    {
+      "time_s": 315974098.760025,
+      "image_time_s": 315974098.7499272,
+      "cloud_frame_id": "velo_link",
+      "image_frame_id": "ring_front_center_optical",
+      "has_point_times": false,
+      "has_measured_points": true
+    },
+    {
+      "time_s": 315974099.86018205,
+      "image_time_s": 315974099.84992725,
+      "cloud_frame_id": "velo_link",
+      "image_frame_id": "ring_front_center_optical",
+      "has_point_times": false,
+      "has_measured_points": true
+    },
+    {
+      "time_s": 315974100.96033996,
+      "image_time_s": 315974100.9499273,
+      "cloud_frame_id": "velo_link",
+      "image_frame_id": "ring_front_center_optical",
+      "has_point_times": false,
+      "has_measured_points": true
+    },
+    {
+      "time_s": 315974102.05982405,
+      "image_time_s": 315974102.04992723,
+      "cloud_frame_id": "velo_link",
+      "image_frame_id": "ring_front_center_optical",
+      "has_point_times": false,
+      "has_measured_points": true
+    },
+    {
+      "time_s": 315974103.159981,
+      "image_time_s": 315974103.14992726,
+      "cloud_frame_id": "velo_link",
+      "image_frame_id": "ring_front_center_optical",
+      "has_point_times": false,
+      "has_measured_points": true
+    },
+    {
+      "time_s": 315974104.26014006,
+      "image_time_s": 315974104.2499272,
+      "cloud_frame_id": "velo_link",
+      "image_frame_id": "ring_front_center_optical",
+      "has_point_times": false,
+      "has_measured_points": true
+    },
+    {
+      "time_s": 315974105.360298,
+      "image_time_s": 315974105.34992725,
+      "cloud_frame_id": "velo_link",
+      "image_frame_id": "ring_front_center_optical",
+      "has_point_times": false,
+      "has_measured_points": true
+    }
+  ],
+  "input_provenance": {
+    "generator": "calibrex.evaluation.camera_lidar_edge",
+    "generator_version": "0.6.5",
+    "git_commit": "aae0ce76",
+    "command": [
+      "calibrex",
+      "check",
+      "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/av2work/185d3943-dd15-397a-8b2e-69cd86628fb7/attempt_1/bag",
+      "camera-lidar",
+      "/camera/image_raw",
+      "/velodyne_points"
+    ],
+    "dataset_family": "calibrex-check",
+    "sequence_ids": [
+      "bag"
+    ],
+    "image_topic": "/camera/image_raw",
+    "lidar_topic": "/velodyne_points",
+    "input_sha256": "e7dca675221d43fb19218c2edbdee7c2061d181dd79c560c4fc26e7f4cf99576",
+    "input_digest_scope": "bag digest (metadata.yaml in full; storage files by name, size and first 64 MiB)",
+    "dataset_license": "user-provided",
+    "created_at": "2026-11-29T00:21:32.590661+00:00"
+  },
+  "parent_frame": "ring_front_center_optical",
+  "child_frame": "velo_link",
+  "reference_label": "deployed candidate calibration (T_camera_lidar)",
+  "start_note": "the cloud has no per-point time: image and scan are paired at the header stamp; the recording is short but its view hardly changes (median view change 0.030), so scans stay 1 s apart: denser frames would repeat it",
+  "motion_compensation": {
+    "source_topic": "/av2/odometry",
+    "kind": "twist",
+    "per_point_time": false,
+    "frames_moved": 15,
+    "frames_without_motion": 0,
+    "median_rotation_deg": 0.003922002234415034,
+    "max_rotation_deg": 0.027148829426315368,
+    "median_translation_m": 0.01160084299194677,
+    "max_translation_m": 0.05095343722763546
+  },
+  "generator_sha256": "9b28868c694e1d32ca458834026121f350cc02a78e0bf03995211bd2bd4f425a",
+  "estimator_sha256": "d0f577c9811d225e3f8a473d6c892600e2d5da838f8659f1ae9d1656574c5e78"
+}

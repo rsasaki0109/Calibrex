@@ -235,6 +235,9 @@ class CheckRunOptions:
     """Extra held-out control margin for adopting camera-LiDAR fits from distant starts."""
     camera_lidar_start_agreement_deg: float | None = None
     """Experimental: withhold and warn on camera-LiDAR axes where search starts disagree."""
+    camera_lidar_edge_agreement_deg: float | None = None
+    """Experimental: add cross-beam depth edges and withhold camera-LiDAR axes where a fit
+    from them alone disagrees by more than this (deg)."""
     camera_lidar_overlay: bool = False
     """Write camera-lidar overlay images to the evidence directory (``check --html``)."""
     board: str | None = None
@@ -264,6 +267,9 @@ class CheckRunOptions:
         agreement = self.camera_lidar_start_agreement_deg
         if agreement is not None and not (math.isfinite(agreement) and agreement > 0.0):
             raise ValueError("camera_lidar_start_agreement_deg must be finite and positive")
+        edge = self.camera_lidar_edge_agreement_deg
+        if edge is not None and not (math.isfinite(edge) and edge > 0.0):
+            raise ValueError("camera_lidar_edge_agreement_deg must be finite and positive")
 
 
 def classify_bag_topics(
@@ -417,6 +423,7 @@ def build_calibration_check(
             camera_lidar_motion=run.camera_lidar_motion,
             camera_lidar_start_scan_min_control_t=run.camera_lidar_start_scan_min_control_t,
             camera_lidar_start_agreement_deg=run.camera_lidar_start_agreement_deg,
+            camera_lidar_edge_agreement_deg=run.camera_lidar_edge_agreement_deg,
             board=run.board,
             topic_kinds=dict(topic_kinds or {}),
         )
@@ -536,6 +543,7 @@ def _run_pairs(
         camera_lidar_motion=run.camera_lidar_motion,
         camera_lidar_start_scan_min_control_t=run.camera_lidar_start_scan_min_control_t,
         camera_lidar_start_agreement_deg=run.camera_lidar_start_agreement_deg,
+        camera_lidar_edge_agreement_deg=run.camera_lidar_edge_agreement_deg,
         camera_lidar_overlay=run.camera_lidar_overlay,
         board=run.board,
         external_cameras=external_sources_by_topic(run.external_cameras),

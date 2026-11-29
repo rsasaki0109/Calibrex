@@ -23,7 +23,9 @@ replay = _load("kitti_camera_lidar_v3_replay")
 DRIVE = "2011_09_26_0005"
 
 
-def _snapshot(path: Path, *, point_times: bool = True) -> CameraLidarFrame:
+def _snapshot(
+    path: Path, *, point_times: bool = True, measured: bool = False
+) -> CameraLidarFrame:
     frame = CameraLidarFrame(
         time_s=1.1,
         image_time_s=1.12,
@@ -32,6 +34,7 @@ def _snapshot(path: Path, *, point_times: bool = True) -> CameraLidarFrame:
         cloud_frame_id="velo_link",
         image_frame_id="cam2_optical",
         point_time_offsets_s=np.linspace(-0.05, 0.05, 10) if point_times else None,
+        measured_points=np.arange(30, 60, dtype=np.float32).reshape(10, 3) if measured else None,
     )
     replay.save_snapshot(
         path,
@@ -45,6 +48,18 @@ def _snapshot(path: Path, *, point_times: bool = True) -> CameraLidarFrame:
         provenance=_provenance(),
     )
     return frame
+
+
+def test_snapshot_preserves_measured_points(tmp_path: Path) -> None:
+    source = _snapshot(tmp_path / "snapshot", measured=True)
+    metadata, (frame,), _, _, _ = replay.load_snapshot(tmp_path / "snapshot")
+    assert metadata.frames[0].has_measured_points
+    assert frame.measured_points is not None and source.measured_points is not None
+    assert frame.measured_points.dtype == np.float32
+    assert np.array_equal(frame.measured_points, source.measured_points)
+    _snapshot(tmp_path / "unmoved")
+    _, (unmoved,), _, _, _ = replay.load_snapshot(tmp_path / "unmoved")
+    assert unmoved.measured_points is None
 
 
 @pytest.mark.parametrize("point_times", [True, False])
