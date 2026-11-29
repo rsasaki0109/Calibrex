@@ -13,6 +13,10 @@
   - A pre-registered agreement screen withholds cross-beam axes that the along-beam
     fit disagrees with. It removes that case and leaves 3 vendor flags, but 3 deg
     detection falls from 0.875 to 0.81 (0.825 needed). Not carried forward.
+  - A second pre-registered screen withholds cross-beam axes that disagree with a fit
+    from cross-beam edges alone (`along_beam_edges=False`). It is carried forward, 7/7:
+    2 of 28 vendor flags, no fail, worst judged baseline axis 0.75 deg, 3 deg detection
+    0.89, none judged right. Development only; the check does not run it yet.
   - Development only, no claim
     ([page](docs/benchmarks/camera_lidar_v4_candidates.md#third-development-batch-and-cross-beam-edges-2026-11-28)).
 - `calibrex intrinsics rotate` accepts raw ROS 1 bag images and can select a bag interval

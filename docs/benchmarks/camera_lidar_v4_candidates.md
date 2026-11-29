@@ -470,6 +470,42 @@ kept and reported.
 criteria of the previous screen hold against the default rule on the same runs. One
 of them is that 3° detection may drop by at most 0.05.
 
+**Result (ran once, 2026-11-29): `carried forward`, 7 of 7**
+([screen](../assets/camera_lidar_v4/av2_dev_r3_20261128/cross_beam_alone_agreement_screen.json),
+[cross-beam-alone fits](../assets/camera_lidar_v4/av2_dev_r3_20261128/cross_beam_alone/)).
+All 30 replays completed with no failed attempt. Their default fits reproduce the
+third batch's exactly.
+
+| 28 scored development logs | Default | Cross-beam | Cross-beam, alone-agreement |
+| --- | ---: | ---: | ---: |
+| Judged baseline axes beyond 0.5° | 10 | 4 | 2 |
+| Baseline fail verdicts | 3 | 2 | **0** |
+| Vendor calibration flagged (warn or fail) | 9 | 4 | 2 (04994d08, 19350c96) |
+| Worst judged baseline / turned-run axis | 2.80° / 7.47° | 1.40° / 3.00° | 0.75° / 2.96° |
+| Judged turned-run axes beyond 1.0° | 33 | 14 | 3 |
+| 3° turns judged right | 0 | 1 | 0 |
+| 1° turns judged right | 5 | 2 | 2 |
+| Judged baseline axes | 0.76 | 0.81 | 0.79 |
+| Counted 3° turns flagged | 0.875 | 0.91 | 0.89 |
+| Counted 1° turns flagged | 0.89 | 0.94 | 0.95 |
+
+The v4 rule above gives these gates for a freeze with this option:
+
+| Requirement | Development | Gate by the rule |
+| --- | --- | --- |
+| Worst judged baseline axis | 0.75° | ≤ 1.25° |
+| Worst judged turned-run axis | 2.96° | ≤ 4.5° |
+| Vendor calibration flagged | 2 of 28 | ≤ 0.25 |
+| Judged baseline axes | 0.79 | ≥ 0.5 |
+| Scored logs | 28 of 30 | ≥ 93 of 150 |
+| 3° turns missed / judged right | 7 of 66 / 0 | ≤ 0.2 / none |
+| 1° turns missed | 3 of 66 | ≤ 0.25 |
+
+This is development evidence only, and on the logs that shaped two rules. The rule
+exists as a screen over saved fits; `calibrex check` does not run it yet. A v4 freeze
+first needs the rule inside the check (two fits per run), its parity with this screen
+on the 30 logs, and then a pre-registration of the 150 test logs.
+
 **No v4 claim is frozen.** Gates of 4.5° and a 45 % vendor-flag allowance would
 be honest, but they would not support a meaningful check claim. The 150
 evaluation logs stay unread.
