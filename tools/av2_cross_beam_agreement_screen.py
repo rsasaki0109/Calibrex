@@ -163,6 +163,20 @@ def _metrics(values: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _same(left: Any, right: Any) -> bool:
+    if isinstance(left, dict) and isinstance(right, dict):
+        return left.keys() == right.keys() and all(_same(left[k], right[k]) for k in left)
+    if isinstance(left, list) and isinstance(right, list):
+        return len(left) == len(right) and all(
+            _same(a, b) for a, b in zip(left, right, strict=True)
+        )
+    if isinstance(left, bool) or isinstance(right, bool):
+        return left is right
+    if isinstance(left, (float, int)) and isinstance(right, (float, int)):
+        return abs(left - right) <= 1e-9
+    return bool(left == right)
+
+
 def screen(directory: Path) -> dict[str, Any]:
     scorer = _tool("score_kitti_camera_lidar_v2")
     rules = ("default", "cross_beam", "agreement")
@@ -196,11 +210,11 @@ def screen(directory: Path) -> dict[str, Any]:
                 turned={TURNS[run]: inputs[rule][run] for run in RUNS[1:]},
             )
             scores[rule][log] = dataclasses.asdict(scorer.score_drive(drive))
-        # The replays must reproduce the published scores of both fits.
+        # The rescoring must reproduce the published scores of both fits. The candidate is
+        # rebuilt from the artifact's quaternion, so floats agree to round-off (1e-9, the
+        # replay tool's parity tolerance), not bit for bit.
         for rule, key in (("default", "current"), ("cross_beam", "proposed")):
-            if json.dumps(scores[rule][log], sort_keys=True) != json.dumps(
-                published[key][log], sort_keys=True
-            ):
+            if not _same(scores[rule][log], published[key][log]):
                 raise ValueError(f"{log}: {rule} rescoring differs from the published scores")
     metrics = {rule: _metrics(values) for rule, values in scores.items()}
     d, a = metrics["default"], metrics["agreement"]

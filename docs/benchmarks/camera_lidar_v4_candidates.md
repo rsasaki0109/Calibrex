@@ -409,6 +409,13 @@ these hold against the default rule on the same runs:
 - at least 0.5 of scored baseline axes judged;
 - no 3° trial judged right.
 
+**Harness correction before any result.** The first run stopped on 02678d04, at the
+check that rescoring reproduces the published scores. It stopped before any
+withholding or metric was computed. The screen rebuilds each candidate from the
+artifact's quaternion, so its errors agree with the published ones to about 1e-14°,
+not bit for bit. The check now uses the replay tool's tolerance, 1e-9. The rule and
+the criteria are unchanged.
+
 **No v4 claim is frozen.** Gates of 4.5° and a 45 % vendor-flag allowance would
 be honest, but they would not support a meaningful check claim. The 150
 evaluation logs stay unread.
