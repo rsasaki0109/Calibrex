@@ -376,6 +376,39 @@ These diagnostics changed nothing in the check:
   clusters for the 32-beam `up_lidar`, with elevations down to −43°, while the stationary
   frames show 32. Whether this causes the tilt is not tested.
 
+### Cross-beam agreement screen (protocol, committed before it ran)
+
+This is a one-shot development screen. It is not a claim.
+
+**Rule.** `tools/av2_cross_beam_agreement_screen.py` compares, run by run, the
+cross-beam fit with the default fit of the same saved inputs. The default fit uses
+along-beam edges only. An axis the cross-beam fit judges is withheld (unchecked, with
+no forced warning) in two cases:
+
+- the two fits' raw estimates of it, relative to the run's candidate, differ by more
+  than 0.5°;
+- either fit returned no transform.
+
+A real calibration error moves both fits alike. The two failures above were each held
+by one fit only. On 0fb7276f the default fit stayed at camera-x −2.8°. On 22052525
+the cross-beam fit stayed at a +3° turn.
+
+**Data.** The published estimator outputs of the third batch, all 30 development
+logs, with no sensor data. The screen first checks that rescoring both fits reproduces
+their published scores, then scores them with the frozen v2 scorer. These logs
+motivated the rule, so the result is development evidence only.
+
+**Carried forward**, as the cross-beam check option for a v4 freeze, only if all of
+these hold against the default rule on the same runs:
+
+- fewer judged baseline axes beyond 0.5° of the vendor calibration;
+- no more baseline fail verdicts;
+- the flagged fraction of counted 3° trials drops by at most 0.05, and the same
+  for 1° trials;
+- no more judged turned-run axes beyond 1.0°;
+- at least 0.5 of scored baseline axes judged;
+- no 3° trial judged right.
+
 **No v4 claim is frozen.** Gates of 4.5° and a 45 % vendor-flag allowance would
 be honest, but they would not support a meaningful check claim. The 150
 evaluation logs stay unread.
