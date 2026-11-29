@@ -1287,17 +1287,21 @@ def _verdict_lines(
     return lines
 
 
+_WRAPPED_HEADS = ("WARNING: ", "bag: ")
+
+
 def wrap_notes(lines: Sequence[str], width: int) -> list[str]:
     """Wrap the indented note lines to ``width`` columns with a hanging indent.
 
     Table rows (which start at column zero) are left alone: a wrapped row no longer reads
-    as a row.
+    as a row. Column-zero sentences that are not rows (``WARNING:``, ``bag:``) wrap too.
     """
 
     wrapped: list[str] = []
     for line in lines:
         indent = len(line) - len(line.lstrip(" "))
-        if indent == 0 or len(line) <= width or "\x1b" in line:
+        prose = line.startswith(_WRAPPED_HEADS)
+        if (indent == 0 and not prose) or len(line) <= width or "\x1b" in line:
             wrapped.append(line)
             continue
         wrapped.extend(

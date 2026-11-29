@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- On a narrow terminal, `calibrex check` now wraps its `WARNING:` and `bag:` lines with a
+  hanging indent, as it already did its notes. Table rows stay whole. At 80 columns, the
+  only lines left wider are unbreakable file paths.
 - `--camera-lidar-edge-agreement-deg` costs 1.2-1.5 times the default camera-lidar time
   instead of about 2. The second fit reuses every frame's image edge response through a
   call-local preparation cache sized to the recording, and the results are unchanged.
