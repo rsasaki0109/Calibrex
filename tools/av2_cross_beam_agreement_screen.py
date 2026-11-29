@@ -13,9 +13,10 @@ stayed at a +3 deg turn on 22052525; neither failure was shared.
 
 Inputs are the published estimator outputs only (no sensor data): ``CROSS_BEAM_DIR`` holds
 ``<log>/comparison.json`` and ``<log>/<log>/{current,proposed}/<run>.json``. Scored with
-the frozen v2 scorer.
+the frozen v2 scorer. ``CANDIDATES`` holds each run's exact candidate from its snapshot
+arrays: judgements near a bound depend on it beyond the artifact's quaternion round-off.
 
-    python tools/av2_cross_beam_agreement_screen.py CROSS_BEAM_DIR OUT.json
+    python tools/av2_cross_beam_agreement_screen.py CROSS_BEAM_DIR CANDIDATES OUT.json
 """
 
 from __future__ import annotations
@@ -76,11 +77,32 @@ def _tool(name: str) -> ModuleType:
     return sys.modules[key]
 
 
+_CANDIDATES: dict[str, np.ndarray] = {}
+
+
 def _candidate(artifact: CameraLidarEdgeArtifact) -> np.ndarray:
+    """The run's exact candidate when one was loaded for it, else its start transform."""
+
     assert artifact.start_transform is not None
-    return transform_matrix(
+    rebuilt = transform_matrix(
         artifact.start_transform.translation_m, artifact.start_transform.rotation_quat_xyzw
     )
+    exact = _CANDIDATES.get(artifact.start_transform.model_dump_json())
+    if exact is None:
+        return rebuilt
+    if not np.allclose(exact, rebuilt, rtol=0.0, atol=1e-8):
+        raise ValueError("exact candidate differs from the artifact's start transform")
+    return exact
+
+
+def load_candidates(path: Path) -> dict[str, dict[str, np.ndarray]]:
+    """Exact candidates by log and run (float64 4x4)."""
+
+    raw = json.loads(path.read_text())["candidates"]
+    return {
+        log: {run: np.asarray(item["candidate"], dtype=np.float64) for run, item in runs.items()}
+        for log, runs in raw.items()
+    }
 
 
 def raw_delta(artifact: CameraLidarEdgeArtifact) -> dict[str, float] | None:
@@ -177,7 +199,7 @@ def _same(left: Any, right: Any) -> bool:
     return bool(left == right)
 
 
-def screen(directory: Path) -> dict[str, Any]:
+def screen(directory: Path, candidates: dict[str, dict[str, np.ndarray]]) -> dict[str, Any]:
     scorer = _tool("score_kitti_camera_lidar_v2")
     rules = ("default", "cross_beam", "agreement")
     scores: dict[str, dict[str, Any]] = {rule: {} for rule in rules}
@@ -195,6 +217,10 @@ def screen(directory: Path) -> dict[str, Any]:
         for run in RUNS:
             default = load_camera_lidar_edge(root / "current" / f"{run}.json")
             cross = load_camera_lidar_edge(root / "proposed" / f"{run}.json")
+            _CANDIDATES.clear()
+            for fit in (default, cross):
+                assert fit.start_transform is not None
+                _CANDIDATES[fit.start_transform.model_dump_json()] = candidates[log][run]
             withheld = withheld_axes(cross, default)
             withheld_log[log][run] = {
                 "default": raw_delta(default),
@@ -244,11 +270,13 @@ def screen(directory: Path) -> dict[str, Any]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("directory", type=Path)
+    parser.add_argument("candidates", type=Path)
     parser.add_argument("output", type=Path)
     args = parser.parse_args(argv)
     if args.output.exists():
         raise ValueError("refuse overwrite: the screen runs once")
-    result = {"schema_version": SCHEMA, **screen(args.directory), "criteria_text": CRITERIA}
+    found = screen(args.directory, load_candidates(args.candidates))
+    result = {"schema_version": SCHEMA, **found, "criteria_text": CRITERIA}
     result["provenance"] = {
         "generator": "tools/av2_cross_beam_agreement_screen.py",
         "generator_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
@@ -257,6 +285,7 @@ def main(argv: list[str] | None = None) -> int:
         ).stdout.strip(),
         "created_at": datetime.now(timezone.utc).isoformat(),
         "inputs": str(args.directory),
+        "candidates_sha256": hashlib.sha256(args.candidates.read_bytes()).hexdigest(),
         "scope": "post hoc development on the AV2 logs that motivated the rule; not a claim",
         "reference": "each Argoverse 2 log's published calibration, not ground truth",
     }

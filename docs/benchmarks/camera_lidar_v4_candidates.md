@@ -413,8 +413,12 @@ these hold against the default rule on the same runs:
 check that rescoring reproduces the published scores. It stopped before any
 withholding or metric was computed. The screen rebuilds each candidate from the
 artifact's quaternion, so its errors agree with the published ones to about 1e-14°,
-not bit for bit. The check now uses the replay tool's tolerance, 1e-9. The rule and
-the criteria are unchanged.
+not bit for bit. The check now uses the replay tool's tolerance, 1e-9. The second run
+stopped at the same check, on 19f53e16. The cross-beam x+1 turn sits on a verdict
+bound there, so round-off made it warn instead of fail. The screen now reads each run's
+exact candidate from the snapshot arrays
+([`candidates.json`](../assets/camera_lidar_v4/av2_dev_r3_20261128/candidates.json),
+digest-checked against each `snapshot.json`). The rule and the criteria are unchanged.
 
 **No v4 claim is frozen.** Gates of 4.5° and a 45 % vendor-flag allowance would
 be honest, but they would not support a meaningful check claim. The 150
