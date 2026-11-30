@@ -71,8 +71,7 @@ calibrex check my_bag/ --max-duration-s 120 --tf fixed.urdf     # re-check anoth
   28 min for 180 s of Livox MID360 with the lever arm, on one core. `check` now uses every
   CPU for its nearest-neighbour queries, about 20 % faster on four cores with identical
   estimates. Start with `--max-duration-s 120` and `--pairs`. The estimates are cached, so
-  a re-check of the same recording takes seconds; `camera-lidar` is not cached and runs
-  again (12 s in all on a 120 s Livox + camera bag).
+  a re-check of the same recording takes seconds, `camera-lidar` included.
 - **With an AI coding agent** (Claude Code), the repository's
   [`calibrex-check` skill](.claude/skills/calibrex-check/SKILL.md) walks it through these
   steps on your bag, and forbids it from tuning thresholds or calibrations until a check
@@ -157,7 +156,7 @@ calibrex drift day1/ day2/ day3/ --output drift/ --html drift.html # 3. did it c
 | IMU ↔ LiDAR | rotation, clock offset, lever arm when observed | yes |
 | camera ↔ IMU | rotation, clock offset (needs intrinsics) | yes |
 | **camera ↔ LiDAR** | **rotation only**, targetless edge alignment; translation is never judged | needs a rough `--tf` prior; rotation only |
-| LiDAR ↔ LiDAR | rotation and translation | needs a rough `--tf` prior |refuted |
+| LiDAR ↔ LiDAR | rotation and translation | needs a rough `--tf` prior |
 | GNSS ↔ LiDAR, GNSS ↔ IMU | antenna lever arm | yes |
 | LiDAR / IMU / INS / wheels ↔ vehicle | the rotation axes the motion excites (roll is unobservable on planar driving); opt-in with `--vehicle-frame` | yes |
 | camera focal length | deployed focal lengths | `check` only |

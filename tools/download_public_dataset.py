@@ -121,7 +121,7 @@ def main() -> int:
     parser.add_argument(
         "--catalog",
         type=Path,
-        default=Path("examples/public_datasets/catalog.yaml"),
+        default=Path("src/calibrex/resources/public_datasets/catalog.yaml"),
     )
     parser.add_argument("--output-dir", type=Path, default=Path("data/public"))
     parser.add_argument("--no-extract", action="store_true")

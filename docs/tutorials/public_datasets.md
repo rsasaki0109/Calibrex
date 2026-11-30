@@ -15,6 +15,11 @@ calibrex public-datasets list
 calibrex public-datasets show tum_rgbd_freiburg1_xyz
 ```
 
+The download commands below run `tools/download_public_dataset.py`, which is part of the
+repository, not of the pip package: run them from a clone
+(`git clone https://github.com/rsasaki0109/Calibrex`). `calibrex public-datasets show`
+prints each dataset's official and download URLs, which work without a clone.
+
 RGB-D / Open3D SLAC:
 
 ```bash

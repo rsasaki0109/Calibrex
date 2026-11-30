@@ -17,7 +17,7 @@ python -m pip install calibrex
 ## See a check before you have a bag
 
 ```bash
-calibrex demo check   # needs the repository install above
+calibrex demo check   # works from the pip install above
 ```
 
 It writes a small simulated IMU + 4D radar bag and checks it twice, in a few seconds:

@@ -825,3 +825,18 @@ def test_narrow_terminals_wrap_warnings_but_not_table_rows() -> None:
     assert lines[0].startswith("WARNING: ") and lines[1].startswith("    word")
     assert row in lines  # a table row stays whole
     assert any(line.startswith("      reason") for line in lines)  # notes hang as before
+
+
+def test_the_overall_verdict_names_the_failing_pair_and_axis(
+    tmp_path: Path, bag: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run = _run((3.0, 0.0, 0.0))
+    monkeypatch.setattr(estimators, "ESTIMATORS", {"lidar-lidar": lambda ctx: run})
+
+    artifact = build_calibration_check(
+        bag, run=CheckRunOptions(evidence_dir=tmp_path / "ev", pairs=("lidar-lidar",))
+    )
+
+    assert artifact.overall_verdict == "fail"
+    table = format_check_table(artifact)
+    assert "  fail: lidar-lidar (roll)" in table

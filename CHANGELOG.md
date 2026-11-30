@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- First-run fixes from a new-user walkthrough (pip install, README only):
+  - `calibrex public-datasets list` and `show` no longer crash outside a repository
+    checkout. The catalog now ships with the package.
+  - Below the overall verdict, `calibrex check` names the failing and warning pairs and
+    their axes (`fail: imu-lidar (roll)`).
+  - `calibrex doctor` says what a missing optional dependency means. `mcap` is not
+    needed to read `.mcap` bags.
+  - Wording and doc fixes:
+    - the closure note now reads "does not" or "do not" instead of "do(es) not";
+    - the getting-started page no longer says the demo needs a repository install;
+    - the README's "What it covers" table had a broken row;
+    - the README wrongly said `camera-lidar` is not cached;
+    - the public-datasets tutorial now says its download tool needs a clone.
 - On a narrow terminal, `calibrex check` now wraps its `WARNING:` and `bag:` lines with a
   hanging indent, as it already did its notes. Table rows stay whole. At 80 columns, the
   only lines left wider are unbreakable file paths.

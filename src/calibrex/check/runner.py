@@ -1101,6 +1101,13 @@ def _clip(
     return text[:limit].rstrip() + suffix
 
 
+def _axes_with(pair: Any, status: str) -> str:
+    """The pair's judged axes with ``status``, or what else gave it that verdict."""
+
+    names = [axis.name for axis in pair.axes if axis.status == status]
+    return ", ".join(names) if names else "see its reason"
+
+
 _DISPUTED_CODES = frozenset({"edge_disagreement"})
 
 
@@ -1266,6 +1273,14 @@ def _verdict_lines(
     lines.append(f"overall verdict: {paint_verdict(overall) if color else overall}")
     if overall in OVERALL_MEANING:
         lines.append(f"  {OVERALL_MEANING[overall]}")
+    for status in ("fail", "warn"):
+        named = [
+            f"{pair.pair} ({_axes_with(pair, status)})"
+            for pair in artifact.pairs
+            if pair.status == status
+        ]
+        if named:
+            lines.append(f"  {status}: {'; '.join(named)}")
     for pair in artifact.pairs:
         disputed = disputed_axes(pair)
         if pair.status == "pass" and disputed:

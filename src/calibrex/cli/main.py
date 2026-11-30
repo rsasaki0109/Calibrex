@@ -3840,6 +3840,14 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+# What a missing optional dependency means for the user, so that "missing" does not read
+# as a problem when it is not one.
+_DOCTOR_OPTIONAL_HINTS = {
+    "mcap": ": not needed to read .mcap bags, which Calibrex reads with its own reader",
+    "open3d": ": only for the Open3D registration adapters",
+}
+
+
 def _cmd_doctor(args: argparse.Namespace) -> int:
     from calibrex.core.config import DatasetType
     from calibrex.core.io import write_mapping
@@ -3897,7 +3905,8 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
             version = (
                 f" ({dependency.version})" if dependency.available and dependency.version else ""
             )
-            print(f"{name}: {state}{optional}{version}")
+            hint = "" if dependency.available else _DOCTOR_OPTIONAL_HINTS.get(name, "")
+            print(f"{name}: {state}{optional}{version}{hint}")
         isolation = artifact.environment.python_path
         if isolation is not None:
             print(f"Python path: {isolation.status}")

@@ -9,7 +9,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from calibrex.core.io import read_mapping
 
-DEFAULT_PUBLIC_DATASET_CATALOG = Path("examples/public_datasets/catalog.yaml")
+# Shipped with the package, so ``calibrex public-datasets`` works from a pip install as well
+# as from a repository checkout.
+DEFAULT_PUBLIC_DATASET_CATALOG = (
+    Path(__file__).resolve().parents[1] / "resources" / "public_datasets" / "catalog.yaml"
+)
 
 
 class PublicDatasetEntry(BaseModel):
