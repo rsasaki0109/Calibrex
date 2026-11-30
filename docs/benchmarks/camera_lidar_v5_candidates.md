@@ -145,3 +145,43 @@ or a constraint keeps the full-data fit:
 - a scene prior that rejects a fit placing LiDAR edges consistently on the road.
 
 Such a rule is the next development candidate. No further screen has been run.
+
+## Candidate: down-LiDAR agreement (protocol, committed before it ran)
+
+An Argoverse 2 sweep merges two VLP-32C LiDARs, `up_lidar` (laser numbers 0–31) and
+`down_lidar` (32–63). The v4 check fits the camera against the up LiDAR only.
+
+The rule rests on this:
+
+- A real camera error, or a turned candidate, moves the camera against both LiDARs alike.
+- The false optima of 0fb7276f, 798354fc and 87e61f5a come from the up LiDAR's edges in
+  one scene.
+- The down LiDAR is a second, independent sensor. It has its own beams, its own vertical
+  coverage and its own edges.
+
+Unlike the split rules above, nothing is halved. The up fit keeps all of its data, and
+the down fit is an additional, full-data opinion.
+
+**Tool.** `tools/av2_down_lidar_agreement_screen.py`.
+
+- `capture` downloads each development log's pinned members again and converts them with
+  `down_lidar`. It captures the same seven runs (the baseline and 1° and 3° turns about
+  each camera axis) and fits each with the frozen v4 rule. It keeps only the fits.
+- The replay harness accepts only `up_lidar` conversions, so the tool substitutes the
+  same reference check for `down_lidar`.
+- `screen` replays the up fits from the 2026-11-28 snapshots and screens two rules against
+  the v4 rule on the up LiDAR. Scoring uses the frozen v2 scorer.
+
+The two rules:
+
+- **`any_axis`**: a judged up axis is withheld (unchecked, with no forced warning) when
+  the down fit's raw estimate of it differs from the up fit's by more than 0.5°.
+- **`flag_confirmation`**: a judged up axis that does not pass is withheld unless the
+  down fit also deviates from its candidate by more than 0.5°, with the same sign.
+
+**Carried forward** under the same six criteria as the temporal-half screen.
+
+**What was seen before this commit.** A trial run of `capture` on one log, 0fb7276f,
+checked the pipeline. It ran in about 6 minutes, and all seven runs had 48 frames and
+converged. Its fit values were not inspected, and its output was deleted so that the
+screen captures it afresh. No other log was converted with `down_lidar`.
