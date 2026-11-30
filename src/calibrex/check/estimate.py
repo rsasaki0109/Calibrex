@@ -993,6 +993,16 @@ def _prior_conflict(prior: StaticFrameTree, edges: Sequence[StaticEdge]) -> str 
     return None
 
 
+def _plainly_absent(pair: EstimatePairRecord) -> bool:
+    """Skipped because the bag has none of a sensor the pair needs (not a second one)."""
+
+    return (
+        pair.status == "skipped"
+        and pair.reason_code == "missing_topic"
+        and not (pair.reason or "").startswith("needs two distinct ")
+    )
+
+
 def next_steps(
     pairs: Sequence[EstimatePairRecord],
     frames: EstimateFrames,
@@ -1014,7 +1024,8 @@ def next_steps(
         )
         add(
             f"deploy: {output_dir / PUBLISHER_FILENAME} (ROS 2 static_transform_publisher), "
-            f"{output_dir / LAUNCH_FILENAME} or {output_dir / URDF_FILENAME} (URDF joints)"
+            f"{output_dir / LAUNCH_FILENAME} or {output_dir / URDF_FILENAME} (URDF joints; "
+            "on ROS 1, load it with robot_state_publisher)"
         )
     else:
         add(
@@ -1029,10 +1040,19 @@ def next_steps(
             "rough prior with --tf FILE to fill the unobserved axes (they are then marked "
             "NOT MEASURED in the YAML)"
         )
+    absent: list[str] = []
     for pair in pairs:
         if pair.reason_code in {"method_not_wired", "not_selected"}:
             continue
+        if _plainly_absent(pair):
+            absent.append(pair.pair)
+            continue
         add(_step_for(pair, topics))
+    if absent:
+        add(
+            f"{', '.join(dict.fromkeys(absent))}: skipped, the bag has no topic for them "
+            "(calibrex estimate BAG --plan lists what each expects)"
+        )
     for pair in pairs:
         for text in excitation_hints(pair.pair, [a for a in pair.axes if a.status != "observed"]):
             add(text)
@@ -1293,6 +1313,9 @@ def format_estimate_text(artifact: BagEstimateArtifact, output_dir: Path) -> str
         if pair.status == "skipped" and pair.reason_code in {"not_selected", "method_not_wired"}:
             quiet.setdefault(pair.reason_code, []).append(pair.pair)
             continue
+        if _plainly_absent(pair):  # one line below, as the next steps say
+            quiet.setdefault("no_topic_in_bag", []).append(pair.pair)
+            continue
         shown += 1
         sensors = " / ".join(pair.sensors) if pair.sensors else "-"
         lines.append("")
@@ -1334,8 +1357,10 @@ def format_estimate_text(artifact: BagEstimateArtifact, output_dir: Path) -> str
             lines.append("  axes that are not observed hold no measurement and are not exported")
     if not shown:
         lines += ["", "no pair could be estimated"]
+    if quiet:
+        lines.append("")
     for code, names in quiet.items():
-        lines.append(f"  {code.replace('_', ' ')}: {', '.join(names)}")
+        lines.append(f"{code.replace('_', ' ')}: {', '.join(dict.fromkeys(names))}")
     lines += ["", f"exported frames (root {artifact.frames.root}):"]
     if artifact.frames.entries:
         for entry in artifact.frames.entries:

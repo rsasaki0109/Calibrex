@@ -73,6 +73,9 @@ def eta_seconds(elapsed_s: float, done: int | None, total: int | None) -> float 
 class CheckProgress:
     """Receiver of the runner's progress; every method is a no-op by default."""
 
+    command = "check"
+    """The word each progress line starts with (``estimate``, ``drift``)."""
+
     def run_started(self, total_pairs: int) -> None: ...
 
     def pair_started(self, index: int, total: int, label: str) -> None: ...
@@ -128,21 +131,21 @@ class LegacyProgress(CheckProgress):
         self._emit = emit
 
     def pair_started(self, index: int, total: int, label: str) -> None:
-        self._emit(f"check: running {label}")
+        self._emit(f"{self.command}: running {label}")
 
     def stage(self, text: str) -> None:
         self._emit(text)
 
     def pair_skipped(self, label: str, code: str, reason: str) -> None:
-        self._emit(f"check: {label} skipped ({code}): {reason}")
+        self._emit(f"{self.command}: {label} skipped ({code}): {reason}")
 
     def pair_failed(self, label: str, error: str) -> None:
-        self._emit(f"check: {label} failed: {error}")
+        self._emit(f"{self.command}: {label} failed: {error}")
 
     def pair_finished(
         self, label: str, status: str, runtime_s: float, from_cache: bool | None
     ) -> None:
-        self._emit(f"check: {label} -> {status} ({runtime_s:.0f} s)")
+        self._emit(f"{self.command}: {label} -> {status} ({runtime_s:.0f} s)")
 
 
 def as_progress(progress: Callable[[str], None] | CheckProgress | None) -> CheckProgress:
@@ -277,36 +280,37 @@ class PlainProgress(_Timeline):
     def run_started(self, total_pairs: int) -> None:
         super().run_started(total_pairs)
         noun = "pair" if total_pairs == 1 else "pairs"
-        self._write(f"check: {total_pairs} {noun} to run\n")
+        self._write(f"{self.command}: {total_pairs} {noun} to run\n")
 
     def pair_started(self, index: int, total: int, label: str) -> None:
         super().pair_started(index, total, label)
         self._last_tick_line = float("-inf")
-        self._write(f"check: running {label} [pair {index}/{total}]\n")
+        self._write(f"{self.command}: running {label} [pair {index}/{total}]\n")
 
     def stage(self, text: str) -> None:
         super().stage(text)
         self._last_tick_line = self.clock()
-        self._write(f"check:   {text} [{self.bits()}]\n")
+        self._write(f"{self.command}:   {text} [{self.bits()}]\n")
 
     def tick(self, done: int, total: int | None = None) -> None:
         super().tick(done, total)
         now = self.clock()
         if now - self._last_tick_line >= self.tick_interval_s:
             self._last_tick_line = now
-            self._write(f"check:   {self.detail()}\n")
+            self._write(f"{self.command}:   {self.detail()}\n")
 
     def pair_skipped(self, label: str, code: str, reason: str) -> None:
-        self._write(f"check: {label} skipped ({code}): {reason}\n")
+        self._write(f"{self.command}: {label} skipped ({code}): {reason}\n")
 
     def pair_failed(self, label: str, error: str) -> None:
-        self._write(f"check: {label} failed: {error}\n")
+        self._write(f"{self.command}: {label} failed: {error}\n")
 
     def pair_finished(
         self, label: str, status: str, runtime_s: float, from_cache: bool | None
     ) -> None:
         self._write(
-            f"check: {label} -> {status} ({runtime_s:.0f} s){self._cache_suffix(from_cache)}"
+            f"{self.command}: {label} -> {status} ({runtime_s:.0f} s)"
+            f"{self._cache_suffix(from_cache)}"
             f" [pair {self.index}/{self.total_pairs} done]\n"
         )
 
@@ -340,7 +344,7 @@ class TtyProgress(_Timeline):
             # counts first, so a truncated line keeps the numbers
             name = self.label.split(" ")[0]
             stage = self.stage_text.removeprefix(f"{name}: ")
-            line = f"check: {self.header()} [{self.bits()}] {name}: {stage}"
+            line = f"{self.command}: {self.header()} [{self.bits()}] {name}: {stage}"
             width = _terminal_width(self.stream)
             if width and len(line) >= width:
                 line = line[: width - 2] + ".."
@@ -375,17 +379,18 @@ class TtyProgress(_Timeline):
         self._paint()
 
     def pair_skipped(self, label: str, code: str, reason: str) -> None:
-        self._permanent(f"check: {label} skipped ({code}): {reason}")
+        self._permanent(f"{self.command}: {label} skipped ({code}): {reason}")
 
     def pair_failed(self, label: str, error: str) -> None:
-        self._permanent(f"check: {label} failed: {error}")
+        self._permanent(f"{self.command}: {label} failed: {error}")
 
     def pair_finished(
         self, label: str, status: str, runtime_s: float, from_cache: bool | None
     ) -> None:
         shown = paint_verdict(status) if self.color else status
         self._permanent(
-            f"check: {label} -> {shown} ({runtime_s:.0f} s){self._cache_suffix(from_cache)}"
+            f"{self.command}: {label} -> {shown} ({runtime_s:.0f} s)"
+            f"{self._cache_suffix(from_cache)}"
             f" [pair {self.index}/{self.total_pairs} done]"
         )
         self.label = ""
@@ -413,15 +418,21 @@ def make_progress(
     quiet: bool = False,
     plain: bool = False,
     environ: Mapping[str, str] | None = None,
+    command: str = "check",
 ) -> CheckProgress:
     """Pick the renderer: none when ``quiet``, an updating line on a TTY, else line-per-event."""
 
+    progress: CheckProgress
     if quiet:
-        return CheckProgress()
-    out = stream if stream is not None else sys.stderr
-    env = os.environ if environ is None else environ
-    isatty = getattr(out, "isatty", None)
-    interactive = bool(isatty and isatty()) and env.get("TERM") != "dumb"
-    if interactive and not plain:
-        return TtyProgress(out, color=use_color(out, env))
-    return PlainProgress(out)
+        progress = CheckProgress()
+    else:
+        out = stream if stream is not None else sys.stderr
+        env = os.environ if environ is None else environ
+        isatty = getattr(out, "isatty", None)
+        interactive = bool(isatty and isatty()) and env.get("TERM") != "dumb"
+        if interactive and not plain:
+            progress = TtyProgress(out, color=use_color(out, env))
+        else:
+            progress = PlainProgress(out)
+    progress.command = command
+    return progress

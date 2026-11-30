@@ -130,3 +130,10 @@ def test_the_check_demo_passes_the_true_mounting_and_fails_the_turned_one(
     assert "pitch" in out and "[fail]" in out
     assert "synthetic" in out and "Your own bag:" in out
     assert (tmp_path / "demo" / "check_turned.html").exists()
+    # the third step estimates a new value from the failing calibration as a prior
+    assert "=== 3/3: estimate a new value" in out
+    assert (tmp_path / "demo" / "estimate" / "frames.yaml").exists()
+    assert "on a different recording of the rig" in out
+    # pairs the bag has no topic for are named on one line, not one block each
+    assert "no topic in bag: imu-lidar," in out
+    assert "gnss-lidar (-): skipped" not in out
