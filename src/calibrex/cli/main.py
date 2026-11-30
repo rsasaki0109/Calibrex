@@ -5189,7 +5189,9 @@ def _cmd_estimate(args: argparse.Namespace) -> int:
 
     from calibrex.check.progress import make_progress
 
-    progress = make_progress(sys.stderr, quiet=args.quiet, plain=args.json)
+    progress = make_progress(
+        sys.stderr, quiet=args.quiet, plain=args.json, command="estimate"
+    )
     try:
         artifact = build_bag_estimate(
             args.bag,
@@ -5284,7 +5286,9 @@ def _cmd_drift(args: argparse.Namespace) -> int:
         )
     except ValueError as exc:
         raise CalibrexError(str(exc)) from exc
-    progress = make_progress(sys.stderr, quiet=args.quiet, plain=args.json)
+    progress = make_progress(
+        sys.stderr, quiet=args.quiet, plain=args.json, command="drift"
+    )
     try:
         artifact = build_calibration_drift(
             args.bags,
@@ -5742,15 +5746,34 @@ def _cmd_demo_check(args: argparse.Namespace) -> int:
             "--output", str(out / f"check_{name}.json"),
             "--html", str(out / f"check_{name}.html"),
         ]  # fmt: skip
-        print(f"\n=== {number}/2: {what} ===\n$ calibrex {' '.join(argv)}\n", flush=True)
+        print(f"\n=== {number}/3: {what} ===\n$ calibrex {' '.join(argv)}\n", flush=True)
         as_expected = (main(argv) == expected) and as_expected
+    estimate_dir = out / "estimate"
+    argv = [
+        "estimate", str(bag),
+        "--tf", str(frames["turned"]),
+        "--pairs", DEMO_PAIR,
+        "--cache-dir", str(out / "cache"),
+        "--output", str(estimate_dir),
+    ]  # fmt: skip
+    print(
+        "\n=== 3/3: estimate a new value, using the failing calibration as a rough prior ===\n"
+        f"$ calibrex {' '.join(argv)}\n",
+        flush=True,
+    )
+    as_expected = (main(argv) == 0) and as_expected
+    print(
+        f"\nTo confirm it, check {estimate_dir / 'frames.yaml'} on a different recording of the "
+        f"rig (calibrex check OTHER_BAG --tf {estimate_dir / 'frames.yaml'}): a check on this "
+        "same recording would only show that the estimate fits the data it came from."
+    )
     print(
         "\nHow to read it:\n"
         "  - each pair is judged per axis against an estimate made from the recording itself;\n"
         "    |delta|/tolerance is how far the deployed value is from that estimate\n"
         "  - pass: within tolerance.  warn: beyond it.  fail: beyond twice it\n"
         "  - inconclusive: the recording could not judge the axis (it is not a pass)\n"
-        "  - the second run reused the first run's estimate from the cache, so it took seconds\n"
+        "  - the later runs reused the first run's estimate from the cache, so they took seconds\n"
         "\nYour own bag:\n"
         "  calibrex check my_bag/ --plan                      # what can be checked, in seconds\n"
         "  calibrex check my_bag/ --max-duration-s 120 --html check.html\n"
@@ -5758,7 +5781,10 @@ def _cmd_demo_check(args: argparse.Namespace) -> int:
         "   several minutes per minute of recording the first time)"
     )
     if not as_expected:
-        print("calibrex: the demo did not give the expected pass and fail", file=sys.stderr)
+        print(
+            "calibrex: the demo did not give the expected pass, fail and estimate",
+            file=sys.stderr,
+        )
         return 1
     return 0
 

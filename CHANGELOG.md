@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Tidier `calibrex estimate` output, and an estimate step in `calibrex demo check`. These
+  are the last items from the second walkthrough.
+  - Progress lines of `estimate` and `drift` now start with `estimate:` and `drift:`, not
+    `check:`.
+  - Pairs that `estimate` skips because the bag has no topic for them are named on one
+    line in the report and one line in the next steps. The ROS 1 bag of the walkthrough
+    had printed 11 of each.
+  - The deploy step says that on ROS 1, `joints.urdf.xml` is loaded with
+    `robot_state_publisher`. `static_transforms.sh` holds ROS 2 commands only.
+  - `calibrex demo check` ends with `calibrex estimate`, using the failing calibration as
+    a rough prior. It then says to confirm the new value on a different recording.
 - Fixes from a second new-user walkthrough: a ROS 1 bag (Newer College `math-easy`), then
   `calibrex estimate` and a confirming `calibrex check`.
   - **Frame mapping.** A second IMU (or any second sensor of a role) is no longer mapped
