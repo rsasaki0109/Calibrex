@@ -1293,6 +1293,12 @@ def _verdict_lines(
                 f"{'it' if len(disputed) == 1 else 'them'} (see the unchecked line above; "
                 "--fail-on partial exits 1 on it)"
             )
+    for source in same_recording_sources(artifact):
+        lines.append(
+            f"WARNING: {Path(source).name} was estimated from this same recording, so a pass "
+            "only shows that the estimate fits the data it came from; check it on a "
+            "different recording of the rig"
+        )
     partial_passes = partial_pass_count(artifact)
     if partial_passes:
         lines.append(
@@ -1301,6 +1307,29 @@ def _verdict_lines(
             "(--fail-on partial exits 1 on it)"
         )
     return lines
+
+
+_ESTIMATED_FROM = re.compile(
+    r"^# calibrex estimate: frames estimated from bag .* \(sha256 ([0-9a-f]{16})\)\."
+)
+
+
+def same_recording_sources(artifact: CalibrationCheckArtifact) -> list[str]:
+    """``--tf`` files that ``calibrex estimate`` wrote from the bag this check read."""
+
+    found: list[str] = []
+    for source in artifact.candidate_sources:
+        if source.path is None:
+            continue
+        try:
+            with Path(source.path).open(encoding="utf-8") as stream:
+                first = stream.readline()
+        except (OSError, UnicodeDecodeError):
+            continue
+        match = _ESTIMATED_FROM.match(first)
+        if match and artifact.bag.input_sha256.startswith(match.group(1)):
+            found.append(source.path)
+    return found
 
 
 _WRAPPED_HEADS = ("WARNING: ", "bag: ")

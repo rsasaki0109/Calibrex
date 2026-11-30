@@ -163,6 +163,36 @@ def test_role_default_is_ambiguous_with_distinct_unmapped_sensors() -> None:
     assert [r.mapped_frame for r in mapped] == [None, None]
 
 
+def test_role_default_skips_a_second_sensor_when_the_frame_is_taken() -> None:
+    # A Kalibr camchain names its IMU frame 'imu'; --frame-map put the Alphasense IMU
+    # there. The Ouster IMU is another sensor and must not be mapped onto it too.
+    tree = _tree(("base", "imu", 0.0))
+    records = [
+        CheckTopicRecord(topic="/alphasense/imu", message_type="x", role="imu"),
+        CheckTopicRecord(topic="/alphasense/imu_raw", message_type="x", role="imu"),
+        CheckTopicRecord(topic="/os/imu", message_type="x", role="imu"),
+    ]
+    headers = {
+        "/alphasense/imu": "imu_sensor_frame",
+        "/alphasense/imu_raw": "imu_sensor_frame",
+        "/os/imu": "os_imu",
+    }
+    hints = FrameHints(role_frames={"imu": "imu"})
+
+    mapped = {
+        r.topic: r
+        for r in map_topics_to_frames(records, headers, tree, hints, {"/alphasense/imu": "imu"})
+    }
+
+    assert mapped["/alphasense/imu"].frame_source == "override"
+    assert mapped["/os/imu"].mapped_frame is None
+    # without the second sensor, a topic of the same device still takes the default
+    same_device = map_topics_to_frames(
+        records[:2], headers, tree, hints, {"/alphasense/imu": "imu"}
+    )
+    assert [r.mapped_frame for r in same_device] == ["imu", "imu"]
+
+
 # ------------------------------------------------------------------ planner
 
 

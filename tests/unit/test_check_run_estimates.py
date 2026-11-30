@@ -81,3 +81,17 @@ def test_cli_plan_prints_the_estimates(tmp_path: Path, capsys: pytest.CaptureFix
     assert main(["check", str(bag), "--plan"]) == 0
     out = capsys.readouterr().out
     assert out.index("summary:") < out.index("first run, roughly") < out.index("next steps:")
+
+
+def test_estimate_plan_runs_nothing_and_needs_no_output(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    bag = write_check_bag(tmp_path / "bag.db3", tf_messages=[default_tf()])
+    assert main(["estimate", str(bag), "--plan", "--pairs", "imu-lidar"]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("calibrex estimate (plan)")
+    assert "first run, roughly" in out and "estimate would run: imu-lidar" in out
+    assert "camera-imu" not in out.split("pairs (")[1].split("summary:")[0]
+    assert not any(tmp_path.glob("**/bag_estimate.json"))
+    assert main(["estimate", str(bag)]) != 0
+    assert "--output" in capsys.readouterr().err

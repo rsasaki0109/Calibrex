@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+- Fixes from a second new-user walkthrough: a ROS 1 bag (Newer College `math-easy`), then
+  `calibrex estimate` and a confirming `calibrex check`.
+  - **Frame mapping.** A second IMU (or any second sensor of a role) is no longer mapped
+    onto the role's default frame when another sensor already holds that frame. Before,
+    after `--frame-map /alphasense_driver_ros/imu=imu`, the Ouster IMU was silently put
+    in the Alphasense IMU's frame. Topics of the same sensor (same header frame) still
+    share it.
+  - **Intrinsics.** `--intrinsics CAMCHAIN` without a topic now also matches a
+    camchain's raw `rostopic` to the bag's `/compressed` topic, as `--tf` camchains
+    already did. Before, `estimate` ignored it and reported `missing_intrinsics`.
+  - **Unreadable topics.** A sensor topic the check cannot read (for example lz4 chunks
+    without `calibrex[rosbag1-lz4]`) now opens the next steps with the reason and the
+    install command. Its pairs no longer say the bag lacks a topic.
+  - **Self-confirmation.** `calibrex check` warns when a `--tf` file was estimated from
+    the same recording: a pass there only shows that the estimate fits its own data.
+  - **`calibrex estimate --plan`.** It lists the pairs an estimate would run and how
+    long they would roughly take, without estimating. `--output` is then not needed. A
+    30 s estimate of the ROS 1 bag had run 36 minutes before saying the recording was
+    too short.
 - CI is green again. The GrandTour zarr replay test failed on every PR because CI did
   not install zarr.
   - A new `grandtour` extra installs zarr 2 (`pip install 'calibrex[grandtour]'`). zarr 2

@@ -77,20 +77,24 @@ def match_intrinsics(
     """The override and camchain entry for ``image_topic``, or ``None``.
 
     In order: an override naming the topic (its ``:camN``, else its first camera); an entry
-    whose ``rostopic`` is the topic; and, when the bag has one camera, the only override's
-    first camera (or its ``:camN``).
+    whose ``rostopic`` is the topic, or the raw topic of a ``/compressed`` one; and, when
+    the bag has one camera, the only override's first camera (or its ``:camN``).
     """
 
     for override in overrides:
         if override.topic == image_topic:
             key, entry = override.entries()[0]
             return override, key, entry
-    for override in overrides:
-        if override.topic is not None:
-            continue
-        for key, entry in override.entries():
-            if entry.get("rostopic") == image_topic:
-                return override, key, entry
+    from calibrex.check.roles import image_transport_base
+
+    # A Kalibr camchain names the raw topic; the bag may hold its /compressed twin.
+    for wanted in dict.fromkeys((image_topic, image_transport_base(image_topic))):
+        for override in overrides:
+            if override.topic is not None:
+                continue
+            for key, entry in override.entries():
+                if entry.get("rostopic") == wanted:
+                    return override, key, entry
     untargeted = [override for override in overrides if override.topic is None]
     if len(untargeted) == 1 and len(set(camera_topics)) <= 1:
         override = untargeted[0]

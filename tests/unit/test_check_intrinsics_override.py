@@ -59,6 +59,11 @@ def test_matching_by_topic_by_rostopic_and_for_the_only_camera(tmp_path: Path) -
     assert match_intrinsics(by_rostopic, "/right", cameras)[1] == "cam1"
     assert match_intrinsics(by_rostopic, "/left", cameras)[1] == "cam0"
 
+    # The bag recorded the /compressed twin of the camchain's raw topic.
+    compressed = ("/left/compressed", "/right/compressed")
+    assert match_intrinsics(by_rostopic, "/right/compressed", compressed)[1] == "cam1"
+    assert match_intrinsics(by_rostopic, "/left/compressed", compressed)[1] == "cam0"
+
     # One camera in the bag: the only override applies whatever the topic.
     only = (IntrinsicsOverride(single),)
     assert match_intrinsics(only, "/camera/image_raw", ("/camera/image_raw",))[1] == "cam0"

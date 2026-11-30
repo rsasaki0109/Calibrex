@@ -3616,6 +3616,12 @@ def _build_parser() -> argparse.ArgumentParser:
         "pair with an estimator)",
     )
     estimate.add_argument(
+        "--plan",
+        action="store_true",
+        help="dry run: list the pairs and roughly how long the run would take, without "
+        "estimating anything (--output is then not needed)",
+    )
+    estimate.add_argument(
         "--intrinsics",
         type=_intrinsics_override,
         action="append",
@@ -3639,7 +3645,7 @@ def _build_parser() -> argparse.ArgumentParser:
     estimate.add_argument(
         "--output",
         type=Path,
-        required=True,
+        default=None,
         metavar="DIR",
         help="directory for bag_estimate.json, frames.yaml, static_transforms.sh, "
         "static_transforms.launch.yaml, joints.urdf.xml and the evidence artifacts",
@@ -5087,6 +5093,49 @@ def _board_spec(text: str) -> str:
     return f"{board.columns}x{board.rows}x{board.square_m:g}"
 
 
+def _estimate_plan(args: argparse.Namespace, pairs: tuple[str, ...] | None) -> int:
+    """``calibrex estimate --plan``: the check plan, with the pairs estimate would run."""
+
+    from calibrex.check import build_calibration_check, format_check_table
+    from calibrex.check.estimate import ESTIMATE_PAIRS
+    from calibrex.check.progress import use_color
+    from calibrex.check.roles import parse_topic_kinds
+    from calibrex.check.runner import parse_frame_map
+    from calibrex.data.rosbag2 import recording_duration_s
+
+    artifact = build_calibration_check(
+        args.bag,
+        tf_files=args.tf,
+        vehicle_frame=args.vehicle_frame,
+        frame_overrides=parse_frame_map(args.frame_map),
+        topic_kinds=parse_topic_kinds(args.topic_kind),
+        command=["calibrex", *args.invoked_argv],
+    )
+    wanted = set(pairs) if pairs is not None else ESTIMATE_PAIRS
+    shown = artifact.model_copy(
+        update={
+            "pairs": [pair for pair in artifact.pairs if pair.pair in wanted]
+        }
+    )
+    if args.json:
+        print(json.dumps(shown.model_dump(mode="json", exclude_none=True), indent=2))
+        return 0
+    columns = shutil.get_terminal_size().columns if sys.stdout.isatty() else None
+    print(
+        format_check_table(
+            shown,
+            color=use_color(sys.stdout),
+            width=columns,
+            recording_s=recording_duration_s(args.bag),
+            max_duration_s=args.max_duration_s,
+        ).replace("calibrex check (plan)", "calibrex estimate (plan)", 1)
+    )
+    planned = [pair.pair for pair in shown.pairs if pair.status == "planned"]
+    if planned:
+        print(f"\nestimate would run: {', '.join(planned)}")
+    return 0
+
+
 def _cmd_estimate(args: argparse.Namespace) -> int:
     from calibrex.check.cache import default_cache_dir
     from calibrex.check.estimate import (
@@ -5108,6 +5157,10 @@ def _cmd_estimate(args: argparse.Namespace) -> int:
                 f"--pairs: cannot estimate {', '.join(unknown) or '(none given)'}; "
                 f"choose from {', '.join(sorted(ESTIMATE_PAIRS))}"
             )
+    if args.plan:
+        return _estimate_plan(args, pairs)
+    if args.output is None:
+        raise CalibrexError("calibrex estimate needs --output DIR (or --plan for a dry run)")
     output_dir: Path = args.output
     run_options = CheckRunOptions(
         pairs=pairs,
