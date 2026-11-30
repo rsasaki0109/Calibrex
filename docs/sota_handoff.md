@@ -269,6 +269,21 @@ Priorities, in order:
    80-column terminal, and the README gallery sitting above the quickstart.
 2. **First-run cost.** `check` takes minutes per minute of LiDAR. Profile it, and keep
    only changes that reproduce the verdicts on spent data.
+   - **Profiled on 2026-11-30.** The workload was imu-lidar on FAST-LIVO hku2, first 15 s,
+     4 CPUs, no cache. That takes 70 s with `--threads` at its default and 94 s on one
+     thread. Point-to-plane ICP is 50 of the 70 s: 1,752 registrations, 6.3 iterations
+     each on average, and 67 that reach the 30-iteration cap.
+   - The rotation passes are needed. Before the feedback check, the estimate moved
+     1.25, 1.15 and 1.14 deg in roll over three gyro passes.
+   - **Tried and not kept.** These are prototypes on that recording; no code was changed.
+     - Warm-starting each pass from the previous pass's motions cut iterations to 4.7,
+       but a pass was added, so registrations rose to 2,044. The run took 65 s, 7 %
+       faster, and the estimate moved 0.01 deg.
+     - Skipping the second deskew round in gyro passes changed the estimate by about
+       0.05 deg and lost the roll judgement. It was not faster either (85 s).
+   - **Left open.** A real speed-up needs fewer passes or looser ICP convergence. Either
+     changes the estimates, so the imu-lidar audits must be rerun on spent data. Since
+     then, `check --plan` and `estimate --plan` print the expected time up front.
 3. **The audit process** above (rerun policy, resumable harness, smaller sets).
 4. **Claims that were refuted by their own wording**, where the method did what it could:
    `ins-lidar` was tried: [v2](benchmarks/ins_lidar_rotation_v2.md) is refuted 7/8, on KITTI
