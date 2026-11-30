@@ -9,7 +9,7 @@ artifact carries (``unchecked_axes[].excitation``) and the hint only renders.
 from __future__ import annotations
 
 import importlib.util
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from pathlib import Path
 from typing import Any, get_args
 
@@ -252,6 +252,14 @@ def verdict_steps(artifact: CalibrationCheckArtifact) -> list[str]:
     return steps
 
 
+def _lacks_only_unreadable(pair: CheckPairRecord, unreadable: Collection[str]) -> bool:
+    """Whether every role a skipped pair lacks has a topic the check could not read."""
+
+    _head, marker, roles = (pair.reason or "").partition("no topic for:")
+    missing = {role.strip() for role in roles.split(",") if role.strip()} if marker else set()
+    return bool(missing) and missing <= set(unreadable)
+
+
 def collect_next_steps(artifact: CalibrationCheckArtifact) -> list[str]:
     """Deduplicated next steps: failing pairs first, then skipped pairs and unmapped topics."""
 
@@ -263,6 +271,13 @@ def collect_next_steps(artifact: CalibrationCheckArtifact) -> list[str]:
 
     for text in verdict_steps(artifact):
         add(text)
+    # A sensor topic the check cannot read (a missing decompressor, a packet stream) comes
+    # before the pairs it leaves without a topic: their "no topic" hints would mislead.
+    unreadable = {
+        topic.role: topic for topic in artifact.topics if topic.ignored_reason and topic.role
+    }
+    for topic in unreadable.values():
+        add(f"{topic.topic} ({topic.role}) cannot be used: {topic.ignored_reason}")
     tree_frames = list(artifact.frame_tree.frames)
     if artifact.candidate_sources:
         for topic in artifact.topics:
@@ -296,6 +311,8 @@ def collect_next_steps(artifact: CalibrationCheckArtifact) -> list[str]:
         hint = pair_hint(pair, artifact.topics)
         if hint is None:
             continue
+        if pair.reason_code == "missing_topic" and _lacks_only_unreadable(pair, unreadable):
+            continue  # the unreadable topic's step above says what to do
         classify = "classify an odometry topic" in hint  # a topic is there, unclassified
         if not artifact.plan_only and plainly_absent(pair) and not classify:
             if pair.pair not in absent:

@@ -336,6 +336,16 @@ def map_topics_to_frames(
         if not pending:
             continue
         distinct = {record.header_frame_id or record.topic for record in pending}
+        # Another sensor of this role already sits on the default frame (a --frame-map
+        # override, a header or a camchain hint): a second, different sensor is not
+        # assumed to share it. Topics of that same sensor (same header frame) still are.
+        claimed = {
+            record.header_frame_id or record.topic
+            for record in mapped.values()
+            if record.role == role and record.mapped_frame == default_frame
+        }
+        if claimed and not distinct <= claimed:
+            continue
         if len(pending) == 1 or len(distinct) == 1:
             for record in pending:
                 mapped[record.topic] = record.model_copy(

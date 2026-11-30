@@ -115,3 +115,53 @@ def test_template_round_trip_and_refusal(tmp_path: Path) -> None:
 
 def test_template_without_header_frames_names_a_placeholder() -> None:
     assert "sensor_frame" in frames_template([])
+
+
+def test_an_unreadable_topic_comes_before_the_pairs_it_leaves_without_a_topic(
+    tmp_path: Path,
+) -> None:
+    bag = write_check_bag(tmp_path / "bag.db3", include_tf_topic=False)
+    artifact = build_calibration_check(bag)
+    reason = (
+        "lz4-compressed chunks need calibrex[rosbag1-lz4] (pip install 'calibrex[rosbag1-lz4]')"
+    )
+    topics = [
+        topic.model_copy(update={"ignored_reason": reason}) if topic.role == "lidar" else topic
+        for topic in artifact.topics
+    ]
+    pairs = [
+        pair.model_copy(
+            update={
+                "status": "skipped",
+                "reason_code": "missing_topic",
+                "reason": "no topic for: lidar",
+            }
+        )
+        if "lidar" in pair.pair
+        else pair
+        for pair in artifact.pairs
+    ]
+    steps = collect_next_steps(artifact.model_copy(update={"topics": topics, "pairs": pairs}))
+
+    assert any("cannot be used" in step and "rosbag1-lz4" in step for step in steps)
+    assert not any(step.startswith("imu-lidar: the bag lacks a topic") for step in steps)
+
+
+def test_check_warns_when_the_tf_file_was_estimated_from_the_same_bag(tmp_path: Path) -> None:
+    from tests.unit.check_fixtures import default_tf
+
+    bag = write_check_bag(tmp_path / "bag.db3", tf_messages=[default_tf()])
+    digest = build_calibration_check(bag).bag.input_sha256
+    frames = tmp_path / "frames.yaml"
+    for sha, warned in ((digest, True), ("0" * 64, False)):
+        frames.write_text(
+            f"# calibrex estimate: frames estimated from bag bag.db3 (sha256 {sha[:16]}).\n"
+            "schema_version: slac.check_frames/v0.1\nframes:\n"
+            "  - {name: imu_link, parent: base_link, translation_m: [0, 0, 0.1],"
+            " rotation_quat_xyzw: [0, 0, 0, 1]}\n",
+            encoding="utf-8",
+        )
+        artifact = build_calibration_check(bag, tf_files=[frames])
+        # The warning belongs to a run's verdict; the plan's pairs stand in for one here.
+        table = format_check_table(artifact.model_copy(update={"plan_only": False}))
+        assert ("estimated from this same recording" in table) is warned
