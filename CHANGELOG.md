@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- CI is green again. The GrandTour zarr replay test failed on every PR because CI did
+  not install zarr.
+  - A new `grandtour` extra installs zarr 2 (`pip install 'calibrex[grandtour]'`). zarr 2
+    is the version the published GrandTour runs used.
+  - A new `grandtour-adapter` CI job installs the extra and runs the GrandTour tests.
+    `test_optional_adapter_ci_coverage` makes sure the job keeps selecting them.
+  - Without zarr, the test now skips, as other optional-dependency tests do.
+  - The test also passes arrays rather than lists, which zarr 3 requires.
+  - `uv.lock` is refreshed. It now has the extras it was missing (`av2`,
+    `grandtour`), and no locked package version changed.
 - `calibrex check --plan` now shows roughly how long the first run will take, per
   planned pair. It also says how to finish sooner: `--pairs` to leave out the slowest
   pair, or `--max-duration-s 60` to analyse only the first minute.

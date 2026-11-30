@@ -13,6 +13,7 @@ JOBS = {
     "compressed-bag-formats": {"lz4", "zstandard", "mcap"},
     "opencv-adapter": {"cv2"},
     "numba-adapter": {"numba"},
+    "grandtour-adapter": {"zarr"},
 }
 
 
