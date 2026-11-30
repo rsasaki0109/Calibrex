@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- LiDAR nearest-neighbour queries of fewer than 2048 points run on one thread.
+  - scipy starts a Python thread per worker on every query. On a 30 s FAST-LIVO hku2
+    check, imu-lidar started about 170,000 threads.
+  - The imu-lidar check is about 4 % faster (170 to 164 s), with an identical pair
+    record. Most of the time is the deskew passes' repeated scan-to-scan odometry,
+    which this does not change.
 - `calibrex check` now opens its `next steps` with what to do about each pair that
   warned or failed. First, check another recording of the same rig, because a real error
   disagrees there too. If it does, estimate a new value with `calibrex estimate` and

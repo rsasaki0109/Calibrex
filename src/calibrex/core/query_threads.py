@@ -40,15 +40,28 @@ def _from_environment() -> int:
     return available_threads() if count <= 0 else count
 
 
-def query_workers(configured: int = 1) -> int:
-    """``workers=`` for a KD-tree query.
+PARALLEL_MIN_QUERIES = 2048
+"""Below this many query points a KD-tree query runs on one thread.
+
+scipy starts a Python thread per worker on every query, and the LiDAR estimators issue
+many small queries (the normals of a few newly touched points): on a 30 s Livox bag the
+check started some 170,000 threads, whose start and join cost more than the queries.
+"""
+
+
+def query_workers(configured: int = 1, queries: int | None = None) -> int:
+    """``workers=`` for a KD-tree query of ``queries`` points.
 
     An estimator option that asks for more than one worker is kept as given; the default
-    of one follows the process setting.
+    of one follows the process setting. A query of fewer than ``PARALLEL_MIN_QUERIES``
+    points runs on one thread whatever the setting: each point is answered on its own, so
+    the result is the same, and a small query is faster without starting threads.
     """
 
     if configured != 1:
         return configured
+    if queries is not None and queries < PARALLEL_MIN_QUERIES:
+        return 1
     return _threads if _threads is not None else _from_environment()
 
 
