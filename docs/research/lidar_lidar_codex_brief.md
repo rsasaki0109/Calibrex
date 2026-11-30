@@ -175,7 +175,8 @@ Do this only after Task A has decided what the method and its uncertainty should
 - **Environment.**
     - `uv sync --extra dev`, then `UV_FROZEN=1 uv run ...`.
     - `uv run` can rewrite `uv.lock`. Run `git checkout uv.lock` before committing.
-    - Zarr is not a package dependency: `uv run --with "zarr<3" python tools/...`.
+    - Zarr is not a core dependency: `pip install -e ".[grandtour]"` (zarr 2), or
+      `uv run --with "zarr<3" python tools/...`.
 - **Formatting.** Run `ruff format` only on the files you changed. On
   `src/calibrex/cli/main.py` it rewrites hundreds of unrelated lines.
 - **Docs.** `mkdocs build --strict` fails with the latest mkdocs-material. Pin it:

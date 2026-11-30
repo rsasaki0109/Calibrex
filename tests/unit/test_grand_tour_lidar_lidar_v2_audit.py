@@ -45,13 +45,13 @@ def test_ratio_preserves_left_tangent_axes_and_peer_uncertainty() -> None:
 
 
 def test_zarr_replay_matches_absolute_ns_and_sparse_mask(tmp_path: Path) -> None:
-    import zarr
+    zarr = pytest.importorskip("zarr")
 
     root = zarr.open_group(str(tmp_path), mode="w")
     group = root.create_group("livox_points")
     stamp = 1730565871.0
-    group["timestamp"] = [stamp]
-    group["valid"] = [[4]]
+    group["timestamp"] = np.array([stamp])
+    group["valid"] = np.array([[4]])
     group["points"] = np.array([[[0, 0, 0], [1, 0, 0], [21, 0, 0], [2, 0, 0]]], dtype="f4")
     group["time"] = np.array([[(stamp + dt) * 1e9 for dt in (0, 0.01, 0.02, 0.03)]])
     profile = LivoxStreamProfile("lidar", "/livox_points", "", "time", "absolute_ns", "mps2")

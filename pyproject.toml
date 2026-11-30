@@ -43,6 +43,12 @@ av2 = [
   "pillow>=10",
   "pyarrow>=14",
 ]
+# GrandTour evaluation tools (tools/grand_tour_*): the dataset ships as zarr stores.
+# zarr 2, as in the published GrandTour runs (docs/research/lidar_lidar_codex_brief.md).
+grandtour = [
+  "numpy>=1.21",
+  "zarr>=2.16,<3",
+]
 # Lint and type-check tools are pinned exactly: a new ruff or mypy release can
 # add rules and turn CI red without any code change.  The strict mypy gate runs
 # from tools/typecheck-requirements.txt (see that file for why).

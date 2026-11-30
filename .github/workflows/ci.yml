@@ -255,6 +255,23 @@ jobs:
           tests/unit/test_av2_to_rosbag2.py
           tests/unit/test_av2_camera_lidar_v4_batch.py
 
+  grandtour-adapter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install GrandTour tools
+        run: python -m pip install -e ".[dev,grandtour]"
+      - name: Require zarr
+        run: python -c "import zarr"
+      - name: Test GrandTour zarr replay
+        run: >-
+          python -m pytest
+          tests/unit/test_grand_tour_lidar_lidar_v2_audit.py
+          tests/unit/test_grand_tour_zarr_to_rosbag2.py
+
   opencv-adapter:
     runs-on: ubuntu-latest
     steps:
