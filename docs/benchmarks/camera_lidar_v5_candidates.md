@@ -104,3 +104,44 @@ A v5 claim would be pre-registered on a fixed subset of them, with the exposure 
 the [v4 candidates](camera_lidar_v4_candidates.md#exposure-policy-owners-decision-2026-11-01).
 The 150 spent test logs can serve as development data. Their saved evidence holds no
 replay snapshots, though, so using them would mean downloading them again.
+
+## Result (ran once, 2026-11-30): neither variant carried forward
+
+The screen ran once on all 30 development logs
+([screen](../assets/camera_lidar_v5/av2_temporal_half_screen.json)). The tool file it
+ran is byte-identical to the one committed with this protocol (SHA-256 `0cf45f5d…`).
+Its recorded `git_commit` is the branch head at run time, `f3fef4e6`. The protocol
+commit, `043a8d37`, was held on a local branch so that it stayed out of an unrelated
+pull request.
+
+The v4 rule, replayed on the same snapshots, reproduces its development numbers: 3°
+detection 0.894 and coverage 0.79. So the comparison runs on the inputs v4 was tuned on.
+
+| 30 development logs | v4 rule | `any_axis` | `flag_confirmation` |
+| --- | ---: | ---: | ---: |
+| Judged baseline axes beyond 0.5° | 2 | 1 | 0 |
+| Baseline fail verdicts | 0 | 0 | 0 |
+| Judged turned-run axes beyond 1.0° | 3 | 1 | 2 |
+| Judged baseline axes | 0.79 | 0.74 | 0.76 |
+| Counted 3° turns flagged | 0.89 | **0.77** (needs ≥ 0.84) | **0.63** (needs ≥ 0.84) |
+| Counted 1° turns flagged | 0.95 | 0.95 | **0.70** (needs ≥ 0.90) |
+
+**What it shows.** Both variants remove wrong judgements, as the half-image screen did.
+Both also lose detection: a half has only about 24 frames, and its raw estimate is too
+noisy to vouch for a real turn.
+
+- `any_axis` withholds 44 judged axes across the 180 turned runs, and 4 baseline axes. Most of
+  these are real 3° turns, whose halves differ by more than 0.5°.
+- `flag_confirmation` keeps every passing axis. It loses 1° and 3° turns that the full
+  fit flags but whose halves do not both cross 0.5°.
+
+**Lesson for the next candidate.** Every split tried so far (starts, image halves, edge
+kinds, time halves) asks for the same answer from less evidence. Halving the evidence
+costs more detection than the false optima are worth. A rule that only *adds* evidence
+or a constraint keeps the full-data fit:
+
+- more frames spread over the log, beyond the 48-frame cap;
+- a second, independent cue, such as intensity edges or the down-facing LiDAR;
+- a scene prior that rejects a fit placing LiDAR edges consistently on the road.
+
+Such a rule is the next development candidate. No further screen has been run.
