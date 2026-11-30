@@ -54,6 +54,7 @@ from calibrex.check.roles import (
     mark_radar_pointclouds,
     read_header_frames,
 )
+from calibrex.check.run_estimates import format_run_estimates
 from calibrex.check.tf_sources import (
     LoadedSource,
     camchain_entries,
@@ -1333,13 +1334,20 @@ def wrap_notes(lines: Sequence[str], width: int) -> list[str]:
 
 
 def format_check_table(
-    artifact: CalibrationCheckArtifact, *, color: bool = False, width: int | None = None
+    artifact: CalibrationCheckArtifact,
+    *,
+    color: bool = False,
+    width: int | None = None,
+    recording_s: float | None = None,
+    max_duration_s: float | None = None,
 ) -> str:
     """Render the artifact as a human-readable report.
 
     ``color`` paints the verdict column (pass green, warn yellow, fail red, inconclusive and
     skipped dim) with ANSI codes; the text is otherwise identical. ``width`` wraps the notes
     and next steps to that many columns (a terminal's); ``None`` leaves every line whole.
+    A plan also shows rough first-run times, from ``recording_s`` (the bag's length) and
+    ``max_duration_s`` (``--max-duration-s``).
     """
 
     lines = [
@@ -1419,6 +1427,9 @@ def format_check_table(
     lines.append(
         f"summary: {summary.pair_count} pair record(s), {summary.runnable_count} runnable"
         + (f" ({counts})" if counts else "")
+    )
+    lines.extend(
+        format_run_estimates(artifact, recording_s=recording_s, max_duration_s=max_duration_s)
     )
     lines.extend(format_next_steps(artifact))
     if width is not None:

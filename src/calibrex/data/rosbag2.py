@@ -518,6 +518,41 @@ def list_rosbag2_connections(
     return [(connection, counts.get(topic)) for topic, connection in sorted(unique.items())]
 
 
+def recording_duration_s(path: str | Path) -> float | None:
+    """Seconds between the bag's first and last message, when cheaply known.
+
+    rosbag2 bags read ``metadata.yaml`` (or, for SQLite, the message table's time
+    range); ROS 1 bags read their index. ``None`` when it is not cheaply known (an
+    MCAP file without metadata, an unindexed ROS 1 bag) or the bag cannot be read.
+    """
+
+    try:
+        storage_path, storage_id = resolve_storage(path)
+        if storage_id == ROSBAG1_STORAGE_ID:
+            from calibrex.data.bag_formats import ros1_duration_s
+
+            return ros1_duration_s(storage_path)
+        bag_path = Path(path)
+        metadata_path = bag_path / "metadata.yaml" if bag_path.is_dir() else None
+        if metadata_path is not None and metadata_path.is_file():
+            duration = _load_metadata(metadata_path).get("duration")
+            if isinstance(duration, dict) and isinstance(duration.get("nanoseconds"), int):
+                return max(int(duration["nanoseconds"]), 0) / 1e9
+        if storage_id == "sqlite3":
+            conn = open_sqlite_readonly(storage_path)
+            try:
+                first, last = conn.execute(
+                    "SELECT MIN(timestamp), MAX(timestamp) FROM messages"
+                ).fetchone()
+            finally:
+                conn.close()
+            if first is not None and last is not None:
+                return max(int(last) - int(first), 0) / 1e9
+    except (DatasetError, OSError, sqlite3.Error, ValueError):
+        return None
+    return None
+
+
 def _sqlite_connections(db_path: Path) -> list[Rosbag2Connection]:
     conn = open_sqlite_readonly(db_path)
     try:
@@ -805,6 +840,7 @@ def _parse_metadata(text: str, metadata_path: Path) -> dict[str, Any]:
         "storage_identifier": str(storage_id) if storage_id is not None else None,
         "relative_file_paths": [str(item) for item in relative_paths or []],
         "topics_with_message_count": info.get("topics_with_message_count", []),
+        "duration": info.get("duration"),
         "compression_format": _normalize_metadata_token(info.get("compression_format")),
         "compression_mode": _normalize_metadata_token(info.get("compression_mode")),
     }

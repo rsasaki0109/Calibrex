@@ -672,3 +672,13 @@ def test_mcap_chunks_with_overlapping_time_ranges_merge_in_global_order(tmp_path
     )
     got = [s for _c, s, _p in iter_messages(path)]
     assert got == [stamp * 1000 for stamp in range(1, 13)]
+
+
+def test_recording_duration_reads_each_format(tmp_path: Path) -> None:
+    from calibrex.data.rosbag2 import recording_duration_s
+
+    ros1 = _write_ros1_check_bag(tmp_path / "rig.bag")
+    assert recording_duration_s(ros1) == pytest.approx((2_004 - 1_000) / 1e9)
+    sqlite = write_check_bag(tmp_path / "rig.db3", tf_messages=[default_tf()])
+    assert recording_duration_s(sqlite) == pytest.approx((3_000 - 1_000) / 1e9)
+    assert recording_duration_s(tmp_path / "missing.db3") is None
