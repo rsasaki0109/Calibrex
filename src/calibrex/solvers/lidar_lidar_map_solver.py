@@ -107,7 +107,8 @@ class _MapNormals:
             return
         k = min(self.options.normal_neighbours, len(self.points))
         _, neighbours = self.tree.query(
-            self.points[missing], k=k, workers=query_workers(self.options.query_workers),
+            self.points[missing], k=k,
+            workers=query_workers(self.options.query_workers, len(missing)),
         )
         values = self.points[neighbours]
         centered = values - values.mean(axis=1, keepdims=True)
@@ -187,7 +188,7 @@ class MapSample:
         world = self.world_points(extrinsic)
         distances, indices = self._tree.query(
             world, distance_upper_bound=options.max_correspondence_m,
-            workers=query_workers(options.query_workers),
+            workers=query_workers(options.query_workers, len(world)),
         )
         valid = np.isfinite(distances)
         normals, planar = self._normals, self._planar

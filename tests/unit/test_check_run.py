@@ -840,3 +840,7 @@ def test_the_overall_verdict_names_the_failing_pair_and_axis(
     assert artifact.overall_verdict == "fail"
     table = format_check_table(artifact)
     assert "  fail: lidar-lidar (roll)" in table
+    # The next steps say what to do about the failing pair, as commands to copy.
+    assert "lidar-lidar fails on roll: this recording disagrees" in table
+    assert f"calibrex estimate {bag}" in table and "--pairs lidar-lidar" in table
+    assert "estimate/frames.yaml" in table

@@ -84,3 +84,13 @@ def test_check_estimate_and_drift_take_threads(capsys: pytest.CaptureFixture[str
         with pytest.raises(SystemExit):
             main([command, "--help"])
         assert "--threads N" in capsys.readouterr().out
+
+
+def test_small_queries_run_on_one_thread() -> None:
+    from calibrex.core.query_threads import PARALLEL_MIN_QUERIES, query_threads, query_workers
+
+    with query_threads(4):
+        assert query_workers() == 4
+        assert query_workers(1, PARALLEL_MIN_QUERIES) == 4
+        assert query_workers(1, PARALLEL_MIN_QUERIES - 1) == 1
+        assert query_workers(3, 10) == 3  # an explicit estimator option is kept
