@@ -80,6 +80,8 @@ class _Index:
         self.counts: dict[int, int] = {}
         # (chunk_pos, start_time_ns, connection ids present in the chunk)
         self.chunks: list[tuple[int, int, frozenset[int]]] = []
+        self.end_ns = 0
+        """The latest chunk end time."""
 
 
 def _read_index(path: Path) -> _Index | None:
@@ -116,6 +118,8 @@ def _read_index(path: Path) -> _Index | None:
             elif op == rosbag1.OP_CHUNK_INFO:
                 chunk_pos = rosbag1._uint64(fields.get("chunk_pos")) or 0
                 start_ns = rosbag1._time_field_to_ns(fields.get("start_time")) or 0
+                end_ns = rosbag1._time_field_to_ns(fields.get("end_time")) or 0
+                index.end_ns = max(index.end_ns, end_ns)
                 present: set[int] = set()
                 for offset in range(0, len(data) - 7, 8):
                     conn_id, count = struct.unpack_from("<II", data, offset)
@@ -147,6 +151,19 @@ def list_ros1_connections(path: str | Path) -> list[tuple[Rosbag2Connection, int
             scanned[connection.topic] = scanned.get(connection.topic, 0) + 1
         per_topic = {topic: (seen[topic], scanned[topic]) for topic in seen}
     return [per_topic[topic] for topic in sorted(per_topic)]
+
+
+def ros1_duration_s(path: str | Path) -> float | None:
+    """Seconds between a ROS 1 bag's first and last message, from its index.
+
+    ``None`` for an unindexed bag (finding out would mean reading every record).
+    """
+
+    index = _read_index(Path(path))
+    if index is None or index.end_ns <= 0:
+        return None
+    start_ns = min(start for _pos, start, _present in index.chunks)
+    return max(index.end_ns - start_ns, 0) / 1e9
 
 
 def _as_rosbag2(connection: rosbag1.Rosbag1Connection) -> Rosbag2Connection:

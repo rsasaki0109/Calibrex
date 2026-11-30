@@ -5384,7 +5384,20 @@ def _cmd_check(args: argparse.Namespace) -> int:
     else:
         # wrap the notes to the terminal; piped or redirected output keeps whole lines
         columns = shutil.get_terminal_size().columns if sys.stdout.isatty() else None
-        print(format_check_table(artifact, color=use_color(sys.stdout), width=columns))
+        recording_s = None
+        if artifact.plan_only:
+            from calibrex.data.rosbag2 import recording_duration_s
+
+            recording_s = recording_duration_s(args.bag)
+        print(
+            format_check_table(
+                artifact,
+                color=use_color(sys.stdout),
+                width=columns,
+                recording_s=recording_s,
+                max_duration_s=args.max_duration_s,
+            )
+        )
         if args.output:
             print(f"artifact: {args.output}")
         if args.html:

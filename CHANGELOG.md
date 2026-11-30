@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- `calibrex check --plan` now shows roughly how long the first run will take, per
+  planned pair. It also says how to finish sooner: `--pairs` to leave out the slowest
+  pair, or `--max-duration-s 60` to analyse only the first minute.
+  - The figures were measured on a 4-core machine. imu-lidar takes about 5-13 s per
+    second of recording, camera-imu and camera-focal about 0.5-1 s per second, and
+    camera-lidar under a minute. Only the text report shows them; the artifact is
+    unchanged.
+  - The recording's length comes from rosbag2 `metadata.yaml`, the SQLite message
+    table or the ROS 1 index. If none has it, it is guessed from the LiDAR message
+    count at 10 Hz.
+  - A new user's first check of a 105 s bag ran 14 minutes with no warning.
 - LiDAR nearest-neighbour queries of fewer than 2048 points run on one thread.
   - scipy starts a Python thread per worker on every query. On a 30 s FAST-LIVO hku2
     check, imu-lidar started about 170,000 threads.

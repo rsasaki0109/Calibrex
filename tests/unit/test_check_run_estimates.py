@@ -1,0 +1,83 @@
+"""Rough first-run times in ``calibrex check --plan``."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+import yaml
+from tests.unit.check_fixtures import default_tf, write_check_bag
+
+from calibrex.check import build_calibration_check
+from calibrex.check.run_estimates import analysed_seconds, format_run_estimates
+from calibrex.cli.main import main
+from calibrex.data.rosbag2 import recording_duration_s
+
+
+def _plan(tmp_path: Path):  # type: ignore[no-untyped-def]
+    bag = write_check_bag(tmp_path / "bag.db3", tf_messages=[default_tf()])
+    return build_calibration_check(bag)
+
+
+def test_plan_shows_rough_times_and_how_to_finish_sooner(tmp_path: Path) -> None:
+    artifact = _plan(tmp_path)
+    assert next(p for p in artifact.pairs if p.pair == "imu-lidar").status == "planned"
+    lines = "\n".join(format_run_estimates(artifact, recording_s=105.0))
+    assert "first run, roughly" in lines
+    assert "analyses the whole 105 s recording" in lines
+    assert "imu-lidar" in lines and "9 min - 23 min" in lines
+    assert "--pairs " in lines and "leaves out imu-lidar" in lines
+    assert "--max-duration-s 60" in lines
+    assert "reuses the cache" in lines
+
+
+def test_max_duration_caps_the_analysed_seconds(tmp_path: Path) -> None:
+    artifact = _plan(tmp_path)
+    lines = "\n".join(format_run_estimates(artifact, recording_s=105.0, max_duration_s=30.0))
+    assert "analyses 30 s (--max-duration-s)" in lines
+    assert "--max-duration-s 60" not in lines
+    # A cap longer than the recording changes nothing.
+    assert analysed_seconds(artifact, 20.0, 60.0) == (20.0, "recording")
+
+
+def test_unknown_length_is_guessed_from_the_lidar_count(tmp_path: Path) -> None:
+    plan = _plan(tmp_path)
+    topics = [
+        topic.model_copy(update={"message_count": 900 if topic.role == "lidar" else 5})
+        for topic in plan.topics
+    ]
+    artifact = plan.model_copy(update={"topics": topics})
+    seconds, source = analysed_seconds(artifact, None, None)
+    assert seconds == pytest.approx(90.0) and "LiDAR message count" in source
+    # Neither the length nor a LiDAR count: only the capped pairs get a figure.
+    assert analysed_seconds(plan, None, None)[0] is None
+    lines = "\n".join(format_run_estimates(plan, recording_s=None))
+    assert "camera-lidar" in lines and "no figure for: imu-lidar" in lines
+
+
+def test_a_run_shows_no_estimates(tmp_path: Path) -> None:
+    artifact = _plan(tmp_path).model_copy(update={"plan_only": False})
+    assert format_run_estimates(artifact, recording_s=105.0) == []
+
+
+def test_metadata_duration_is_read(tmp_path: Path) -> None:
+    bag = tmp_path / "bag"
+    bag.mkdir()
+    write_check_bag(bag / "bag_0.db3", tf_messages=[default_tf()])
+    info = {
+        "storage_identifier": "sqlite3",
+        "relative_file_paths": ["bag_0.db3"],
+        "duration": {"nanoseconds": 42_500_000_000},
+        "topics_with_message_count": [],
+    }
+    (bag / "metadata.yaml").write_text(
+        yaml.safe_dump({"rosbag2_bagfile_information": info}), encoding="utf-8"
+    )
+    assert recording_duration_s(bag) == pytest.approx(42.5)
+
+
+def test_cli_plan_prints_the_estimates(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    bag = write_check_bag(tmp_path / "bag.db3", tf_messages=[default_tf()])
+    assert main(["check", str(bag), "--plan"]) == 0
+    out = capsys.readouterr().out
+    assert out.index("summary:") < out.index("first run, roughly") < out.index("next steps:")
