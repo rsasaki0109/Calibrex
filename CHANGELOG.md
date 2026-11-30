@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `calibrex check` now opens its `next steps` with what to do about each pair that
+  warned or failed. First, check another recording of the same rig, because a real error
+  disagrees there too. If it does, estimate a new value with `calibrex estimate` and
+  confirm it on the other recording. The commands reuse the run's bag and `--tf` files.
+  A new user who saw `fail` on a public bag's own calibration could not tell what to do.
 - `calibrex demo kitti-check` checks a real recording in about two minutes.
   - It downloads KITTI raw 2011_09_26_0005 from KITTI's server, about 650 MB, pinned by
     size and SHA-256.

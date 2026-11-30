@@ -207,8 +207,53 @@ def _example_map(artifact: CalibrationCheckArtifact) -> str:
     return "--frame-map /imu=imu_link"
 
 
+def _tf_flags(artifact: CalibrationCheckArtifact) -> str:
+    """The run's own ``--tf`` arguments (the bag's ``/tf_static`` needs none)."""
+
+    paths = [
+        source.path
+        for source in artifact.candidate_sources
+        if source.kind != "bag_tf_static" and source.path
+    ]
+    return "".join(f" --tf {path}" for path in paths)
+
+
+def verdict_steps(artifact: CalibrationCheckArtifact) -> list[str]:
+    """What to do about each pair that warned or failed, as commands to copy.
+
+    One recording disagreeing with the deployed calibration does not yet say the
+    calibration is wrong: the same rig on another recording tells a real error (it
+    disagrees there too) from a recording that could not judge the axis well.
+    """
+
+    if artifact.plan_only:
+        return []
+    bag = artifact.bag.path
+    tf = _tf_flags(artifact)
+    steps: list[str] = []
+    for pair in artifact.pairs:
+        if pair.status not in ("fail", "warn"):
+            continue
+        axes = [axis.name for axis in pair.axes if axis.status == pair.status]
+        where = f" on {', '.join(axes)}" if axes else ""
+        how_far = "twice its tolerance" if pair.status == "fail" else "its tolerance"
+        steps.append(
+            f"{pair.pair} {pair.status}s{where}: this recording disagrees with the deployed "
+            f"calibration beyond {how_far}. Before changing it, check another recording of "
+            f"the same rig (calibrex check OTHER_BAG{tf} --pairs {pair.pair}): a real "
+            "error disagrees there too"
+        )
+        steps.append(
+            f"{pair.pair}: if it does, estimate a new value from this recording "
+            f"(calibrex estimate {bag}{tf} --pairs {pair.pair} --output estimate/) and "
+            f"confirm it on the other one (calibrex check OTHER_BAG --tf "
+            f"estimate/frames.yaml --pairs {pair.pair})"
+        )
+    return steps
+
+
 def collect_next_steps(artifact: CalibrationCheckArtifact) -> list[str]:
-    """Deduplicated next steps for every skipped pair and unmapped topic."""
+    """Deduplicated next steps: failing pairs first, then skipped pairs and unmapped topics."""
 
     steps: list[str] = []
 
@@ -216,6 +261,8 @@ def collect_next_steps(artifact: CalibrationCheckArtifact) -> list[str]:
         if text and text not in steps:
             steps.append(text)
 
+    for text in verdict_steps(artifact):
+        add(text)
     tree_frames = list(artifact.frame_tree.frames)
     if artifact.candidate_sources:
         for topic in artifact.topics:
