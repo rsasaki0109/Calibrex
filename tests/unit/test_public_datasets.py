@@ -6,6 +6,8 @@ import struct
 import zlib
 from pathlib import Path
 
+import pytest
+
 from calibrex.core.config import DatasetConfig, load_config
 from calibrex.core.frames import FrameGraph
 from calibrex.core.geometry import SE3
@@ -578,3 +580,12 @@ P_rect_02: 10 0 10 0 0 10 10 0 0 0 1 0
     )
     assert shifted_projection.status == "empty"
     assert shifted_projection.projected_point_count == 0
+
+
+def test_public_dataset_catalog_loads_outside_a_checkout(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A pip install has no examples/ directory: the catalog ships with the package.
+    monkeypatch.chdir(tmp_path)
+    catalog = load_public_dataset_catalog()
+    assert "kitti_raw_2011_09_26_drive_0005" in catalog.datasets

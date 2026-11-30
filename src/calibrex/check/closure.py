@@ -360,7 +360,8 @@ def evaluate_loop(
             )
     else:
         lacking = sorted({s.edge.pair for s in steps if s.edge.translation is None})
-        notes.append(f"translation not closed: {', '.join(lacking)} do(es) not estimate it")
+        verb = "does" if len(lacking) == 1 else "do"
+        notes.append(f"translation not closed: {', '.join(lacking)} {verb} not estimate it")
     counts: dict[str, list[str]] = {}
     for step in steps:
         for shared in step.edge.shared_inputs:

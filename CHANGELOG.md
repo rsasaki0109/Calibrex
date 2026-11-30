@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+- `calibrex demo kitti-check` checks a real recording in about two minutes.
+  - It downloads KITTI raw 2011_09_26_0005 from KITTI's server, about 650 MB, pinned by
+    size and SHA-256.
+  - It converts the drive to a ROS 2 bag and runs `calibrex check --plan`.
+  - It then checks camera-lidar twice: KITTI's calibration passes, and the camera turned
+    3 deg fails on pitch (3.05/0.5 deg).
+  - Each step prints the command it runs, so the same commands work on the user's own
+    bag. It runs from a plain pip install.
+  - A first-run walkthrough found no public bag one command away from the README.
+- First-run fixes from a new-user walkthrough (pip install, README only):
+  - `calibrex public-datasets list` and `show` no longer crash outside a repository
+    checkout. The catalog now ships with the package.
+  - Below the overall verdict, `calibrex check` names the failing and warning pairs and
+    their axes (`fail: imu-lidar (roll)`).
+  - `calibrex doctor` says what a missing optional dependency means. `mcap` is not
+    needed to read `.mcap` bags.
+  - Wording and doc fixes:
+    - the closure note now reads "does not" or "do not" instead of "do(es) not";
+    - the getting-started page no longer says the demo needs a repository install;
+    - the README's "What it covers" table had a broken row;
+    - the README wrongly said `camera-lidar` is not cached;
+    - the public-datasets tutorial now says its download tool needs a clone.
 - On a narrow terminal, `calibrex check` now wraps its `WARNING:` and `bag:` lines with a
   hanging indent, as it already did its notes. Table rows stay whole. At 80 columns, the
   only lines left wider are unbreakable file paths.

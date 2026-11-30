@@ -982,6 +982,27 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     check_demo.set_defaults(func=_cmd_demo_check)
 
+    kitti_check_demo = demo_subcommands.add_parser(
+        "kitti-check",
+        help=(
+            "download one real KITTI drive (15 s, about 650 MB), convert it to a bag and run "
+            "calibrex check camera-lidar on KITTI's calibration and on a wrong one (about a "
+            "minute after the download)"
+        ),
+    )
+    kitti_check_demo.add_argument(
+        "--output-dir",
+        type=Path,
+        default=Path("outputs/kitti-check-demo"),
+        help="where the download, the bag and the check outputs are written",
+    )
+    kitti_check_demo.add_argument(
+        "--keep-download",
+        action="store_true",
+        help="keep the zip archives and the extracted drive after converting (about 1.3 GB)",
+    )
+    kitti_check_demo.set_defaults(func=_cmd_demo_kitti_check)
+
     kitti_demo = demo_subcommands.add_parser(
         "kitti-lidar-camera-evidence",
         help=(
@@ -3840,6 +3861,14 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+# What a missing optional dependency means for the user, so that "missing" does not read
+# as a problem when it is not one.
+_DOCTOR_OPTIONAL_HINTS = {
+    "mcap": ": not needed to read .mcap bags, which Calibrex reads with its own reader",
+    "open3d": ": only for the Open3D registration adapters",
+}
+
+
 def _cmd_doctor(args: argparse.Namespace) -> int:
     from calibrex.core.config import DatasetType
     from calibrex.core.io import write_mapping
@@ -3897,7 +3926,8 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
             version = (
                 f" ({dependency.version})" if dependency.available and dependency.version else ""
             )
-            print(f"{name}: {state}{optional}{version}")
+            hint = "" if dependency.available else _DOCTOR_OPTIONAL_HINTS.get(name, "")
+            print(f"{name}: {state}{optional}{version}{hint}")
         isolation = artifact.environment.python_path
         if isolation is not None:
             print(f"Python path: {isolation.status}")
@@ -5660,6 +5690,100 @@ def _cmd_demo_check(args: argparse.Namespace) -> int:
         "  calibrex check my_bag/ --max-duration-s 120 --html check.html\n"
         "  (add --tf rig.urdf if the bag has no /tf_static; LiDAR and camera pairs take\n"
         "   several minutes per minute of recording the first time)"
+    )
+    if not as_expected:
+        print("calibrex: the demo did not give the expected pass and fail", file=sys.stderr)
+        return 1
+    return 0
+
+
+def _cmd_demo_kitti_check(args: argparse.Namespace) -> int:
+    from calibrex.check import kitti_demo as demo
+
+    out: Path = args.output_dir
+    raw = out / "kitti"
+    bag = out / "bag"
+    print(
+        "calibrex demo kitti-check: a real car recording (KITTI raw 2011_09_26_0005, 15 s,\n"
+        "Velodyne HDL-64 and a colour camera) checked with KITTI's own calibration.\n"
+        f"Data: {demo.KITTI_NOTICE}.\n"
+        f"Everything is written to {out}/."
+    )
+    step = 0
+
+    def say(text: str) -> None:
+        nonlocal step
+        step += 1
+        print(f"\n=== {step}/5: {text} ===", flush=True)
+
+    say("download the drive and its calibration from KITTI")
+    drive_dir = raw / demo.DAY / demo.DRIVE
+    if (bag / "calibrex_conversion.json").is_file():
+        print(f"already converted: {bag} (delete it to start again)")
+    else:
+        for archive in demo.ARCHIVES:
+            last = [-1]
+
+            def progress(done: int, total: int, last: list[int] = last) -> None:
+                tenth = done * 10 // total if total else 0
+                if total >= 10_000_000 and tenth != last[0]:
+                    last[0] = tenth
+                    print(f"  {done / 1e6:6.0f} / {total / 1e6:.0f} MB", flush=True)
+
+            print(f"$ curl -O {archive.url}", flush=True)
+            path = demo.fetch(archive, raw, progress=progress)
+            print(f"  {path.name}: size and SHA-256 match the pin")
+            demo.extract(archive, path, raw)
+    say("convert it to a ROS 2 bag")
+    if not (bag / "calibrex_conversion.json").is_file():
+        argv = [
+            "convert", "kitti-raw", str(drive_dir),
+            "--camera", demo.CAMERA, "--velodyne-time", "azimuth",
+            "--output", str(bag), "--overwrite",
+        ]  # fmt: skip
+        print(f"$ calibrex {' '.join(argv)}", flush=True)
+        if main(argv) != 0:
+            return 1
+        if not args.keep_download:
+            shutil.rmtree(raw, ignore_errors=True)
+    say("see what can be checked (seconds)")
+    argv = ["check", str(bag), "--plan", "--pairs", "camera-lidar"]
+    print(f"$ calibrex {' '.join(argv)}", flush=True)
+    main(argv)
+    frames = demo.turned_frames(bag, out / "turned_camera.yaml")
+    runs: tuple[tuple[str, str, list[str], int], ...] = (
+        ("kitti", "KITTI's calibration, read from the bag's /tf_static (expect pass)", [], 0),
+        (
+            "turned",
+            f"the camera turned {demo.TURN_DEG:g} deg in pitch, given with --tf (expect fail)",
+            ["--tf", str(frames)],
+            1,
+        ),
+    )
+    as_expected = True
+    for name, what, extra, expected in runs:
+        say(f"check {what}")
+        argv = [
+            "check", str(bag), *extra,
+            "--pairs", "camera-lidar",
+            "--cache-dir", str(out / "cache"),
+            "--output", str(out / f"check_{name}.json"),
+            "--html", str(out / f"check_{name}.html"),
+        ]  # fmt: skip
+        print(f"$ calibrex {' '.join(argv)}\n", flush=True)
+        as_expected = (main(argv) == expected) and as_expected
+    print(
+        "\nHow to read it:\n"
+        "  - camera-lidar aligns the LiDAR's depth edges with the image edges, starting from\n"
+        "    the calibration in the bag, and judges roll, pitch and yaw; it never judges the\n"
+        "    translation (x, y, z unchecked)\n"
+        "  - the turned camera is caught on pitch: |delta|/tolerance is about 3/0.5 deg\n"
+        f"  - open {out}/check_turned.html to see the LiDAR points land off the objects\n"
+        "\nYour own bag, the same steps:\n"
+        "  calibrex check my_bag/ --plan                      # what can be checked, in seconds\n"
+        "  calibrex check my_bag/ --max-duration-s 120 --html check.html\n"
+        "  (add --tf rig.urdf if the bag has no /tf_static; KITTI drives convert with\n"
+        "   calibrex convert kitti-raw, Argoverse 2 logs with calibrex convert av2)"
     )
     if not as_expected:
         print("calibrex: the demo did not give the expected pass and fail", file=sys.stderr)
