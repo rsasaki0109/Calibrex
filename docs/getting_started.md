@@ -24,6 +24,16 @@ It writes a small simulated IMU + 4D radar bag and checks it twice, in a few sec
 the true mounting passes, and the same mounting turned 4 deg in pitch fails on pitch. The
 data is simulated; it shows what the command prints and how to read it.
 
+Then a real car recording, in about two minutes (a 650 MB download from KITTI's server):
+
+```bash
+calibrex demo kitti-check
+```
+
+It converts one KITTI drive to a ROS 2 bag and checks the camera-LiDAR pair twice, with
+KITTI's calibration (pass) and with the camera turned 3 deg (fail on pitch), printing each
+command it runs.
+
 ## Check a recording
 
 Point `calibrex check` at a bag that records `/tf_static` and the sensor

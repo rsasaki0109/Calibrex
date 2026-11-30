@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- `calibrex demo kitti-check` checks a real recording in about two minutes.
+  - It downloads KITTI raw 2011_09_26_0005 from KITTI's server, about 650 MB, pinned by
+    size and SHA-256.
+  - It converts the drive to a ROS 2 bag and runs `calibrex check --plan`.
+  - It then checks camera-lidar twice: KITTI's calibration passes, and the camera turned
+    3 deg fails on pitch (3.05/0.5 deg).
+  - Each step prints the command it runs, so the same commands work on the user's own
+    bag. It runs from a plain pip install.
+  - A first-run walkthrough found no public bag one command away from the README.
 - First-run fixes from a new-user walkthrough (pip install, README only):
   - `calibrex public-datasets list` and `show` no longer crash outside a repository
     checkout. The catalog now ships with the package.
