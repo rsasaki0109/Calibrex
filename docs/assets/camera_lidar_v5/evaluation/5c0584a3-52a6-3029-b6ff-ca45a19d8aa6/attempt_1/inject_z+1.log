@@ -1,0 +1,134 @@
+check: 2 pairs to run
+check: running camera-lidar (ring_front_center_optical / down_lidar) [pair 1/2]
+check:   camera-lidar: /camera/image_raw + /av2/down_lidar/points (intrinsics: CameraInfo /camera/camera_info) [0s elapsed]
+check:   camera-lidar: pairing /camera/image_raw with /av2/down_lidar/points [0s elapsed]
+check:   camera-lidar: preparing 48 frame(s) [2s elapsed]
+check:   camera-lidar: maximising the edge-alignment objective [21s elapsed]
+check:   camera-lidar: jackknife fit 1/6 [23s elapsed]
+check:   camera-lidar: jackknife fit 2/6 [25s elapsed]
+check:   camera-lidar: jackknife fit 3/6 [26s elapsed]
+check:   camera-lidar: jackknife fit 4/6 [27s elapsed]
+check:   camera-lidar: jackknife fit 5/6 [28s elapsed]
+check:   camera-lidar: jackknife fit 6/6 [29s elapsed]
+check:   camera-lidar: profiling the objective along each rotation axis [31s elapsed]
+check:   camera-lidar: searching from the profile maxima (+3.0, +0.0, +0.0 deg) [33s elapsed]
+check:   camera-lidar: jackknife fit 1/6 [34s elapsed]
+check:   camera-lidar: jackknife fit 2/6 [35s elapsed]
+check:   camera-lidar: jackknife fit 3/6 [37s elapsed]
+check:   camera-lidar: jackknife fit 4/6 [38s elapsed]
+check:   camera-lidar: jackknife fit 5/6 [39s elapsed]
+check:   camera-lidar: jackknife fit 6/6 [40s elapsed]
+check:   camera-lidar: searching from the profile maxima (+0.0, +0.0, -1.0 deg) [42s elapsed]
+check:   camera-lidar: searching from the profile maxima (+3.0, +0.0, -1.0 deg) [42s elapsed]
+check:   camera-lidar: refitting from the cross-beam edges alone (edge agreement) [42s elapsed]
+check:   camera-lidar: preparing 48 frame(s) [42s elapsed]
+check:   camera-lidar: maximising the edge-alignment objective [49s elapsed]
+check:   camera-lidar: jackknife fit 1/6 [50s elapsed]
+check:   camera-lidar: jackknife fit 2/6 [52s elapsed]
+check:   camera-lidar: jackknife fit 3/6 [53s elapsed]
+check:   camera-lidar: jackknife fit 4/6 [54s elapsed]
+check:   camera-lidar: jackknife fit 5/6 [55s elapsed]
+check:   camera-lidar: jackknife fit 6/6 [55s elapsed]
+check:   camera-lidar: profiling the objective along each rotation axis [57s elapsed]
+check:   camera-lidar: searching from the profile maxima (-0.5, +0.0, +0.0 deg) [58s elapsed]
+check:   camera-lidar: jackknife fit 1/6 [59s elapsed]
+check:   camera-lidar: jackknife fit 2/6 [1m00s elapsed]
+check:   camera-lidar: jackknife fit 3/6 [1m01s elapsed]
+check:   camera-lidar: jackknife fit 4/6 [1m02s elapsed]
+check:   camera-lidar: jackknife fit 5/6 [1m03s elapsed]
+check:   camera-lidar: jackknife fit 6/6 [1m04s elapsed]
+check:   camera-lidar: searching from the profile maxima (+0.0, +0.0, -1.0 deg) [1m05s elapsed]
+check:   camera-lidar: searching from the profile maxima (-0.5, +0.0, -1.0 deg) [1m05s elapsed]
+check: camera-lidar (ring_front_center_optical / down_lidar) -> pass (65 s) [pair 1/2 done]
+check: running camera-lidar (ring_front_center_optical / velo_link) [pair 2/2]
+check:   camera-lidar: /camera/image_raw + /velodyne_points (intrinsics: CameraInfo /camera/camera_info) [0s elapsed]
+check:   camera-lidar: pairing /camera/image_raw with /velodyne_points [1s elapsed]
+check:   camera-lidar: preparing 48 frame(s) [7s elapsed]
+check:   camera-lidar: maximising the edge-alignment objective [31s elapsed]
+check:   camera-lidar: jackknife fit 1/6 [33s elapsed]
+check:   camera-lidar: jackknife fit 2/6 [34s elapsed]
+check:   camera-lidar: jackknife fit 3/6 [35s elapsed]
+check:   camera-lidar: jackknife fit 4/6 [36s elapsed]
+check:   camera-lidar: jackknife fit 5/6 [36s elapsed]
+check:   camera-lidar: jackknife fit 6/6 [37s elapsed]
+check:   camera-lidar: profiling the objective along each rotation axis [38s elapsed]
+check:   camera-lidar: searching from the profile maxima (-0.5, +0.0, +0.0 deg) [40s elapsed]
+check:   camera-lidar: searching from the profile maxima (+0.0, +0.0, +4.0 deg) [40s elapsed]
+check:   camera-lidar: jackknife fit 1/6 [41s elapsed]
+check:   camera-lidar: jackknife fit 2/6 [42s elapsed]
+check:   camera-lidar: jackknife fit 3/6 [43s elapsed]
+check:   camera-lidar: jackknife fit 4/6 [44s elapsed]
+check:   camera-lidar: jackknife fit 5/6 [45s elapsed]
+check:   camera-lidar: jackknife fit 6/6 [46s elapsed]
+check:   camera-lidar: searching from the profile maxima (-0.5, +0.0, +4.0 deg) [46s elapsed]
+check:   camera-lidar: refitting from the cross-beam edges alone (edge agreement) [47s elapsed]
+check:   camera-lidar: preparing 48 frame(s) [47s elapsed]
+check:   camera-lidar: maximising the edge-alignment objective [54s elapsed]
+check:   camera-lidar: jackknife fit 1/6 [56s elapsed]
+check:   camera-lidar: jackknife fit 2/6 [58s elapsed]
+check:   camera-lidar: jackknife fit 3/6 [1m00s elapsed]
+check:   camera-lidar: jackknife fit 4/6 [1m01s elapsed]
+check:   camera-lidar: jackknife fit 5/6 [1m02s elapsed]
+check:   camera-lidar: jackknife fit 6/6 [1m03s elapsed]
+check:   camera-lidar: profiling the objective along each rotation axis [1m05s elapsed]
+check:   camera-lidar: searching from the profile maxima (-0.5, +0.0, +0.0 deg) [1m07s elapsed]
+check:   camera-lidar: searching from the profile maxima (+0.0, +0.0, +1.5 deg) [1m07s elapsed]
+check:   camera-lidar: searching from the profile maxima (-0.5, +0.0, +1.5 deg) [1m07s elapsed]
+check: camera-lidar (ring_front_center_optical / velo_link) -> warn (68 s) [pair 2/2 done]
+calibrex check (run)
+bag: /tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v5eval/5c0584a3-52a6-3029-b6ff-ca45a19d8aa6/attempt_1/bag (6 topics)
+
+candidate sources:
+  bag_tf_static: /tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v5eval/5c0584a3-52a6-3029-b6ff-ca45a19d8aa6/attempt_1/bag (4 frames) sha256=0ae4074ccc53
+    note: read 1 tf_static message(s) from 1 topic(s)
+  frames_yaml: /tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v5eval/5c0584a3-52a6-3029-b6ff-ca45a19d8aa6/attempt_1/inject_z+1_frames.yaml (1 frames) sha256=70f37e9c74c6
+    note: 1 frame(s) read
+frame tree: 5 frames, 1 root(s) [base_link]
+  override: /tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v5eval/5c0584a3-52a6-3029-b6ff-ca45a19d8aa6/attempt_1/inject_z+1_frames.yaml overrides bag tf_static for frame 'ring_front_center_optical' (parent 'imu_link' -> 'imu_link')
+
+topics:
+topic                   role       header frame               tree frame
+----------------------  ---------  -------------------------  ----------------------------------
+/av2/down_lidar/points  lidar      down_lidar                 down_lidar (header)
+/av2/odometry           odometry   imu_link                   imu_link (header)
+/camera/image_raw       camera     ring_front_center_optical  ring_front_center_optical (header)
+/tf_static              tf_static  -                          -
+/velodyne_points        lidar      velo_link                  velo_link (header)
+
+pairs (no --vehicle-frame: vehicle pairs are skipped):
+pair           sensors                                 verdict                                         reason            |delta|/tolerance                     unchecked                                 detectable
+-------------  --------------------------------------  ----------------------------------------------  ----------------  ------------------------------------  ----------------------------------------  ----------------------------
+camera-lidar   ring_front_center_optical / down_lidar  pass (partial: roll, pitch only; yaw disputed)                    roll 0.25/0.5 deg; pitch 0.1/0.5 deg  yaw (disputed), x, y, z                   roll 0.75 deg; pitch 0.6 deg
+camera-lidar   ring_front_center_optical / velo_link   pass (partial: pitch only; roll, yaw disputed)                    pitch 0.2/0.5 deg                     roll (disputed), yaw (disputed), x, y, z  pitch 0.7 deg
+camera-camera  ring_front_center_optical               skipped                                         missing_topic
+lidar-vehicle  -                                       skipped                                         no_vehicle_frame
+  no topic in the bag: imu-lidar, camera-imu, camera-focal, gnss-lidar, gnss-imu, imu-vehicle, ins-lidar, lidar-wheel_odometry, radar-imu
+  not selected: lidar-lidar
+  camera-lidar (ring_front_center_optical / down_lidar): unchecked yaw: a fit from the cross-beam depth edges alone (object tops and undersides) differs on this axis by 1.4 deg (above 0.5 deg), so one kind of edge alone may hold this optimum
+  camera-lidar (ring_front_center_optical / down_lidar): unchecked x, y, z: translation is not estimated: the edge objective sees it only through parallax, and on the recordings evaluated its estimate differed from the reference by up to 11 cm; a checkerboard recording with --board measures it
+  camera-lidar (ring_front_center_optical / velo_link): unchecked roll: this axis deviates by +0.7 deg, but the fit of the same camera to another LiDAR reads +0.25 deg (not beyond 0.5 deg in the same direction), so one LiDAR's view of the scene may hold this optimum
+  camera-lidar (ring_front_center_optical / velo_link): unchecked yaw: a fit from the cross-beam depth edges alone (object tops and undersides) differs on this axis by 0.8 deg (above 0.5 deg), so one kind of edge alone may hold this optimum
+  camera-lidar (ring_front_center_optical / velo_link): unchecked x, y, z: translation is not estimated: the edge objective sees it only through parallax, and on the recordings evaluated its estimate differed from the reference by up to 11 cm; a checkerboard recording with --board measures it
+
+closure of the estimates (independent estimates against each other):
+  no loop: fewer than two independent estimates share a frame
+
+which frame's rotation the pair errors point to (informational):
+  down_lidar, ring_front_center_optical, velo_link: consistent
+    the pair errors fit the candidate (chi2 4.0 on 3 axes, p 0.26): no frame's rotation is off beyond the verdicts' resolution
+
+overall verdict: pass
+  every pair that ran judged an axis, and every judged axis agrees with this recording within its tolerance
+WARNING: camera-lidar passed on roll, pitch only; yaw is disputed: two fits of the recording disagree there, so the candidate may be off on it (see the unchecked line above; --fail-on partial exits 1 on it)
+WARNING: camera-lidar passed on pitch only; roll, yaw are disputed: two fits of the recording disagree there, so the candidate may be off on them (see the unchecked line above; --fail-on partial exits 1 on it)
+WARNING: 2 pair(s) passed with partial coverage: unchecked axes were not judged, so the pass covers only the judged axes (--fail-on partial exits 1 on it)
+
+summary: 14 pair record(s), 2 runnable (pass=2, skipped=12)
+
+next steps:
+  - camera-camera: needs a second distinct camera sensor (found one); expected another sensor_msgs/msg/Image or CompressedImage (plus a CameraInfo or a Kalibr camchain for its intrinsics) topic with its own frame_id
+  - vehicle pairs are opt-in for ground vehicles: add --vehicle-frame base_link (use your vehicle frame name)
+  - ins-lidar: the bag lacks a topic for this pair; expected ins: nav_msgs/msg/Odometry classified as ins (--topic-kind TOPIC=ins); classify an odometry topic with --topic-kind /av2/odometry=wheel|ins
+  - lidar-wheel_odometry: the bag lacks a topic for this pair; expected wheel: nav_msgs/msg/Odometry or TwistStamped classified as wheel (--topic-kind TOPIC=wheel); classify an odometry topic with --topic-kind /av2/odometry=wheel|ins
+  - imu-lidar, camera-imu, camera-focal, gnss-lidar, gnss-imu, imu-vehicle, radar-imu: skipped, the bag has no topic for them (calibrex check BAG --plan lists what each expects)
+artifact: /tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v5eval/5c0584a3-52a6-3029-b6ff-ca45a19d8aa6/attempt_1/inject_z+1.json

@@ -224,6 +224,34 @@
       "verdict": "refuted"
     },
     {
+      "achieved_dataset_families": [
+        "argoverse2_sensor"
+      ],
+      "achieved_independent_rig_count": 1,
+      "audit_id": "av2-camera-lidar-check-v5-audit",
+      "audit_path": "docs/assets/camera_lidar_v5/evaluation/audit/av2_camera_lidar_v5_sota_audit.yaml",
+      "audit_schema_version": "slac.sota_audit_result/v0.1",
+      "audit_sha256": "42d7573b47372ac03c5cd4dc0db98f842b77f41d61791eec7cfe2912482cbe33",
+      "claim_text": "On 120 Argoverse 2 sensor validation logs that no Calibrex method had read in this repository (the owner could not confirm that no work outside git opened them), calibrex check --pairs camera-lidar --camera-lidar-edge-agreement-deg 0.5 --camera-lidar-lidar-agreement-deg 0.5 on each log's ring_front_center camera, fitted to up_lidar and down_lidar, gives honest per-axis verdicts on up_lidar against the log's published calibration: it flags that calibration (warn or fail) on at most 15 percent of the scored logs; every rotation axis it judges there is within 0.75 deg of it, and it judges at least 50 percent of the axes; started at that calibration with the camera turned 1 or 3 deg about one of its axes, every axis it judges is within 2 deg of the published calibration; it flags a 3 deg turn about an axis it judged on the log in at least 75 percent of the trials and never judges such a turned axis right; it flags a 1 deg turn in at least 75 percent of the trials; no log fails and at least 74 of the 120 logs are scored.",
+      "pair_id": "camera-lidar",
+      "protocol_id": "av2-camera-lidar-check-v5",
+      "requirement_counts": {
+        "achieved": 7,
+        "contradicted": 2
+      },
+      "scope": {
+        "category": "targetless_camera_lidar_check",
+        "modalities": [
+          "camera",
+          "lidar"
+        ],
+        "quantities": [
+          "rotation"
+        ]
+      },
+      "verdict": "refuted"
+    },
+    {
       "achieved_dataset_families": [],
       "achieved_independent_rig_count": 0,
       "audit_id": "kitti-board-camera-lidar-v1-audit",
@@ -622,7 +650,7 @@
     {
       "incomplete_claims": 0,
       "pair_id": "camera-lidar",
-      "refuted_claims": 4,
+      "refuted_claims": 5,
       "standing": "refuted",
       "supported_claims": 0,
       "target": true
@@ -710,6 +738,7 @@
       "docs/assets/grand_tour_lidar_lidar/evaluation/grand_tour_lidar_lidar_sota_audit.yaml",
       "docs/assets/grand_tour_lidar_lidar/v2_evaluation/grand-tour-lidar-lidar-v2-audit.yaml",
       "docs/assets/camera_lidar_v4/evaluation/audit/av2_camera_lidar_v4_sota_audit.yaml",
+      "docs/assets/camera_lidar_v5/evaluation/audit/av2_camera_lidar_v5_sota_audit.yaml",
       "--output",
       "docs/assets/sota_leaderboard.json",
       "--target-pair",
@@ -735,10 +764,10 @@
       "--target-pair",
       "lidar-wheel_odometry"
     ],
-    "created_at": "2026-11-29T09:50:30.317997+00:00",
+    "created_at": "2026-12-01T11:26:37.344141+00:00",
     "generator": "calibrex.evaluation.sota_leaderboard",
     "generator_version": "0.6.5",
-    "git_commit": "c1956667"
+    "git_commit": "be136df7"
   },
   "schema_version": "slac.sota_leaderboard/v0.1"
 }

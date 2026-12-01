@@ -1,0 +1,127 @@
+schema_version: slac.sota_audit_result/v0.1
+audit_id: av2-camera-lidar-check-v5-audit
+protocol_id: av2-camera-lidar-check-v5
+scope:
+  modalities:
+  - camera
+  - lidar
+  quantities:
+  - rotation
+  category: targetless_camera_lidar_check
+claim_text: 'On 120 Argoverse 2 sensor validation logs that no Calibrex method had
+  read in this repository (the owner could not confirm that no work outside git opened
+  them), calibrex check --pairs camera-lidar --camera-lidar-edge-agreement-deg 0.5
+  --camera-lidar-lidar-agreement-deg 0.5 on each log''s ring_front_center camera,
+  fitted to up_lidar and down_lidar, gives honest per-axis verdicts on up_lidar against
+  the log''s published calibration: it flags that calibration (warn or fail) on at
+  most 15 percent of the scored logs; every rotation axis it judges there is within
+  0.75 deg of it, and it judges at least 50 percent of the axes; started at that calibration
+  with the camera turned 1 or 3 deg about one of its axes, every axis it judges is
+  within 2 deg of the published calibration; it flags a 3 deg turn about an axis it
+  judged on the log in at least 75 percent of the trials and never judges such a turned
+  axis right; it flags a 1 deg turn in at least 75 percent of the trials; no log fails
+  and at least 74 of the 120 logs are scored.'
+verdict: refuted
+achieved_dataset_families:
+- argoverse2_sensor
+achieved_independent_rig_count: 1
+minimum_dataset_families: 1
+minimum_independent_rigs: 1
+requirements:
+- requirement_id: no-failed-logs
+  required: true
+  status: achieved
+  observed_value: 0.0
+  threshold: 0.0
+  reason: observed 0 meets less_equal 0
+  evidence_path: docs/assets/camera_lidar_v5/evaluation/audit/av2_camera_lidar_v5_drives_benchmark.yaml
+  evidence_sha256: 201b68b7fc2d71de23cf176bff20aa39dd4f6ecb662eaa620d03d06efde8d891
+- requirement_id: vendor-calibration-flagged
+  required: true
+  status: achieved
+  observed_value: 0.028846153846153848
+  threshold: 0.15
+  reason: observed 0.0288461538462 meets less_equal 0.15
+  evidence_path: docs/assets/camera_lidar_v5/evaluation/audit/av2_camera_lidar_v5_baseline_benchmark.yaml
+  evidence_sha256: a12daec14a22af1ebeea6b1820d5ef75e043ff712b3d075f33bbe6f8e81ba450
+- requirement_id: judged-axis-accuracy
+  required: true
+  status: contradicted
+  observed_value: 1.4999999999999996
+  threshold: 0.75
+  reason: observed 1.5 does not meet less_equal 0.75
+  evidence_path: docs/assets/camera_lidar_v5/evaluation/audit/av2_camera_lidar_v5_axes_benchmark.yaml
+  evidence_sha256: da37eb312129eb40bac02c4682aa8444aa6ee69ce46f0fc862aa303f82c7da4a
+- requirement_id: judged-axis-coverage
+  required: true
+  status: achieved
+  observed_value: 0.7403846153846154
+  threshold: 1.5
+  reason: observed 0.740384615385 meets less_equal 1.5
+  evidence_path: docs/assets/camera_lidar_v5/evaluation/audit/av2_camera_lidar_v5_coverage_benchmark.yaml
+  evidence_sha256: 098310975abf21e70d5b96e2d5b9643ac2cadf4096ba62f842ff1cb4da492338
+- requirement_id: turned-judged-axis-accuracy
+  required: true
+  status: contradicted
+  observed_value: 3.849899077368841
+  threshold: 2.0
+  reason: observed 3.84989907737 does not meet less_equal 2
+  evidence_path: docs/assets/camera_lidar_v5/evaluation/audit/av2_camera_lidar_v5_turned_benchmark.yaml
+  evidence_sha256: 8cb9506cece36b415736534144002591eec1e2cca9c46de540061f339eb85d07
+- requirement_id: turn-3deg-flagged
+  required: true
+  status: achieved
+  observed_value: 0.17872340425531916
+  threshold: 0.25
+  reason: observed 0.178723404255 meets less_equal 0.25
+  evidence_path: docs/assets/camera_lidar_v5/evaluation/audit/av2_camera_lidar_v5_turn3_benchmark.yaml
+  evidence_sha256: 6fcc443de70be8000747064b332e6858f6cdbacd713b9e169e020444c4ec360b
+- requirement_id: turn-3deg-never-judged-right
+  required: true
+  status: achieved
+  observed_value: 0.0
+  threshold: 0.0
+  reason: observed 0 meets less_equal 0
+  evidence_path: docs/assets/camera_lidar_v5/evaluation/audit/av2_camera_lidar_v5_turn3_judged_right_benchmark.yaml
+  evidence_sha256: 1f8aee708c2db69c23e8d1a9b566fe3bf31ef758fbab62e31089279cfa6b5f21
+- requirement_id: turn-1deg-flagged
+  required: true
+  status: achieved
+  observed_value: 0.07234042553191489
+  threshold: 0.25
+  reason: observed 0.0723404255319 meets less_equal 0.25
+  evidence_path: docs/assets/camera_lidar_v5/evaluation/audit/av2_camera_lidar_v5_turn1_benchmark.yaml
+  evidence_sha256: c182e94d51047e261e0e486e2a14c90393e56bae89c1c01357207d142d77cfea
+- requirement_id: scored-logs-coverage
+  required: true
+  status: achieved
+  observed_value: 0.13333333333333333
+  threshold: 0.38333333333333336
+  reason: observed 0.133333333333 meets less_equal 0.383333333333
+  evidence_path: docs/assets/camera_lidar_v5/evaluation/audit/av2_camera_lidar_v5_evaluation_benchmark.yaml
+  evidence_sha256: 20b6fa6096aeefebd51bbd3a78bc2551ade1a231d7801fcff4c9b5d28672faa0
+summary: At least one frozen required numerical or integrity gate is contradicted;
+  the declared SOTA claim is not supported.
+provenance:
+  generator: calibrex.evaluation.sota_audit
+  generator_version: 0.6.5
+  git_commit: be136df7
+  command:
+  - calibrex
+  - sota
+  - audit
+  - docs/assets/camera_lidar_v5/evaluation/audit/av2_camera_lidar_v5_sota_protocol.yaml
+  - --output
+  - docs/assets/camera_lidar_v5/evaluation/audit/av2_camera_lidar_v5_sota_audit.yaml
+  source_sha256:
+    protocol: bf005c57a03923d83cb8a14e6f313df79b4617ccd53c8e0fcd95dab1e4b96d39
+    no-failed-logs: 201b68b7fc2d71de23cf176bff20aa39dd4f6ecb662eaa620d03d06efde8d891
+    vendor-calibration-flagged: a12daec14a22af1ebeea6b1820d5ef75e043ff712b3d075f33bbe6f8e81ba450
+    judged-axis-accuracy: da37eb312129eb40bac02c4682aa8444aa6ee69ce46f0fc862aa303f82c7da4a
+    judged-axis-coverage: 098310975abf21e70d5b96e2d5b9643ac2cadf4096ba62f842ff1cb4da492338
+    turned-judged-axis-accuracy: 8cb9506cece36b415736534144002591eec1e2cca9c46de540061f339eb85d07
+    turn-3deg-flagged: 6fcc443de70be8000747064b332e6858f6cdbacd713b9e169e020444c4ec360b
+    turn-3deg-never-judged-right: 1f8aee708c2db69c23e8d1a9b566fe3bf31ef758fbab62e31089279cfa6b5f21
+    turn-1deg-flagged: c182e94d51047e261e0e486e2a14c90393e56bae89c1c01357207d142d77cfea
+    scored-logs-coverage: 20b6fa6096aeefebd51bbd3a78bc2551ade1a231d7801fcff4c9b5d28672faa0
+  created_at: '2026-12-01T11:24:57.012918+00:00'
