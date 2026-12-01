@@ -108,6 +108,7 @@ class AxisEstimate:
             "no_estimate",
             "start_disagreement",
             "edge_disagreement",
+            "lidar_disagreement",
         ]
         | None
     ) = None

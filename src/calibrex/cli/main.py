@@ -913,25 +913,34 @@ def _build_parser() -> argparse.ArgumentParser:
     six_dof_demo.add_argument("sequence", type=Path, help="synced KITTI raw drive directory")
     six_dof_demo.add_argument("depth_provider", type=Path, help="verified frozen depth manifest")
     six_dof_demo.add_argument(
-        "--output-dir", type=Path, default=Path("outputs/kitti-six-dof-demo"),
+        "--output-dir",
+        type=Path,
+        default=Path("outputs/kitti-six-dof-demo"),
         help="new or empty directory for results and offline comparison HTML",
     )
     six_dof_demo.add_argument(
-        "--candidate-backend", choices=("cuda", "numba_cpu", "numpy"), default="cuda",
+        "--candidate-backend",
+        choices=("cuda", "numba_cpu", "numpy"),
+        default="cuda",
         help="explicit backend; numpy runs a CPU replay for machines without a GPU",
     )
     six_dof_demo.add_argument("--cuda-cache-mib", type=int)
     six_dof_demo.add_argument(
-        "--candidate-frame-workers", type=int, default=1,
+        "--candidate-frame-workers",
+        type=int,
+        default=1,
         help="CPU candidate frame threads; NumPy reference stays serial; CUDA requires 1",
     )
     six_dof_demo.add_argument("--max-evaluations", type=int, default=800)
     six_dof_demo.add_argument(
-        "--reuse-verified-inputs", action="store_true",
+        "--reuse-verified-inputs",
+        action="store_true",
         help="capture immutable inputs once; include initial verification cost in pipeline timing",
     )
     six_dof_demo.add_argument(
-        "--repetitions", type=int, default=1,
+        "--repetitions",
+        type=int,
+        default=1,
         help="invocations per backend; starts from the shared prior and alternates execution order",
     )
     six_dof_demo.add_argument("--rotation-offset-deg", type=float, nargs=3, default=(0.5, 0.0, 0.0))
@@ -957,7 +966,8 @@ def _build_parser() -> argparse.ArgumentParser:
     six_dof_sweep.add_argument("--candidate-frame-workers", type=int, default=1)
     six_dof_sweep.add_argument("--repetitions", type=int, default=1)
     six_dof_sweep.add_argument(
-        "--reuse-verified-inputs", action="store_true",
+        "--reuse-verified-inputs",
+        action="store_true",
         help="verify/capture once inside each case; worker processes own separate snapshots",
     )
     six_dof_sweep.add_argument("--rotation-deg", type=float, default=0.5)
@@ -1141,7 +1151,9 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     convert_360.add_argument("--start-frame", type=int, default=0)
     convert_360.add_argument(
-        "--motion-source", choices=("published_poses", "oxts"), default="published_poses",
+        "--motion-source",
+        choices=("published_poses", "oxts"),
+        default="published_poses",
         help="published sparse poses (default) or raw OXTS with its own packet timestamps",
     )
     convert_360.add_argument("--max-frames", type=_positive_int, default=None)
@@ -1176,6 +1188,13 @@ def _build_parser() -> argparse.ArgumentParser:
         choices=("up_lidar", "down_lidar"),
         default="up_lidar",
         help="which of the two merged LiDARs to write, in its own sensor frame",
+    )
+    convert_av2.add_argument(
+        "--extra-lidar",
+        choices=("up_lidar", "down_lidar"),
+        default=None,
+        help="also write the other LiDAR, on /av2/<sensor>/points in frame <sensor>, so "
+        "check --camera-lidar-lidar-agreement-deg can fit the camera to each LiDAR",
     )
     convert_av2.add_argument(
         "--point-time",
@@ -1379,40 +1398,51 @@ def _build_parser() -> argparse.ArgumentParser:
         "fit (for platform vibration far above the spline bandwidth)",
     )
     imu_lidar_joint.add_argument(
-        "--odometry-backend", choices=("cpu", "cuda"), default="cpu",
+        "--odometry-backend",
+        choices=("cpu", "cuda"),
+        default="cpu",
         help="backend for initial and gyro-deskewed scan odometry (CUDA is optional)",
     )
     imu_lidar_joint.add_argument(
-        "--fit-plane-backend", choices=("numpy", "cuda"), default="numpy",
+        "--fit-plane-backend",
+        choices=("numpy", "cuda"),
+        default="numpy",
         help="backend for spline plane residuals and systems (CUDA is optional)",
     )
     imu_lidar_joint.add_argument(
-        "--resident-odometry", action="store_true",
+        "--resident-odometry",
+        action="store_true",
         help="keep odometry geometry on CUDA; requires --odometry-backend cuda and all "
         "three explicit odometry geometry/motion quanta",
     )
     imu_lidar_joint.add_argument(
-        "--odometry-voxel-size-m", type=_positive_float,
+        "--odometry-voxel-size-m",
+        type=_positive_float,
         help="voxel size for scan odometry; smaller values retain denser geometry",
     )
     imu_lidar_joint.add_argument(
-        "--odometry-local-map-scans", type=_positive_int,
+        "--odometry-local-map-scans",
+        type=_positive_int,
         help="number of recent scans used by odometry",
     )
     imu_lidar_joint.add_argument(
-        "--odometry-query-workers", type=_positive_int,
+        "--odometry-query-workers",
+        type=_positive_int,
         help="CPU threads for scan-odometry nearest-neighbor queries (default: 1)",
     )
     imu_lidar_joint.add_argument(
-        "--odometry-geometry-quantum-m", type=_positive_float,
+        "--odometry-geometry-quantum-m",
+        type=_positive_float,
         help="optional coordinate grid for reproducible odometry geometry (off by default)",
     )
     imu_lidar_joint.add_argument(
-        "--odometry-motion-translation-quantum-m", type=_positive_float,
+        "--odometry-motion-translation-quantum-m",
+        type=_positive_float,
         help="optional translation grid for accepted scan motions (off by default)",
     )
     imu_lidar_joint.add_argument(
-        "--odometry-motion-rotation-quantum-rad", type=_positive_float,
+        "--odometry-motion-rotation-quantum-rad",
+        type=_positive_float,
         help="optional rotation-vector grid for accepted scan motions (off by default)",
     )
     imu_lidar_joint.add_argument("--output", type=Path, required=True)
@@ -1665,7 +1695,8 @@ def _build_parser() -> argparse.ArgumentParser:
         "explicit flags override it",
     )
     lidar_lidar_ros2.add_argument(
-        "--point-time-encoding", choices=("offset_s", "absolute_ns", "absolute_s"),
+        "--point-time-encoding",
+        choices=("offset_s", "absolute_ns", "absolute_s"),
         help="encoding of the reference per-point time (default offset_s)",
     )
     lidar_lidar_ros2.add_argument(
@@ -1673,28 +1704,34 @@ def _build_parser() -> argparse.ArgumentParser:
         help="target per-point time field, when it differs from the reference's",
     )
     lidar_lidar_ros2.add_argument(
-        "--target-point-time-encoding", choices=("offset_s", "absolute_ns", "absolute_s"),
+        "--target-point-time-encoding",
+        choices=("offset_s", "absolute_ns", "absolute_s"),
     )
     lidar_lidar_ros2.add_argument(
-        "--target-motion", choices=("rigid_nearest", "reference_trajectory"),
+        "--target-motion",
+        choices=("rigid_nearest", "reference_trajectory"),
         help="rigid_nearest (default): each target scan is a snapshot at the nearest "
         "reference pose; reference_trajectory: each target point at the reference "
         "trajectory interpolated at its capture time",
     )
     lidar_lidar_ros2.add_argument(
-        "--target-accumulate-scans", type=_positive_int,
+        "--target-accumulate-scans",
+        type=_positive_int,
         help="consecutive target scans per sample (reference_trajectory only)",
     )
     lidar_lidar_ros2.add_argument("--target-voxel-size", type=float, help="target voxel (m)")
     lidar_lidar_ros2.add_argument("--target-min-range", type=float, help="target min range (m)")
     lidar_lidar_ros2.add_argument("--target-max-range", type=float, help="target max range (m)")
     lidar_lidar_ros2.add_argument(
-        "--window-sensitivity", type=int, metavar="HALF_WINDOW",
+        "--window-sensitivity",
+        type=int,
+        metavar="HALF_WINDOW",
         help="also refit with this map half window (0: the nearest reference scan alone, "
         "where odometry cancels) and count each DoF's shift in its reported std",
     )
     lidar_lidar_ros2.add_argument(
-        "--map-half-window-scans", type=int,
+        "--map-half-window-scans",
+        type=int,
         help="reference scans on each side of a sample's map (default 5); 0 maps each target "
         "scan onto the nearest reference scan alone, so the reference odometry cancels",
     )
@@ -1705,12 +1742,17 @@ def _build_parser() -> argparse.ArgumentParser:
         "centre of --time-offset-search",
     )
     lidar_lidar_ros2.add_argument(
-        "--time-offset-search", type=float, nargs=2, metavar=("HALF_WIDTH_S", "STEP_S"),
+        "--time-offset-search",
+        type=float,
+        nargs=2,
+        metavar=("HALF_WIDTH_S", "STEP_S"),
         help="estimate the clock offset by a train-block profile over this window",
     )
     lidar_lidar_ros2.add_argument("--registration-backend", choices=("cpu", "cuda"), default="cpu")
     lidar_lidar_ros2.add_argument(
-        "--registration-query-workers", type=_positive_int, default=1,
+        "--registration-query-workers",
+        type=_positive_int,
+        default=1,
         help="CPU workers for map correspondences and native normal neighborhoods (default: 1)",
     )
     lidar_lidar_ros2.add_argument("--odometry-backend", choices=("cpu", "cuda"), default="cpu")
@@ -1739,9 +1781,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "imu-vehicle",
         help="INS/IMU-to-vehicle rotation from the vehicle's non-holonomic motion",
     )
-    imu_vehicle_subcommands = imu_vehicle.add_subparsers(
-        dest="imu_vehicle_command", required=True
-    )
+    imu_vehicle_subcommands = imu_vehicle.add_subparsers(dest="imu_vehicle_command", required=True)
     imu_vehicle_kitti = imu_vehicle_subcommands.add_parser(
         "kitti", help="R_vehicle_imu for the KITTI OXTS unit from its body-frame velocity"
     )
@@ -1755,9 +1795,7 @@ def _build_parser() -> argparse.ArgumentParser:
     imu_vehicle_kitti.add_argument("--json", action="store_true")
     imu_vehicle_kitti.set_defaults(func=_cmd_imu_vehicle_kitti)
 
-    gnss_imu = subcommands.add_parser(
-        "gnss-imu", help="GNSS antenna lever arm in the IMU frame"
-    )
+    gnss_imu = subcommands.add_parser("gnss-imu", help="GNSS antenna lever arm in the IMU frame")
     gnss_imu_subcommands = gnss_imu.add_subparsers(dest="gnss_imu_command", required=True)
     gnss_imu_compose = gnss_imu_subcommands.add_parser(
         "compose",
@@ -1767,7 +1805,10 @@ def _build_parser() -> argparse.ArgumentParser:
     gnss_imu_compose.add_argument("--imu-lidar-rotation", type=Path, required=True)
     gnss_imu_compose.add_argument("--imu-lidar-translation", type=Path, required=True)
     gnss_imu_compose.add_argument(
-        "--reference", type=float, nargs=3, metavar=("X", "Y", "Z"),
+        "--reference",
+        type=float,
+        nargs=3,
+        metavar=("X", "Y", "Z"),
         help="reference antenna position in the IMU frame (m), compared after composing",
     )
     gnss_imu_compose.add_argument("--reference-name")
@@ -1779,9 +1820,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "lidar-wheel",
         help="LiDAR-to-vehicle rotation, wheel-speed scale, and clock offset vs wheel odometry",
     )
-    lidar_wheel_subcommands = lidar_wheel.add_subparsers(
-        dest="lidar_wheel_command", required=True
-    )
+    lidar_wheel_subcommands = lidar_wheel.add_subparsers(dest="lidar_wheel_command", required=True)
     lidar_wheel_trajectory = lidar_wheel_subcommands.add_parser(
         "trajectory", help="from a LiDAR trajectory (TUM) and a wheel CSV (t, speed, yaw_rate)"
     )
@@ -2082,23 +2121,31 @@ def _build_parser() -> argparse.ArgumentParser:
     estimate_six_dof.add_argument("problem", type=Path)
     estimate_six_dof.add_argument("--output", type=Path, required=True)
     estimate_six_dof.add_argument(
-        "--frame-workers", type=int, default=1,
+        "--frame-workers",
+        type=int,
+        default=1,
         help="persistent CPU frame threads with ordered reduction; CUDA requires 1",
     )
     estimate_six_dof.add_argument(
-        "--projection-backend", choices=("numpy", "numba_cpu", "cuda"), default="numpy",
+        "--projection-backend",
+        choices=("numpy", "numba_cpu", "cuda"),
+        default="numpy",
         help="D2D projection implementation (cuda requires calibrex[cuda])",
     )
     estimate_six_dof.add_argument(
-        "--initial-result", type=Path,
+        "--initial-result",
+        type=Path,
         help="use the matching output transform from a previous standard result as the prior",
     )
     estimate_six_dof.add_argument(
-        "--cuda-cache-mib", type=int,
+        "--cuda-cache-mib",
+        type=int,
         help="CUDA input cache capacity in MiB (default 256; 0 disables caching)",
     )
     estimate_six_dof.add_argument(
-        "--holdout-frame-id", action="append", default=[],
+        "--holdout-frame-id",
+        action="append",
+        default=[],
         help="exclude this problem frame from optimization; repeat for multiple frames",
     )
     estimate_six_dof.add_argument("--histogram-bins", type=_positive_int, default=32)
@@ -2107,16 +2154,21 @@ def _build_parser() -> argparse.ArgumentParser:
     estimate_six_dof.add_argument("--translation-bound-m", type=_positive_float, default=1.0)
     estimate_six_dof.add_argument("--initial-rotation-step-deg", type=_positive_float, default=0.25)
     estimate_six_dof.add_argument(
-        "--initial-translation-step-m", type=_positive_float, default=0.10,
+        "--initial-translation-step-m",
+        type=_positive_float,
+        default=0.10,
     )
     estimate_six_dof.add_argument("--minimum-rotation-step-deg", type=_positive_float, default=0.01)
     estimate_six_dof.add_argument(
-        "--minimum-translation-step-m", type=_positive_float, default=0.005,
+        "--minimum-translation-step-m",
+        type=_positive_float,
+        default=0.005,
     )
     estimate_six_dof.add_argument("--max-evaluations", type=_positive_int, default=800)
     estimate_six_dof.add_argument("--improvement-tolerance", type=float, default=1.0e-9)
     estimate_six_dof.add_argument(
-        "--objective", choices=("mutual_information", "normalized_mutual_information"),
+        "--objective",
+        choices=("mutual_information", "normalized_mutual_information"),
         default="mutual_information",
     )
     estimate_six_dof.add_argument("--json", action="store_true")
@@ -2161,7 +2213,8 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     benchmark_six_dof.add_argument("--resume", action="store_true")
     benchmark_six_dof.add_argument(
-        "--cuda-cache-mib", type=int,
+        "--cuda-cache-mib",
+        type=int,
         help="CUDA input cache capacity in MiB (default 256; 0 disables caching)",
     )
     benchmark_six_dof.add_argument("--required-hit-rate", type=float)
@@ -2250,7 +2303,9 @@ def _build_parser() -> argparse.ArgumentParser:
     probabilistic_multiframe.add_argument("--output", type=Path, required=True)
     probabilistic_multiframe.add_argument("--result-id")
     probabilistic_multiframe.add_argument(
-        "--evaluation-backend", choices=("numpy", "cuda"), default="numpy",
+        "--evaluation-backend",
+        choices=("numpy", "cuda"),
+        default="numpy",
         help="point evaluation runtime; CUDA keeps native NumPy reductions",
     )
     probabilistic_multiframe.add_argument("--minimum-confidence", type=float, default=0.25)
@@ -2471,7 +2526,9 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     probabilistic_ablation.add_argument("--bootstrap-samples", type=_positive_int, default=2000)
     probabilistic_ablation.add_argument(
-        "--evaluation-backend", choices=("numpy", "cuda"), default="numpy",
+        "--evaluation-backend",
+        choices=("numpy", "cuda"),
+        default="numpy",
         help="CUDA reuses verified input snapshots across all ablation fits",
     )
     probabilistic_ablation.add_argument("--json", action="store_true")
@@ -2585,7 +2642,9 @@ def _build_parser() -> argparse.ArgumentParser:
     empirical_uncertainty.add_argument("--output", type=Path, required=True)
     empirical_uncertainty.add_argument("--uncertainty-id")
     empirical_uncertainty.add_argument(
-        "--workers", type=_positive_int, default=1,
+        "--workers",
+        type=_positive_int,
+        default=1,
         help="independent refit processes (default 1); inherits BLAS thread settings",
     )
     empirical_uncertainty.add_argument(
@@ -2885,10 +2944,16 @@ def _build_parser() -> argparse.ArgumentParser:
     trajectory_window.add_argument("--output", type=Path, required=True)
     trajectory_window.add_argument("--seed", type=int, default=20260820)
     trajectory_window.add_argument("--recovery-id", default="ct-sliding-window-synthetic")
-    trajectory_window.add_argument("--square-root-marginalization", action="store_true",
-                                   help="Use experimental dense residual-space window priors")
-    trajectory_window.add_argument("--project-observable-subspace", action="store_true",
-                                   help="restrict updates to the numerical observed subspace")
+    trajectory_window.add_argument(
+        "--square-root-marginalization",
+        action="store_true",
+        help="Use experimental dense residual-space window priors",
+    )
+    trajectory_window.add_argument(
+        "--project-observable-subspace",
+        action="store_true",
+        help="restrict updates to the numerical observed subspace",
+    )
     trajectory_window.add_argument("--json", action="store_true")
     trajectory_window.set_defaults(func=_cmd_trajectory_recover_sliding_window)
 
@@ -3297,9 +3362,7 @@ def _build_parser() -> argparse.ArgumentParser:
             "lidar-wheel_odometry run too. Other pairs are reported as skipped."
         ),
     )
-    check.add_argument(
-        "bag", type=Path, help="rosbag2 directory, .db3 / .mcap file, or ROS 1 .bag"
-    )
+    check.add_argument("bag", type=Path, help="rosbag2 directory, .db3 / .mcap file, or ROS 1 .bag")
     check.add_argument(
         "--tf",
         type=Path,
@@ -3497,6 +3560,18 @@ def _build_parser() -> argparse.ArgumentParser:
         "the verdict is the judged axes' alone, and a WARNING names the disputed axes); "
         "the second fit reuses the image edges, so camera-lidar takes about 1.2-1.5 times "
         "as long (default: off)",
+    )
+    check.add_argument(
+        "--camera-lidar-lidar-agreement-deg",
+        dest="camera_lidar_lidar_agreement_deg",
+        type=_positive_float,
+        default=None,
+        metavar="DEG",
+        help="experimental camera-lidar rule for a bag with two LiDARs that see the camera's "
+        "view: fit the camera to each LiDAR, and withhold a rotation axis that does not pass "
+        "unless the other LiDAR's fit also deviates by more than DEG in the same direction "
+        "(listed as disputed: the verdict is the judged axes' alone); camera-lidar runs once "
+        "per LiDAR (default: off)",
     )
     check.add_argument(
         "--rigid-scan-rotation-floor-deg",
@@ -5113,9 +5188,7 @@ def _estimate_plan(args: argparse.Namespace, pairs: tuple[str, ...] | None) -> i
     )
     wanted = set(pairs) if pairs is not None else ESTIMATE_PAIRS
     shown = artifact.model_copy(
-        update={
-            "pairs": [pair for pair in artifact.pairs if pair.pair in wanted]
-        }
+        update={"pairs": [pair for pair in artifact.pairs if pair.pair in wanted]}
     )
     if args.json:
         print(json.dumps(shown.model_dump(mode="json", exclude_none=True), indent=2))
@@ -5189,9 +5262,7 @@ def _cmd_estimate(args: argparse.Namespace) -> int:
 
     from calibrex.check.progress import make_progress
 
-    progress = make_progress(
-        sys.stderr, quiet=args.quiet, plain=args.json, command="estimate"
-    )
+    progress = make_progress(sys.stderr, quiet=args.quiet, plain=args.json, command="estimate")
     try:
         artifact = build_bag_estimate(
             args.bag,
@@ -5286,9 +5357,7 @@ def _cmd_drift(args: argparse.Namespace) -> int:
         )
     except ValueError as exc:
         raise CalibrexError(str(exc)) from exc
-    progress = make_progress(
-        sys.stderr, quiet=args.quiet, plain=args.json, command="drift"
-    )
+    progress = make_progress(sys.stderr, quiet=args.quiet, plain=args.json, command="drift")
     try:
         artifact = build_calibration_drift(
             args.bags,
@@ -5378,6 +5447,7 @@ def _cmd_check(args: argparse.Namespace) -> int:
             camera_lidar_start_scan_min_control_t=args.camera_lidar_start_scan_min_control_t,
             camera_lidar_start_agreement_deg=args.camera_lidar_start_agreement_deg,
             camera_lidar_edge_agreement_deg=args.camera_lidar_edge_agreement_deg,
+            camera_lidar_lidar_agreement_deg=args.camera_lidar_lidar_agreement_deg,
             camera_lidar_overlay=bool(args.html),
             board=args.board,
             intrinsics=tuple(args.intrinsics),
@@ -6050,6 +6120,7 @@ def _cmd_convert_av2(args: argparse.Namespace) -> int:
         overwrite=args.overwrite,
         command=["calibrex", *args.invoked_argv],
         image_format=args.image_format,
+        extra_lidar=args.extra_lidar,
     )
     payload = {
         "bag": str(result.bag),
@@ -6254,7 +6325,6 @@ def _cmd_external_run_import_koide(args: argparse.Namespace) -> int:
     """Import one Koide native result through the typed external-run boundary."""
     from calibrex.importers.koide import import_koide_result
 
-
     if args.source.resolve() == args.output.resolve():
         _die("external-run output must not overwrite the Koide source artifact")
     license_spdx = (
@@ -6297,7 +6367,6 @@ def _cmd_external_run_koide(args: argparse.Namespace) -> int:
     from calibrex.core.frames import FrameGraph
     from calibrex.data.inspect import inspect_dataset
     from calibrex.solvers.koide_lidar_camera_solver import KoideLidarCameraSolver
-
 
     if args.config.resolve() == args.output.resolve():
         _die("Koide external-run output must not overwrite the config")
@@ -6633,7 +6702,6 @@ def _cmd_camera_lidar_koide_handoff(args: argparse.Namespace) -> int:
     """Validate the immutable Koide lock and print operator next actions."""
     from calibrex.core.koide_handoff import load_koide_execution_lock
 
-
     try:
         lock = load_koide_execution_lock(args.lock)
     except (OSError, ValueError) as exc:
@@ -6673,7 +6741,6 @@ def _cmd_camera_lidar_koide_real_plan(args: argparse.Namespace) -> int:
     """Materialize the non-executing real Koide plan."""
     from calibrex.core.koide_real_pilot import build_koide_real_pilot_request
 
-
     try:
         request = build_koide_real_pilot_request(
             camera_frame=args.camera_frame,
@@ -6702,7 +6769,6 @@ def _cmd_camera_lidar_koide_real_plan(args: argparse.Namespace) -> int:
 def _cmd_camera_lidar_koide_real_verify(args: argparse.Namespace) -> int:
     """Verify a real Koide handoff's supplied evidence without running Koide."""
     from calibrex.core.koide_real_pilot import verify_koide_real_pilot_request
-
 
     try:
         verification = verify_koide_real_pilot_request(
@@ -6739,7 +6805,6 @@ def _cmd_camera_lidar_koide_real_verify(args: argparse.Namespace) -> int:
 def _cmd_camera_lidar_koide_real_finalize(args: argparse.Namespace) -> int:
     """Finalize a verified Koide pilot; never execute the external provider."""
     from calibrex.core.koide_real_pilot import finalize_koide_real_pilot
-
 
     try:
         finalization = finalize_koide_real_pilot(
@@ -7073,7 +7138,9 @@ def _cmd_demo_kitti_six_dof(args: argparse.Namespace) -> int:
 
     try:
         demo = run_public_camera_lidar_six_dof_demo(
-            args.sequence, args.depth_provider, output_directory=args.output_dir,
+            args.sequence,
+            args.depth_provider,
+            output_directory=args.output_dir,
             candidate_backend=cast(ProjectionBackend, args.candidate_backend),
             candidate_frame_workers=args.candidate_frame_workers,
             repetitions=args.repetitions,
@@ -7088,21 +7155,25 @@ def _cmd_demo_kitti_six_dof(args: argparse.Namespace) -> int:
         )
     except (OSError, ValueError) as exc:
         raise CalibrexError(str(exc)) from exc
-    _emit({
-        "status": "success" if demo.successful else "incomplete",
-        "numerical_parity": demo.numerical_parity,
-        "report": str(demo.report_path),
-        "benchmark": str(demo.report_path.parent / "comparison.benchmark.json"),
-        "trials": [
-            trial.model_dump(mode="json", exclude_none=True) for trial in demo.benchmark.trials
-        ],
-        "timing_summaries": {
-            method_id: {
-                name: summary.metrics[name].distribution.model_dump(mode="json")
-                for name in ("solve_seconds", "pipeline_seconds")
-            } for method_id, summary in demo.benchmark.method_summaries.items()
+    _emit(
+        {
+            "status": "success" if demo.successful else "incomplete",
+            "numerical_parity": demo.numerical_parity,
+            "report": str(demo.report_path),
+            "benchmark": str(demo.report_path.parent / "comparison.benchmark.json"),
+            "trials": [
+                trial.model_dump(mode="json", exclude_none=True) for trial in demo.benchmark.trials
+            ],
+            "timing_summaries": {
+                method_id: {
+                    name: summary.metrics[name].distribution.model_dump(mode="json")
+                    for name in ("solve_seconds", "pipeline_seconds")
+                }
+                for method_id, summary in demo.benchmark.method_summaries.items()
+            },
         },
-    }, args.json)
+        args.json,
+    )
     return 0 if demo.successful else 2
 
 
@@ -7113,12 +7184,16 @@ def _cmd_demo_kitti_six_dof_sweep(args: argparse.Namespace) -> int:
 
     try:
         sweep = run_public_six_dof_sweep(
-            args.sequence, args.depth_provider, output_directory=args.output_dir,
+            args.sequence,
+            args.depth_provider,
+            output_directory=args.output_dir,
             candidate_backend=cast(ProjectionBackend, args.candidate_backend),
             candidate_frame_workers=args.candidate_frame_workers,
-            workers=args.workers, repetitions=args.repetitions,
+            workers=args.workers,
+            repetitions=args.repetitions,
             reuse_verified_inputs=args.reuse_verified_inputs,
-            rotation_deg=args.rotation_deg, translation_m=args.translation_m,
+            rotation_deg=args.rotation_deg,
+            translation_m=args.translation_m,
             cuda_cache_bytes=(
                 args.cuda_cache_mib * 1024 * 1024 if args.cuda_cache_mib is not None else None
             ),
@@ -7127,21 +7202,25 @@ def _cmd_demo_kitti_six_dof_sweep(args: argparse.Namespace) -> int:
         )
     except (OSError, ValueError) as exc:
         raise CalibrexError(str(exc)) from exc
-    _emit({
-        "status": "success" if sweep.successful else "incomplete",
-        "report": str(sweep.report_path),
-        "benchmark": str(sweep.report_path.parent / "sweep.benchmark.json"),
-        "elapsed_seconds": sweep.elapsed_seconds,
-        "workers": args.workers,
-        "candidate_frame_workers": args.candidate_frame_workers,
-        "cases": {
-            case_id: {
-                "status": "success" if demo.successful else "incomplete",
-                "numerical_parity": demo.numerical_parity,
-                "report": str(demo.report_path),
-            } for case_id, demo in sweep.demos.items()
+    _emit(
+        {
+            "status": "success" if sweep.successful else "incomplete",
+            "report": str(sweep.report_path),
+            "benchmark": str(sweep.report_path.parent / "sweep.benchmark.json"),
+            "elapsed_seconds": sweep.elapsed_seconds,
+            "workers": args.workers,
+            "candidate_frame_workers": args.candidate_frame_workers,
+            "cases": {
+                case_id: {
+                    "status": "success" if demo.successful else "incomplete",
+                    "numerical_parity": demo.numerical_parity,
+                    "report": str(demo.report_path),
+                }
+                for case_id, demo in sweep.demos.items()
+            },
         },
-    }, args.json)
+        args.json,
+    )
     return 0 if sweep.successful else 2
 
 
@@ -7163,7 +7242,8 @@ def _cmd_camera_lidar_estimate_six_dof(args: argparse.Namespace) -> int:
             improvement_tolerance=args.improvement_tolerance,
             objective=args.objective,
             d2d=DepthToDepthOptions(
-                histogram_bins=args.histogram_bins, min_visible_points=args.min_visible_points,
+                histogram_bins=args.histogram_bins,
+                min_visible_points=args.min_visible_points,
             ),
         )
         result = run_camera_lidar_six_dof_estimate(
@@ -8356,9 +8436,10 @@ def _cmd_imu_lidar_joint(args: argparse.Namespace) -> int:
             flag = "--odometry-" + name.replace("_", "-")
             command += [flag, str(value)]
     windowing = dataclasses.replace(
-        windowing, odometry=dataclasses.replace(
-            windowing.odometry, **{key: value for key, value in odometry_settings.items()
-                                  if value is not None},
+        windowing,
+        odometry=dataclasses.replace(
+            windowing.odometry,
+            **{key: value for key, value in odometry_settings.items() if value is not None},
         ),
     )
     command += ["--output", str(args.output)]
@@ -8376,7 +8457,8 @@ def _cmd_imu_lidar_joint(args: argparse.Namespace) -> int:
             args.bag,
             profile,
             LidarImuBagOptions(
-                max_rounds=args.max_rounds, imu_lowpass_hz=args.imu_lowpass_hz,
+                max_rounds=args.max_rounds,
+                imu_lowpass_hz=args.imu_lowpass_hz,
                 fit_plane_backend=args.fit_plane_backend,
                 resident_odometry=args.resident_odometry,
                 rotation=ImuLidarRunOptions(windowing=windowing),
@@ -8592,7 +8674,8 @@ def _cmd_lidar_lidar_ros2(args: argparse.Namespace) -> int:
     if args.registration_query_workers != 1:
         command += ["--registration-query-workers", str(args.registration_query_workers)]
         options = replace(
-            options, solver=replace(options.solver, query_workers=args.registration_query_workers),
+            options,
+            solver=replace(options.solver, query_workers=args.registration_query_workers),
         )
     try:
         options, target_time = _lidar_lidar_target_options(args, options, command)
@@ -8690,8 +8773,11 @@ def _lidar_lidar_target_options(
         preprocess,
         voxel_size_m=args.target_voxel_size or voxel or preprocess.voxel_size_m,
         min_range_m=(
-            args.target_min_range if args.target_min_range is not None
-            else min_range if min_range is not None else preprocess.min_range_m
+            args.target_min_range
+            if args.target_min_range is not None
+            else min_range
+            if min_range is not None
+            else preprocess.min_range_m
         ),
         max_range_m=args.target_max_range or max_range or preprocess.max_range_m,
     )
@@ -8926,8 +9012,10 @@ def _rotate_sources(args: argparse.Namespace) -> tuple[Any, Any, Any]:
         def right_bag() -> Any:
             return bag_reader(args.right_topic, stride)
 
-        return left_bag, right_bag, lambda: paired_frames(
-            bag_reader(args.topic), bag_reader(args.right_topic)
+        return (
+            left_bag,
+            right_bag,
+            lambda: paired_frames(bag_reader(args.topic), bag_reader(args.right_topic)),
         )
     if args.video is not None and args.guide:
         frames = video_frames(args.video, stride=1, max_seconds=seconds)
@@ -9910,9 +9998,7 @@ def _cmd_trajectory_recover_lidar_imu_joint(args: argparse.Namespace) -> int:
             "policy_reason": artifact.policy_reason,
             "interpolation": artifact.interpolation,
             "fit_status": artifact.fit_status,
-            "parameter_errors": {
-                record.name: record.error_norm for record in artifact.parameters
-            },
+            "parameter_errors": {record.name: record.error_norm for record in artifact.parameters},
             "controls_detected": sum(record.detected for record in artifact.controls),
             "controls": len(artifact.controls),
             "entangled_blocks": [
@@ -10452,7 +10538,6 @@ def _cmd_capture_inspect(args: argparse.Namespace) -> int:
 def _cmd_capture_verify(args: argparse.Namespace) -> int:
     """Verify a capture manifest and its declared external inputs."""
     from calibrex.core.capture_manifest import verify_capture_manifest_inputs
-
 
     try:
         report = verify_capture_manifest_inputs(args.manifest)

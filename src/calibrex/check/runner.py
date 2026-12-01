@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import math
 import os
@@ -66,6 +67,7 @@ from calibrex.check.tf_sources import (
 )
 from calibrex.check.verdict import (
     RIGID_SCAN_ROTATION_FLOOR_DEG,
+    AxisEstimate,
     VerdictOptions,
     judge_focal,
     judge_pair,
@@ -239,6 +241,10 @@ class CheckRunOptions:
     camera_lidar_edge_agreement_deg: float | None = None
     """Experimental: add cross-beam depth edges and withhold camera-LiDAR axes where a fit
     from them alone disagrees by more than this (deg)."""
+    camera_lidar_lidar_agreement_deg: float | None = None
+    """Experimental: withhold a camera-lidar axis that does not pass unless a fit of the same
+    camera to another LiDAR of the bag also deviates from its candidate by more than this
+    (deg), in the same direction."""
     camera_lidar_overlay: bool = False
     """Write camera-lidar overlay images to the evidence directory (``check --html``)."""
     board: str | None = None
@@ -271,6 +277,9 @@ class CheckRunOptions:
         edge = self.camera_lidar_edge_agreement_deg
         if edge is not None and not (math.isfinite(edge) and edge > 0.0):
             raise ValueError("camera_lidar_edge_agreement_deg must be finite and positive")
+        lidar = self.camera_lidar_lidar_agreement_deg
+        if lidar is not None and not (math.isfinite(lidar) and lidar > 0.0):
+            raise ValueError("camera_lidar_lidar_agreement_deg must be finite and positive")
 
 
 def classify_bag_topics(
@@ -425,6 +434,7 @@ def build_calibration_check(
             camera_lidar_start_scan_min_control_t=run.camera_lidar_start_scan_min_control_t,
             camera_lidar_start_agreement_deg=run.camera_lidar_start_agreement_deg,
             camera_lidar_edge_agreement_deg=run.camera_lidar_edge_agreement_deg,
+            camera_lidar_lidar_agreement_deg=run.camera_lidar_lidar_agreement_deg,
             board=run.board,
             topic_kinds=dict(topic_kinds or {}),
         )
@@ -610,8 +620,108 @@ def _run_pairs(
                 results[-1],
                 controls.memo.get((estimators.PAIR_RUN_KEY, record.pair, tuple(record.frames))),
             )
+    if run.camera_lidar_lidar_agreement_deg is not None:
+        results = apply_lidar_agreement(
+            results, controls.memo, run.verdict, run.camera_lidar_lidar_agreement_deg
+        )
     progress.run_finished()
     return results, controls.memo
+
+
+LIDAR_AGREEMENT_NOTE_NONE = (
+    "--camera-lidar-lidar-agreement-deg: no other LiDAR fit of this camera was available, "
+    "so no axis was confirmed or withheld"
+)
+
+
+def apply_lidar_agreement(
+    results: Sequence[CheckPairRecord],
+    memo: dict[tuple[object, ...], Any],
+    options: VerdictOptions,
+    limit_deg: float,
+) -> list[CheckPairRecord]:
+    """The opt-in second-LiDAR rule for camera-lidar, applied after every pair has run.
+
+    A judged camera-lidar rotation axis that does not pass is withheld (unchecked, code
+    ``lidar_disagreement``, no forced warning) unless the fit of the same camera to another
+    LiDAR deviates from its own candidate by more than ``limit_deg`` on that axis, with the
+    same sign. A real camera error moves the camera against every LiDAR alike; a false
+    optimum of one LiDAR's edges in one scene does not. Passing axes stay as judged. The
+    other fit's own judgement does not matter, only its raw estimate.
+    """
+
+    def key(record: CheckPairRecord) -> tuple[object, ...]:
+        return (estimators.PAIR_RUN_KEY, record.pair, tuple(record.frames))
+
+    fits = [
+        record
+        for record in results
+        if record.pair == "camera-lidar"
+        and record.status in ("pass", "warn", "fail", "inconclusive")
+        and len(record.frames) == 2
+        and isinstance(memo.get(key(record)), EstimatorRun)
+    ]
+    fit_ids = {id(record) for record in fits}
+    updated = list(results)
+    for index, record in enumerate(results):
+        if id(record) not in fit_ids:
+            continue
+        outcome: EstimatorRun = memo[key(record)]
+        others = [
+            memo[key(other)]
+            for other in fits
+            if other is not record and other.frames[0] == record.frames[0]
+        ]
+        if not others:
+            updated[index] = record.model_copy(
+                update={"notes": [*record.notes, LIDAR_AGREEMENT_NOTE_NONE]}
+            )
+            continue
+        if not outcome.solved or outcome.policy_status == "fail":
+            continue
+        status = {axis.name: axis.status for axis in judge_pair(outcome.estimates, options).axes}
+        estimates: list[AxisEstimate] = []
+        withheld: list[str] = []
+        for item in outcome.estimates:
+            if item.unit != "deg" or not item.estimated or status.get(item.name) in (None, "pass"):
+                estimates.append(item)
+                continue
+            readings = [
+                other_item.candidate_error
+                for other in others
+                if other.solved
+                for other_item in other.estimates
+                if other_item.name == item.name
+            ]
+            if any(
+                abs(value) > limit_deg and np.sign(value) == np.sign(item.candidate_error)
+                for value in readings
+            ):
+                estimates.append(item)
+                continue
+            withheld.append(item.name)
+            shown = ", ".join(f"{value:+.2g}" for value in readings) or "no estimate"
+            estimates.append(
+                dataclasses.replace(
+                    item,
+                    estimated=False,
+                    unchecked_code="lidar_disagreement",
+                    unchecked_reason=(
+                        f"this axis deviates by {item.candidate_error:+.2g} deg, but the fit of "
+                        f"the same camera to another LiDAR reads {shown} deg (not beyond "
+                        f"{limit_deg:g} deg in the same direction), so one LiDAR's view of "
+                        "the scene may hold this optimum"
+                    ),
+                )
+            )
+        if not withheld:
+            continue
+        changed = dataclasses.replace(outcome, estimates=tuple(estimates))
+        memo[key(record)] = changed
+        judged = _judge(record, changed, options, record.runtime_s or 0.0)
+        judged["notes"] = list(record.notes)
+        updated[index] = CheckPairRecord.model_validate({**record.model_dump(), **judged})
+    return updated
 
 
 def _closure_edges(
@@ -1109,15 +1219,16 @@ def _axes_with(pair: Any, status: str) -> str:
     return ", ".join(names) if names else "see its reason"
 
 
-_DISPUTED_CODES = frozenset({"edge_disagreement"})
+_DISPUTED_CODES = frozenset({"edge_disagreement", "lidar_disagreement"})
 
 
 def disputed_axes(pair: Any) -> list[str]:
     """Unchecked axes on which two fits of the recording disagree (the candidate may be off).
 
-    These are not merely unobservable: the opt-in camera-lidar edge-kind agreement rule
-    withheld them because a fit from the cross-beam edges alone disagrees with the fit from
-    all edges. The verdict does not count them; the summary names them.
+    These are not merely unobservable: an opt-in camera-lidar rule withheld them, because a
+    fit from the cross-beam edges alone disagrees with the fit from all edges, or because a
+    fit to another LiDAR does not confirm the deviation. The verdict does not count them;
+    the summary names them.
     """
 
     return [

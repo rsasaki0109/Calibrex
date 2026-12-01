@@ -218,6 +218,7 @@ class CheckUncheckedAxis(StrictModel):
             "no_estimate",
             "start_disagreement",
             "edge_disagreement",
+            "lidar_disagreement",
         ]
         | None
     ) = None
@@ -387,6 +388,15 @@ class CheckOptions(StrictModel):
         description="experimental: add cross-beam depth edges and withhold camera-lidar "
         "rotation axes on which a fit from those edges alone differs by more than this "
         "(deg); absent keeps the ordinary rule",
+    )
+    camera_lidar_lidar_agreement_deg: float | None = Field(
+        default=None,
+        gt=0.0,
+        allow_inf_nan=False,
+        description="experimental: withhold a camera-lidar rotation axis that does not pass "
+        "unless a fit of the same camera to another LiDAR of the bag also deviates from its "
+        "candidate by more than this (deg) in the same direction; absent keeps the ordinary "
+        "rule",
     )
     board: str | None = Field(
         default=None,
