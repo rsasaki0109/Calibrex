@@ -1,0 +1,152 @@
+schema_version: slac.sota_audit_protocol/v0.1
+protocol_id: av2-camera-lidar-check-v5
+scope:
+  modalities:
+  - camera
+  - lidar
+  quantities:
+  - rotation
+  category: targetless_camera_lidar_check
+claim_text: 'On 120 Argoverse 2 sensor validation logs that no Calibrex method had
+  read in this repository (the owner could not confirm that no work outside git opened
+  them), calibrex check --pairs camera-lidar --camera-lidar-edge-agreement-deg 0.5
+  --camera-lidar-lidar-agreement-deg 0.5 on each log''s ring_front_center camera,
+  fitted to up_lidar and down_lidar, gives honest per-axis verdicts on up_lidar against
+  the log''s published calibration: it flags that calibration (warn or fail) on at
+  most 15 percent of the scored logs; every rotation axis it judges there is within
+  0.75 deg of it, and it judges at least 50 percent of the axes; started at that calibration
+  with the camera turned 1 or 3 deg about one of its axes, every axis it judges is
+  within 2 deg of the published calibration; it flags a 3 deg turn about an axis it
+  judged on the log in at least 75 percent of the trials and never judges such a turned
+  axis right; it flags a 1 deg turn in at least 75 percent of the trials; no log fails
+  and at least 74 of the 120 logs are scored.'
+minimum_dataset_families: 1
+minimum_independent_rigs: 1
+requirements:
+- requirement_id: no-failed-logs
+  phase: audit
+  description: no log fails
+  dataset_family: argoverse2_sensor
+  independent_rig: true
+  rig_id: argoverse2-fleet
+  evidence_path: av2_camera_lidar_v5_drives_benchmark.yaml
+  evidence_sha256: 201b68b7fc2d71de23cf176bff20aa39dd4f6ecb662eaa620d03d06efde8d891
+  method_id: calibrex_check
+  statistic: failure_rate
+  comparison: less_equal
+  threshold: 0.0
+  required: true
+- requirement_id: vendor-calibration-flagged
+  phase: audit
+  description: the check flags the published calibration on at most 0.15 of the scored
+    logs
+  dataset_family: argoverse2_sensor
+  independent_rig: false
+  evidence_path: av2_camera_lidar_v5_baseline_benchmark.yaml
+  evidence_sha256: a12daec14a22af1ebeea6b1820d5ef75e043ff712b3d075f33bbe6f8e81ba450
+  method_id: calibrex_check
+  metric: vendor_flagged
+  statistic: metric_mean
+  comparison: less_equal
+  threshold: 0.15
+  required: true
+- requirement_id: judged-axis-accuracy
+  phase: audit
+  description: every judged baseline axis is within 0.75 deg of the published calibration
+  dataset_family: argoverse2_sensor
+  independent_rig: false
+  evidence_path: av2_camera_lidar_v5_axes_benchmark.yaml
+  evidence_sha256: da37eb312129eb40bac02c4682aa8444aa6ee69ce46f0fc862aa303f82c7da4a
+  method_id: calibrex_check
+  metric: axis_error_deg_abs
+  statistic: metric_maximum
+  comparison: less_equal
+  threshold: 0.75
+  required: true
+- requirement_id: judged-axis-coverage
+  phase: audit
+  description: on average at most 1.5 of a scored log's 3 baseline axes are not judged
+  dataset_family: argoverse2_sensor
+  independent_rig: false
+  evidence_path: av2_camera_lidar_v5_coverage_benchmark.yaml
+  evidence_sha256: 098310975abf21e70d5b96e2d5b9643ac2cadf4096ba62f842ff1cb4da492338
+  method_id: calibrex_check
+  metric: unjudged_axes
+  statistic: metric_mean
+  comparison: less_equal
+  threshold: 1.5
+  required: true
+- requirement_id: turned-judged-axis-accuracy
+  phase: audit
+  description: every axis judged in a turned run is within 2 deg of the published
+    calibration
+  dataset_family: argoverse2_sensor
+  independent_rig: false
+  evidence_path: av2_camera_lidar_v5_turned_benchmark.yaml
+  evidence_sha256: 8cb9506cece36b415736534144002591eec1e2cca9c46de540061f339eb85d07
+  method_id: calibrex_check
+  metric: axis_error_deg_abs
+  statistic: metric_maximum
+  comparison: less_equal
+  threshold: 2.0
+  required: true
+- requirement_id: turn-3deg-flagged
+  phase: audit
+  description: at most 0.25 of the 3 deg turns about judged axes are not flagged
+  dataset_family: argoverse2_sensor
+  independent_rig: false
+  evidence_path: av2_camera_lidar_v5_turn3_benchmark.yaml
+  evidence_sha256: 6fcc443de70be8000747064b332e6858f6cdbacd713b9e169e020444c4ec360b
+  method_id: calibrex_check
+  statistic: failure_rate
+  comparison: less_equal
+  threshold: 0.25
+  required: true
+- requirement_id: turn-3deg-never-judged-right
+  phase: audit
+  description: the check never judges an axis turned 3 deg to be right
+  dataset_family: argoverse2_sensor
+  independent_rig: false
+  evidence_path: av2_camera_lidar_v5_turn3_judged_right_benchmark.yaml
+  evidence_sha256: 1f8aee708c2db69c23e8d1a9b566fe3bf31ef758fbab62e31089279cfa6b5f21
+  method_id: calibrex_check
+  metric: turn_judged_right
+  statistic: metric_maximum
+  comparison: less_equal
+  threshold: 0.0
+  required: true
+- requirement_id: turn-1deg-flagged
+  phase: audit
+  description: at most 0.25 of the 1 deg turns about judged axes are not flagged
+  dataset_family: argoverse2_sensor
+  independent_rig: false
+  evidence_path: av2_camera_lidar_v5_turn1_benchmark.yaml
+  evidence_sha256: c182e94d51047e261e0e486e2a14c90393e56bae89c1c01357207d142d77cfea
+  method_id: calibrex_check
+  statistic: failure_rate
+  comparison: less_equal
+  threshold: 0.25
+  required: true
+- requirement_id: scored-logs-coverage
+  phase: audit
+  description: at least 74 of the 120 evaluation logs are scored
+  dataset_family: argoverse2_sensor
+  independent_rig: false
+  evidence_path: av2_camera_lidar_v5_evaluation_benchmark.yaml
+  evidence_sha256: 20b6fa6096aeefebd51bbd3a78bc2551ade1a231d7801fcff4c9b5d28672faa0
+  method_id: calibrex_check
+  statistic: failure_rate
+  comparison: less_equal
+  threshold: 0.38333333333333336
+  required: true
+provenance:
+  generator: tools/build_av2_camera_lidar_v5_audit.py
+  generator_version: 0.6.5
+  command:
+  - python
+  - tools/build_av2_camera_lidar_v5_audit.py
+  - SCORES.json
+  source_sha256:
+    preregistration: 42fc98d958181c9801ccafb7b44ed7e8c577b5b0067671b095a8132fd27ea8b3
+    scores: 9786c700be0a386b0313e573c823a50a6860e86e81ecf630593afd03bf50f0dd
+  created_at: '2026-12-01T11:24:55.643487+00:00'

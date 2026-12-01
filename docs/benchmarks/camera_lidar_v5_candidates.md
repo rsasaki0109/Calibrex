@@ -1,7 +1,8 @@
 # Camera-LiDAR v5: why v4 failed, and the next candidate rule
 
-**Status, 2026-12-01: pre-registered, not yet run**
-([pre-registration](#pre-registration-2026-12-01)). The v4 claim is
+**Status, 2026-12-01: refuted, 7 of 9 gates**
+([result](#result-refuted-7-of-9-gates), [pre-registration](#pre-registration-2026-12-01)).
+The v4 claim is
 refuted, 7 of 9 gates ([result](camera_lidar_v4_candidates.md#result-refuted-7-of-9-gates)).
 Its 150 Argoverse 2 test logs are spent. This page records what the two failures have in
 common, what data is left for a v5 claim, and the protocol of the next development screen.
@@ -237,7 +238,7 @@ right, and does not cost the detection that the split rules cost.
 
 ## Pre-registration (2026-12-01)
 
-**Status: pre-registered, not yet run.** The claim, the 120 evaluation logs, the check
+**Status: ran once; [refuted, 7 of 9 gates](#result-refuted-7-of-9-gates).** The claim, the 120 evaluation logs, the check
 command, the scoring and the gates are in
 [`av2_camera_lidar_v5_preregistration.yaml`](av2_camera_lidar_v5_preregistration.yaml),
 frozen at the code commit it names.
@@ -280,3 +281,50 @@ logs stay unread.
 **Disclosed.** The 30 development logs shaped five rules: half-image, two temporal-half
 and two down-LiDAR. Only the last two were carried forward. The evaluation runs once,
 from `main`, after the pre-registration is merged.
+
+## Result: refuted, 7 of 9 gates
+
+All 120 evaluation logs ran once from `main` at `be136df7`, whose `src/` and `tools/`
+equal the frozen `8014e5aa`. Every log completed on its first attempt, so no rerun was
+needed ([runs, scores and audit](https://github.com/rsasaki0109/Calibrex/tree/main/docs/assets/camera_lidar_v5/evaluation);
+`scores.json`; the audit `audit/av2_camera_lidar_v5_sota_audit.yaml`, which
+`calibrex sota audit` records as refuted).
+
+| Requirement | Result | Gate | Status |
+| --- | --- | --- | --- |
+| Failed logs | 0 of 120 | none | pass |
+| Vendor calibration flagged | 3 of 104 scored (0.029) | ≤ 0.15 | pass |
+| Worst judged baseline axis | **1.50°** (e1d68dde roll) | ≤ 0.75° | **fail** |
+| Judged baseline axes | 235 of 312 (0.75) | ≥ 0.5 | pass |
+| Worst judged turned-run axis | **3.85°** (bbd19ca1 yaw, 3° yaw turn) | ≤ 2° | **fail** |
+| 3° turns missed | 42 of 235 (0.179) | ≤ 0.25 | pass |
+| 3° turns judged right | 0 | none | pass |
+| 1° turns missed | 17 of 235 (0.072) | ≤ 0.25 | pass |
+| Scored logs | 104 of 120 | ≥ 74 | pass |
+
+Sixteen logs were not usable: their baseline estimator refused, with too few usable
+frames.
+
+**What failed (post hoc; the verdict stands).**
+
+- **e1d68dde.** The up LiDAR judges roll +1.50° from the published calibration and the
+  down LiDAR reads +1.25°, so the rule confirms the flag. Both LiDARs agree, so either the
+  published camera calibration of this log is off in roll, or a bias the two fits share
+  (the same camera edges) moves both. The gate counts the published calibration as truth,
+  and the audit cannot tell the two apart.
+- **bbd19ca1, 3° yaw turn.** The up fit reads −0.85° where the turned candidate is +3°
+  away, and judges yaw a warning, 3.85° from the truth. The down fit withholds yaw for
+  edge disagreement, but its raw estimate still deviates the same way, and the rule
+  counts a raw estimate as confirmation.
+- Two more turned runs are past the gate: de9cf513 (1° yaw turn, the up fit reads 2.15°
+  too far and the down fit confirms the sign at 1.15°) and 65387aee (3° yaw turn, roll
+  judged 2.0° off; the down fit withholds roll for edge disagreement, and its raw
+  estimate confirms the flag the same way).
+
+**What held.** The rule did what it was built for on the baseline: 4 of 235 judged
+baseline axes are more than 0.5° off (v4: 10 of 330), the vendor calibration is flagged
+on 3 % of the logs (v4: 6 %), and no 3° turn is judged right (v4: 1). Coverage is 0.75
+and 3° detection 0.821. The claim fails on the accuracy gates, which the development
+values made twice as tight as v4's. Sign agreement is too weak as confirmation: it keeps
+a reading whose size the other LiDAR does not support, and it accepts estimates the other
+fit itself withheld. The 120 evaluation logs are now spent for camera-LiDAR.

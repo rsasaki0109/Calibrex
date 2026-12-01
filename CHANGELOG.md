@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Argoverse 2 camera-LiDAR check audit v5: refuted, 7 of 9 gates
+  ([result](docs/benchmarks/camera_lidar_v5_candidates.md#result-refuted-7-of-9-gates)).
+  All 120 pre-registered logs ran once from `main`, each on its first attempt. The
+  second-LiDAR rule flagged the published calibration on 3 of 104 scored logs and judged
+  no 3° turn right. It failed the accuracy gates: e1d68dde judges roll 1.5° off with both
+  LiDARs agreeing (gate 0.75°), and a turned run of bbd19ca1 judges yaw 3.85° off
+  (gate 2°). The runs, scores and audit are published, and the 120 logs are now spent.
+  The handoff's leaderboard command now lists the GrandTour audits too.
+
 - Camera-lidar v5 pre-registration
   ([page](docs/benchmarks/camera_lidar_v5_candidates.md#pre-registration-2026-12-01)).
   - `calibrex check --camera-lidar-lidar-agreement-deg DEG` (experimental, opt-in). For a
