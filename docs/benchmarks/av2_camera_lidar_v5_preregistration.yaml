@@ -1,0 +1,207 @@
+# Pre-registration of the Argoverse 2 camera-LiDAR check audit (v5): honest per-axis
+# verdicts of calibrex check camera-lidar, with the opt-in edge-kind agreement rule and the
+# opt-in second-LiDAR agreement rule, on the 120 Argoverse 2 sensor validation logs that no
+# Calibrex method has read in this repository.  It is binding once committed; its SHA-256
+# is cited by the audit protocol, and no method reads an evaluation log before this file is
+# merged.
+#
+# Written on 2026-12-01.  v4 (edge-kind agreement alone, 150 test logs) was refuted, 7 of 9
+# gates: on one log both edge kinds agreed on a false optimum of the up LiDAR's edges
+# (798354fc, roll 2.0 deg off), and on another a 3 deg turn was judged right (87e61f5a).
+# v5 adds one rule, developed on the 30 v4 development logs
+# (docs/benchmarks/camera_lidar_v5_candidates.md): the camera is also fitted to the down
+# LiDAR, and an up-LiDAR axis that does not pass is withheld unless the down fit also
+# deviates by more than 0.5 deg in the same direction.  Five rules were screened on those
+# 30 logs (half-image; temporal-half any_axis and flag_confirmation, not carried forward;
+# down-LiDAR any_axis and flag_confirmation, both carried forward, flag_confirmation
+# chosen by the rule written before the screen).  The 30 logs shaped all of them; this
+# audit is the first test of the chosen rule on data it has not seen.
+#
+# This is a check claim, not a calibration-accuracy claim.  The method starts at the
+# candidate and judges whether each rotation axis is right.  The reference is each log's
+# published calibration (calibration/egovehicle_SE3_sensor.feather), itself a calibration
+# with error, not ground truth.
+claims:
+  av2-camera-lidar-check-v5:
+    text: >-
+      On 120 Argoverse 2 sensor validation logs that no Calibrex method had read in this
+      repository (the owner could not confirm that no work outside git opened them),
+      calibrex check --pairs camera-lidar --camera-lidar-edge-agreement-deg 0.5
+      --camera-lidar-lidar-agreement-deg 0.5 on each log's ring_front_center camera, fitted
+      to up_lidar and down_lidar, gives honest per-axis verdicts on up_lidar against the
+      log's published calibration: it flags that calibration (warn or fail) on at most 15
+      percent of the scored logs; every rotation axis it judges there is within 0.75 deg
+      of it, and it judges at least 50 percent of the axes; started at that calibration
+      with the camera turned 1 or 3 deg about one of its axes, every axis it judges is
+      within 2 deg of the published calibration; it flags a 3 deg turn about an axis it
+      judged on the log in at least 75 percent of the trials and never judges such a
+      turned axis right; it flags a 1 deg turn in at least 75 percent of the trials; no
+      log fails and at least 74 of the 120 logs are scored.
+    scope:
+      modalities: [camera, lidar]
+      quantities: [rotation]
+      category: targetless_camera_lidar_check
+    protocol_id: av2-camera-lidar-check-v5
+    relation_to_v4: >-
+      The same injections, per-run scoring rules (tools/score_kitti_camera_lidar_v2.py,
+      score_drive, unchanged), requirement structure and gate rule as v4, on unread logs
+      of the same dataset family, with one added opt-in rule.  The gates are re-derived
+      from the 30 development logs by the v4 gate rule; three are tighter than v4's
+      (vendor flags 0.15, baseline axes 0.75 deg, turned axes 2 deg) and one looser
+      (3 deg misses 0.25), because the development values changed.
+recordings:
+  split: docs/assets/camera_lidar_v5/av2_split_v5.json
+  split_sha256: 33fac972fd3e0d48449c7ecc6a71d9a68c58b6c9d2fcd6f625ed3ea9eec6139b
+  v4_split: docs/assets/camera_lidar_v4/av2_split.json
+  v4_split_sha256: c7d923b501340081f2fa4ef28fed4a27641b4267b0ffc8f562d8476fc2ff6d3c
+  selection_rule: >-
+    Every one of the 120 validation logs the v4 split (fixed on 2026-11-01 from anonymous
+    bucket listings) left as reserve, never read.  Fixed on 2026-12-01 from anonymous
+    bucket listings alone (tools/av2_camera_lidar_v5_split.py).  Each log's conversion
+    members (the two calibration tables, the poses, every LiDAR sweep and every
+    ring_front_center image; one sweep holds both LiDARs) are pinned by the SHA-256 of
+    their sorted key, size and ETag lines (members_sha256 in the split); all 120 have
+    every member, 151-159 sweeps, 29.7 GB in all.  None is dropped for any reason other
+    than the scoring rules.  The 150 v4 test logs are spent and not used; the 700 train
+    logs stay unread.
+  development: >-
+    The 30 v4 development logs, all spent.  The screen that chose the rule:
+    docs/assets/camera_lidar_v5/av2_down_lidar_screen.json.  This harness run on all 30
+    (the development values below): docs/assets/camera_lidar_v5/development/, with
+    scores.json; its check judges every up-LiDAR axis of all 210 runs as the screen's
+    rule did (development/parity.json, 0 mismatches).
+  exposure: >-
+    In this repository, only the anonymous S3 listings of the evaluation logs (keys,
+    sizes, ETags) have been read; no image, sweep, pose or calibration table of an
+    evaluation log has been downloaded.  Searched on 2026-12-01 over the whole git
+    history (git log --all -S for each log ID): the 120 IDs appear only in the two split
+    files.  The owner cannot confirm that work outside git never opened them and chose,
+    on 2026-11-01, to use Argoverse 2 with that disclosed; the claim is weaker for it.
+run_recipe:
+  frozen_code_commit_note: >-
+    Run from main with src/ and tools/ equal to frozen_code_commit; the commit that adds
+    this file adds docs and one test of this file, not code.
+  driver: >-
+    python tools/av2_camera_lidar_v5_evaluate.py run WORK --shard K/N (N runners, one per
+    K), then python tools/av2_camera_lidar_v5_evaluate.py publish WORK RUNS.  Per log, a
+    new attempt directory: the members are re-listed and their digest must equal the pin;
+    each member is downloaded under If-Match on its ETag with an exact length check;
+    calibrex.data.av2_to_rosbag2 converts ring_front_center, up_lidar and down_lidar (the
+    extra LiDAR); the seven checks run at once as separate processes; raw members and
+    the bag are deleted.
+  check_command: >-
+    calibrex check BAG --pairs camera-lidar --no-cache --fail-on never
+    --camera-lidar-edge-agreement-deg 0.5 --camera-lidar-lidar-agreement-deg 0.5
+    --evidence-dir RUN_evidence --output RUN.json, and the same with --tf RUN_frames.yaml
+    for every injection (the camera turned by DEG about its own AXIS:
+    T_camera_lidar' = Rot(AXIS, DEG) T_camera_lidar, so it turns against both LiDARs).
+    The check's defaults are used otherwise: at most 48 scans 1 s apart, or spread over a
+    shorter recording.
+  camera: ring_front_center
+  lidar: up_lidar
+  extra_lidar: down_lidar
+  edge_agreement_deg: 0.5
+  lidar_agreement_deg: 0.5
+  injections: ['x:3', 'y:3', 'z:3', 'x:1', 'y:1', 'z:1']
+  rerun_policy: >-
+    An attempt is repeated (a new attempt directory, the same command, --retry-failed)
+    only when it failed for a reason outside the method: a failed or interrupted
+    download, a killed process, out of memory, an I/O error or a full disk; at most 3
+    attempts per log in all.  A check that exits non-zero for any other reason is not
+    rerun.  A log whose last attempt is still failed counts as failed.  Every attempt is
+    kept and published, and the scorer scores the last attempt of each log.
+  environment: >-
+    The repository's .venv at frozen_code_commit (python 3.13, numpy 2.x); the exact
+    versions are recorded in every attempt report.
+scoring:
+  scorer: >-
+    python tools/score_av2_camera_lidar_v5.py RUNS OUT/scores.json, then python
+    tools/build_av2_camera_lidar_v5_audit.py OUT/scores.json
+    docs/benchmarks/av2_camera_lidar_v5_preregistration.yaml OUT, and calibrex sota audit
+    on the protocol it writes.  Both are frozen at frozen_code_commit; their thresholds are
+    module constants.
+  reference: >-
+    The log's published calibration: the baseline run's candidate T_camera_up_lidar,
+    checked (within 1e-6 deg) against T_camera_velodyne as the conversion recorded it from
+    egovehicle_SE3_sensor.feather; every turned run's candidate is checked against that
+    rotation turned by the injection.
+  log: >-
+    A log is failed when it was never attempted, its fetch did not reproduce the pinned
+    member digest, or its conversion or one of its seven checks did not finish (non-zero
+    exit code, no artifact, no up-LiDAR or no down-LiDAR camera-lidar record, a record
+    noting that the second-LiDAR rule did not apply, or no evidence).  It is not usable
+    when the baseline estimator refused (solver_status insufficient_samples); a
+    not-usable log is never gated and counts against scored-logs-coverage.  Every other
+    log is scored.
+  axis: >-
+    roll, pitch, yaw: the components (deg) of rotvec(R_est R_ref^T) about the x, y and z
+    axes of the camera's optical frame, from the up-LiDAR record.  An axis is judged on a
+    run when calibrex check judges it there (estimated, reported std at most 0.5 deg, its
+    2 deg known-bad control detected on held-out frames at t >= 2.5, not at the search
+    bound, not withheld by the edge-kind agreement rule, and not withheld by the
+    second-LiDAR rule).
+  trial: >-
+    One injection AXIS:DEG on a scored log.  It counts when that axis is judged on the
+    log's baseline run.  It is flagged when the turned run judges the axis warn or fail,
+    judged right when it judges the axis pass, and otherwise unjudged (a miss).
+  requirements:
+    - {id: no-failed-logs, rule: no log is failed}
+    - {id: vendor-calibration-flagged, rule: 'at most 0.15 of the scored logs have a baseline verdict of warn or fail'}
+    - {id: judged-axis-accuracy, rule: every judged axis of every scored baseline run has an absolute error <= 0.75 deg}
+    - {id: judged-axis-coverage, rule: 'at least half of the scored baseline runs'' axes are judged, coverage'}
+    - {id: turned-judged-axis-accuracy, rule: every axis judged in any turned run of a scored log has an absolute error <= 2 deg}
+    - {id: turn-3deg-flagged, rule: 'at most 0.25 of the counted 3 deg trials are not flagged'}
+    - {id: turn-3deg-never-judged-right, rule: no counted 3 deg trial is judged right}
+    - {id: turn-1deg-flagged, rule: 'at most 0.25 of the counted 1 deg trials are not flagged'}
+    - {id: scored-logs-coverage, rule: 'at least 74 of the 120 logs are scored, coverage'}
+  verdict_rules:
+    supported: every requirement passes
+    refuted: a requirement other than the two coverage requirements fails
+    inconclusive: >-
+      no such requirement fails, but a coverage requirement fails or a requirement has
+      nothing to measure; the audit is then incomplete
+threshold_rationale:
+  rule: >-
+    The v4 gate rule (camera_lidar_v4_candidates.md, "Gate rule"), unchanged: an error
+    threshold is 1.5 times the worst development value, rounded up to the next 0.25 deg;
+    the judged-axis floor is the development rate divided by 1.5, rounded down to the
+    next 0.25; the scored-log floor is the development rate divided by 1.5, rounded down
+    to whole logs of 120; the 3 deg and vendor-flag allowances are the one-sided 95
+    percent exact binomial upper bound of the development rate (the rule of three when
+    none), rounded up to the next 0.05; the 1 deg allowance is 0.25; no 3 deg turn judged
+    right and no failed log are allowed.  Development values are this harness's on the
+    30 development logs (docs/assets/camera_lidar_v5/development/scores.json), which equal
+    the screen's flag_confirmation values.
+  judged-axis-accuracy: 'dev worst 0.40 deg; 1.5x = 0.60; threshold 0.75 deg'
+  turned-judged-axis-accuracy: 'dev worst 1.30 deg; 1.5x = 1.96; threshold 2 deg'
+  judged-axis-coverage: 'dev 0.76 of the 28 scored logs'' axes; / 1.5 = 0.51; threshold 0.5'
+  vendor-calibration-flagged: 'dev 0 of 28; exact upper bound 0.101 (rule of three 0.107); allowance 0.15'
+  turn-3deg-flagged: 'dev 8 of 64 missed; upper bound 0.214; allowance 0.25'
+  turn-1deg-flagged: 'dev 2 of 64 missed; allowance 0.25 (the rule''s fixed value)'
+  turn-3deg-never-judged-right: 'dev 0 of 64; none allowed'
+  no-failed-logs: 'dev 0 of 30; none allowed'
+  scored-logs-coverage: 'dev 28 of 30 (0.933); / 1.5 = 0.622 of 120 = 74.7; at least 74'
+  known_risks: >-
+    The 30 development logs shaped five rules, so the development values may be
+    optimistic; in particular, no vendor flag and a worst judged axis of 0.40 deg give
+    tight gates.  v4's test logs had false optima of the up LiDAR's edges on two of 150
+    logs; the rule assumes the down LiDAR does not share them, which the development data
+    supports but cannot prove.  The rule only withholds, never adds a flag, so a turn the
+    down LiDAR does not confirm becomes a miss, which the 3 deg allowance must absorb.
+    Logs are about 15 s long, so the check reads a short-recording spread of frames.
+invalidates:
+  - a change to src/ or tools/ after frozen_code_commit before every evaluation run is done
+  - changing the scorer, builder, driver, a threshold, an injection, a log or a requirement after any evaluation run
+  - reading any evaluation log's sensor data before this file is merged to main
+  - a log whose listed members differ from their pin (that log fails)
+  - dropping a log for any reason other than the rules above
+analysis_plan:
+  - Run every evaluation log once under the rerun policy, publish every attempt.
+  - Score and build the audit with the frozen tools; record it with calibrex sota audit; publish it on the leaderboard whether it is supported, refuted or incomplete.
+coverage:
+  minimum_dataset_families: 1
+  minimum_independent_rigs: 1
+  note: >-
+    One dataset family (Argoverse 2 sensor) and one vehicle model, with per-log
+    calibrations.  The turned candidates of a log share its images and sweeps.
+frozen_code_commit: FROZEN_CODE_COMMIT

@@ -1,6 +1,7 @@
 # Camera-LiDAR v5: why v4 failed, and the next candidate rule
 
-**Status, 2026-11-30: development only. No v5 pre-registration exists.** The v4 claim is
+**Status, 2026-12-01: pre-registered, not yet run**
+([pre-registration](#pre-registration-2026-12-01)). The v4 claim is
 refuted, 7 of 9 gates ([result](camera_lidar_v4_candidates.md#result-refuted-7-of-9-gates)).
 Its 150 Argoverse 2 test logs are spent. This page records what the two failures have in
 common, what data is left for a v5 claim, and the protocol of the next development screen.
@@ -233,3 +234,49 @@ right, and does not cost the detection that the split rules cost.
 - The next step is a v5 pre-registration on unread Argoverse 2 logs (the reserve
   validation or train logs), with `flag_confirmation` frozen before any of them is read.
   No such log has been read.
+
+## Pre-registration (2026-12-01)
+
+**Status: pre-registered, not yet run.** The claim, the 120 evaluation logs, the check
+command, the scoring and the gates are in
+[`av2_camera_lidar_v5_preregistration.yaml`](av2_camera_lidar_v5_preregistration.yaml),
+frozen at the code commit it names.
+
+**The rule as a check option.** `calibrex check --camera-lidar-lidar-agreement-deg 0.5`
+runs `flag_confirmation` inside the check. When a bag holds two LiDARs that see the
+camera's view, the check fits the camera to each of them. An axis that does not pass is
+withheld, as `lidar_disagreement`, unless the other LiDAR's fit also deviates by more than
+0.5° in the same direction. With one LiDAR the option changes nothing and says so in a
+note. `calibrex convert av2 --extra-lidar down_lidar` writes the second LiDAR.
+
+**Development values.** The evaluation harness, `tools/av2_camera_lidar_v5_evaluate.py`,
+ran on all 30 development logs ([records](https://github.com/rsasaki0109/Calibrex/tree/main/docs/assets/camera_lidar_v5/development)).
+The check judged every up-LiDAR axis of all 210 runs as the screen's rule did
+(`parity.json`, 0 mismatches). The gates follow from those values by the
+[v4 gate rule](camera_lidar_v4_candidates.md#gate-rule-fixed-before-the-argoverse-2-development-results),
+unchanged:
+
+| Requirement | Development (30 logs) | Gate (120 logs) | v4 gate |
+| --- | --- | --- | --- |
+| Vendor calibration flagged | 0 of 28 | ≤ 0.15 | ≤ 0.25 |
+| Worst judged baseline axis | 0.40° | ≤ 0.75° | ≤ 1.25° |
+| Judged baseline axes | 0.76 | ≥ 0.5 | ≥ 0.5 |
+| Worst judged turned-run axis | 1.30° | ≤ 2° | ≤ 4.5° |
+| 3° turns missed | 8 of 64 | ≤ 0.25 | ≤ 0.2 |
+| 3° turns judged right | 0 | none | none |
+| 1° turns missed | 2 of 64 | ≤ 0.25 | ≤ 0.25 |
+| Scored logs | 28 of 30 | ≥ 74 of 120 | ≥ 93 of 150 |
+
+Three gates are tighter than v4's, because the rule removed every wrong baseline judgement
+on development. One is looser: the rule withholds some flags, so more 3° turns are missed.
+
+**Evaluation data.** The 120 validation logs that the v4 split left as reserve
+([split](https://github.com/rsasaki0109/Calibrex/blob/main/docs/assets/camera_lidar_v5/av2_split_v5.json),
+`tools/av2_camera_lidar_v5_split.py`, from bucket listings alone). In the whole git
+history, their IDs appear only in the two split files. The exposure policy of v4 applies:
+the owner could not confirm that work outside git never opened Argoverse 2. The 700 train
+logs stay unread.
+
+**Disclosed.** The 30 development logs shaped five rules: half-image, two temporal-half
+and two down-LiDAR. Only the last two were carried forward. The evaluation runs once,
+from `main`, after the pre-registration is merged.
