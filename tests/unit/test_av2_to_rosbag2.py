@@ -283,3 +283,38 @@ def test_cli_converts_and_reports(tmp_path: Path, capsys: pytest.CaptureFixture[
     payload = json.loads(capsys.readouterr().out)
     assert payload["message_counts"][LIDAR_TOPIC] == 4
     assert "convert" in json.loads((bag / "calibrex_conversion.json").read_text())["command"]
+
+
+def test_extra_lidar_is_written_on_its_own_topic_frame_and_tf_edge(tmp_path: Path) -> None:
+    log = _log(tmp_path)
+    bag = tmp_path / "bag"
+    result = av2.convert_av2_to_rosbag2(log, bag, extra_lidar="down_lidar")
+    listing = {c.topic: count for c, count in list_rosbag2_connections(bag)}
+    assert listing[LIDAR_TOPIC] == listing["/av2/down_lidar/points"] == 4
+    edges = {(e.parent, e.child): e.transform for e in load_bag_tf_static(bag).edges}
+    chain = np.linalg.inv(_matrix(edges[("imu_link", "ring_front_center_optical")])) @ _matrix(
+        edges[("imu_link", "down_lidar")]
+    )
+    extra = result.provenance["extra_lidar"]
+    np.testing.assert_allclose(chain, extra["t_camera_lidar"], atol=1e-9)
+    np.testing.assert_allclose(extra["t_pose_lidar"], _ego(DOWN), atol=1e-12)
+    assert (extra["topic"], extra["frame"], extra["laser_numbers"]) == (
+        "/av2/down_lidar/points",
+        "down_lidar",
+        [32, 63],
+    )
+    (_c, stamp, payload), *_ = list(iter_topic_messages(bag, "/av2/down_lidar/points", limit=1))
+    cloud = ros_cdr.decode_ros2_pointcloud2("/av2/down_lidar/points", stamp, payload)
+    assert cloud.frame_id == "down_lidar" and cloud.xyz.shape[0] == 32 * 20
+    # The up LiDAR is written exactly as without the extra one.
+    up_only = av2.convert_av2_to_rosbag2(log, tmp_path / "up_only")
+    assert up_only.provenance["extra_lidar"] is None
+    first = list(iter_topic_messages(bag, LIDAR_TOPIC))
+    second = list(iter_topic_messages(tmp_path / "up_only", LIDAR_TOPIC))
+    assert [m[2] for m in first] == [m[2] for m in second]
+
+
+@pytest.mark.parametrize("extra", ["up_lidar", "side_lidar"])
+def test_extra_lidar_must_be_the_other_lidar(tmp_path: Path, extra: str) -> None:
+    with pytest.raises(DatasetError, match="extra_lidar"):
+        av2.convert_av2_to_rosbag2(_log(tmp_path), tmp_path / "bag", extra_lidar=extra)

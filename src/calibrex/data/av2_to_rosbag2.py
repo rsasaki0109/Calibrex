@@ -87,6 +87,8 @@ CAMERAS = (
     "stereo_front_right",
 )
 LIDARS = {"up_lidar": range(0, 32), "down_lidar": range(32, 64)}
+EXTRA_LIDAR_TOPIC = "/av2/{sensor}/points"
+"""The topic of ``extra_lidar``; its frame is the sensor name itself."""
 POINT_TIMES = ("sweep", "offset_ns")
 IMAGE_FORMATS = ("mono8", "jpeg")
 COMPRESSED_IMAGE_TOPIC = f"{IMAGE_TOPIC}/compressed"
@@ -191,8 +193,13 @@ def convert_av2_to_rosbag2(
     command: list[str] | None = None,
     overwrite: bool = False,
     image_format: str = "mono8",
+    extra_lidar: str | None = None,
 ) -> KittiConversionResult:
     """Convert one Argoverse 2 sensor log (or a time window of it) to a rosbag2 directory.
+
+    ``lidar`` is written on ``/velodyne_points`` in frame ``velo_link``. ``extra_lidar``
+    (the other LiDAR) is also written, on ``/av2/<sensor>/points`` in frame ``<sensor>``,
+    with its own static transform, so a check can fit the camera to each LiDAR.
 
     ``start_s`` and ``max_seconds`` select sweeps and images whose timestamps lie in
     ``[first sweep + start_s, that + max_seconds)``; poses cover the window with a
@@ -205,6 +212,8 @@ def convert_av2_to_rosbag2(
         raise DatasetError(f"camera must be one of {', '.join(CAMERAS)}")
     if lidar not in LIDARS:
         raise DatasetError(f"lidar must be one of {', '.join(LIDARS)}")
+    if extra_lidar is not None and (extra_lidar not in LIDARS or extra_lidar == lidar):
+        raise DatasetError("extra_lidar must be the other LiDAR")
     if point_time not in POINT_TIMES:
         raise DatasetError(f"point_time must be one of {', '.join(POINT_TIMES)}")
     if image_format not in IMAGE_FORMATS:
@@ -231,6 +240,7 @@ def convert_av2_to_rosbag2(
             max_seconds,
             list(command or []),
             image_format,
+            extra_lidar,
         )
     except (OSError, ValueError, KeyError) as exc:
         raise DatasetError(f"Argoverse 2 conversion failed: {exc}") from exc
@@ -246,6 +256,7 @@ def _convert(
     max_seconds: float | None,
     command: list[str],
     image_format: str = "mono8",
+    extra_lidar: str | None = None,
 ) -> KittiConversionResult:
     image_topic = IMAGE_TOPIC if image_format == "mono8" else COMPRESSED_IMAGE_TOPIC
     extrinsics_path = root / "calibration" / "egovehicle_SE3_sensor.feather"
@@ -255,10 +266,24 @@ def _convert(
     intrinsics = {row["sensor_name"]: row for row in _rows(_table(intrinsics_path))}
     if camera not in extrinsics or camera not in intrinsics or lidar not in extrinsics:
         raise DatasetError(f"{root}: no calibration for {camera} or {lidar}")
+    if extra_lidar is not None and extra_lidar not in extrinsics:
+        raise DatasetError(f"{root}: no calibration for {extra_lidar}")
     ego_camera = _se3(extrinsics[camera], f"{camera} extrinsic")
     ego_lidar = _se3(extrinsics[lidar], f"{lidar} extrinsic")
     lidar_ego = np.linalg.inv(ego_lidar)
     lasers = LIDARS[lidar]
+    clouds = [(LIDAR_TOPIC, LIDAR_FRAME, lidar_ego, lasers)]
+    ego_extra = None
+    if extra_lidar is not None:
+        ego_extra = _se3(extrinsics[extra_lidar], f"{extra_lidar} extrinsic")
+        clouds.append(
+            (
+                EXTRA_LIDAR_TOPIC.format(sensor=extra_lidar),
+                extra_lidar,
+                np.linalg.inv(ego_extra),
+                LIDARS[extra_lidar],
+            )
+        )
     intrinsic = intrinsics[camera]
     fx, fy = float(intrinsic["fx_px"]), float(intrinsic["fy_px"])
     cx, cy = float(intrinsic["cx_px"]), float(intrinsic["cy_px"])
@@ -304,6 +329,11 @@ def _convert(
         (IMU_FRAME, LIDAR_FRAME, _vector(ego_lidar[:3, 3]), _quat(ego_lidar[:3, :3])),
         (IMU_FRAME, frame, _vector(ego_camera[:3, 3]), _quat(ego_camera[:3, :3])),
     ]
+    if ego_extra is not None:
+        assert extra_lidar is not None
+        transforms.append(
+            (IMU_FRAME, extra_lidar, _vector(ego_extra[:3, 3]), _quat(ego_extra[:3, :3]))
+        )
     inputs = [extrinsics_path, intrinsics_path, poses_path, *images.values(), *sweeps.values()]
     hashes = {str(path.relative_to(root)): _file_sha256(path) for path in sorted(inputs)}
     digest = hashlib.sha256()
@@ -359,6 +389,16 @@ def _convert(
             "egovehicle_SE3_sensor of calibration/; images treated as undistorted "
             "(av2-api PinholeCamera projects with K alone); source k1..k3 recorded only",
         },
+        "extra_lidar": None
+        if ego_extra is None
+        else {
+            "sensor": extra_lidar,
+            "topic": clouds[1][0],
+            "frame": clouds[1][1],
+            "laser_numbers": [clouds[1][3].start, clouds[1][3].stop - 1],
+            "t_camera_lidar": (np.linalg.inv(ego_camera) @ ego_extra).tolist(),
+            "t_pose_lidar": ego_extra.tolist(),
+        },
         "frames": {"base_link": "Argoverse 2 egovehicle frame", "world": WORLD_FRAME},
         "velodyne_time": {
             "mode": point_time,
@@ -375,7 +415,14 @@ def _convert(
         },
     }
     counts = dict.fromkeys(
-        (TF_STATIC_TOPIC, image_topic, CAMERA_INFO_TOPIC, LIDAR_TOPIC, ODOMETRY_TOPIC), 0
+        (
+            TF_STATIC_TOPIC,
+            image_topic,
+            CAMERA_INFO_TOPIC,
+            *(cloud[0] for cloud in clouds),
+            ODOMETRY_TOPIC,
+        ),
+        0,
     )
     image_module = _image_module()
     first_ns = min(min(sweeps), min(images), int(stamps[written[0]]))
@@ -405,7 +452,7 @@ def _convert(
                     else "sensor_msgs/msg/CompressedImage",
                 ),
                 (CAMERA_INFO_TOPIC, "sensor_msgs/msg/CameraInfo"),
-                (LIDAR_TOPIC, "sensor_msgs/msg/PointCloud2"),
+                *((cloud[0], "sensor_msgs/msg/PointCloud2") for cloud in clouds),
                 (ODOMETRY_TOPIC, "nav_msgs/msg/Odometry"),
             ):
                 writer.add_topic(topic, message_type)
@@ -452,33 +499,39 @@ def _convert(
             for stamp, path in sweeps.items():
                 table = _table(path)
                 laser = np.asarray(table["laser_number"], dtype=np.int64)
-                mine = (laser >= lasers.start) & (laser < lasers.stop)
-                ego = np.column_stack(
-                    [np.asarray(table[name], dtype=np.float64)[mine] for name in ("x", "y", "z")]
-                )
-                columns = [
-                    ego @ lidar_ego[:3, :3].T + lidar_ego[:3, 3],
-                    np.asarray(table["intensity"], dtype=np.float64)[mine],
-                ]
-                fields, step = CLOUD_FIELDS, 16
-                if point_time == "offset_ns":
-                    columns.append(np.asarray(table["offset_ns"], dtype=np.float64)[mine] * 1e-9)
-                    fields, step = TIMED_CLOUD_FIELDS, 20
-                points = np.column_stack(columns)
-                if not np.isfinite(points).all():
-                    raise DatasetError(f"{path}: non-finite LiDAR values")
-                writer.write(
-                    LIDAR_TOPIC,
-                    stamp,
-                    encode_pointcloud2(
-                        frame_id=LIDAR_FRAME,
-                        timestamp_ns=stamp,
-                        fields=fields,
-                        point_step=step,
-                        data=np.asarray(points, dtype="<f4").tobytes(),
-                    ),
-                )
-                counts[LIDAR_TOPIC] += 1
+                for topic, cloud_frame, sensor_ego, sensor_lasers in clouds:
+                    mine = (laser >= sensor_lasers.start) & (laser < sensor_lasers.stop)
+                    ego = np.column_stack(
+                        [
+                            np.asarray(table[name], dtype=np.float64)[mine]
+                            for name in ("x", "y", "z")
+                        ]
+                    )
+                    columns = [
+                        ego @ sensor_ego[:3, :3].T + sensor_ego[:3, 3],
+                        np.asarray(table["intensity"], dtype=np.float64)[mine],
+                    ]
+                    fields, step = CLOUD_FIELDS, 16
+                    if point_time == "offset_ns":
+                        columns.append(
+                            np.asarray(table["offset_ns"], dtype=np.float64)[mine] * 1e-9
+                        )
+                        fields, step = TIMED_CLOUD_FIELDS, 20
+                    points = np.column_stack(columns)
+                    if not np.isfinite(points).all():
+                        raise DatasetError(f"{path}: non-finite LiDAR values")
+                    writer.write(
+                        topic,
+                        stamp,
+                        encode_pointcloud2(
+                            frame_id=cloud_frame,
+                            timestamp_ns=stamp,
+                            fields=fields,
+                            point_step=step,
+                            data=np.asarray(points, dtype="<f4").tobytes(),
+                        ),
+                    )
+                    counts[topic] += 1
             for index in written:
                 pose = poses[index]
                 velocity, rate, _interval = twists[index]

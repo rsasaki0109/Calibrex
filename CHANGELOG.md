@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- Camera-lidar v5 pre-registration
+  ([page](docs/benchmarks/camera_lidar_v5_candidates.md#pre-registration-2026-12-01)).
+  - `calibrex check --camera-lidar-lidar-agreement-deg DEG` (experimental, opt-in). For a
+    bag with two LiDARs, it fits the camera to each. A camera-lidar axis that does not
+    pass is withheld (`lidar_disagreement`) unless the other LiDAR's fit also deviates by
+    more than DEG in the same direction. With one LiDAR it changes nothing and leaves a
+    note. `check` lists the withheld axes as disputed.
+  - `calibrex convert av2 --extra-lidar down_lidar` also writes the other LiDAR, on
+    `/av2/<sensor>/points` in frame `<sensor>`.
+  - The audit's tools: `tools/av2_camera_lidar_v5_split.py` (the 120 unread validation
+    logs, from bucket listings), `tools/av2_camera_lidar_v5_evaluate.py`,
+    `tools/score_av2_camera_lidar_v5.py` and `tools/build_av2_camera_lidar_v5_audit.py`.
+    Their run on the 30 development logs matches the screen on all 210 runs and sets the
+    gates.
+
 - Camera-lidar v5 development screen: down-LiDAR agreement
   (`docs/benchmarks/camera_lidar_v5_candidates.md`). On the 30 Argoverse 2 development
   logs, the up-LiDAR v4 fit is checked against a full fit to the down LiDAR. Both rules

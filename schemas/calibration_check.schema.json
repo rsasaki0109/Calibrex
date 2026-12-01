@@ -1179,6 +1179,20 @@
           "description": "experimental: add cross-beam depth edges and withhold camera-lidar rotation axes on which a fit from those edges alone differs by more than this (deg); absent keeps the ordinary rule",
           "title": "Camera Lidar Edge Agreement Deg"
         },
+        "camera_lidar_lidar_agreement_deg": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "experimental: withhold a camera-lidar rotation axis that does not pass unless a fit of the same camera to another LiDAR of the bag also deviates from its candidate by more than this (deg) in the same direction; absent keeps the ordinary rule",
+          "title": "Camera Lidar Lidar Agreement Deg"
+        },
         "camera_lidar_motion": {
           "anyOf": [
             {
@@ -2098,7 +2112,8 @@
                 "control_not_detected",
                 "no_estimate",
                 "start_disagreement",
-                "edge_disagreement"
+                "edge_disagreement",
+                "lidar_disagreement"
               ],
               "type": "string"
             },
