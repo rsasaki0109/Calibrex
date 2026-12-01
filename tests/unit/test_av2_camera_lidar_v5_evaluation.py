@@ -96,6 +96,57 @@ def test_the_builder_mirrors_the_scorer() -> None:
     assert builder.MISSED_3DEG_MAX == score.MISSED_3DEG_MAX
     assert builder.MISSED_1DEG_MAX == score.MISSED_1DEG_MAX
     assert builder.SCORED_DRIVES_MIN == score.SCORED_LOGS_MIN
-    assert builder.UNJUDGED_AXES_MEAN_MAX == pytest.approx(3 * (1 - score.JUDGED_FRACTION_MIN))
+    assert pytest.approx(3 * (1 - score.JUDGED_FRACTION_MIN)) == builder.UNJUDGED_AXES_MEAN_MAX
     assert set(builder.GATES) == set(score.REQUIREMENTS)
-    assert builder.EVALUATION_LOGS == len(evaluate.evaluation_logs())
+    assert len(evaluate.evaluation_logs()) == builder.EVALUATION_LOGS
+
+
+def test_scorer_thresholds_are_the_derived_gates() -> None:
+    assert score.AXIS_ERROR_MAX_DEG == 0.75 and score.TURNED_AXIS_ERROR_MAX_DEG == 2.0
+    assert score.VENDOR_FLAGGED_MAX == 0.15
+    assert score.MISSED_3DEG_MAX == 0.25 and score.MISSED_1DEG_MAX == 0.25
+    assert score.JUDGED_FRACTION_MIN == 0.5 and score.SCORED_LOGS_MIN == 74
+    assert score.RECIPE["edge_agreement_deg"] == evaluate.EDGE_AGREEMENT_DEG
+    assert score.RECIPE["cross_beam_edges"] is True
+
+
+def test_the_development_values_the_gates_derive_from() -> None:
+    result = json.loads(DEVELOPMENT.read_text())
+    req = result["requirements"]
+    assert result["development"] is True and len(result["scored_logs"]) == 28
+    assert req["vendor-calibration-flagged"]["observed"] == 0.0
+    assert req["judged-axis-accuracy"]["observed"] == pytest.approx(0.40)
+    assert req["turned-judged-axis-accuracy"]["observed"] == pytest.approx(1.304, abs=1e-3)
+    assert req["turn-3deg-flagged"]["observed"] == pytest.approx(8 / 64)
+    assert req["turn-1deg-flagged"]["observed"] == pytest.approx(2 / 64)
+    assert result["judged_fraction"] == pytest.approx(64 / 84)
+    assert {k for k, v in req.items() if v["status"] != "pass"} == {"scored-logs-coverage"}
+    # Re-scoring the published development runs gives the committed scores.
+    again = score.score(result["scores"], list(result["scores"]))
+    assert again["requirements"] == req
+    parity = json.loads((DEVELOPMENT.parent / "parity.json").read_text())
+    assert (parity["runs"], parity["mismatches"]) == (210, 0)
+
+
+def _scores_120(flag_extra: int = 0) -> dict:
+    dev = json.loads(DEVELOPMENT.read_text())["scores"]
+    items = list(dev.values())
+    scores = {f"log-{i:03d}": json.loads(json.dumps(items[i % len(items)])) for i in range(120)}
+    for name in sorted(scores)[:flag_extra]:
+        if scores[name]["state"] == "scored":
+            scores[name]["verdict"] = "fail"
+    return {"scores": scores, **score.score(scores, sorted(scores))}
+
+
+@pytest.mark.parametrize(("extra", "expected"), [(0, "supported"), (30, "refuted")])
+def test_the_audit_verdict_equals_the_scorer_verdict(
+    tmp_path: Path, extra: int, expected: str
+) -> None:
+    result = _scores_120(extra)
+    assert result["verdict"] == expected
+    scores_path = tmp_path / "scores.json"
+    scores_path.write_text(json.dumps(result))
+    prereg = tmp_path / "prereg.yaml"
+    prereg.write_text("claim: test\n")
+    audit = builder.build(result, scores_path, prereg, tmp_path / "out")
+    assert audit.verdict == expected

@@ -48,13 +48,13 @@ from calibrex.evaluation.sota_audit import audit_sota_claim
 
 PROTOCOL_ID = "av2-camera-lidar-check-v5"
 # The scorer's thresholds (tools/score_av2_camera_lidar_v5.py).
-AXIS_ERROR_MAX_DEG = 1.25
-TURNED_AXIS_ERROR_MAX_DEG = 4.5
+AXIS_ERROR_MAX_DEG = 0.75
+TURNED_AXIS_ERROR_MAX_DEG = 2.0
 UNJUDGED_AXES_MEAN_MAX = 1.5  # judged-axis coverage: at least half of the 3 axes judged
-VENDOR_FLAGGED_MAX = 0.25
-MISSED_3DEG_MAX = 0.2
+VENDOR_FLAGGED_MAX = 0.15
+MISSED_3DEG_MAX = 0.25
 MISSED_1DEG_MAX = 0.25
-SCORED_DRIVES_MIN = 93  # scored logs
+SCORED_DRIVES_MIN = 74  # scored logs
 EVALUATION_LOGS = 120
 CLAIM = (
     "On {drives} Argoverse 2 sensor validation logs that no Calibrex method had read in "

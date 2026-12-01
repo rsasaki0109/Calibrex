@@ -67,13 +67,13 @@ INJECTIONS = ("x:3", "y:3", "z:3", "x:1", "y:1", "z:1")
 # The gates follow the v4 gate rule (docs/benchmarks/camera_lidar_v4_candidates.md,
 # "Gate rule") from this harness's run on the 30 development logs
 # (docs/assets/camera_lidar_v5/development/).
-AXIS_ERROR_MAX_DEG = 1.25
-TURNED_AXIS_ERROR_MAX_DEG = 4.5
+AXIS_ERROR_MAX_DEG = 0.75
+TURNED_AXIS_ERROR_MAX_DEG = 2.0
 JUDGED_FRACTION_MIN = 0.5
-VENDOR_FLAGGED_MAX = 0.25
-MISSED_3DEG_MAX = 0.2
+VENDOR_FLAGGED_MAX = 0.15
+MISSED_3DEG_MAX = 0.25
 MISSED_1DEG_MAX = 0.25
-SCORED_LOGS_MIN = 93
+SCORED_LOGS_MIN = 74
 TOLERANCE = 1e-9
 REFERENCE_CHECK_DEG = 1e-6
 # The estimator options every evidence artifact must carry.
