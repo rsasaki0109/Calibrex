@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Camera-lidar v5 development screen: down-LiDAR agreement
+  (`docs/benchmarks/camera_lidar_v5_candidates.md`). On the 30 Argoverse 2 development
+  logs, the up-LiDAR v4 fit is checked against a full fit to the down LiDAR. Both rules
+  met all six criteria. They removed both wrong vendor-baseline judgements and kept 3°
+  detection at 0.87 to 0.88, against 0.89 for v4. `flag_confirmation` is preferred.
+  This is development evidence only: there is no claim and no estimator change.
+
 - Tidier `calibrex estimate` output, and an estimate step in `calibrex demo check`. These
   are the last items from the second walkthrough.
   - Progress lines of `estimate` and `drift` now start with `estimate:` and `drift:`, not
