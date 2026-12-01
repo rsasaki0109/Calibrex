@@ -185,3 +185,51 @@ The two rules:
 checked the pipeline. It ran in about 6 minutes, and all seven runs had 48 frames and
 converged. Its fit values were not inspected, and its output was deleted so that the
 screen captures it afresh. No other log was converted with `down_lidar`.
+
+## Result (ran once, 2026-12-01): both rules meet every criterion
+
+All 30 development logs were converted with `down_lidar`, and every one of their 210 runs
+was fitted ([screen](../assets/camera_lidar_v5/av2_down_lidar_screen.json)). The tool file
+that ran is byte-identical to the one committed with this protocol (SHA-256 `ab1d62f9…`).
+Its recorded `git_commit`, `a5839544`, is that protocol commit.
+
+The v4 rule, replayed on the up LiDAR, again reproduces its development numbers.
+
+| 30 development logs | v4 rule | `any_axis` | `flag_confirmation` |
+| --- | ---: | ---: | ---: |
+| Judged baseline axes beyond 0.5° | 2 | **0** | **0** |
+| Baseline fail verdicts | 0 | 0 | 0 |
+| Judged turned-run axes beyond 1.0° | 3 | 1 | 2 |
+| Judged baseline axes | 0.79 | 0.75 | 0.76 |
+| Counted 3° turns flagged | 0.89 | 0.87 (needs ≥ 0.84) | 0.88 (needs ≥ 0.84) |
+| Counted 1° turns flagged | 0.95 | 0.97 | 0.97 |
+| Flagged vendor baselines | 2 | 0 | 0 |
+
+**What it shows.** Where both fits judge an axis, the median difference between the up and
+the down estimate is 0.05°. So the down fit agrees with the up fit when the up fit is
+right, and does not cost the detection that the split rules cost.
+
+- Both wrong baseline judgements were a yaw warning of +0.7° to +0.75° (04994d08 and
+  19350c96). The down LiDAR read +0.15° and +0.2°. Both rules withhold them, so neither
+  vendor calibration is flagged.
+- The same false yaw optimum follows those two logs into their turned runs. Both rules
+  withhold it there too.
+- 0fb7276f's +3° y turn judged roll at −3.0°, a false optimum; the down LiDAR read +0.05°.
+  Both rules withhold it.
+- `any_axis` withholds 20 axes in all, 3 of them on baselines. `flag_confirmation` withholds
+  12, 2 on baselines. It never withholds a passing axis.
+
+**Decision.** Both rules are carried forward. Following the temporal-half protocol,
+`flag_confirmation` is preferred because it cannot cost coverage on axes that pass.
+
+**What this does and does not show.**
+
+- This is development evidence on the 30 logs that shaped v4. It is not a claim.
+- Five rules have now been screened on these logs (half-image, two temporal-half, two
+  down-LiDAR). A v5 pre-registration must disclose all of them.
+- The rule needs a second LiDAR that sees the camera's field of view. Argoverse 2 has
+  one; many rigs do not. A check option would report the rule as unavailable there,
+  not fall back silently.
+- The next step is a v5 pre-registration on unread Argoverse 2 logs (the reserve
+  validation or train logs), with `flag_confirmation` frozen before any of them is read.
+  No such log has been read.
