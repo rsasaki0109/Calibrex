@@ -1,10 +1,11 @@
 # Camera-LiDAR v6: the second-LiDAR rule, made to agree in size
 
-**Status, 2026-12-02: development only, no claim.** The v5 claim is refuted, 7 of 9 gates
+**Status, 2026-12-02: pre-registered, not yet run**
+([pre-registration](#pre-registration-2026-12-02)). The v5 claim is refuted, 7 of 9 gates
 ([result](camera_lidar_v5_candidates.md#result-refuted-7-of-9-gates)). This page records a
-screen of variants of its rule on spent data, and the rule change that came out of it.
-The screen was written after the v5 failures were read, so it is development evidence,
-not a test. A v6 claim needs unread data.
+screen of variants of its rule on spent data, the rule change that came out of it, and the
+v6 claim that tests it on 120 unread train logs. The screen was written after the v5
+failures were read, so it is development evidence, not a test.
 
 ## What v5 got wrong
 
@@ -66,15 +67,50 @@ the other LiDAR's fit deviates by more than DEG in the same direction **and** re
 DEG of this fit. The option stays experimental and opt-in; with one LiDAR it still
 changes nothing. The v5 audit is unaffected: it ran from its frozen commit.
 
-## What a v6 claim would need
+## Pre-registration (2026-12-02)
 
-- **Unread data.** All 150 Argoverse 2 validation logs are spent. The 700 train logs are
-  unread, and are the natural pool.
-- **Gates from these development values,** by the
-  [v4 gate rule](camera_lidar_v4_candidates.md#gate-rule-fixed-before-the-argoverse-2-development-results).
-  The worst judged baseline axis here is e1d68dde's 1.50°, so the accuracy gates would
-  be looser than v5's.
-- **A decision on calibration offsets like e1d68dde's.** Either the claim accepts that
-  the published calibration can be off on a log, or it needs evidence beyond the two
-  LiDARs (for example another camera of the rig) before an agreeing pair of fits counts
-  as an error.
+**Status: pre-registered, not yet run.** The claim, the 120 evaluation logs, the check
+command, the scoring and the gates are in
+[`av2_camera_lidar_v6_preregistration.yaml`](av2_camera_lidar_v6_preregistration.yaml),
+frozen at the code commit it names. The check command is v5's; only the rule behind
+`--camera-lidar-lidar-agreement-deg 0.5` changed.
+
+**Evaluation data.** All 150 Argoverse 2 validation logs and all test logs are spent, so
+the evaluation logs are the first 120 of the 700 train logs by log ID
+([split](https://github.com/rsasaki0109/Calibrex/blob/main/docs/assets/camera_lidar_v6/av2_split_v6.json),
+`tools/av2_camera_lidar_v6_split.py`, from bucket listings alone; 30.1 GB, every log
+complete). Before the split was committed, none of the 120 IDs appeared anywhere in the
+git history or the working tree. The exposure policy of v4 applies: the owner could not
+confirm that work outside git never opened Argoverse 2. The other 580 train logs stay
+unread.
+
+**Development values.** The 150 spent logs of the screen above, under
+`magnitude_confirmation`. The gates follow from them by the
+[v4 gate rule](camera_lidar_v4_candidates.md#gate-rule-fixed-before-the-argoverse-2-development-results),
+unchanged:
+
+| Requirement | Development (150 logs) | Gate (120 logs) | v5 gate |
+| --- | --- | --- | --- |
+| Vendor calibration flagged | 3 of 132 | ≤ 0.1 | ≤ 0.15 |
+| Worst judged baseline axis | 1.50° | ≤ 2.25° | ≤ 0.75° |
+| Judged baseline axes | 0.755 | ≥ 0.5 | ≥ 0.5 |
+| Worst judged turned-run axis | 1.50° | ≤ 2.5° | ≤ 2° |
+| 3° turns missed | 56 of 299 | ≤ 0.25 | ≤ 0.25 |
+| 3° turns judged right | 0 | none | none |
+| 1° turns missed | 24 of 299 | ≤ 0.25 | ≤ 0.25 |
+| Scored logs | 132 of 150 | ≥ 70 of 120 | ≥ 74 of 120 |
+
+The accuracy gates are looser than v5's because e1d68dde's roll, which both LiDARs agree
+on, is now among the development logs. The pre-registration names that as a risk: a
+train log whose published calibration is off by more than 2.25° in a way both LiDARs see
+would refute the claim, although the check may be right.
+
+**The harness matches the screen.** The evaluation harness,
+`tools/av2_camera_lidar_v6_evaluate.py`, ran on the 30 v4 development logs
+([records](https://github.com/rsasaki0109/Calibrex/tree/main/docs/assets/camera_lidar_v6/development)).
+`tools/av2_camera_lidar_v6_parity.py` compares each of its 210 runs with the screen's
+replay of the same run: PARITY_RESULT.
+
+**Disclosed.** The rule was chosen after the v5 failures were read, from seven rules
+replayed on the 150 logs that also set the gates. The evaluation runs once, from `main`,
+after the pre-registration is merged.
