@@ -1,0 +1,154 @@
+schema_version: slac.sota_audit_protocol/v0.1
+protocol_id: av2-camera-lidar-check-v6
+scope:
+  modalities:
+  - camera
+  - lidar
+  quantities:
+  - rotation
+  category: targetless_camera_lidar_check
+claim_text: 'On 120 Argoverse 2 sensor train logs that no Calibrex method had read
+  in this repository (the owner could not confirm that no work outside git opened
+  them), calibrex check --pairs camera-lidar --camera-lidar-edge-agreement-deg 0.5
+  --camera-lidar-lidar-agreement-deg 0.5 (a flag stands only when the down_lidar fit
+  deviates the same way by more than 0.5 deg and within 0.5 deg of the up_lidar fit)
+  on each log''s ring_front_center camera, fitted to up_lidar and down_lidar, gives
+  honest per-axis verdicts on up_lidar against the log''s published calibration: it
+  flags that calibration (warn or fail) on at most 10 percent of the scored logs;
+  every rotation axis it judges there is within 2.25 deg of it, and it judges at least
+  50 percent of the axes; started at that calibration with the camera turned 1 or
+  3 deg about one of its axes, every axis it judges is within 2.5 deg of the published
+  calibration; it flags a 3 deg turn about an axis it judged on the log in at least
+  75 percent of the trials and never judges such a turned axis right; it flags a 1
+  deg turn in at least 75 percent of the trials; no log fails and at least 70 of the
+  120 logs are scored.'
+minimum_dataset_families: 1
+minimum_independent_rigs: 1
+requirements:
+- requirement_id: no-failed-logs
+  phase: audit
+  description: no log fails
+  dataset_family: argoverse2_sensor
+  independent_rig: true
+  rig_id: argoverse2-fleet
+  evidence_path: av2_camera_lidar_v6_drives_benchmark.yaml
+  evidence_sha256: c3217341fc771d5a9991e9189ae3801b053c807803d2135a46d57460bf1fea2a
+  method_id: calibrex_check
+  statistic: failure_rate
+  comparison: less_equal
+  threshold: 0.0
+  required: true
+- requirement_id: vendor-calibration-flagged
+  phase: audit
+  description: the check flags the published calibration on at most 0.1 of the scored
+    logs
+  dataset_family: argoverse2_sensor
+  independent_rig: false
+  evidence_path: av2_camera_lidar_v6_baseline_benchmark.yaml
+  evidence_sha256: d25399b0ba2897e2f02c067e1d06e61324d4492c525aadff302a36808ca6fb4c
+  method_id: calibrex_check
+  metric: vendor_flagged
+  statistic: metric_mean
+  comparison: less_equal
+  threshold: 0.1
+  required: true
+- requirement_id: judged-axis-accuracy
+  phase: audit
+  description: every judged baseline axis is within 2.25 deg of the published calibration
+  dataset_family: argoverse2_sensor
+  independent_rig: false
+  evidence_path: av2_camera_lidar_v6_axes_benchmark.yaml
+  evidence_sha256: 5ca044d84a5da5059ff24842907f55e1436d8ec15400f16c2afe32dd59f16a9e
+  method_id: calibrex_check
+  metric: axis_error_deg_abs
+  statistic: metric_maximum
+  comparison: less_equal
+  threshold: 2.25
+  required: true
+- requirement_id: judged-axis-coverage
+  phase: audit
+  description: on average at most 1.5 of a scored log's 3 baseline axes are not judged
+  dataset_family: argoverse2_sensor
+  independent_rig: false
+  evidence_path: av2_camera_lidar_v6_coverage_benchmark.yaml
+  evidence_sha256: 461219563a9aab4d6b6ce54a4fd72bb4a9b1909163e4a5a7713a47dde435e797
+  method_id: calibrex_check
+  metric: unjudged_axes
+  statistic: metric_mean
+  comparison: less_equal
+  threshold: 1.5
+  required: true
+- requirement_id: turned-judged-axis-accuracy
+  phase: audit
+  description: every axis judged in a turned run is within 2.5 deg of the published
+    calibration
+  dataset_family: argoverse2_sensor
+  independent_rig: false
+  evidence_path: av2_camera_lidar_v6_turned_benchmark.yaml
+  evidence_sha256: 716202b27ac0dbcba8c485c93a317cdbd55b0774cf8d059b2f8b30488e8366ec
+  method_id: calibrex_check
+  metric: axis_error_deg_abs
+  statistic: metric_maximum
+  comparison: less_equal
+  threshold: 2.5
+  required: true
+- requirement_id: turn-3deg-flagged
+  phase: audit
+  description: at most 0.25 of the 3 deg turns about judged axes are not flagged
+  dataset_family: argoverse2_sensor
+  independent_rig: false
+  evidence_path: av2_camera_lidar_v6_turn3_benchmark.yaml
+  evidence_sha256: b42ee6a5aedc0068a9cc92c6f168ccc273c2012c65890a14f3767f8617686488
+  method_id: calibrex_check
+  statistic: failure_rate
+  comparison: less_equal
+  threshold: 0.25
+  required: true
+- requirement_id: turn-3deg-never-judged-right
+  phase: audit
+  description: the check never judges an axis turned 3 deg to be right
+  dataset_family: argoverse2_sensor
+  independent_rig: false
+  evidence_path: av2_camera_lidar_v6_turn3_judged_right_benchmark.yaml
+  evidence_sha256: d9426134e60b4815ee44299dc83cafc22a4ae3fd51abd0b3ad2da570299a9ece
+  method_id: calibrex_check
+  metric: turn_judged_right
+  statistic: metric_maximum
+  comparison: less_equal
+  threshold: 0.0
+  required: true
+- requirement_id: turn-1deg-flagged
+  phase: audit
+  description: at most 0.25 of the 1 deg turns about judged axes are not flagged
+  dataset_family: argoverse2_sensor
+  independent_rig: false
+  evidence_path: av2_camera_lidar_v6_turn1_benchmark.yaml
+  evidence_sha256: 7b01eacb41356f7ba747be1406e9c8c83f5090cbb043ef6e0675d9cb70276c6e
+  method_id: calibrex_check
+  statistic: failure_rate
+  comparison: less_equal
+  threshold: 0.25
+  required: true
+- requirement_id: scored-logs-coverage
+  phase: audit
+  description: at least 70 of the 120 evaluation logs are scored
+  dataset_family: argoverse2_sensor
+  independent_rig: false
+  evidence_path: av2_camera_lidar_v6_evaluation_benchmark.yaml
+  evidence_sha256: 6b629858665480bd04f596bfc52679f2cecc674ef01ef185ed95d866fbc83103
+  method_id: calibrex_check
+  statistic: failure_rate
+  comparison: less_equal
+  threshold: 0.4166666666666667
+  required: true
+provenance:
+  generator: tools/build_av2_camera_lidar_v6_audit.py
+  generator_version: 0.6.5
+  command:
+  - python
+  - tools/build_av2_camera_lidar_v6_audit.py
+  - SCORES.json
+  source_sha256:
+    preregistration: 840a4f41555c8a3d0f8118b5a618c419bba436856ae3fcea40ed31a2ced48d32
+    scores: f8903ba38815fc5a74969f573f37ce4beaf891a31e7e70eec3b497899b878c1b
+  created_at: '2026-12-02T06:22:14.529713+00:00'

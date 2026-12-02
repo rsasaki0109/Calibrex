@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Argoverse 2 camera-LiDAR check audit v6: refuted, 7 of 9 gates
+  ([result](docs/benchmarks/camera_lidar_v6_candidates.md#result-refuted-7-of-9-gates)).
+  All 120 pre-registered train logs ran once from `main`; three needed a second attempt
+  after the kernel killed a check for lack of memory, as the rerun policy allows. The
+  check flagged the published calibration on 2 of 111 scored logs, judged 0.80 of the
+  axes with the worst 1.05° off, and flagged 83 % of 3° turns. It failed two gates: one
+  turned run flagged roll with a reading 4.15° from the truth (gate 2.5°), and one 3° yaw
+  turn was judged right because the fit did not follow the turn. The 120 logs are now
+  spent.
+
 - Camera-lidar v6 pre-registration
   ([page](docs/benchmarks/camera_lidar_v6_candidates.md#pre-registration-2026-12-02)).
   It tests the size-agreement rule on the first 120 of the 700 unread Argoverse 2 train

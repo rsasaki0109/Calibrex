@@ -1,0 +1,276 @@
+schema_version: slac.camera_lidar_edge/v0.1
+method: edge_alignment/v0.1
+solver_status: converged
+policy_status: warn
+policy_reasons:
+- only pitch, yaw of the rotation DoFs are observed
+- 'roll: its known-bad control was not detected on held-out frames'
+- 'x: translation is not estimated (parallax resolves it too weakly; see limitations)'
+- 'y: translation is not estimated (parallax resolves it too weakly; see limitations)'
+- 'z: translation is not estimated (parallax resolves it too weakly; see limitations)'
+- '19 frame(s) dropped: t=315978641.7s: repeats the last kept view (image change 0.047
+  < 0.05; a spinning LiDAR at a standing rig adds no view)'
+calibrated_dofs:
+- pitch
+- yaw
+transform:
+  parent_frame: ring_front_center_optical
+  child_frame: down_lidar
+  translation_m:
+  - 0.0015064852757654679
+  - -0.127259159976846
+  - -0.2775566840878936
+  rotation_quat_xyzw:
+  - 0.5478938668084867
+  - 0.4451308278729664
+  - 0.45025658780923794
+  - -0.546753931787558
+start_transform:
+  parent_frame: ring_front_center_optical
+  child_frame: down_lidar
+  translation_m:
+  - 0.0015064852757654679
+  - -0.127259159976846
+  - -0.2775566840878936
+  rotation_quat_xyzw:
+  - 0.5516074097798301
+  - 0.44058384422963803
+  - 0.44617811793138085
+  - -0.5500365703833077
+dofs:
+- name: roll
+  unit: deg
+  value: -74.40814795856161
+  delta_from_start: 0.0
+  std_jackknife: 0.025
+  std_reported: 0.025
+  status: unobservable
+  at_search_bound: false
+  reference_value: -74.80846333759077
+  error_to_reference: 9.541762444168747e-15
+  known_bad_control:
+    amount: 2.0
+    unit: deg
+    held_out_blocks: 6
+    detected_blocks: 4
+    mean_objective_drop: 0.004182515142936466
+    min_t_statistic: 0.5951027383307343
+    detected: false
+- name: pitch
+  unit: deg
+  value: -60.45214686235226
+  delta_from_start: -0.9
+  std_jackknife: 0.025
+  std_reported: 0.025
+  status: estimated
+  at_search_bound: false
+  reference_value: -59.75155477215792
+  error_to_reference: -0.9000000000000077
+  known_bad_control:
+    amount: 2.0
+    unit: deg
+    held_out_blocks: 6
+    detected_blocks: 6
+    mean_objective_drop: 0.016828524280917672
+    min_t_statistic: 7.452972851311073
+    detected: true
+- name: yaw
+  unit: deg
+  value: -61.148263988028134
+  delta_from_start: 0.04999999999999999
+  std_jackknife: 0.05590169943749475
+  std_reported: 0.05590169943749475
+  status: estimated
+  at_search_bound: false
+  reference_value: -60.51024476017733
+  error_to_reference: 0.04999999999999706
+  known_bad_control:
+    amount: 2.0
+    unit: deg
+    held_out_blocks: 6
+    detected_blocks: 6
+    mean_objective_drop: 0.007066208295480765
+    min_t_statistic: 4.437051042789242
+    detected: true
+- name: x
+  unit: m
+  value: 0.0015064852757654679
+  delta_from_start: 0.0
+  std_jackknife: 0.0005
+  std_reported: 0.0005
+  status: unobservable
+  at_search_bound: false
+  reference_value: 0.0015064852757654679
+  error_to_reference: 0.0
+  known_bad_control:
+    amount: 0.05
+    unit: m
+    held_out_blocks: 6
+    detected_blocks: 3
+    mean_objective_drop: 0.0005029269972520291
+    min_t_statistic: 0.7521134921053305
+    detected: false
+- name: y
+  unit: m
+  value: -0.127259159976846
+  delta_from_start: 0.0
+  std_jackknife: 0.0005
+  std_reported: 0.0005
+  status: unobservable
+  at_search_bound: false
+  reference_value: -0.127259159976846
+  error_to_reference: 0.0
+  known_bad_control:
+    amount: 0.05
+    unit: m
+    held_out_blocks: 6
+    detected_blocks: 5
+    mean_objective_drop: 0.001059498591018457
+    min_t_statistic: 1.9382023919153624
+    detected: false
+- name: z
+  unit: m
+  value: -0.2775566840878936
+  delta_from_start: 0.0
+  std_jackknife: 0.0005
+  std_reported: 0.0005
+  status: unobservable
+  at_search_bound: false
+  reference_value: -0.2775566840878936
+  error_to_reference: 0.0
+  known_bad_control:
+    amount: 0.05
+    unit: m
+    held_out_blocks: 6
+    detected_blocks: 0
+    mean_objective_drop: -0.0005023131075458587
+    min_t_statistic: -4.699630405517763
+    detected: false
+objective:
+  start: 0.0059456151848745155
+  estimate: 0.016769038159150755
+  gain: 0.010823422974276239
+samples:
+  frames: 29
+  edge_points: 25814
+  blocks: 6
+  median_abs_time_gap_s: 0.010027766227722168
+  max_abs_time_gap_s: 0.04025322198867798
+  first_frame_time_s: 315978635.059674
+  last_frame_time_s: 315978646.159586
+  median_rings: 60
+motion_compensation:
+  source_topic: /av2/odometry
+  kind: twist
+  per_point_time: false
+  frames_moved: 48
+  frames_without_motion: 0
+  median_rotation_deg: 0.009449381136931001
+  max_rotation_deg: 0.17116497107695158
+  median_translation_m: 0.0888025406787317
+  max_translation_m: 0.3561092167256916
+jackknife_fits: 6
+camera:
+  fx: 1781.4918642880275
+  fy: 1781.4918642880275
+  cx: 775.5073959728344
+  cy: 1022.9360073122974
+  distortion_model: none
+  distortion:
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+options:
+  spacing_s: 1.0
+  max_frames: 48
+  max_seconds: null
+  short_recording_spacing_s: 0.25
+  short_recording_min_view_change: 0.05
+  max_gap_s: 0.06
+  min_frames: 8
+  blocks: 6
+  min_jump_m: 0.3
+  jump_exponent: 0.5
+  max_edge_points_per_frame: 4000
+  min_edge_points_per_frame: 150
+  image_max_width: 960
+  spill_gamma: 0.98
+  spill_radius_px: 40
+  edge_background_sigma_px: 20.0
+  repeated_view_change: 0.05
+  image_margin_px: 80.0
+  rotation_bound_deg: 12.0
+  translation_bound_m: 0.2
+  rotation_levels_deg:
+  - 1.0
+  - 0.5
+  - 0.25
+  - 0.1
+  - 0.05
+  translation_levels_m:
+  - 0.02
+  - 0.01
+  - 0.005
+  - 0.0025
+  - 0.001
+  jackknife_first_level: 1
+  max_moves_per_level: 12
+  rotation_control_deg: 2.0
+  translation_control_m: 0.05
+  min_control_t: 2.5
+  observable_rotation_std_deg: 0.5
+  observable_translation_std_m: 0.03
+  min_ring_fraction: 0.5
+  min_gain: 2.0e-05
+  estimate_translation: false
+  start_scan_deg: 8.0
+  start_scan_step_deg: 0.5
+  start_scan_min_observed: 2
+  unstructured_lidar: true
+  start_scan_min_control_t: null
+  cross_beam_edges: true
+  edge_agreement_deg: 0.5
+  preparation_workers: 1
+reference: deployed candidate calibration (T_camera_lidar)
+limitations:
+- The camera frame is assumed to be the optical frame (x right, y down, z forward)
+  and the intrinsics are taken as correct; an intrinsics error reads as an extrinsic
+  error.
+- LiDAR points were moved to the image time with the rig motion from /av2/odometry
+  (constant velocity between each point's and the image's time; the cloud has no per-point
+  time, so a scan is moved as a whole and the rolling sweep is not compensated).
+- 'Image edges and LiDAR depth discontinuities constrain rotation well and translation
+  weakly (translation is a parallax effect that scales with 1/depth): on the Hilti
+  2022 and KITTI recordings the translation estimate differed from the reference by
+  up to 11 cm with a reported std of 1-2 cm. Translation is therefore not estimated
+  by default; its held-out control is still recorded.'
+- The jackknife standard deviation does not include systematic effects (lens model,
+  timing, scene composition); the verdict floors cover those.
+- Edge alignment needs structured scenes with depth discontinuities and image edges;
+  textureless or very distant scenes yield an inconclusive result.
+- 'the cloud has no per-point time: image and scan are paired at the header stamp;
+  the recording is shorter than 48 scans 1 s apart, so up to 48 scans at least 0.25
+  s apart were spread over it (median view change 0.051)'
+provenance:
+  generator: calibrex.evaluation.camera_lidar_edge
+  generator_version: 0.6.5
+  git_commit: 3477580d
+  command:
+  - calibrex
+  - check
+  - /tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v6eval/1a10b0e6-569f-32db-95e8-10c074e353e8/attempt_1/bag
+  - camera-lidar
+  - /camera/image_raw
+  - /av2/down_lidar/points
+  dataset_family: calibrex-check
+  sequence_ids:
+  - bag
+  image_topic: /camera/image_raw
+  lidar_topic: /av2/down_lidar/points
+  input_sha256: 9c488baf7d701bf6928bdb925e60ce1bb480b8f13924b0f3b81cb9d1ae5eb987
+  input_digest_scope: bag digest (metadata.yaml in full; storage files by name, size
+    and first 64 MiB)
+  dataset_license: user-provided
+  created_at: '2026-12-02T04:56:21.887063+00:00'
