@@ -3570,8 +3570,8 @@ def _build_parser() -> argparse.ArgumentParser:
         help="experimental camera-lidar rule for a bag with two LiDARs that see the camera's "
         "view: fit the camera to each LiDAR, and withhold a rotation axis that does not pass "
         "unless the other LiDAR's fit also deviates by more than DEG in the same direction "
-        "(listed as disputed: the verdict is the judged axes' alone); camera-lidar runs once "
-        "per LiDAR (default: off)",
+        "and reads within DEG of this fit (listed as disputed: the verdict is the judged "
+        "axes' alone); camera-lidar runs once per LiDAR (default: off)",
     )
     check.add_argument(
         "--rigid-scan-rotation-floor-deg",

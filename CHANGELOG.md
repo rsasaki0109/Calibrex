@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- `calibrex check --camera-lidar-lidar-agreement-deg DEG` now also requires the sizes to
+  agree: a camera-lidar axis that does not pass is kept only when the other LiDAR's fit
+  deviates by more than DEG in the same direction and reads within DEG of this fit
+  ([page](docs/benchmarks/camera_lidar_v6_candidates.md)). A screen of seven rules on the
+  spent v5 records (`tools/av2_lidar_agreement_rule_screen.py`; it reproduces all 1050
+  published judgements) chose it. It brings the worst judged turned-run axis from 3.85° to
+  1.50°, while 3° detection drops from 0.833 to 0.813. This is development evidence
+  only, with no claim. The v5 audit ran from its frozen commit and is unaffected.
+
 - Argoverse 2 camera-LiDAR check audit v5: refuted, 7 of 9 gates
   ([result](docs/benchmarks/camera_lidar_v5_candidates.md#result-refuted-7-of-9-gates)).
   All 120 pre-registered logs ran once from `main`, each on its first attempt. The

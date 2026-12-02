@@ -395,8 +395,8 @@ class CheckOptions(StrictModel):
         allow_inf_nan=False,
         description="experimental: withhold a camera-lidar rotation axis that does not pass "
         "unless a fit of the same camera to another LiDAR of the bag also deviates from its "
-        "candidate by more than this (deg) in the same direction; absent keeps the ordinary "
-        "rule",
+        "candidate by more than this (deg) in the same direction and reads within this of "
+        "the first fit; absent keeps the ordinary rule",
     )
     board: str | None = Field(
         default=None,
