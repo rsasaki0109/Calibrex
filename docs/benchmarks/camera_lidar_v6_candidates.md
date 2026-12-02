@@ -109,7 +109,12 @@ would refute the claim, although the check may be right.
 `tools/av2_camera_lidar_v6_evaluate.py`, ran on the 30 v4 development logs
 ([records](https://github.com/rsasaki0109/Calibrex/tree/main/docs/assets/camera_lidar_v6/development)).
 `tools/av2_camera_lidar_v6_parity.py` compares each of its 210 runs with the screen's
-replay of the same run: PARITY_RESULT.
+replay of the same run: all 210 match, in the verdict and in every judged rotation
+axis's status
+([parity.json](https://github.com/rsasaki0109/Calibrex/blob/main/docs/assets/camera_lidar_v6/development/parity.json)).
+On these 30 logs the harness's scores pass every gate except the 70-log count, which
+30 logs cannot reach
+([scores.json](https://github.com/rsasaki0109/Calibrex/blob/main/docs/assets/camera_lidar_v6/development/scores.json)).
 
 **Disclosed.** The rule was chosen after the v5 failures were read, from seven rules
 replayed on the 150 logs that also set the gates. The evaluation runs once, from `main`,

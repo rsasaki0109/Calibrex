@@ -1,0 +1,3953 @@
+{
+ "schema_version": "calibrex.av2_camera_lidar_v6_parity/v0.1",
+ "question": "does calibrex check --camera-lidar-lidar-agreement-deg 0.5 judge every up-LiDAR axis as the rule screen's magnitude_confirmation replay does?",
+ "runs": 210,
+ "mismatches": 0,
+ "rows": [
+  {
+   "log": "02678d04-cc9f-3148-9f95-1ba66347dff9",
+   "run": "baseline",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "02678d04-cc9f-3148-9f95-1ba66347dff9",
+   "run": "inject_x+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "02678d04-cc9f-3148-9f95-1ba66347dff9",
+   "run": "inject_y+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "02678d04-cc9f-3148-9f95-1ba66347dff9",
+   "run": "inject_z+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "02678d04-cc9f-3148-9f95-1ba66347dff9",
+   "run": "inject_x+1",
+   "harness": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "warn",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "warn",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "02678d04-cc9f-3148-9f95-1ba66347dff9",
+   "run": "inject_y+1",
+   "harness": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "warn",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "warn",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "02678d04-cc9f-3148-9f95-1ba66347dff9",
+   "run": "inject_z+1",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "02a00399-3857-444e-8db3-a8f58489c394",
+   "run": "baseline",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "02a00399-3857-444e-8db3-a8f58489c394",
+   "run": "inject_x+3",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "02a00399-3857-444e-8db3-a8f58489c394",
+   "run": "inject_y+3",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "02a00399-3857-444e-8db3-a8f58489c394",
+   "run": "inject_z+3",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "02a00399-3857-444e-8db3-a8f58489c394",
+   "run": "inject_x+1",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "02a00399-3857-444e-8db3-a8f58489c394",
+   "run": "inject_y+1",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "02a00399-3857-444e-8db3-a8f58489c394",
+   "run": "inject_z+1",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "04994d08-156c-3018-9717-ba0e29be8153",
+   "run": "baseline",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "04994d08-156c-3018-9717-ba0e29be8153",
+   "run": "inject_x+3",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "04994d08-156c-3018-9717-ba0e29be8153",
+   "run": "inject_y+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "04994d08-156c-3018-9717-ba0e29be8153",
+   "run": "inject_z+3",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "04994d08-156c-3018-9717-ba0e29be8153",
+   "run": "inject_x+1",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "04994d08-156c-3018-9717-ba0e29be8153",
+   "run": "inject_y+1",
+   "harness": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "warn"
+    }
+   },
+   "screen": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "warn"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "04994d08-156c-3018-9717-ba0e29be8153",
+   "run": "inject_z+1",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "05fa5048-f355-3274-b565-c0ddc547b315",
+   "run": "baseline",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "05fa5048-f355-3274-b565-c0ddc547b315",
+   "run": "inject_x+3",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "05fa5048-f355-3274-b565-c0ddc547b315",
+   "run": "inject_y+3",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "05fa5048-f355-3274-b565-c0ddc547b315",
+   "run": "inject_z+3",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "05fa5048-f355-3274-b565-c0ddc547b315",
+   "run": "inject_x+1",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "05fa5048-f355-3274-b565-c0ddc547b315",
+   "run": "inject_y+1",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "05fa5048-f355-3274-b565-c0ddc547b315",
+   "run": "inject_z+1",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "070bbf42-31d3-3aa9-aca4-c262afc9077d",
+   "run": "baseline",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "070bbf42-31d3-3aa9-aca4-c262afc9077d",
+   "run": "inject_x+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "070bbf42-31d3-3aa9-aca4-c262afc9077d",
+   "run": "inject_y+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "070bbf42-31d3-3aa9-aca4-c262afc9077d",
+   "run": "inject_z+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "070bbf42-31d3-3aa9-aca4-c262afc9077d",
+   "run": "inject_x+1",
+   "harness": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "warn",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "warn",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "070bbf42-31d3-3aa9-aca4-c262afc9077d",
+   "run": "inject_y+1",
+   "harness": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "warn",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "warn",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "070bbf42-31d3-3aa9-aca4-c262afc9077d",
+   "run": "inject_z+1",
+   "harness": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "warn"
+    }
+   },
+   "screen": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "warn"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0aa4e8f5-2f9a-39a1-8f80-c2fdde4405a2",
+   "run": "baseline",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0aa4e8f5-2f9a-39a1-8f80-c2fdde4405a2",
+   "run": "inject_x+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0aa4e8f5-2f9a-39a1-8f80-c2fdde4405a2",
+   "run": "inject_y+3",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "0aa4e8f5-2f9a-39a1-8f80-c2fdde4405a2",
+   "run": "inject_z+3",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0aa4e8f5-2f9a-39a1-8f80-c2fdde4405a2",
+   "run": "inject_x+1",
+   "harness": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "warn",
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "warn",
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0aa4e8f5-2f9a-39a1-8f80-c2fdde4405a2",
+   "run": "inject_y+1",
+   "harness": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "warn"
+    }
+   },
+   "screen": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "warn"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0aa4e8f5-2f9a-39a1-8f80-c2fdde4405a2",
+   "run": "inject_z+1",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0b5142c1-420b-3fea-9e98-b87327ae22c6",
+   "run": "baseline",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0b5142c1-420b-3fea-9e98-b87327ae22c6",
+   "run": "inject_x+3",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0b5142c1-420b-3fea-9e98-b87327ae22c6",
+   "run": "inject_y+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0b5142c1-420b-3fea-9e98-b87327ae22c6",
+   "run": "inject_z+3",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "0b5142c1-420b-3fea-9e98-b87327ae22c6",
+   "run": "inject_x+1",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0b5142c1-420b-3fea-9e98-b87327ae22c6",
+   "run": "inject_y+1",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "pitch": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "pitch": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0b5142c1-420b-3fea-9e98-b87327ae22c6",
+   "run": "inject_z+1",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0b86f508-5df9-4a46-bc59-5b9536dbde9f",
+   "run": "baseline",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0b86f508-5df9-4a46-bc59-5b9536dbde9f",
+   "run": "inject_x+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0b86f508-5df9-4a46-bc59-5b9536dbde9f",
+   "run": "inject_y+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0b86f508-5df9-4a46-bc59-5b9536dbde9f",
+   "run": "inject_z+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0b86f508-5df9-4a46-bc59-5b9536dbde9f",
+   "run": "inject_x+1",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0b86f508-5df9-4a46-bc59-5b9536dbde9f",
+   "run": "inject_y+1",
+   "harness": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "warn",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "warn",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0b86f508-5df9-4a46-bc59-5b9536dbde9f",
+   "run": "inject_z+1",
+   "harness": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "warn"
+    }
+   },
+   "screen": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "warn"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0bae3b5e-417d-3b03-abaa-806b433233b8",
+   "run": "baseline",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0bae3b5e-417d-3b03-abaa-806b433233b8",
+   "run": "inject_x+3",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "0bae3b5e-417d-3b03-abaa-806b433233b8",
+   "run": "inject_y+3",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "0bae3b5e-417d-3b03-abaa-806b433233b8",
+   "run": "inject_z+3",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "0bae3b5e-417d-3b03-abaa-806b433233b8",
+   "run": "inject_x+1",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0bae3b5e-417d-3b03-abaa-806b433233b8",
+   "run": "inject_y+1",
+   "harness": {
+    "verdict": "warn",
+    "judged": {
+     "pitch": "warn"
+    }
+   },
+   "screen": {
+    "verdict": "warn",
+    "judged": {
+     "pitch": "warn"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0bae3b5e-417d-3b03-abaa-806b433233b8",
+   "run": "inject_z+1",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0c3bad78-9f1e-395d-a376-2eb7499229fd",
+   "run": "baseline",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0c3bad78-9f1e-395d-a376-2eb7499229fd",
+   "run": "inject_x+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0c3bad78-9f1e-395d-a376-2eb7499229fd",
+   "run": "inject_y+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0c3bad78-9f1e-395d-a376-2eb7499229fd",
+   "run": "inject_z+3",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0c3bad78-9f1e-395d-a376-2eb7499229fd",
+   "run": "inject_x+1",
+   "harness": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "warn",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "warn",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0c3bad78-9f1e-395d-a376-2eb7499229fd",
+   "run": "inject_y+1",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0c3bad78-9f1e-395d-a376-2eb7499229fd",
+   "run": "inject_z+1",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0fb7276f-ecb5-3e5b-87a8-cc74c709c715",
+   "run": "baseline",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "0fb7276f-ecb5-3e5b-87a8-cc74c709c715",
+   "run": "inject_x+3",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "0fb7276f-ecb5-3e5b-87a8-cc74c709c715",
+   "run": "inject_y+3",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "0fb7276f-ecb5-3e5b-87a8-cc74c709c715",
+   "run": "inject_z+3",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "0fb7276f-ecb5-3e5b-87a8-cc74c709c715",
+   "run": "inject_x+1",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "0fb7276f-ecb5-3e5b-87a8-cc74c709c715",
+   "run": "inject_y+1",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "0fb7276f-ecb5-3e5b-87a8-cc74c709c715",
+   "run": "inject_z+1",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "11ba4e81-c26f-3cd1-827d-b6913bcef64e",
+   "run": "baseline",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "11ba4e81-c26f-3cd1-827d-b6913bcef64e",
+   "run": "inject_x+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "11ba4e81-c26f-3cd1-827d-b6913bcef64e",
+   "run": "inject_y+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "11ba4e81-c26f-3cd1-827d-b6913bcef64e",
+   "run": "inject_z+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "11ba4e81-c26f-3cd1-827d-b6913bcef64e",
+   "run": "inject_x+1",
+   "harness": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "warn",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "warn",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "11ba4e81-c26f-3cd1-827d-b6913bcef64e",
+   "run": "inject_y+1",
+   "harness": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "warn",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "warn",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "11ba4e81-c26f-3cd1-827d-b6913bcef64e",
+   "run": "inject_z+1",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "15ec0778-826e-3ed7-9775-54fbf66997f4",
+   "run": "baseline",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "15ec0778-826e-3ed7-9775-54fbf66997f4",
+   "run": "inject_x+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "15ec0778-826e-3ed7-9775-54fbf66997f4",
+   "run": "inject_y+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "15ec0778-826e-3ed7-9775-54fbf66997f4",
+   "run": "inject_z+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "15ec0778-826e-3ed7-9775-54fbf66997f4",
+   "run": "inject_x+1",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "15ec0778-826e-3ed7-9775-54fbf66997f4",
+   "run": "inject_y+1",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "15ec0778-826e-3ed7-9775-54fbf66997f4",
+   "run": "inject_z+1",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "182ba3f7-b89a-36cc-ae40-32a341b0d3e9",
+   "run": "baseline",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "182ba3f7-b89a-36cc-ae40-32a341b0d3e9",
+   "run": "inject_x+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "182ba3f7-b89a-36cc-ae40-32a341b0d3e9",
+   "run": "inject_y+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "182ba3f7-b89a-36cc-ae40-32a341b0d3e9",
+   "run": "inject_z+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "182ba3f7-b89a-36cc-ae40-32a341b0d3e9",
+   "run": "inject_x+1",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "182ba3f7-b89a-36cc-ae40-32a341b0d3e9",
+   "run": "inject_y+1",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "182ba3f7-b89a-36cc-ae40-32a341b0d3e9",
+   "run": "inject_z+1",
+   "harness": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "warn"
+    }
+   },
+   "screen": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "warn"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "185d3943-dd15-397a-8b2e-69cd86628fb7",
+   "run": "baseline",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "185d3943-dd15-397a-8b2e-69cd86628fb7",
+   "run": "inject_x+3",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "185d3943-dd15-397a-8b2e-69cd86628fb7",
+   "run": "inject_y+3",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "185d3943-dd15-397a-8b2e-69cd86628fb7",
+   "run": "inject_z+3",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "185d3943-dd15-397a-8b2e-69cd86628fb7",
+   "run": "inject_x+1",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "185d3943-dd15-397a-8b2e-69cd86628fb7",
+   "run": "inject_y+1",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "185d3943-dd15-397a-8b2e-69cd86628fb7",
+   "run": "inject_z+1",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "19350c96-623d-4d77-af96-f8c23f00c358",
+   "run": "baseline",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "19350c96-623d-4d77-af96-f8c23f00c358",
+   "run": "inject_x+3",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "19350c96-623d-4d77-af96-f8c23f00c358",
+   "run": "inject_y+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "pitch": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "pitch": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "19350c96-623d-4d77-af96-f8c23f00c358",
+   "run": "inject_z+3",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "19350c96-623d-4d77-af96-f8c23f00c358",
+   "run": "inject_x+1",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "19350c96-623d-4d77-af96-f8c23f00c358",
+   "run": "inject_y+1",
+   "harness": {
+    "verdict": "warn",
+    "judged": {
+     "pitch": "warn"
+    }
+   },
+   "screen": {
+    "verdict": "warn",
+    "judged": {
+     "pitch": "warn"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "19350c96-623d-4d77-af96-f8c23f00c358",
+   "run": "inject_z+1",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "19f53e16-9f99-3035-9672-7e860f3b0048",
+   "run": "baseline",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "19f53e16-9f99-3035-9672-7e860f3b0048",
+   "run": "inject_x+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "19f53e16-9f99-3035-9672-7e860f3b0048",
+   "run": "inject_y+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "19f53e16-9f99-3035-9672-7e860f3b0048",
+   "run": "inject_z+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "19f53e16-9f99-3035-9672-7e860f3b0048",
+   "run": "inject_x+1",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "19f53e16-9f99-3035-9672-7e860f3b0048",
+   "run": "inject_y+1",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "19f53e16-9f99-3035-9672-7e860f3b0048",
+   "run": "inject_z+1",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "1da4a0aa-22ae-3958-856d-05303de1f576",
+   "run": "baseline",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "1da4a0aa-22ae-3958-856d-05303de1f576",
+   "run": "inject_x+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "1da4a0aa-22ae-3958-856d-05303de1f576",
+   "run": "inject_y+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "1da4a0aa-22ae-3958-856d-05303de1f576",
+   "run": "inject_z+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "1da4a0aa-22ae-3958-856d-05303de1f576",
+   "run": "inject_x+1",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "1da4a0aa-22ae-3958-856d-05303de1f576",
+   "run": "inject_y+1",
+   "harness": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "warn",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "warn",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "1da4a0aa-22ae-3958-856d-05303de1f576",
+   "run": "inject_z+1",
+   "harness": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "warn"
+    }
+   },
+   "screen": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "warn"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "1f434d15-8745-3fba-9c3e-ccb026688397",
+   "run": "baseline",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "1f434d15-8745-3fba-9c3e-ccb026688397",
+   "run": "inject_x+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "1f434d15-8745-3fba-9c3e-ccb026688397",
+   "run": "inject_y+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "1f434d15-8745-3fba-9c3e-ccb026688397",
+   "run": "inject_z+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "1f434d15-8745-3fba-9c3e-ccb026688397",
+   "run": "inject_x+1",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "1f434d15-8745-3fba-9c3e-ccb026688397",
+   "run": "inject_y+1",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "1f434d15-8745-3fba-9c3e-ccb026688397",
+   "run": "inject_z+1",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "201fe83b-7dd7-38f4-9d26-7b4a668638a9",
+   "run": "baseline",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "201fe83b-7dd7-38f4-9d26-7b4a668638a9",
+   "run": "inject_x+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "201fe83b-7dd7-38f4-9d26-7b4a668638a9",
+   "run": "inject_y+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "201fe83b-7dd7-38f4-9d26-7b4a668638a9",
+   "run": "inject_z+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "201fe83b-7dd7-38f4-9d26-7b4a668638a9",
+   "run": "inject_x+1",
+   "harness": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "warn",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "warn",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "201fe83b-7dd7-38f4-9d26-7b4a668638a9",
+   "run": "inject_y+1",
+   "harness": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "warn",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "warn",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "201fe83b-7dd7-38f4-9d26-7b4a668638a9",
+   "run": "inject_z+1",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "20bcd747-ef60-391a-9f4a-ae99f049c260",
+   "run": "baseline",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "20bcd747-ef60-391a-9f4a-ae99f049c260",
+   "run": "inject_x+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "20bcd747-ef60-391a-9f4a-ae99f049c260",
+   "run": "inject_y+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "20bcd747-ef60-391a-9f4a-ae99f049c260",
+   "run": "inject_z+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "20bcd747-ef60-391a-9f4a-ae99f049c260",
+   "run": "inject_x+1",
+   "harness": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "warn",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "warn",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "20bcd747-ef60-391a-9f4a-ae99f049c260",
+   "run": "inject_y+1",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "20bcd747-ef60-391a-9f4a-ae99f049c260",
+   "run": "inject_z+1",
+   "harness": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "warn"
+    }
+   },
+   "screen": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "warn"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "20d47f81-46e8-3adf-a0ca-564fbb5c599d",
+   "run": "baseline",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "20d47f81-46e8-3adf-a0ca-564fbb5c599d",
+   "run": "inject_x+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "20d47f81-46e8-3adf-a0ca-564fbb5c599d",
+   "run": "inject_y+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "20d47f81-46e8-3adf-a0ca-564fbb5c599d",
+   "run": "inject_z+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "20d47f81-46e8-3adf-a0ca-564fbb5c599d",
+   "run": "inject_x+1",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "20d47f81-46e8-3adf-a0ca-564fbb5c599d",
+   "run": "inject_y+1",
+   "harness": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "warn",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "warn",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "20d47f81-46e8-3adf-a0ca-564fbb5c599d",
+   "run": "inject_z+1",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "20dd185d-b4eb-3024-a17a-b4e5d8b15b65",
+   "run": "baseline",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "20dd185d-b4eb-3024-a17a-b4e5d8b15b65",
+   "run": "inject_x+3",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "20dd185d-b4eb-3024-a17a-b4e5d8b15b65",
+   "run": "inject_y+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "20dd185d-b4eb-3024-a17a-b4e5d8b15b65",
+   "run": "inject_z+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "20dd185d-b4eb-3024-a17a-b4e5d8b15b65",
+   "run": "inject_x+1",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "20dd185d-b4eb-3024-a17a-b4e5d8b15b65",
+   "run": "inject_y+1",
+   "harness": {
+    "verdict": "warn",
+    "judged": {
+     "pitch": "warn",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "warn",
+    "judged": {
+     "pitch": "warn",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "20dd185d-b4eb-3024-a17a-b4e5d8b15b65",
+   "run": "inject_z+1",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "214e388e-cbd7-3dde-a204-d2ec42298808",
+   "run": "baseline",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "214e388e-cbd7-3dde-a204-d2ec42298808",
+   "run": "inject_x+3",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "214e388e-cbd7-3dde-a204-d2ec42298808",
+   "run": "inject_y+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "pitch": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "pitch": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "214e388e-cbd7-3dde-a204-d2ec42298808",
+   "run": "inject_z+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "214e388e-cbd7-3dde-a204-d2ec42298808",
+   "run": "inject_x+1",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "214e388e-cbd7-3dde-a204-d2ec42298808",
+   "run": "inject_y+1",
+   "harness": {
+    "verdict": "warn",
+    "judged": {
+     "pitch": "warn"
+    }
+   },
+   "screen": {
+    "verdict": "warn",
+    "judged": {
+     "pitch": "warn"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "214e388e-cbd7-3dde-a204-d2ec42298808",
+   "run": "inject_z+1",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "22052525-4f85-3fe8-9d7d-000a9fffce36",
+   "run": "baseline",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "22052525-4f85-3fe8-9d7d-000a9fffce36",
+   "run": "inject_x+3",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "22052525-4f85-3fe8-9d7d-000a9fffce36",
+   "run": "inject_y+3",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "22052525-4f85-3fe8-9d7d-000a9fffce36",
+   "run": "inject_z+3",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "22052525-4f85-3fe8-9d7d-000a9fffce36",
+   "run": "inject_x+1",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "22052525-4f85-3fe8-9d7d-000a9fffce36",
+   "run": "inject_y+1",
+   "harness": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "warn"
+    }
+   },
+   "screen": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "warn"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "22052525-4f85-3fe8-9d7d-000a9fffce36",
+   "run": "inject_z+1",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "24642607-2a51-384a-90a7-228067956d05",
+   "run": "baseline",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "24642607-2a51-384a-90a7-228067956d05",
+   "run": "inject_x+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "24642607-2a51-384a-90a7-228067956d05",
+   "run": "inject_y+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "24642607-2a51-384a-90a7-228067956d05",
+   "run": "inject_z+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "24642607-2a51-384a-90a7-228067956d05",
+   "run": "inject_x+1",
+   "harness": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "warn",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "warn",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "24642607-2a51-384a-90a7-228067956d05",
+   "run": "inject_y+1",
+   "harness": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "warn",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "warn",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "24642607-2a51-384a-90a7-228067956d05",
+   "run": "inject_z+1",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "25e5c600-36fe-3245-9cc0-40ef91620c22",
+   "run": "baseline",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "25e5c600-36fe-3245-9cc0-40ef91620c22",
+   "run": "inject_x+3",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "25e5c600-36fe-3245-9cc0-40ef91620c22",
+   "run": "inject_y+3",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "25e5c600-36fe-3245-9cc0-40ef91620c22",
+   "run": "inject_z+3",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "25e5c600-36fe-3245-9cc0-40ef91620c22",
+   "run": "inject_x+1",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "25e5c600-36fe-3245-9cc0-40ef91620c22",
+   "run": "inject_y+1",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "25e5c600-36fe-3245-9cc0-40ef91620c22",
+   "run": "inject_z+1",
+   "harness": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "screen": {
+    "verdict": "inconclusive",
+    "judged": {}
+   },
+   "match": true
+  },
+  {
+   "log": "27be7d34-ecb4-377b-8477-ccfd7cf4d0bc",
+   "run": "baseline",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "27be7d34-ecb4-377b-8477-ccfd7cf4d0bc",
+   "run": "inject_x+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "27be7d34-ecb4-377b-8477-ccfd7cf4d0bc",
+   "run": "inject_y+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "27be7d34-ecb4-377b-8477-ccfd7cf4d0bc",
+   "run": "inject_z+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "27be7d34-ecb4-377b-8477-ccfd7cf4d0bc",
+   "run": "inject_x+1",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "27be7d34-ecb4-377b-8477-ccfd7cf4d0bc",
+   "run": "inject_y+1",
+   "harness": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "warn",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "warn",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "27be7d34-ecb4-377b-8477-ccfd7cf4d0bc",
+   "run": "inject_z+1",
+   "harness": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "warn"
+    }
+   },
+   "screen": {
+    "verdict": "warn",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "warn"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "27c03d98-6ac3-38a3-ba5e-102b184d01ef",
+   "run": "baseline",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "27c03d98-6ac3-38a3-ba5e-102b184d01ef",
+   "run": "inject_x+3",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "27c03d98-6ac3-38a3-ba5e-102b184d01ef",
+   "run": "inject_y+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "27c03d98-6ac3-38a3-ba5e-102b184d01ef",
+   "run": "inject_z+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "27c03d98-6ac3-38a3-ba5e-102b184d01ef",
+   "run": "inject_x+1",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "27c03d98-6ac3-38a3-ba5e-102b184d01ef",
+   "run": "inject_y+1",
+   "harness": {
+    "verdict": "warn",
+    "judged": {
+     "pitch": "warn",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "warn",
+    "judged": {
+     "pitch": "warn",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "27c03d98-6ac3-38a3-ba5e-102b184d01ef",
+   "run": "inject_z+1",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "280269f9-6111-311d-b351-ce9f63f88c81",
+   "run": "baseline",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "280269f9-6111-311d-b351-ce9f63f88c81",
+   "run": "inject_x+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "280269f9-6111-311d-b351-ce9f63f88c81",
+   "run": "inject_y+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "280269f9-6111-311d-b351-ce9f63f88c81",
+   "run": "inject_z+3",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass",
+     "yaw": "fail"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "280269f9-6111-311d-b351-ce9f63f88c81",
+   "run": "inject_x+1",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "fail",
+     "pitch": "pass",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "280269f9-6111-311d-b351-ce9f63f88c81",
+   "run": "inject_y+1",
+   "harness": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "fail",
+    "judged": {
+     "roll": "pass",
+     "pitch": "fail",
+     "yaw": "pass"
+    }
+   },
+   "match": true
+  },
+  {
+   "log": "280269f9-6111-311d-b351-ce9f63f88c81",
+   "run": "inject_z+1",
+   "harness": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass"
+    }
+   },
+   "screen": {
+    "verdict": "pass",
+    "judged": {
+     "roll": "pass",
+     "pitch": "pass"
+    }
+   },
+   "match": true
+  }
+ ],
+ "provenance": {
+  "generator": "tools/av2_camera_lidar_v6_parity.py",
+  "generator_sha256": "c7d14850c13a19557dc4d6b277400a21a7cf965bc68f5d2639fa4cf4b58f26a0",
+  "screen": "docs/assets/camera_lidar_v6/rule_screen.json",
+  "screen_sha256": "fd573c63c52ccac03334658c095e0a2a351b411ef310d34ec4609bd04abcd86e",
+  "checks": "docs/assets/camera_lidar_v6/development/ (tools/av2_camera_lidar_v6_evaluate.py development)",
+  "git_commit": "0296b6d745adb4cafda87b1c61eb12b67763c133",
+  "created_at": "2026-12-02T02:13:52.997624+00:00"
+ }
+}
