@@ -328,3 +328,6 @@ and 3° detection 0.821. The claim fails on the accuracy gates, which the develo
 values made twice as tight as v4's. Sign agreement is too weak as confirmation: it keeps
 a reading whose size the other LiDAR does not support, and it accepts estimates the other
 fit itself withheld. The 120 evaluation logs are now spent for camera-LiDAR.
+
+**Next.** A screen of the rule's variants on these spent records, and the rule change it
+led to, are on the [v6 page](camera_lidar_v6_candidates.md).

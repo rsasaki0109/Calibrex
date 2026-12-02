@@ -645,9 +645,10 @@ def apply_lidar_agreement(
     A judged camera-lidar rotation axis that does not pass is withheld (unchecked, code
     ``lidar_disagreement``, no forced warning) unless the fit of the same camera to another
     LiDAR deviates from its own candidate by more than ``limit_deg`` on that axis, with the
-    same sign. A real camera error moves the camera against every LiDAR alike; a false
-    optimum of one LiDAR's edges in one scene does not. Passing axes stay as judged. The
-    other fit's own judgement does not matter, only its raw estimate.
+    same sign, and reads within ``limit_deg`` of this fit. A real camera error moves the
+    camera against every LiDAR alike, by the same amount; a false optimum of one LiDAR's
+    edges in one scene does not. Passing axes stay as judged. The other fit's own judgement
+    does not matter, only its raw estimate.
     """
 
     def key(record: CheckPairRecord) -> tuple[object, ...]:
@@ -694,7 +695,9 @@ def apply_lidar_agreement(
                 if other_item.name == item.name
             ]
             if any(
-                abs(value) > limit_deg and np.sign(value) == np.sign(item.candidate_error)
+                abs(value) > limit_deg
+                and np.sign(value) == np.sign(item.candidate_error)
+                and abs(value - item.candidate_error) <= limit_deg
                 for value in readings
             ):
                 estimates.append(item)
@@ -709,8 +712,8 @@ def apply_lidar_agreement(
                     unchecked_reason=(
                         f"this axis deviates by {item.candidate_error:+.2g} deg, but the fit of "
                         f"the same camera to another LiDAR reads {shown} deg (not beyond "
-                        f"{limit_deg:g} deg in the same direction), so one LiDAR's view of "
-                        "the scene may hold this optimum"
+                        f"{limit_deg:g} deg in the same direction and within {limit_deg:g} deg "
+                        "of this fit), so one LiDAR's view of the scene may hold this optimum"
                     ),
                 )
             )

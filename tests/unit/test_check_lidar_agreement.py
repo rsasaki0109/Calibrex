@@ -83,6 +83,15 @@ def test_a_flag_both_lidars_see_in_the_same_direction_stands() -> None:
     assert not up.unchecked_axes and not down.unchecked_axes
 
 
+@pytest.mark.parametrize("other", [-1.0, -3.0])
+def test_a_same_direction_reading_of_another_size_does_not_confirm(other: float) -> None:
+    # A real camera error moves the camera against both LiDARs by the same amount.
+    (up, _down), _ = _apply(("up", _run((-2.0, 0.0, 0.0))), ("down", _run((other, 0.0, 0.0))))
+
+    assert _codes(up) == {"roll": "lidar_disagreement"}
+    assert "within 0.5 deg of this fit" in str(up.unchecked_axes[0].reason)
+
+
 def test_an_opposite_deviation_does_not_confirm() -> None:
     (up, _down), _ = _apply(("up", _run((-2.0, 0.0, 0.0))), ("down", _run((1.5, 0.0, 0.0))))
 

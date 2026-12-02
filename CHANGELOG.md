@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+- Camera-lidar v6 pre-registration
+  ([page](docs/benchmarks/camera_lidar_v6_candidates.md#pre-registration-2026-12-02)).
+  It tests the size-agreement rule on the first 120 of the 700 unread Argoverse 2 train
+  logs. The check command is v5's. The gates come by the v4 gate rule from the rule
+  screen's values on the 150 spent logs: judged axes within 2.25°, turned runs within
+  2.5°, vendor flags at most 10 %, 3° and 1° misses at most 25 %, and at least 70 logs
+  scored.
+  - The audit's tools: `tools/av2_camera_lidar_v6_split.py` (from bucket listings),
+    `tools/av2_camera_lidar_v6_evaluate.py`, `tools/score_av2_camera_lidar_v6.py`,
+    `tools/build_av2_camera_lidar_v6_audit.py`, and `tools/av2_camera_lidar_v6_parity.py`.
+    The parity tool shows that the harness judges the 210 development runs as the screen
+    replays them.
+
+- `calibrex check --camera-lidar-lidar-agreement-deg DEG` now also requires the sizes to
+  agree: a camera-lidar axis that does not pass is kept only when the other LiDAR's fit
+  deviates by more than DEG in the same direction and reads within DEG of this fit
+  ([page](docs/benchmarks/camera_lidar_v6_candidates.md)). A screen of seven rules on the
+  spent v5 records (`tools/av2_lidar_agreement_rule_screen.py`; it reproduces all 1050
+  published judgements) chose it. It brings the worst judged turned-run axis from 3.85° to
+  1.50°, while 3° detection drops from 0.833 to 0.813. This is development evidence
+  only, with no claim. The v5 audit ran from its frozen commit and is unaffected.
+
 - Argoverse 2 camera-LiDAR check audit v5: refuted, 7 of 9 gates
   ([result](docs/benchmarks/camera_lidar_v5_candidates.md#result-refuted-7-of-9-gates)).
   All 120 pre-registered logs ran once from `main`, each on its first attempt. The
