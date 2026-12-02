@@ -1,0 +1,814 @@
+{
+  "bag": {
+    "input_digest_scope": "metadata.yaml in full; each storage file by name, size and first 64 MiB",
+    "input_sha256": "d93d523e44bdb823c9793759e906b53508e21978263c4f28c6fbddb8f7f6e255",
+    "path": "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v6eval/133e2e0b-b0fe-3bb0-b1f9-c846fcfd29e8/attempt_1/bag",
+    "storage_identifier": "sqlite3",
+    "topic_count": 6
+  },
+  "candidate_sources": [
+    {
+      "frame_count": 4,
+      "kind": "bag_tf_static",
+      "notes": [
+        "read 1 tf_static message(s) from 1 topic(s)"
+      ],
+      "path": "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v6eval/133e2e0b-b0fe-3bb0-b1f9-c846fcfd29e8/attempt_1/bag",
+      "sha256": "c059b8c45755de2b87377b7e26b7870452d3f617eb926f09c27d7045e627c94d"
+    },
+    {
+      "frame_count": 1,
+      "kind": "frames_yaml",
+      "notes": [
+        "1 frame(s) read"
+      ],
+      "path": "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v6eval/133e2e0b-b0fe-3bb0-b1f9-c846fcfd29e8/attempt_1/inject_z+1_frames.yaml",
+      "sha256": "ce0ceec78d1304ef6d8cebcf96e8da60305f39d416b69aa4c1535e5fd2ce698f"
+    }
+  ],
+  "closures": {
+    "assumptions": [
+      "edges are this run's per-pair estimates, not the candidate; derived pairs are excluded",
+      "loops are a fundamental cycle basis of a spanning forest that takes the best-observed estimates first; loops that share a member are correlated",
+      "the std of a closure axis is propagated to first order assuming independent members; members that share an input (the LiDAR odometry of the vehicle pairs) make it optimistic",
+      "an axis is judged only if every member observes everything entering it; translation needs every member to estimate it"
+    ],
+    "edges": [
+      {
+        "child_frame": "down_lidar",
+        "pair": "camera-lidar",
+        "parent_frame": "ring_front_center_optical",
+        "role": "independent"
+      },
+      {
+        "child_frame": "velo_link",
+        "pair": "camera-lidar",
+        "parent_frame": "ring_front_center_optical",
+        "role": "independent"
+      }
+    ],
+    "loops": []
+  },
+  "evidence_dir": "inject_z+1_evidence",
+  "frame_tree": {
+    "edges": [
+      {
+        "source": "bag_tf_static",
+        "transform": {
+          "child_frame": "down_lidar",
+          "parent_frame": "imu_link",
+          "rotation_quat_xyzw": [
+            0.9944621084690061,
+            -0.1050945246237179,
+            0.00042888381805423104,
+            -0.0002679032739202873
+          ],
+          "translation_m": [
+            1.349393071229351,
+            0.002656562795671217,
+            1.524369949480764
+          ]
+        }
+      },
+      {
+        "source": "bag_tf_static",
+        "transform": {
+          "child_frame": "imu_link",
+          "parent_frame": "base_link",
+          "rotation_quat_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "translation_m": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      {
+        "source": "frames_yaml",
+        "transform": {
+          "child_frame": "ring_front_center_optical",
+          "parent_frame": "imu_link",
+          "rotation_quat_xyzw": [
+            -0.5033479055195859,
+            0.49529865952154467,
+            -0.5035794572181244,
+            0.49772266791166603
+          ],
+          "translation_m": [
+            1.618517090857862,
+            0.004656950382872333,
+            1.390465678181979
+          ]
+        }
+      },
+      {
+        "source": "bag_tf_static",
+        "transform": {
+          "child_frame": "velo_link",
+          "parent_frame": "imu_link",
+          "rotation_quat_xyzw": [
+            0.0,
+            0.0,
+            -0.003294857310184018,
+            0.999994571942921
+          ],
+          "translation_m": [
+            1.35018,
+            0.0,
+            1.64042
+          ]
+        }
+      }
+    ],
+    "frames": [
+      "base_link",
+      "down_lidar",
+      "imu_link",
+      "ring_front_center_optical",
+      "velo_link"
+    ],
+    "overrides": [
+      "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v6eval/133e2e0b-b0fe-3bb0-b1f9-c846fcfd29e8/attempt_1/inject_z+1_frames.yaml overrides bag tf_static for frame 'ring_front_center_optical' (parent 'imu_link' -> 'imu_link')"
+    ],
+    "roots": [
+      "base_link"
+    ]
+  },
+  "options": {
+    "acceleration_unit": "mps2",
+    "camera_lidar_edge_agreement_deg": 0.5,
+    "camera_lidar_lidar_agreement_deg": 0.5,
+    "camera_lidar_motion": "auto",
+    "detection_probe_deg": 1.0,
+    "focal_scale_floor": 0.005,
+    "gnss_lidar_deskew": "auto",
+    "imu_lidar_deskew": "auto",
+    "imu_lidar_translation": true,
+    "lidar_lidar_deskew": "auto",
+    "pairs": [
+      "camera-lidar"
+    ],
+    "rigid_scan_rotation_floor_deg": 1.5,
+    "rotation_floor_deg": 0.5,
+    "sigma_k": 3.0,
+    "topic_kinds": {},
+    "translation_floor_m": 0.02
+  },
+  "overall_verdict": "pass",
+  "pairs": [
+    {
+      "axes": [],
+      "estimator_policy_reasons": [],
+      "evidence": [],
+      "frames": [],
+      "notes": [],
+      "pair": "imu-lidar",
+      "reason": "no topic for: imu",
+      "reason_code": "missing_topic",
+      "sensors": [],
+      "status": "skipped",
+      "topics": [],
+      "unchecked_axes": []
+    },
+    {
+      "axes": [],
+      "candidate_transform": {
+        "child_frame": "velo_link",
+        "parent_frame": "down_lidar",
+        "rotation_quat_xyzw": [
+          -0.9948029819346351,
+          0.10181734341684943,
+          -0.00042799878698788785,
+          -0.0002693149307091604
+        ],
+        "translation_m": [
+          0.0014172921115822579,
+          0.002361094494077287,
+          -0.11605045163270611
+        ]
+      },
+      "estimator_policy_reasons": [],
+      "evidence": [],
+      "frames": [
+        "down_lidar",
+        "velo_link"
+      ],
+      "notes": [],
+      "pair": "lidar-lidar",
+      "reason": "lidar-lidar was not selected by --pairs",
+      "reason_code": "not_selected",
+      "sensors": [
+        "down_lidar",
+        "velo_link"
+      ],
+      "status": "skipped",
+      "topics": [
+        "/av2/down_lidar/points",
+        "/velodyne_points"
+      ],
+      "unchecked_axes": []
+    },
+    {
+      "axes": [],
+      "estimator_policy_reasons": [],
+      "evidence": [],
+      "frames": [],
+      "notes": [],
+      "pair": "camera-imu",
+      "reason": "no topic for: imu",
+      "reason_code": "missing_topic",
+      "sensors": [],
+      "status": "skipped",
+      "topics": [],
+      "unchecked_axes": []
+    },
+    {
+      "axes": [],
+      "estimator_policy_reasons": [],
+      "evidence": [],
+      "frames": [],
+      "notes": [],
+      "pair": "camera-focal",
+      "reason": "no topic for: imu",
+      "reason_code": "missing_topic",
+      "sensors": [],
+      "status": "skipped",
+      "topics": [],
+      "unchecked_axes": []
+    },
+    {
+      "axes": [
+        {
+          "candidate_error": -6.9618925026359325e-15,
+          "detectable_error": 0.500000000000007,
+          "detection_probe": 1.0,
+          "detects_perturbation": true,
+          "estimate_std": 0.025,
+          "name": "roll",
+          "ratio": 1.3923785005271865e-14,
+          "status": "pass",
+          "tolerance": 0.5,
+          "tolerance_source": "floor",
+          "unit": "deg"
+        },
+        {
+          "candidate_error": 8.355784075236093e-15,
+          "detectable_error": 0.5000000000000083,
+          "detection_probe": 1.0,
+          "detects_perturbation": true,
+          "estimate_std": 0.025,
+          "name": "pitch",
+          "ratio": 1.6711568150472186e-14,
+          "status": "pass",
+          "tolerance": 0.5,
+          "tolerance_source": "floor",
+          "unit": "deg"
+        }
+      ],
+      "candidate_transform": {
+        "child_frame": "down_lidar",
+        "parent_frame": "ring_front_center_optical",
+        "rotation_quat_xyzw": [
+          0.5475425032988805,
+          0.44839957598911373,
+          0.4397351950316211,
+          -0.5529629151981902
+        ],
+        "translation_m": [
+          0.0032775504532558397,
+          -0.13458180041925294,
+          -0.2687733060080628
+        ]
+      },
+      "compared_transform": {
+        "child_frame": "down_lidar",
+        "parent_frame": "ring_front_center_optical",
+        "rotation_quat_xyzw": [
+          -0.5475425032988805,
+          -0.4483995759891137,
+          -0.4397351950316211,
+          0.5529629151981901
+        ],
+        "translation_m": [
+          0.0032775504532558397,
+          -0.13458180041925294,
+          -0.2687733060080628
+        ]
+      },
+      "coverage": "partial",
+      "estimator": "edge_alignment/v0.1 (camera-lidar)",
+      "estimator_policy_reasons": [
+        "all three rotation DoFs are observed with detected held-out controls",
+        "x: translation is not estimated (parallax resolves it too weakly; see limitations)",
+        "y: translation is not estimated (parallax resolves it too weakly; see limitations)",
+        "z: translation is not estimated (parallax resolves it too weakly; see limitations)",
+        "10 frame(s) dropped: t=315966011.4s: repeats the last kept view (image change 0.044 < 0.05; a spinning LiDAR at a standing rig adds no view)"
+      ],
+      "estimator_policy_status": "pass",
+      "evidence": [
+        {
+          "path": "inject_z+1_evidence/camera-lidar_ring_front_center_optical_down_lidar.yaml",
+          "policy_status": "pass",
+          "role": "edge_alignment",
+          "schema_version": "slac.camera_lidar_edge/v0.1",
+          "sha256": "84e41d06a1c7e4ad5b5f0b53edee2bdba0de485b3fbb122a5877cbc501582d91"
+        }
+      ],
+      "evidence_artifact": "inject_z+1_evidence/camera-lidar_ring_front_center_optical_down_lidar.yaml",
+      "frames": [
+        "ring_front_center_optical",
+        "down_lidar"
+      ],
+      "notes": [
+        "intrinsics: CameraInfo /camera/camera_info",
+        "38 frame(s), 45635 LiDAR edge points; the camera frame must be the optical frame (z forward)",
+        "LiDAR points moved to the image time with /av2/odometry (rotation and translation; median 0.02 deg, 0.100 m)",
+        "edge-alignment objective 0.0121 at the candidate, 0.0157 at the estimate"
+      ],
+      "pair": "camera-lidar",
+      "runtime_s": 87.75835825600007,
+      "sensors": [
+        "ring_front_center_optical",
+        "down_lidar"
+      ],
+      "status": "pass",
+      "topics": [
+        "/av2/down_lidar/points",
+        "/camera/image_raw"
+      ],
+      "unchecked_axes": [
+        {
+          "name": "yaw",
+          "reason": "this axis deviates by +1 deg, but the fit of the same camera to another LiDAR reads +1.5 deg (not beyond 0.5 deg in the same direction and within 0.5 deg of this fit), so one LiDAR's view of the scene may hold this optimum",
+          "reason_code": "lidar_disagreement",
+          "std": 0.10540925533894596,
+          "unit": "deg"
+        },
+        {
+          "name": "x",
+          "reason": "translation is not estimated: the edge objective sees it only through parallax, and on the recordings evaluated its estimate differed from the reference by up to 11 cm; a checkerboard recording with --board measures it",
+          "reason_code": "unobservable",
+          "std": 0.0005,
+          "unit": "m"
+        },
+        {
+          "name": "y",
+          "reason": "translation is not estimated: the edge objective sees it only through parallax, and on the recordings evaluated its estimate differed from the reference by up to 11 cm; a checkerboard recording with --board measures it",
+          "reason_code": "unobservable",
+          "std": 0.0005,
+          "unit": "m"
+        },
+        {
+          "name": "z",
+          "reason": "translation is not estimated: the edge objective sees it only through parallax, and on the recordings evaluated its estimate differed from the reference by up to 11 cm; a checkerboard recording with --board measures it",
+          "reason_code": "unobservable",
+          "std": 0.0005,
+          "unit": "m"
+        }
+      ],
+      "verdict": "pass"
+    },
+    {
+      "axes": [
+        {
+          "candidate_error": -0.09999999999998545,
+          "detectable_error": 0.5999999999999854,
+          "detection_probe": 1.0,
+          "detects_perturbation": true,
+          "estimate_std": 0.025,
+          "name": "pitch",
+          "ratio": 0.1999999999999709,
+          "status": "pass",
+          "tolerance": 0.5,
+          "tolerance_source": "floor",
+          "unit": "deg"
+        }
+      ],
+      "candidate_transform": {
+        "child_frame": "velo_link",
+        "parent_frame": "ring_front_center_optical",
+        "rotation_quat_xyzw": [
+          0.504977111727473,
+          -0.4936375114860825,
+          0.5019367985892736,
+          0.4993791887004886
+        ],
+        "translation_m": [
+          0.0075496532680470185,
+          -0.2505811857394087,
+          -0.2676858543169589
+        ]
+      },
+      "compared_transform": {
+        "child_frame": "velo_link",
+        "parent_frame": "ring_front_center_optical",
+        "rotation_quat_xyzw": [
+          0.5049771117274728,
+          -0.4936375114860825,
+          0.5019367985892736,
+          0.49937918870048864
+        ],
+        "translation_m": [
+          0.0075496532680470185,
+          -0.2505811857394087,
+          -0.2676858543169589
+        ]
+      },
+      "coverage": "partial",
+      "estimator": "edge_alignment/v0.1 (camera-lidar)",
+      "estimator_policy_reasons": [
+        "only pitch of the rotation DoFs are observed",
+        "yaw: the fit from cross-beam edges alone differs on it by 0.8 deg (edge agreement bound 0.5 deg)",
+        "roll: its known-bad control was not detected on held-out frames",
+        "x: translation is not estimated (parallax resolves it too weakly; see limitations)",
+        "y: translation is not estimated (parallax resolves it too weakly; see limitations)",
+        "z: translation is not estimated (parallax resolves it too weakly; see limitations)",
+        "10 frame(s) dropped: t=315966011.4s: repeats the last kept view (image change 0.044 < 0.05; a spinning LiDAR at a standing rig adds no view)"
+      ],
+      "estimator_policy_status": "warn",
+      "evidence": [
+        {
+          "path": "inject_z+1_evidence/camera-lidar_ring_front_center_optical_velo_link.yaml",
+          "policy_status": "warn",
+          "role": "edge_alignment",
+          "schema_version": "slac.camera_lidar_edge/v0.1",
+          "sha256": "7049cf61537b30514eb686f15b2731ab21b9a5e620778e13f5bcc57cd8530cb9"
+        }
+      ],
+      "evidence_artifact": "inject_z+1_evidence/camera-lidar_ring_front_center_optical_velo_link.yaml",
+      "frames": [
+        "ring_front_center_optical",
+        "velo_link"
+      ],
+      "notes": [
+        "intrinsics: CameraInfo /camera/camera_info",
+        "38 frame(s), 36818 LiDAR edge points; the camera frame must be the optical frame (z forward)",
+        "LiDAR points moved to the image time with /av2/odometry (rotation and translation; median 0.02 deg, 0.100 m)",
+        "edge-alignment objective 0.0133 at the candidate, 0.0191 at the estimate"
+      ],
+      "pair": "camera-lidar",
+      "runtime_s": 72.07906742500018,
+      "sensors": [
+        "ring_front_center_optical",
+        "velo_link"
+      ],
+      "status": "pass",
+      "topics": [
+        "/camera/image_raw",
+        "/velodyne_points"
+      ],
+      "unchecked_axes": [
+        {
+          "name": "roll",
+          "reason": "the estimator's known-bad control on this axis (2 deg) was not detected on held-out frames (t = 1.9), so the estimate is not trusted as a yardstick",
+          "reason_code": "control_not_detected",
+          "std": 0.025,
+          "unit": "deg"
+        },
+        {
+          "name": "yaw",
+          "reason": "a fit from the cross-beam depth edges alone (object tops and undersides) differs on this axis by 0.8 deg (above 0.5 deg), so one kind of edge alone may hold this optimum",
+          "reason_code": "edge_disagreement",
+          "std": 0.31896098681674406,
+          "unit": "deg"
+        },
+        {
+          "name": "x",
+          "reason": "translation is not estimated: the edge objective sees it only through parallax, and on the recordings evaluated its estimate differed from the reference by up to 11 cm; a checkerboard recording with --board measures it",
+          "reason_code": "unobservable",
+          "std": 0.0005,
+          "unit": "m"
+        },
+        {
+          "name": "y",
+          "reason": "translation is not estimated: the edge objective sees it only through parallax, and on the recordings evaluated its estimate differed from the reference by up to 11 cm; a checkerboard recording with --board measures it",
+          "reason_code": "unobservable",
+          "std": 0.0005,
+          "unit": "m"
+        },
+        {
+          "name": "z",
+          "reason": "translation is not estimated: the edge objective sees it only through parallax, and on the recordings evaluated its estimate differed from the reference by up to 11 cm; a checkerboard recording with --board measures it",
+          "reason_code": "unobservable",
+          "std": 0.0005,
+          "unit": "m"
+        }
+      ],
+      "verdict": "pass"
+    },
+    {
+      "axes": [],
+      "estimator_policy_reasons": [],
+      "evidence": [],
+      "frames": [
+        "ring_front_center_optical"
+      ],
+      "notes": [],
+      "pair": "camera-camera",
+      "reason": "needs two distinct camera sensors, found one",
+      "reason_code": "missing_topic",
+      "sensors": [
+        "ring_front_center_optical"
+      ],
+      "status": "skipped",
+      "topics": [
+        "/camera/image_raw"
+      ],
+      "unchecked_axes": []
+    },
+    {
+      "axes": [],
+      "estimator_policy_reasons": [],
+      "evidence": [],
+      "frames": [],
+      "notes": [],
+      "pair": "gnss-lidar",
+      "reason": "no topic for: gnss",
+      "reason_code": "missing_topic",
+      "sensors": [],
+      "status": "skipped",
+      "topics": [],
+      "unchecked_axes": []
+    },
+    {
+      "axes": [],
+      "estimator_policy_reasons": [],
+      "evidence": [],
+      "frames": [],
+      "notes": [],
+      "pair": "gnss-imu",
+      "reason": "no topic for: gnss, imu",
+      "reason_code": "missing_topic",
+      "sensors": [],
+      "status": "skipped",
+      "topics": [],
+      "unchecked_axes": []
+    },
+    {
+      "axes": [],
+      "estimator_policy_reasons": [],
+      "evidence": [],
+      "frames": [],
+      "notes": [],
+      "pair": "lidar-vehicle",
+      "reason": "vehicle pairs assume ground-vehicle motion and are opt-in: pass --vehicle-frame <frame> to check them on a ground vehicle",
+      "reason_code": "no_vehicle_frame",
+      "sensors": [],
+      "status": "skipped",
+      "topics": [],
+      "unchecked_axes": []
+    },
+    {
+      "axes": [],
+      "estimator_policy_reasons": [],
+      "evidence": [],
+      "frames": [],
+      "notes": [],
+      "pair": "imu-vehicle",
+      "reason": "no topic for: imu",
+      "reason_code": "missing_topic",
+      "sensors": [],
+      "status": "skipped",
+      "topics": [],
+      "unchecked_axes": []
+    },
+    {
+      "axes": [],
+      "estimator_policy_reasons": [],
+      "evidence": [],
+      "frames": [],
+      "notes": [],
+      "pair": "ins-lidar",
+      "reason": "no topic for: ins (odometry/twist topics of unknown kind: /av2/odometry; classify them with --topic-kind TOPIC=wheel|ins)",
+      "reason_code": "missing_topic",
+      "sensors": [],
+      "status": "skipped",
+      "topics": [],
+      "unchecked_axes": []
+    },
+    {
+      "axes": [],
+      "estimator_policy_reasons": [],
+      "evidence": [],
+      "frames": [],
+      "notes": [],
+      "pair": "lidar-wheel_odometry",
+      "reason": "no topic for: wheel (odometry/twist topics of unknown kind: /av2/odometry; classify them with --topic-kind TOPIC=wheel|ins)",
+      "reason_code": "missing_topic",
+      "sensors": [],
+      "status": "skipped",
+      "topics": [],
+      "unchecked_axes": []
+    },
+    {
+      "axes": [],
+      "estimator_policy_reasons": [],
+      "evidence": [],
+      "frames": [],
+      "notes": [],
+      "pair": "radar-imu",
+      "reason": "no topic for: radar, imu",
+      "reason_code": "missing_topic",
+      "sensors": [],
+      "status": "skipped",
+      "topics": [],
+      "unchecked_axes": []
+    }
+  ],
+  "plan_only": false,
+  "provenance": {
+    "command": [
+      "calibrex",
+      "check",
+      "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v6eval/133e2e0b-b0fe-3bb0-b1f9-c846fcfd29e8/attempt_1/bag",
+      "--pairs",
+      "camera-lidar",
+      "--no-cache",
+      "--fail-on",
+      "never",
+      "--camera-lidar-edge-agreement-deg",
+      "0.5",
+      "--camera-lidar-lidar-agreement-deg",
+      "0.5",
+      "--tf",
+      "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v6eval/133e2e0b-b0fe-3bb0-b1f9-c846fcfd29e8/attempt_1/inject_z+1_frames.yaml",
+      "--evidence-dir",
+      "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v6eval/133e2e0b-b0fe-3bb0-b1f9-c846fcfd29e8/attempt_1/inject_z+1_evidence",
+      "--output",
+      "/tmp/claude-0/-home-user-Calibrex/c5939472-473b-56ee-ac0f-3b26cd7a1b4b/scratchpad/v6eval/133e2e0b-b0fe-3bb0-b1f9-c846fcfd29e8/attempt_1/inject_z+1.json"
+    ],
+    "created_at": "2026-12-02T04:40:20.390821+00:00",
+    "generator": "calibrex check",
+    "generator_version": "0.6.5",
+    "git_commit": "3477580d",
+    "input_digest_scope": "metadata.yaml in full; each storage file by name, size and first 64 MiB",
+    "input_sha256": "d93d523e44bdb823c9793759e906b53508e21978263c4f28c6fbddb8f7f6e255",
+    "notes": [
+      "full run: each wired pair's native estimator was run and the candidate judged against it (tolerance = max(sigma_k * std, floor); pass within 1x, fail beyond 2x)",
+      "1 bag topic(s) without a sensor role are not listed"
+    ]
+  },
+  "rotation_attribution": {
+    "alpha": 0.01,
+    "assumptions": [
+      "first order: each pair reads R_parent_child w (rotation) and R_parent_child u (translation) for a child frame turned by w and moved by u, -w and t_parent_child x w - u for a parent frame",
+      "the pairs' errors are independent; pairs that share an input make the tests optimistic",
+      "a bias shared by every pair through one frame (one estimator type) reads as that frame turned or moved",
+      "an axis std is used at least at the verdicts' rotation or translation floor over sigma_k",
+      "a direction of a frame's turn and shift that the pairs constrain worse than the floors (std above them) is not fitted; an own axis mostly along such directions is undetermined",
+      "informational: no verdict changes"
+    ],
+    "groups": [
+      {
+        "candidates": [],
+        "frames": [
+          "down_lidar",
+          "ring_front_center_optical",
+          "velo_link"
+        ],
+        "hypotheses": [
+          {
+            "chi2": 7.316983548777325e-27,
+            "dof": 2,
+            "frame": "velo_link",
+            "p_value": 1.0,
+            "pairs": [
+              "camera-lidar:ring_front_center_optical>velo_link"
+            ],
+            "rotation_deg": [
+              null,
+              null,
+              0.09998997850912644
+            ],
+            "std_deg": [
+              null,
+              null,
+              0.1666499641818938
+            ]
+          },
+          {
+            "chi2": 0.1799999999999854,
+            "dof": 1,
+            "frame": "ring_front_center_optical",
+            "p_value": 0.6713732405408851,
+            "pairs": [
+              "camera-lidar:ring_front_center_optical>down_lidar",
+              "camera-lidar:ring_front_center_optical>velo_link"
+            ],
+            "rotation_deg": [
+              1.3035378468809567e-14,
+              0.049999999999992197,
+              null
+            ],
+            "std_deg": [
+              0.16666666666666666,
+              0.11785113019775792,
+              null
+            ]
+          },
+          {
+            "chi2": 0.3599999999999292,
+            "dof": 1,
+            "frame": "down_lidar",
+            "p_value": 0.5485062355001863,
+            "pairs": [
+              "camera-lidar:ring_front_center_optical>down_lidar"
+            ],
+            "rotation_deg": [
+              null,
+              null,
+              5.959508143379408e-15
+            ],
+            "std_deg": [
+              null,
+              null,
+              0.16666641727390907
+            ]
+          }
+        ],
+        "null_chi2": 0.3599999999999292,
+        "null_p_value": 0.9483757589703209,
+        "observations": 3,
+        "pairs": [
+          "camera-lidar:ring_front_center_optical>down_lidar",
+          "camera-lidar:ring_front_center_optical>velo_link"
+        ],
+        "status": "consistent",
+        "summary": "the pair errors fit the candidate (chi2 0.4 on 3 axes, p 0.95): no frame's rotation is off beyond the verdicts' resolution",
+        "translation_observations": 0
+      }
+    ],
+    "sigma_floor_deg": 0.16666666666666666,
+    "sigma_floor_m": 0.006666666666666667
+  },
+  "schema_version": "slac.calibration_check/v0.1",
+  "summary": {
+    "pair_count": 14,
+    "partial_pairs": 2,
+    "runnable_count": 2,
+    "skipped_by_reason": {
+      "missing_topic": 10,
+      "no_vehicle_frame": 1,
+      "not_selected": 1
+    },
+    "status_counts": {
+      "pass": 2,
+      "skipped": 12
+    }
+  },
+  "topics": [
+    {
+      "frame_source": "header",
+      "header_frame_id": "down_lidar",
+      "mapped_frame": "down_lidar",
+      "message_count": 157,
+      "message_type": "sensor_msgs/msg/PointCloud2",
+      "notes": [],
+      "role": "lidar",
+      "topic": "/av2/down_lidar/points"
+    },
+    {
+      "frame_source": "header",
+      "header_frame_id": "imu_link",
+      "mapped_frame": "imu_link",
+      "message_count": 2691,
+      "message_type": "nav_msgs/msg/Odometry",
+      "notes": [],
+      "odometry_kind": "unknown",
+      "role": "odometry",
+      "topic": "/av2/odometry"
+    },
+    {
+      "frame_source": "header",
+      "header_frame_id": "ring_front_center_optical",
+      "mapped_frame": "ring_front_center_optical",
+      "message_count": 318,
+      "message_type": "sensor_msgs/msg/Image",
+      "notes": [],
+      "role": "camera",
+      "topic": "/camera/image_raw"
+    },
+    {
+      "message_count": 1,
+      "message_type": "tf2_msgs/msg/TFMessage",
+      "notes": [],
+      "role": "tf_static",
+      "topic": "/tf_static"
+    },
+    {
+      "frame_source": "header",
+      "header_frame_id": "velo_link",
+      "mapped_frame": "velo_link",
+      "message_count": 157,
+      "message_type": "sensor_msgs/msg/PointCloud2",
+      "notes": [],
+      "role": "lidar",
+      "topic": "/velodyne_points"
+    }
+  ]
+}

@@ -119,3 +119,48 @@ On these 30 logs the harness's scores pass every gate except the 70-log count, w
 **Disclosed.** The rule was chosen after the v5 failures were read, from seven rules
 replayed on the 150 logs that also set the gates. The evaluation runs once, from `main`,
 after the pre-registration is merged.
+
+## Result: refuted, 7 of 9 gates
+
+All 120 evaluation logs ran once from `main` at `3477580d`, whose `src/` and `tools/`
+equal the frozen `a8ff890a`. Three logs (00a6ffc1, 0b97f5dd, 2b443c95) failed their first
+attempt because the kernel killed one check each for lack of memory (exit −9, two runners
+in parallel; the kernel log records the three kills). Under the rerun policy each ran a
+second attempt, with one runner, and completed. Both attempts are published
+([runs, scores and audit](https://github.com/rsasaki0109/Calibrex/tree/main/docs/assets/camera_lidar_v6/evaluation);
+`scores.json`; the audit `audit/av2_camera_lidar_v6_sota_audit.yaml`, which
+`calibrex sota audit` records as refuted).
+
+| Requirement | Result | Gate | Status |
+| --- | --- | --- | --- |
+| Failed logs | 0 of 120 | none | pass |
+| Vendor calibration flagged | 2 of 111 scored (0.018) | ≤ 0.1 | pass |
+| Worst judged baseline axis | 1.05° (22dcf96c yaw) | ≤ 2.25° | pass |
+| Judged baseline axes | 268 of 333 (0.80) | ≥ 0.5 | pass |
+| Worst judged turned-run axis | **4.15°** (2501c6d0 roll, 3° roll turn) | ≤ 2.5° | **fail** |
+| 3° turns missed | 45 of 268 (0.168) | ≤ 0.25 | pass |
+| 3° turns judged right | **1** (11420316, 3° yaw turn) | none | **fail** |
+| 1° turns missed | 24 of 268 (0.090) | ≤ 0.25 | pass |
+| Scored logs | 111 of 120 | ≥ 70 | pass |
+
+Nine logs were not usable: their baseline estimator refused, with too few usable frames.
+
+**What failed (post hoc; the verdict stands).** Neither failure is one the second-LiDAR
+rule can see: in both runs the down LiDAR's fit does not judge the turned axis.
+
+- **2501c6d0, 3° roll turn.** The up fit reads roll −1.15° where the turned candidate is
+  about +3.5° away (baseline +0.5°), and flags it: the flag is right, the reading is not.
+  The down fit's raw roll estimate deviates the same way and within 0.5°, so the rule
+  keeps the flag, and the gate scores the reading 4.15° from the truth.
+- **11420316, 3° yaw turn.** The up fit reads yaw −0.15° (baseline −0.35°): it does not
+  move with the 3° turn, and the axis passes. The rule only reviews axes that do not
+  pass, so it cannot withhold this one.
+
+**What held.** Only one judged baseline axis is more than 0.5° off (v5: 4 of 235, v4: 10
+of 330), the vendor calibration is flagged on 2 % of the logs (v5: 3 %), coverage rose
+to 0.80 (v5: 0.75), and 83 % of 3° turns were flagged. The rule that v6 changed did what
+the screen said. The claim fails on the two failure kinds that are left: a fit that
+flags a turn with a wrong reading, and a fit that does not follow a turn at all. Both
+are about the fit's sensitivity on the turned axis, not about false optima on the
+baseline. The 120 evaluation logs are now spent for camera-LiDAR; 580 train logs remain
+unread.
