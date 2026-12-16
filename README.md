@@ -248,6 +248,10 @@ or better, except the camera pairs, whose estimates differ within one to two sig
 ships an older OpenCV. The page also takes `--topic-kind` and `--camera`. The
 [browser calibration page](https://rsasaki0109.github.io/Calibrex/app/) calibrates an IMU against a
 sensor trajectory (TUM): rotation, clock offset, gyro bias, and lever arm, with held-out evidence.
+The [calibration simulator](https://rsasaki0109.github.io/Calibrex/app/simulate.html) runs
+`calibrex demo check`'s simulated IMU + 4D radar rig with the settings you choose (a roll, pitch or
+yaw error in the deployed mounting, recording length, motion, radar noise) and shows each axis's
+verdict next to the injected truth: a few seconds per run, simulated data, not accuracy evidence.
 
 **When an axis is not observable, it says why and what would fix it.** For a lever-arm (translation)
 axis `calibrex check` and `calibrex estimate` name the rotation the recording lacks, or how much more

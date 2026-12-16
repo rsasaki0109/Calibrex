@@ -18,6 +18,7 @@ hide:
 
 [The workflow](tutorials/workflow.md){ .md-button .md-button--primary }
 [Run it in the browser](app/check.html){ .md-button }
+[Simulate a calibration error](app/simulate.html){ .md-button }
 [Install](getting_started.md){ .md-button }
 [GitHub :fontawesome-brands-github:](https://github.com/rsasaki0109/Calibrex){ .md-button }
 
@@ -85,7 +86,9 @@ Details and real outputs: [the workflow page](tutorials/workflow.md).
     Drop a ROS 2 bag on the [bag check page](app/check.html) to plan, run `calibrex check`
     or run `calibrex estimate` under Pyodide, with progress and downloads. Files are read
     in place and never uploaded. Compared with the command line on real bags of every pair:
-    same verdicts (camera pairs agree within one to two sigma).
+    same verdicts (camera pairs agree within one to two sigma). No bag yet? The
+    [simulator](app/simulate.html) turns a simulated rig's calibration by an angle you choose
+    and runs the same check on it.
 
 -   :material-flag-checkered: **Pre-registered SOTA claims**
 

@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calibrex Calibration Simulator</title>
+<meta name="description" content="Inject a mounting error into a simulated IMU + 4D radar rig, change the noise, the recording length and the motion, and watch calibrex check judge it in your browser.">
+<link rel="icon" type="image/svg+xml" href="../assets/brand/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="app.css">
+<style>
+.sim { display: grid; grid-template-columns: minmax(280px, 360px) 1fr; gap: 24px; align-items: start; }
+@media (max-width: 860px) { .sim { grid-template-columns: 1fr; } }
+.sim .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+.sim h2 { font-size: 1.05rem; margin: 0 0 12px; }
+.sim h3 { font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 18px 0 6px; }
+.presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.presets button { font-size: .82rem; padding: 5px 10px; }
+.control { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; margin: 10px 0; }
+.control label { font-size: .9rem; }
+.control output { font-family: "JetBrains Mono", monospace; font-size: .85rem; color: var(--muted); }
+.control input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); }
+.control small { grid-column: 1 / -1; color: var(--muted); font-size: .78rem; }
+#run { width: 100%; margin-top: 14px; }
+#status { font-size: .85rem; color: var(--muted); min-height: 1.3em; margin-top: 10px; }
+.verdict-badge { display: inline-block; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 4px 12px; border-radius: 999px; color: #fff; background: var(--inconclusive); }
+.verdict-badge.pass { background: var(--pass); } .verdict-badge.warn { background: var(--warn); } .verdict-badge.fail { background: var(--fail); }
+.headline { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.headline p { margin: 0; color: var(--muted); }
+.axis { margin: 16px 0 6px; }
+.axis-head { font-size: .9rem; margin-bottom: 4px; }
+.axis-head b { text-transform: capitalize; }
+.axis-head span { display: block; font-family: "JetBrains Mono", monospace; font-size: .8rem; color: var(--muted); }
+.axis svg { width: 100%; height: auto; display: block; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: .78rem; color: var(--muted); margin-top: 8px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 5px; }
+.reason { margin: 12px 0 0; padding: 10px 12px; border-left: 3px solid var(--warn); background: var(--code); border-radius: 6px; font-size: .9rem; }
+.reason ul { margin: 6px 0 0 18px; padding: 0; }
+.synthetic { font-size: .8rem; color: var(--muted); margin-top: 14px; }
+#history table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+#history th, #history td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+#history td.v { font-weight: 700; text-transform: uppercase; }
+#history td.v.pass { color: var(--pass); } #history td.v.warn { color: var(--warn); } #history td.v.fail { color: var(--fail); } #history td.v.inconclusive { color: var(--inconclusive); }
+#history tr { cursor: pointer; } #history tbody tr:hover { background: var(--code); }
+details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: var(--code); padding: 10px; border-radius: 8px; }
+.downloads { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 8px; }
+.downloads button { font-size: .85rem; padding: 6px 12px; }
+.empty { color: var(--muted); }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="bar">
+    <img src="../assets/brand/logo.svg" alt="">
+    <a class="brand" href="../">Calibrex</a>
+    <a class="nav" href="check.html">Check a bag</a>
+    <a class="nav" href="./">Calibrate an IMU</a>
+    <a class="nav current" href="simulate.html" aria-current="page">Simulate</a>
+    <a class="nav" href="../getting_started/">Get started</a>
+    <a class="nav" href="../">Docs</a>
+    <a class="nav" href="https://github.com/rsasaki0109/Calibrex">GitHub</a>
+  </div>
+</header>
+<main>
+  <div class="intro">
+    <div class="eyebrow">CALIBREX / SIMULATOR</div>
+    <h1>Break the calibration. Watch the check catch it.</h1>
+    <p>A simulated hand-held IMU + 4D radar rig, the same one <code>calibrex demo check</code> uses.
+      Turn the deployed mounting away from the truth, shorten the recording, add radar noise or hold
+      the rig still, then run the real <code>calibrex check</code> on it. It runs here under Pyodide;
+      nothing is uploaded.</p>
+  </div>
+
+  <div class="sim">
+    <section class="card" aria-labelledby="settings-title">
+      <h2 id="settings-title">Settings</h2>
+      <div class="presets" role="group" aria-label="Presets">
+        <button type="button" data-preset="good">Correct</button>
+        <button type="button" data-preset="pitch">Pitch 4°</button>
+        <button type="button" data-preset="small">Small error</button>
+        <button type="button" data-preset="short">Too short</button>
+        <button type="button" data-preset="still">Barely moving</button>
+        <button type="button" data-preset="noisy">Noisy radar</button>
+      </div>
+
+      <h3>Deployed calibration error</h3>
+      <div class="control"><label for="roll_error_deg">Roll error</label><output for="roll_error_deg"></output>
+        <input id="roll_error_deg" type="range" min="-10" max="10" step="0.1" value="0" data-unit="°"></div>
+      <div class="control"><label for="pitch_error_deg">Pitch error</label><output for="pitch_error_deg"></output>
+        <input id="pitch_error_deg" type="range" min="-10" max="10" step="0.1" value="0" data-unit="°"></div>
+      <div class="control"><label for="yaw_error_deg">Yaw error</label><output for="yaw_error_deg"></output>
+        <input id="yaw_error_deg" type="range" min="-10" max="10" step="0.1" value="0" data-unit="°"></div>
+
+      <h3>Recording</h3>
+      <div class="control"><label for="duration_s">Length</label><output for="duration_s"></output>
+        <input id="duration_s" type="range" min="10" max="180" step="5" value="60" data-unit=" s">
+        <small>The radar-IMU check needs at least five 10 s windows.</small></div>
+      <div class="control"><label for="excitation">Motion</label><output for="excitation"></output>
+        <input id="excitation" type="range" min="0" max="2" step="0.05" value="1" data-unit="×">
+        <small>Scale of the hand-held rotation and movement; 1× is the demo.</small></div>
+      <div class="control"><label for="noise_mps">Radar Doppler noise</label><output for="noise_mps"></output>
+        <input id="noise_mps" type="range" min="0" max="0.5" step="0.005" value="0.01" data-unit=" m/s"></div>
+      <div class="control"><label for="seed">Random seed</label><output for="seed"></output>
+        <input id="seed" type="range" min="0" max="20" step="1" value="0" data-unit=""></div>
+
+      <button id="run" class="primary big" type="button" disabled>Loading Python…</button>
+      <div id="status" role="status" aria-live="polite">Loading Python and Calibrex (about 30 MB the first time)…</div>
+    </section>
+
+    <div>
+      <section class="card" aria-labelledby="result-title">
+        <h2 id="result-title">Result</h2>
+        <div id="result"><p class="empty">Choose settings and press <b>Run check</b>.</p></div>
+      </section>
+      <section class="card" id="history" aria-labelledby="history-title" style="margin-top:18px">
+        <h2 id="history-title">Runs</h2>
+        <p class="empty" id="history-empty">Each run is listed here, so you can compare settings. Click a row to load its settings.</p>
+        <table hidden><thead><tr><th>#</th><th>Roll / pitch / yaw error</th><th>Length</th><th>Motion</th><th>Noise</th><th>Verdict</th></tr></thead><tbody></tbody></table>
+      </section>
+    </div>
+  </div>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const FIELDS = ["roll_error_deg", "pitch_error_deg", "yaw_error_deg", "duration_s", "excitation", "noise_mps", "seed"];
+const DEFAULTS = { roll_error_deg: 0, pitch_error_deg: 0, yaw_error_deg: 0, duration_s: 60, excitation: 1, noise_mps: 0.01, seed: 0 };
+const PRESETS = {
+  good: {},
+  pitch: { pitch_error_deg: 4 },
+  small: { roll_error_deg: 0.4, pitch_error_deg: 0.8, yaw_error_deg: -1.2 },
+  short: { yaw_error_deg: 3, duration_s: 30 },
+  still: { pitch_error_deg: 4, excitation: 0.3 },
+  noisy: { pitch_error_deg: 2, noise_mps: 0.3 },
+};
+const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = (value, digits = 2) => (value >= 0 ? "+" : "") + value.toFixed(digits);
+
+function settings() {
+  const out = {};
+  for (const name of FIELDS) out[name] = Number($(name).value);
+  return out;
+}
+function show(name) {
+  const input = $(name);
+  input.parentElement.querySelector("output").textContent = input.value + input.dataset.unit;
+}
+function apply(values) {
+  for (const name of FIELDS) { $(name).value = values[name] ?? DEFAULTS[name]; show(name); }
+  history.replaceState(null, "", "#" + new URLSearchParams(settings()).toString());
+}
+for (const name of FIELDS) $(name).addEventListener("input", () => apply(settings()));
+document.querySelectorAll("[data-preset]").forEach((button) =>
+  button.addEventListener("click", () => apply(PRESETS[button.dataset.preset])));
+const fromHash = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+apply(Object.fromEntries(Object.entries(fromHash).filter(([k]) => FIELDS.includes(k)).map(([k, v]) => [k, Number(v)])));
+
+// The bag check page's worker: Pyodide + the Calibrex wheel.
+const worker = new Worker("check-worker.js");
+let ready = false, busy = false, nextId = 1;
+const runs = [];
+function setBusy(value) {
+  busy = value;
+  $("run").disabled = !ready || busy;
+  $("run").textContent = !ready ? "Loading Python…" : busy ? "Running…" : "Run check";
+}
+worker.onmessage = (event) => {
+  const message = event.data;
+  if (message.type === "log") $("status").textContent = message.text;
+  else if (message.type === "ready") { ready = true; $("status").textContent = "Calibrex " + message.version + " ready."; setBusy(false); }
+  else if (message.type === "failed") $("status").textContent = message.text;
+  else if (message.type === "progress") {
+    const e = message.event;
+    if (e && e.text) $("status").textContent = "check: " + e.text;
+    else if (e && e.event === "pair_started") $("status").textContent = "check: running " + e.label + "…";
+  } else if (message.type === "result") {
+    setBusy(false);
+    const payload = message.payload;
+    if (!payload.ok) { $("status").textContent = "Failed: " + payload.error; return; }
+    $("status").textContent = "Done in " + payload.seconds.toFixed(1) + " s.";
+    runs.push(payload);
+    renderResult(payload);
+    renderHistory();
+  }
+};
+$("run").addEventListener("click", () => {
+  if (!ready || busy) return;
+  setBusy(true);
+  $("status").textContent = "Simulating the rig and writing its bag…";
+  worker.postMessage({ id: nextId++, type: "simulate", request: settings() });
+});
+
+function pairOf(payload) {
+  return payload.artifact.pairs.find((pair) => pair.pair === payload.simulation.pair);
+}
+
+// One axis: the pass band (tolerance), warn band (twice it), the injected error and the
+// check's measured difference with its 1-sigma bar, on a symmetric scale.
+function axisSvg(axis, injected) {
+  const tol = axis.tolerance, delta = axis.candidate_error, std = axis.estimate_std || 0;
+  const span = Math.max(2.6 * tol, Math.abs(injected) * 1.25, Math.abs(delta) + std * 1.5, 1);
+  const W = 600, H = 46, mid = H / 2;
+  const x = (v) => W / 2 + (Math.max(-span, Math.min(span, v)) / span) * (W / 2 - 8);
+  const band = (from, to, color, opacity) =>
+    `<rect x="${x(from)}" y="8" width="${x(to) - x(from)}" height="${H - 16}" fill="${color}" opacity="${opacity}" rx="3"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(axis.name)}: injected ${fmt(injected)} deg, check measured ${fmt(delta)} deg, tolerance ${tol.toFixed(2)} deg">
+    ${band(-2 * tol, 2 * tol, "var(--warn)", 0.18)}${band(-tol, tol, "var(--pass)", 0.28)}
+    <line x1="${x(0)}" x2="${x(0)}" y1="4" y2="${H - 4}" stroke="var(--muted)" stroke-width="1"/>
+    <line x1="${x(delta - std)}" x2="${x(delta + std)}" y1="${mid}" y2="${mid}" stroke="var(--text)" stroke-width="2"/>
+    <circle cx="${x(injected)}" cy="${mid}" r="8" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+    <circle cx="${x(delta)}" cy="${mid}" r="5" fill="var(--text)"/>
+  </svg>`;
+}
+
+function renderResult(payload) {
+  const sim = payload.simulation, pair = pairOf(payload), s = sim.settings;
+  const injected = { roll: s.roll_error_deg, pitch: s.pitch_error_deg, yaw: s.yaw_error_deg };
+  const verdict = pair.verdict;
+  const summary = {
+    pass: "Every judged axis is within tolerance of what the recording itself says.",
+    warn: "At least one axis is beyond its tolerance, but within twice it.",
+    fail: "At least one axis is beyond twice its tolerance: the deployed calibration disagrees with the recording.",
+    inconclusive: "The recording could not judge the calibration. Inconclusive is not a pass.",
+  }[verdict] || "";
+  let html = `<div class="headline"><span class="verdict-badge ${esc(verdict)}">${esc(verdict)}</span>
+    <p>${summary}<br>Injected error: ${sim.injected_error_angle_deg.toFixed(2)}° in total.</p></div>`;
+  if (pair.axes && pair.axes.length) {
+    for (const axis of pair.axes) {
+      html += `<div class="axis"><div class="axis-head"><b>${esc(axis.name)} — ${esc(axis.status)}</b>
+        <span>injected ${fmt(injected[axis.name])}° · measured ${fmt(axis.candidate_error)} ± ${axis.estimate_std.toFixed(2)}° · tolerance ${axis.tolerance.toFixed(2)}°</span></div>
+        ${axisSvg(axis, injected[axis.name])}</div>`;
+    }
+    html += `<div class="legend"><span><i style="background:var(--pass);opacity:.5"></i>pass (within tolerance)</span>
+      <span><i style="background:var(--warn);opacity:.4"></i>warn (within twice it)</span>
+      <span><i style="border:2.5px solid var(--accent);border-radius:50%"></i>injected error (truth)</span>
+      <span><i style="background:var(--text);border-radius:50%"></i>check's measured difference ± 1σ</span></div>`;
+  }
+  const reasons = (pair.unchecked_axes || []).map((a) => `<li><b>${esc(a.name)}</b>: ${esc(a.reason)}</li>`).join("");
+  if (verdict === "inconclusive" || reasons) {
+    html += `<div class="reason"><b>Why:</b> ${esc(pair.reason || "")}${reasons ? `<ul>${reasons}</ul>` : ""}</div>`;
+  }
+  if (pair.time_offset && pair.time_offset.estimate_s !== undefined && pair.time_offset.estimate_s !== null) {
+    html += `<p class="synthetic">Clock offset: true ${(sim.truth.time_offset_s * 1e3).toFixed(1)} ms, estimated
+      ${(pair.time_offset.estimate_s * 1e3).toFixed(1)} ± ${((pair.time_offset.std_s || 0) * 1e3).toFixed(1)} ms (${esc(pair.time_offset.status)}; reported, not judged).</p>`;
+  }
+  html += `<div class="downloads"><button type="button" id="dl-report">Download check report (HTML)</button>
+    <button type="button" id="dl-json">Download result JSON</button>
+    <button type="button" id="dl-frames">Download deployed frames.yaml</button></div>
+    <details><summary>calibrex check output</summary><pre>${esc(payload.text || "")}</pre></details>
+    <p class="synthetic">${esc(sim.note)} Calibrex ${esc(sim.provenance.calibrex_version)}, schema ${esc(sim.schema_version)}.</p>`;
+  $("result").innerHTML = html;
+  const save = (name, text, type) => {
+    const url = URL.createObjectURL(new Blob([text], { type }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: name });
+    a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  $("dl-report").onclick = () => save("check.html", payload.html || "", "text/html");
+  $("dl-json").onclick = () => save("check_simulation.json", JSON.stringify({ simulation: sim, artifact: payload.artifact }, null, 2), "application/json");
+  $("dl-frames").onclick = () => save("deployed.yaml", sim.deployed_frames_yaml, "application/yaml");
+}
+
+function renderHistory() {
+  $("history-empty").hidden = true;
+  const table = $("history").querySelector("table");
+  table.hidden = false;
+  table.tBodies[0].innerHTML = runs.map((run, index) => {
+    const s = run.simulation.settings, v = pairOf(run).verdict;
+    return `<tr data-index="${index}"><td>${index + 1}</td>
+      <td>${fmt(s.roll_error_deg, 1)} / ${fmt(s.pitch_error_deg, 1)} / ${fmt(s.yaw_error_deg, 1)}°</td>
+      <td>${s.duration_s} s</td><td>${s.excitation}×</td><td>${s.noise_mps} m/s</td>
+      <td class="v ${esc(v)}">${esc(v)}</td></tr>`;
+  }).reverse().join("");
+  table.tBodies[0].querySelectorAll("tr").forEach((row) => row.addEventListener("click", () => {
+    const run = runs[Number(row.dataset.index)];
+    apply(run.simulation.settings);
+    renderResult(run);
+  }));
+}
+</script>
+</body>
+</html>
