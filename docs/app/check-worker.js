@@ -11,6 +11,8 @@
 //   {id, type: "plan" | "run", bag: {files: File[]} | {blobs: [...]}, tf: File[], request: {...}}
 //   {id, type: "merge", request: {...}, shards: [...]}
 //   (a "run" request adds mode "check" | "estimate", pairs, max_duration_s)
+//   {id, type: "simulate", request: {...}}   app/simulate.html: write the synthetic rig with
+//   these settings and check it (calibrex.check.simulate.simulate_request_json); no bag
 // worker -> page:
 //   {type: "log", text}  {type: "ready"}  {type: "result", kind, payload}  {type: "failed", text}
 //   {type: "progress", event}   one CheckProgress event of a run (see EventProgress)
@@ -43,6 +45,7 @@ const ready = (async () => {
 import json
 from calibrex.check.browser import plan_request_json, run_request_json
 from calibrex.check.browser_parallel import merge_check_shards_json
+from calibrex.check.simulate import simulate_request_json
 from calibrex.evaluation.edge_preparation_cache import EdgePreparationCache
 edge_preparation_cache = EdgePreparationCache(max_bytes=128 * 1024 * 1024)
 `);
@@ -110,7 +113,7 @@ async function fetchBlobs(urls) {
 
 onmessage = async (event) => {
   const message = event.data;
-  if (!["plan", "run", "merge"].includes(message.type)) return;
+  if (!["plan", "run", "merge", "simulate"].includes(message.type)) return;
   const kind = message.type;
   try {
     await ready;
@@ -120,6 +123,15 @@ onmessage = async (event) => {
       pyodide.globals.set("shards_json", JSON.stringify(message.shards));
       const payload = JSON.parse(await pyodide.runPythonAsync("merge_check_shards_json(request_json, shards_json)"));
       payload.allocated_wasm_bytes = pyodide._module?.HEAP8?.byteLength ?? null;
+      postMessage({ type: "result", id: message.id, kind, payload });
+      return;
+    }
+    if (kind === "simulate") {
+      const started = performance.now();
+      pyodide.globals.set("request_json", JSON.stringify(message.request));
+      pyodide.globals.set("emit_event", (text) => postMessage({ type: "progress", id: message.id, event: JSON.parse(text) }));
+      const payload = JSON.parse(await pyodide.runPythonAsync("simulate_request_json(request_json, emit_event)"));
+      payload.seconds = (performance.now() - started) / 1000;
       postMessage({ type: "result", id: message.id, kind, payload });
       return;
     }

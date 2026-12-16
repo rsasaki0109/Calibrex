@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Browser calibration simulator ([`app/simulate.html`](docs/app/simulate.html)). Choose a
+  roll, pitch or yaw error for the deployed mounting of `calibrex demo check`'s simulated
+  IMU + 4D radar rig, the recording length, the motion and the radar noise, and run the
+  real `calibrex check` on it under Pyodide; each axis shows the injected error next to
+  the measured difference and its tolerance, and short or still recordings show why they
+  are inconclusive. `calibrex.check.simulate.simulate_request_json` is the entry point;
+  its reply's `simulation` block (`slac.check_simulation/v0.1`,
+  `tools/schemas/check_simulation.schema.json`) records the truth, the deployed value,
+  every setting and provenance. `synthetic_rig` takes `excitation` (default 1, the demo's
+  unchanged bag). Simulated data: it shows how the verdicts respond, not accuracy.
+
 - Argoverse 2 camera-LiDAR check audit v6: refuted, 7 of 9 gates
   ([result](docs/benchmarks/camera_lidar_v6_candidates.md#result-refuted-7-of-9-gates)).
   All 120 pre-registered train logs ran once from `main`; three needed a second attempt

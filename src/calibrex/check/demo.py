@@ -25,15 +25,19 @@ _START_S = 1.7e9
 _RADAR_FIELDS = [("x", 0, 7, 1), ("y", 4, 7, 1), ("z", 8, 7, 1), ("v_doppler_mps", 12, 7, 1)]
 
 
-def _attitude(t: np.ndarray) -> Rotation:
+def _attitude(t: np.ndarray, scale: float = 1.0) -> Rotation:
     roll = 0.3 * np.sin(1.1 * t) + 0.1 * np.sin(5.0 * t)
     pitch = 0.25 * np.sin(0.9 * t + 1.0) + 0.1 * np.sin(6.5 * t + 0.5)
     yaw = 0.7 * np.sin(0.3 * t) + 0.3 * np.sin(1.3 * t)
-    return Rotation.from_euler("xyz", np.column_stack([roll, pitch, yaw]))
+    return Rotation.from_euler("xyz", scale * np.column_stack([roll, pitch, yaw]))
 
 
-def _position(t: np.ndarray) -> np.ndarray:
-    return np.column_stack([1.5 * np.sin(0.4 * t), 1.2 * np.cos(0.5 * t), 0.3 * np.sin(0.9 * t)])
+def _position(t: np.ndarray, scale: float = 1.0) -> np.ndarray:
+    positions = np.column_stack(
+        [1.5 * np.sin(0.4 * t), 1.2 * np.cos(0.5 * t), 0.3 * np.sin(0.9 * t)]
+    )
+    scaled: np.ndarray = positions * scale
+    return scaled
 
 
 @dataclass(frozen=True)
@@ -53,8 +57,13 @@ def synthetic_rig(
     offset_s: float = 0.012,
     noise_mps: float = 0.01,
     seed: int = 0,
+    excitation: float = 1.0,
 ) -> Rig:
-    """A hand-held IMU and radar; the IMU samples at 200 Hz and the radar at 10 Hz."""
+    """A hand-held IMU and radar; the IMU samples at 200 Hz and the radar at 10 Hz.
+
+    ``excitation`` scales the hand-held motion (rotation angles and positions); 1 is the
+    demo's motion and 0 holds the rig still, so nothing can be observed.
+    """
 
     rng = np.random.default_rng(seed)
     radar_to_imu = Rotation.from_euler("xyz", [20.0, -35.0, 110.0], degrees=True).as_matrix()
@@ -64,11 +73,19 @@ def synthetic_rig(
     t = np.arange(0.0, duration_s, 1.0 / 200.0)
 
     def kinematics(times: np.ndarray) -> tuple[Rotation, np.ndarray, np.ndarray, np.ndarray]:
-        attitude = _attitude(times)
-        rate = (_attitude(times - step).inv() * _attitude(times + step)).as_rotvec() / (2 * step)
-        velocity = (_position(times + step) - _position(times - step)) / (2 * step)
+        def attitude_at(at: np.ndarray) -> Rotation:
+            return _attitude(at, excitation)
+
+        def position_at(at: np.ndarray) -> np.ndarray:
+            return _position(at, excitation)
+
+        attitude = attitude_at(times)
+        rate = (attitude_at(times - step).inv() * attitude_at(times + step)).as_rotvec() / (
+            2 * step
+        )
+        velocity = (position_at(times + step) - position_at(times - step)) / (2 * step)
         acceleration = (
-            _position(times + step) - 2 * _position(times) + _position(times - step)
+            position_at(times + step) - 2 * position_at(times) + position_at(times - step)
         ) / step**2
         return attitude, rate, velocity, acceleration
 
