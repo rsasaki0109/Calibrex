@@ -25,9 +25,18 @@ from scipy.spatial.transform import Rotation
 
 from calibrex import __version__
 from calibrex.check.browser import EventSink, run_request_json
-from calibrex.check.demo import DEMO_PAIR, synthetic_rig, write_frames, write_rig_bag
+from calibrex.check.demo import (
+    DEMO_PAIR,
+    Rig,
+    rig_pose,
+    synthetic_rig,
+    write_frames,
+    write_rig_bag,
+)
 
 SIMULATION_SCHEMA = "slac.check_simulation/v0.1"
+SCENE_MAX_SAMPLES = 600
+"""At most this many radar scans are sent to the page's 3D view (evenly strided)."""
 SYNTHETIC_NOTE = (
     "Simulated data: the verdicts show how calibrex check responds to the injected error, "
     "noise, length and motion, not its accuracy on a real recording."
@@ -90,6 +99,28 @@ def deployed_rotation(truth: Rotation, error_deg: tuple[float, float, float]) ->
     return truth * Rotation.from_euler("xyz", error_deg, degrees=True).inv()
 
 
+def scene(rig: Rig, settings: SimulationSettings) -> dict[str, Any]:
+    """What the page's 3D view draws, one entry per (strided) radar scan.
+
+    ``imu_position_m`` and ``imu_quat_xyzw`` are the IMU's pose in the world at the instant
+    the scan was taken; ``radar_velocity_mps`` is the ego velocity the radar measured, in the
+    radar frame (with the simulated noise). The page turns it into the world with the true
+    and with the deployed mounting: the angle between the two is what the check detects.
+    """
+
+    count = len(rig.radar_times_s)
+    stride = max(1, -(-count // SCENE_MAX_SAMPLES))
+    index = np.arange(0, count, stride)
+    when = rig.radar_times_s[index] + rig.offset_s  # IMU time of each scan
+    attitude, position = rig_pose(when, settings.excitation)
+    return {
+        "times_s": np.round(rig.radar_times_s[index], 4).tolist(),
+        "imu_position_m": np.round(position, 5).tolist(),
+        "imu_quat_xyzw": np.round(attitude.as_quat(), 6).tolist(),
+        "radar_velocity_mps": np.round(rig.radar_velocities[index], 5).tolist(),
+    }
+
+
 def simulate(
     settings: SimulationSettings, work_dir: Path, emit: EventSink | None = None
 ) -> dict[str, Any]:
@@ -136,6 +167,7 @@ def simulate(
         },
         "injected_error_angle_deg": angle,
         "deployed_frames_yaml": frames.read_text(encoding="utf-8"),
+        "scene": scene(rig, settings),
         "provenance": {
             "generator": "calibrex.check.simulate",
             "calibrex_version": __version__,

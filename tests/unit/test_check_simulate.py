@@ -113,3 +113,38 @@ def test_settings_defaults_match_the_page() -> None:
     assert f"noise_mps: {defaults.noise_mps:g}" in page
     worker = (REPO_ROOT / "docs/app/check-worker.js").read_text(encoding="utf-8")
     assert "from calibrex.check.simulate import simulate_request_json" in worker
+    assert '<script src="sim-scene.js"></script>' in page
+    assert (REPO_ROOT / "docs/app/sim-scene.js").exists()
+
+
+def test_the_3d_scene_is_the_rig_s_own_motion() -> None:
+    from scipy.spatial.transform import Rotation
+
+    simulation = _run(pitch_error_deg=4.0, noise_mps=0.0)["simulation"]
+    scene = simulation["scene"]
+    times = np.asarray(scene["times_s"])
+    attitude = Rotation.from_quat(scene["imu_quat_xyzw"])
+    radar_position = np.asarray(scene["imu_position_m"]) + attitude.apply(
+        simulation["truth"]["translation_m"]
+    )
+    measured = np.asarray(scene["radar_velocity_mps"])
+    truth = Rotation.from_quat(simulation["truth"]["rotation_quat_xyzw"])
+    deployed = Rotation.from_quat(simulation["deployed"]["rotation_quat_xyzw"])
+    world_true = (attitude * truth).apply(measured)
+    world_deployed = (attitude * deployed).apply(measured)
+
+    # turned with the true mounting, the radar's velocity is its world position's derivative
+    differenced = (radar_position[2:] - radar_position[:-2]) / (times[2:] - times[:-2])[:, None]
+    relative = np.linalg.norm(world_true[1:-1] - differenced, axis=1) / np.linalg.norm(
+        differenced, axis=1
+    )
+    assert np.median(relative) < 0.05
+
+    # the arrows' angle never exceeds the injected error and reaches it when motion allows
+    cosine = np.sum(world_true * world_deployed, axis=1) / (
+        np.linalg.norm(world_true, axis=1) * np.linalg.norm(world_deployed, axis=1)
+    )
+    gap = np.degrees(np.arccos(np.clip(cosine, -1.0, 1.0)))
+    assert gap.max() <= 4.0 + 1e-6
+    assert gap.max() > 3.5
+    assert gap.min() < 2.0  # motion along the error axis hides it
