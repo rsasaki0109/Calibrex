@@ -1,0 +1,215 @@
+// 3D view of app/simulate.html: the simulated hand-held IMU + 4D radar rig moving along its path.
+//
+// Dependency-free canvas renderer (perspective, drag to orbit, wheel or pinch to zoom). For each
+// radar scan of the reply's simulation.scene it draws the IMU pose, the radar mounted with the
+// true rotation (solid axes) and with the deployed one (dashed axes), and the radar-measured ego
+// velocity turned into the world with each: v_world = R_world_imu R_imu_radar v_radar. The angle
+// between the two arrows is the calibration error as the data sees it; it vanishes when the
+// velocity lies along the error's rotation axis, which is why the check needs varied motion.
+"use strict";
+(() => {
+  const quatToR = ([x, y, z, w]) => {
+    const n = Math.hypot(x, y, z, w) || 1; x /= n; y /= n; z /= n; w /= n;
+    return [1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w), 2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w), 2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)];
+  };
+  const mul = (A, B) => Array.from({ length: 9 }, (_, n) => {
+    const i = Math.floor(n / 3), j = n % 3;
+    return A[3*i]*B[j] + A[3*i+1]*B[3+j] + A[3*i+2]*B[6+j];
+  });
+  const apply = (R, v) => [0, 1, 2].map((i) => R[3*i]*v[0] + R[3*i+1]*v[1] + R[3*i+2]*v[2]);
+  const add = (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
+  const scale = (a, s) => [a[0]*s, a[1]*s, a[2]*s];
+  const norm = (a) => Math.hypot(a[0], a[1], a[2]);
+  const angleDeg = (a, b) => {
+    const d = (a[0]*b[0] + a[1]*b[1] + a[2]*b[2]) / ((norm(a) * norm(b)) || 1);
+    return Math.acos(Math.max(-1, Math.min(1, d))) * 180 / Math.PI;
+  };
+  const AXIS_COLORS = ["#ef4444", "#22c55e", "#3b82f6"];
+
+  class SimScene {
+    constructor(root) {
+      this.root = root;
+      root.innerHTML = `
+        <div class="scene-wrap"><canvas class="scene-canvas" role="img" aria-label="3D view of the simulated rig"></canvas>
+          <div class="scene-readout" aria-live="off"></div></div>
+        <div class="scene-controls">
+          <button type="button" class="scene-play" aria-label="Play or pause">▶</button>
+          <input type="range" class="scene-time" min="0" max="0" value="0" aria-label="Time in the recording">
+          <select class="scene-speed" aria-label="Playback speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="5">5×</option></select>
+        </div>
+        <canvas class="scene-plot" height="70" role="img" aria-label="Angle between the two velocity arrows over the recording"></canvas>
+        <div class="scene-legend">
+          <span><i style="background:var(--accent)"></i>radar velocity, true mounting</span>
+          <span><i style="background:var(--fail)"></i>radar velocity, deployed mounting</span>
+          <span><i class="dash"></i>deployed radar axes</span>
+          <span><b style="color:#ef4444">x</b> <b style="color:#22c55e">y</b> <b style="color:#3b82f6">z</b> axes · drag to orbit, scroll to zoom</span>
+        </div>`;
+      this.canvas = root.querySelector(".scene-canvas");
+      this.plot = root.querySelector(".scene-plot");
+      this.readout = root.querySelector(".scene-readout");
+      this.time = root.querySelector(".scene-time");
+      this.playButton = root.querySelector(".scene-play");
+      this.speed = root.querySelector(".scene-speed");
+      this.view = { yaw: -0.9, pitch: 0.55, distance: 6 };
+      this.index = 0; this.playing = false; this.data = null;
+      this.time.addEventListener("input", () => { this.index = Number(this.time.value); this.draw(); });
+      this.playButton.addEventListener("click", () => this.setPlaying(!this.playing));
+      this.bindOrbit();
+      new ResizeObserver(() => this.draw()).observe(this.canvas);
+    }
+
+    load(simulation) {
+      const s = simulation.scene, Rtrue = quatToR(simulation.truth.rotation_quat_xyzw);
+      const Rdep = quatToR(simulation.deployed.rotation_quat_xyzw), lever = simulation.truth.translation_m;
+      this.Rtrue = Rtrue; this.Rdep = Rdep;
+      this.data = s.times_s.map((t, i) => {
+        const Rwi = quatToR(s.imu_quat_xyzw[i]), p = s.imu_position_m[i], v = s.radar_velocity_mps[i];
+        const vTrue = apply(mul(Rwi, Rtrue), v), vDep = apply(mul(Rwi, Rdep), v);
+        return { t, p, Rwi, radar: add(p, apply(Rwi, lever)), vTrue, vDep, gap: angleDeg(vTrue, vDep), speed: norm(v) };
+      });
+      const lo = [0, 1, 2].map((k) => Math.min(...this.data.map((d) => d.p[k])));
+      const hi = [0, 1, 2].map((k) => Math.max(...this.data.map((d) => d.p[k])));
+      this.center = lo.map((v, k) => (v + hi[k]) / 2);
+      this.extent = Math.max(0.6, ...hi.map((v, k) => v - lo[k]));
+      this.floor = lo[2] - 0.25 * this.extent;
+      this.view.distance = 1.25 * this.extent + 0.6;
+      this.axisLength = Math.max(0.12, 0.12 * this.extent);
+      this.maxGap = Math.max(0.5, ...this.data.map((d) => d.gap));
+      this.time.max = String(this.data.length - 1);
+      this.index = Math.min(this.index, this.data.length - 1);
+      this.time.value = String(this.index);
+      this.draw();
+    }
+
+    setPlaying(on) {
+      this.playing = on && !!this.data;
+      this.playButton.textContent = this.playing ? "❚❚" : "▶";
+      if (!this.playing) return;
+      let last = performance.now(), clock = this.data[this.index].t;
+      const step = (now) => {
+        if (!this.playing) return;
+        clock += (now - last) / 1000 * Number(this.speed.value); last = now;
+        if (clock > this.data[this.data.length - 1].t) clock = this.data[0].t;
+        while (this.index < this.data.length - 1 && this.data[this.index + 1].t <= clock) this.index++;
+        if (this.data[this.index].t > clock) this.index = 0;
+        this.time.value = String(this.index);
+        this.draw();
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+
+    bindOrbit() {
+      const pointers = new Map(); let pinch = null;
+      this.canvas.addEventListener("pointerdown", (e) => { this.canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, [e.clientX, e.clientY]); });
+      this.canvas.addEventListener("pointermove", (e) => {
+        if (!pointers.has(e.pointerId)) return;
+        const [x0, y0] = pointers.get(e.pointerId); pointers.set(e.pointerId, [e.clientX, e.clientY]);
+        if (pointers.size === 2) {
+          const [a, b] = [...pointers.values()], d = Math.hypot(a[0]-b[0], a[1]-b[1]);
+          if (pinch) this.zoom(pinch / d); pinch = d; return;
+        }
+        this.view.yaw -= (e.clientX - x0) * 0.01;
+        this.view.pitch = Math.max(-1.45, Math.min(1.45, this.view.pitch + (e.clientY - y0) * 0.01));
+        this.draw();
+      });
+      const up = (e) => { pointers.delete(e.pointerId); pinch = null; };
+      this.canvas.addEventListener("pointerup", up); this.canvas.addEventListener("pointercancel", up);
+      this.canvas.addEventListener("wheel", (e) => { e.preventDefault(); this.zoom(Math.exp(e.deltaY * 0.001)); }, { passive: false });
+    }
+    zoom(factor) { this.view.distance = Math.max(0.5, Math.min(60, this.view.distance * factor)); this.draw(); }
+
+    camera(width, height) {
+      const { yaw, pitch, distance } = this.view, c = this.center || [0, 0, 0];
+      const eye = [c[0] + distance * Math.cos(pitch) * Math.cos(yaw), c[1] + distance * Math.cos(pitch) * Math.sin(yaw), c[2] + distance * Math.sin(pitch)];
+      const f = [c[0]-eye[0], c[1]-eye[1], c[2]-eye[2]], fl = norm(f); const fw = scale(f, 1 / fl);
+      let r = [fw[1], -fw[0], 0]; const rl = norm(r) || 1; r = scale(r, 1 / rl);
+      const u = [r[1]*fw[2] - r[2]*fw[1], r[2]*fw[0] - r[0]*fw[2], r[0]*fw[1] - r[1]*fw[0]];
+      const focal = height / (2 * Math.tan(0.45));
+      return (p) => {
+        const d = [p[0]-eye[0], p[1]-eye[1], p[2]-eye[2]];
+        const z = d[0]*fw[0] + d[1]*fw[1] + d[2]*fw[2];
+        if (z < 0.05) return null;
+        return [width / 2 + focal * (d[0]*r[0] + d[1]*r[1] + d[2]*r[2]) / z, height / 2 - focal * (d[0]*u[0] + d[1]*u[1] + d[2]*u[2]) / z];
+      };
+    }
+
+    draw() {
+      const canvas = this.canvas, dpr = window.devicePixelRatio || 1;
+      const width = canvas.clientWidth, height = canvas.clientHeight;
+      if (!width || !height) return;
+      if (canvas.width !== Math.round(width * dpr)) { canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr); }
+      const g = canvas.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const css = getComputedStyle(this.root), color = (name) => css.getPropertyValue(name).trim();
+      g.fillStyle = color("--bg"); g.fillRect(0, 0, width, height);
+      if (!this.data) {
+        g.fillStyle = color("--muted"); g.font = "14px Inter, sans-serif"; g.textAlign = "center";
+        g.fillText("Run a check to see the rig in 3D.", width / 2, height / 2); this.drawPlot(); return;
+      }
+      const project = this.camera(width, height);
+      const line = (a, b, stroke, lineWidth = 1, dash = []) => {
+        const p = project(a), q = project(b); if (!p || !q) return;
+        g.strokeStyle = stroke; g.lineWidth = lineWidth; g.setLineDash(dash);
+        g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); g.setLineDash([]);
+      };
+      const arrow = (from, vector, stroke) => {
+        const to = add(from, vector), p = project(from), q = project(to); if (!p || !q) return;
+        line(from, to, stroke, 3);
+        const angle = Math.atan2(q[1]-p[1], q[0]-p[0]), size = 9;
+        g.fillStyle = stroke; g.beginPath(); g.moveTo(q[0], q[1]);
+        g.lineTo(q[0] - size*Math.cos(angle - 0.4), q[1] - size*Math.sin(angle - 0.4));
+        g.lineTo(q[0] - size*Math.cos(angle + 0.4), q[1] - size*Math.sin(angle + 0.4)); g.fill();
+      };
+      // Floor grid.
+      const step = Math.pow(10, Math.floor(Math.log10(this.extent))) / 2, half = Math.ceil(this.extent / step) * step;
+      for (let s = -half; s <= half + 1e-9; s += step) {
+        line([this.center[0]+s, this.center[1]-half, this.floor], [this.center[0]+s, this.center[1]+half, this.floor], color("--line"));
+        line([this.center[0]-half, this.center[1]+s, this.floor], [this.center[0]+half, this.center[1]+s, this.floor], color("--line"));
+      }
+      // Path: the whole recording faint, the last few seconds strong, with a shadow on the floor.
+      const current = this.data[this.index];
+      for (let i = 1; i < this.data.length; i++) {
+        const a = this.data[i-1], b = this.data[i], recent = i <= this.index && current.t - b.t < 4;
+        line(a.radar, b.radar, recent ? color("--text") : color("--muted"), recent ? 2 : 1);
+      }
+      line([current.radar[0], current.radar[1], this.floor], current.radar, color("--muted"), 1, [3, 4]);
+      // IMU (axes and a small box) and radar (true solid, deployed dashed).
+      const L = this.axisLength;
+      for (let k = 0; k < 3; k++) {
+        const e = [0, 0, 0]; e[k] = 1;
+        line(current.p, add(current.p, scale(apply(current.Rwi, e), L * 0.8)), AXIS_COLORS[k], 2);
+        line(current.radar, add(current.radar, scale(apply(mul(current.Rwi, this.Rtrue), e), L)), AXIS_COLORS[k], 2.5);
+        line(current.radar, add(current.radar, scale(apply(mul(current.Rwi, this.Rdep), e), L)), AXIS_COLORS[k], 1.5, [4, 3]);
+      }
+      line(current.p, current.radar, color("--muted"), 1);
+      const dot = (p, r, fill) => { const q = project(p); if (!q) return; g.fillStyle = fill; g.beginPath(); g.arc(q[0], q[1], r, 0, 2 * Math.PI); g.fill(); };
+      dot(current.p, 4, color("--text")); dot(current.radar, 3, color("--accent"));
+      // Velocity arrows: 1 s of motion, from the radar.
+      arrow(current.radar, current.vDep, color("--fail"));
+      arrow(current.radar, current.vTrue, color("--accent"));
+      this.readout.innerHTML = `t = ${current.t.toFixed(1)} s · radar speed ${current.speed.toFixed(2)} m/s<br>` +
+        `angle between the arrows <b>${current.gap.toFixed(2)}°</b>`;
+      this.drawPlot();
+    }
+
+    // The angle between the two arrows over the recording, with the cursor at the shown scan.
+    drawPlot() {
+      const canvas = this.plot, dpr = window.devicePixelRatio || 1, width = canvas.clientWidth, height = canvas.clientHeight;
+      if (!width) return;
+      if (canvas.width !== Math.round(width * dpr)) { canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr); }
+      const g = canvas.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, width, height);
+      const css = getComputedStyle(this.root);
+      g.fillStyle = css.getPropertyValue("--muted"); g.font = "11px Inter, sans-serif";
+      if (!this.data) return;
+      const pad = 6, t0 = this.data[0].t, t1 = this.data[this.data.length - 1].t;
+      const x = (t) => pad + (t - t0) / ((t1 - t0) || 1) * (width - 2 * pad), y = (v) => height - 14 - v / this.maxGap * (height - 32);
+      g.fillText(`angle between the arrows (0 – ${this.maxGap.toFixed(1)}°) over the recording`, pad, 11);
+      g.strokeStyle = css.getPropertyValue("--fail"); g.lineWidth = 1.5; g.beginPath();
+      this.data.forEach((d, i) => (i ? g.lineTo(x(d.t), y(d.gap)) : g.moveTo(x(d.t), y(d.gap)))); g.stroke();
+      const c = this.data[this.index]; g.strokeStyle = css.getPropertyValue("--text"); g.lineWidth = 1;
+      g.beginPath(); g.moveTo(x(c.t), 14); g.lineTo(x(c.t), height - 14); g.stroke();
+      g.fillText(`${t0.toFixed(0)} s`, pad, height - 2); g.textAlign = "right"; g.fillText(`${t1.toFixed(0)} s`, width - pad, height - 2); g.textAlign = "left";
+    }
+  }
+  window.CalibrexSimScene = SimScene;
+})();

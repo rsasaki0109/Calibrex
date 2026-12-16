@@ -40,6 +40,12 @@ def _position(t: np.ndarray, scale: float = 1.0) -> np.ndarray:
     return scaled
 
 
+def rig_pose(times_s: np.ndarray, excitation: float = 1.0) -> tuple[Rotation, np.ndarray]:
+    """The IMU's attitude ``R_world_imu`` and position (m) at IMU times ``times_s``."""
+
+    return _attitude(times_s, excitation), _position(times_s, excitation)
+
+
 @dataclass(frozen=True)
 class Rig:
     imu: ImuSamples

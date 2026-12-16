@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- 3D view in the browser calibration simulator ([`app/simulate.html`](docs/app/simulate.html)).
+  The simulated rig moves along its path with its IMU axes and the radar's true (solid) and
+  deployed (dashed) axes. Two arrows show the same radar velocity measurement turned into
+  the world with each mounting, and a plot shows the angle between them over the recording:
+  the error as the data sees it, which vanishes when the rig moves along the error's
+  rotation axis. Drag to orbit, scroll to zoom, play or scrub through time. The reply's
+  `simulation.scene` (strided to at most 600 radar scans) carries the IMU pose and the
+  measured radar velocity per scan; a test checks that, turned with the true mounting, it
+  matches the derivative of the radar's simulated world position.
+
 - Browser calibration simulator ([`app/simulate.html`](docs/app/simulate.html)). Choose a
   roll, pitch or yaw error for the deployed mounting of `calibrex demo check`'s simulated
   IMU + 4D radar rig, the recording length, the motion and the radar noise, and run the

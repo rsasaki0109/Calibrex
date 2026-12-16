@@ -48,6 +48,19 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
 .downloads { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 8px; }
 .downloads button { font-size: .85rem; padding: 6px 12px; }
 .empty { color: var(--muted); }
+.scene-wrap { position: relative; }
+.scene-canvas { width: 100%; height: 420px; display: block; border: 1px solid var(--line); border-radius: 10px; touch-action: none; cursor: grab; }
+.scene-canvas:active { cursor: grabbing; }
+.scene-readout { position: absolute; left: 10px; top: 8px; font: .8rem/1.4 "JetBrains Mono", monospace; color: var(--text); background: color-mix(in srgb, var(--panel) 80%, transparent); padding: 4px 8px; border-radius: 6px; pointer-events: none; }
+.scene-controls { display: flex; gap: 10px; align-items: center; margin: 10px 0 4px; }
+.scene-controls input { flex: 1; accent-color: var(--accent); }
+.scene-controls button { padding: 4px 12px; min-width: 44px; }
+.scene-controls select { flex: none; width: auto; padding: 4px 8px; }
+.scene-plot { width: 100%; height: 70px; display: block; }
+.scene-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .78rem; color: var(--muted); margin-top: 6px; }
+.scene-legend i { display: inline-block; width: 14px; height: 4px; vertical-align: 3px; margin-right: 5px; border-radius: 2px; }
+.scene-legend i.dash { background: repeating-linear-gradient(90deg, var(--muted) 0 4px, transparent 4px 7px); }
+.scene-note { font-size: .85rem; color: var(--muted); margin: 0 0 10px; }
 </style>
 </head>
 <body>
@@ -114,6 +127,14 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
         <h2 id="result-title">Result</h2>
         <div id="result"><p class="empty">Choose settings and press <b>Run check</b>.</p></div>
       </section>
+      <section class="card" aria-labelledby="scene-title" style="margin-top:18px">
+        <h2 id="scene-title">3D view</h2>
+        <p class="scene-note">The simulated rig moving along its path. Both arrows are the same radar measurement,
+          turned into the world with the true mounting (teal) and with the deployed one (red): the angle between them is
+          the calibration error as the data sees it. It shrinks to zero whenever the rig moves along the error's rotation
+          axis, which is why the check needs varied motion.</p>
+        <div id="scene"></div>
+      </section>
       <section class="card" id="history" aria-labelledby="history-title" style="margin-top:18px">
         <h2 id="history-title">Runs</h2>
         <p class="empty" id="history-empty">Each run is listed here, so you can compare settings. Click a row to load its settings.</p>
@@ -122,6 +143,7 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
     </div>
   </div>
 </main>
+<script src="sim-scene.js"></script>
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
@@ -156,6 +178,8 @@ document.querySelectorAll("[data-preset]").forEach((button) =>
   button.addEventListener("click", () => apply(PRESETS[button.dataset.preset])));
 const fromHash = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
 apply(Object.fromEntries(Object.entries(fromHash).filter(([k]) => FIELDS.includes(k)).map(([k, v]) => [k, Number(v)])));
+
+const scene = new CalibrexSimScene($("scene"));
 
 // The bag check page's worker: Pyodide + the Calibrex wheel.
 const worker = new Worker("check-worker.js");
@@ -251,6 +275,7 @@ function renderResult(payload) {
     <details><summary>calibrex check output</summary><pre>${esc(payload.text || "")}</pre></details>
     <p class="synthetic">${esc(sim.note)} Calibrex ${esc(sim.provenance.calibrex_version)}, schema ${esc(sim.schema_version)}.</p>`;
   $("result").innerHTML = html;
+  scene.load(sim);
   const save = (name, text, type) => {
     const url = URL.createObjectURL(new Blob([text], { type }));
     const a = Object.assign(document.createElement("a"), { href: url, download: name });
