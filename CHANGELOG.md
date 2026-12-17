@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+- Camera-LiDAR pair in the browser calibration simulator
+  ([`app/simulate.html`](docs/app/simulate.html)). A pinhole camera (320 x 240) and a
+  32-beam LiDAR on a hand-held rig walk the aisle of a 20 x 14 x 5 m hall with pillars and
+  crates (`calibrex.check.camera_rig`). The image is rendered and the scan ray-cast
+  analytically, one of each a second, every surface with its own shade so the outlines are
+  image edges and depth edges. `calibrex check camera-lidar` (edge alignment) runs on a
+  deployed `T_camera_lidar` turned about the camera's optical axes. Rotation only: the pair
+  does not judge translation, so a translation error is refused and x, y and z are listed
+  as unchecked. A 20 s run takes about 6 s in the browser. The 3D view shows the camera and
+  the LiDAR at real size, with the camera's view frustum (true, and dashed red where the
+  deployed extrinsic says it looks), and the keyframe image with the scan's depth-edge
+  points projected into it with the true (teal) and deployed (red) extrinsic.
+  - The simulation block is now `slac.check_simulation/v0.3`: it adds the `camera-lidar`
+    pair, the `camera_lidar` scene (intrinsics, keyframe images, scans and their depth-edge
+    points) and `camera_rate_hz` in the provenance. camera-lidar errors are bounded to
+    ±10°, inside the edge search's reach; a larger turn (the "Pitch 10°" preset) can leave
+    the check with no trusted estimate, and it says inconclusive, not pass.
+  - Tests check that each injected axis fails alone and is measured within 0.2°, that an
+    error inside the tolerance passes, and that the scan projected with the true extrinsic
+    lands on the image pixels of its own surfaces, and with a wrong one does not.
+
 - LiDAR-LiDAR pair in the browser calibration simulator
   ([`app/simulate.html`](docs/app/simulate.html)). Two 16-beam spinning LiDARs on a
   hand-held rig are ray-cast analytically at 10 Hz in a furnished 12 x 8 x 4 m room

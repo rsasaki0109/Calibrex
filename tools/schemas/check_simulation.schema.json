@@ -230,11 +230,167 @@
           }
         }
       }
+    },
+    "camera_scene": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "times_s",
+        "lidar_position_m",
+        "lidar_quat_xyzw",
+        "camera",
+        "keyframes",
+        "room",
+        "obstacles"
+      ],
+      "properties": {
+        "kind": {
+          "const": "camera_lidar"
+        },
+        "times_s": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "lidar_position_m": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          }
+        },
+        "lidar_quat_xyzw": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 4,
+            "maxItems": 4
+          }
+        },
+        "camera": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "width",
+            "height",
+            "fx",
+            "fy",
+            "cx",
+            "cy"
+          ],
+          "properties": {
+            "width": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "fx": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "fy": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "cx": {
+              "type": "number"
+            },
+            "cy": {
+              "type": "number"
+            }
+          }
+        },
+        "keyframes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "time_s",
+              "image_mono8_base64",
+              "lidar_points_m",
+              "lidar_edge_points_m"
+            ],
+            "properties": {
+              "time_s": {
+                "type": "number"
+              },
+              "image_mono8_base64": {
+                "type": "string",
+                "contentEncoding": "base64"
+              },
+              "lidar_points_m": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                }
+              },
+              "lidar_edge_points_m": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                }
+              }
+            }
+          }
+        },
+        "room": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "obstacles": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        }
+      }
     }
   },
   "properties": {
     "schema_version": {
-      "const": "slac.check_simulation/v0.2"
+      "const": "slac.check_simulation/v0.3"
     },
     "note": {
       "type": "string",
@@ -243,7 +399,8 @@
     "pair": {
       "enum": [
         "radar-imu",
-        "lidar-lidar"
+        "lidar-lidar",
+        "camera-lidar"
       ]
     },
     "settings": {
@@ -268,7 +425,8 @@
         "pair": {
           "enum": [
             "radar-imu",
-            "lidar-lidar"
+            "lidar-lidar",
+            "camera-lidar"
           ]
         },
         "roll_error_deg": {
@@ -356,6 +514,9 @@
         },
         {
           "$ref": "#/$defs/lidar_scene"
+        },
+        {
+          "$ref": "#/$defs/camera_scene"
         }
       ]
     },
@@ -380,6 +541,9 @@
           "type": "number"
         },
         "lidar_rate_hz": {
+          "type": "number"
+        },
+        "camera_rate_hz": {
           "type": "number"
         }
       }
@@ -417,6 +581,25 @@
         "properties": {
           "scene": {
             "$ref": "#/$defs/lidar_scene"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "pair": {
+            "const": "camera-lidar"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "scene": {
+            "$ref": "#/$defs/camera_scene"
+          },
+          "injected_error_m": {
+            "const": 0
           }
         }
       }

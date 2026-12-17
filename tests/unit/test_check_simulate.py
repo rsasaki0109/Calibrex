@@ -250,7 +250,7 @@ def test_lidar_settings_are_bounded() -> None:
     for request in (
         {"pair": "lidar-lidar", "duration_s": 120},
         {"pair": "lidar-lidar", "noise_m": 0.5},
-        {"pair": "camera-lidar"},
+        {"pair": "camera-imu"},
     ):
         reply = json.loads(simulate_request_json(json.dumps(request)))
         assert reply["ok"] is False and reply["error"]
@@ -258,4 +258,102 @@ def test_lidar_settings_are_bounded() -> None:
 
 def test_radar_imu_refuses_a_translation_error() -> None:
     reply = json.loads(simulate_request_json(json.dumps({"x_error_m": 0.05})))
+    assert reply["ok"] is False and "does not judge translation" in reply["error"]
+
+
+# ------------------------------------------------------------------ camera-lidar
+
+
+def _camera(**settings: Any) -> dict[str, Any]:
+    return _run(pair="camera-lidar", duration_s=12.0, **settings)
+
+
+def test_camera_true_extrinsic_passes_and_translation_is_never_judged() -> None:
+    reply = _camera()
+    pair = _pair_named(reply, "camera-lidar")
+    assert pair["verdict"] == "pass"
+    assert {a["name"] for a in pair["axes"]} == {"roll", "pitch", "yaw"}
+    unchecked = {u["name"]: u["reason_code"] for u in pair["unchecked_axes"]}
+    assert unchecked == {"x": "unobservable", "y": "unobservable", "z": "unobservable"}
+    simulation = reply["simulation"]
+    validate_json_schema(simulation, SCHEMA)
+    assert simulation["schema_version"] == SIMULATION_SCHEMA
+    assert simulation["injected_error_m"] == 0.0
+    assert simulation["provenance"]["camera_rate_hz"] == 1.0
+
+
+@pytest.mark.parametrize(("axis", "error_deg"), [("roll", 2.0), ("pitch", -2.0), ("yaw", 1.5)])
+def test_camera_injected_error_fails_its_own_axis_and_is_measured(
+    axis: str, error_deg: float
+) -> None:
+    reply = _camera(**{f"{axis}_error_deg": error_deg})
+    pair = _pair_named(reply, "camera-lidar")
+    assert pair["verdict"] == "fail"
+    axes = {a["name"]: a for a in pair["axes"]}
+    assert axes[axis]["status"] == "fail"
+    # about and along the camera's optical axes, the axes the check reports
+    assert axes[axis]["candidate_error"] == pytest.approx(error_deg, abs=0.2)
+    assert all(a["status"] == "pass" for name, a in axes.items() if name != axis)
+    validate_json_schema(reply["simulation"], SCHEMA)
+
+
+def test_camera_error_inside_the_tolerance_passes() -> None:
+    pair = _pair_named(_camera(roll_error_deg=0.2, yaw_error_deg=-0.2), "camera-lidar")
+    assert pair["verdict"] == "pass"
+
+
+def test_camera_scene_projects_the_scan_onto_its_own_image_only_with_the_truth() -> None:
+    import base64
+
+    from scipy.spatial.transform import Rotation
+
+    from calibrex.check import camera_rig
+
+    simulation = _camera(pitch_error_deg=3.0, noise_m=0.0)["simulation"]
+    scene = simulation["scene"]
+    camera = scene["camera"]
+    assert (camera["width"], camera["height"]) == (camera_rig.WIDTH, camera_rig.HEIGHT)
+
+    def agreement(transform: dict[str, Any], keyframe: dict[str, Any], sample: int) -> float:
+        """Share of the projected points whose pixel shows the surface the point lies on."""
+
+        image = np.frombuffer(base64.b64decode(keyframe["image_mono8_base64"]), dtype=np.uint8)
+        image = image.reshape(camera["height"], camera["width"]).astype(float)
+        points = np.asarray(keyframe["lidar_points_m"])
+        rotation = Rotation.from_quat(transform["rotation_quat_xyzw"])
+        in_camera = rotation.apply(points) + transform["translation_m"]
+        front = in_camera[:, 2] > 0.5
+        u = camera["fx"] * in_camera[front, 0] / in_camera[front, 2] + camera["cx"]
+        v = camera["fy"] * in_camera[front, 1] / in_camera[front, 2] + camera["cy"]
+        inside = (u >= 0) & (u < camera["width"] - 1) & (v >= 0) & (v < camera["height"] - 1)
+        # the grey of each point's surface, seen from the true camera centre
+        lidar = Rotation.from_quat(scene["lidar_quat_xyzw"][sample])
+        lidar_origin = np.asarray(scene["lidar_position_m"][sample])
+        world = lidar.apply(points[front][inside]) + lidar_origin
+        _, cam_origin = camera_rig.camera_pose(lidar, lidar_origin)
+        rays = world - cam_origin
+        rays /= np.linalg.norm(rays, axis=1)[:, None]
+        _, grey = camera_rig.raycast_shaded(cam_origin, rays)
+        shown = image[np.round(v[inside]).astype(int), np.round(u[inside]).astype(int)]
+        return float(np.mean(np.abs(shown - grey) < 10.0))
+
+    times = np.asarray(scene["times_s"])
+    true_share, wrong_share = [], []
+    for keyframe in scene["keyframes"]:
+        sample = int(np.argmin(np.abs(times - keyframe["time_s"])))
+        true_share.append(agreement(simulation["truth"], keyframe, sample))
+        wrong_share.append(agreement(simulation["deployed"], keyframe, sample))
+    assert np.median(true_share) > 0.9
+    assert np.median(wrong_share) < np.median(true_share) - 0.1
+
+
+def test_camera_settings_are_bounded_and_rotation_only() -> None:
+    for request in (
+        {"pair": "camera-lidar", "duration_s": 5},
+        {"pair": "camera-lidar", "yaw_error_deg": 15},
+    ):
+        reply = json.loads(simulate_request_json(json.dumps(request)))
+        assert reply["ok"] is False and reply["error"]
+    request = {"pair": "camera-lidar", "z_error_m": 0.1}
+    reply = json.loads(simulate_request_json(json.dumps(request)))
     assert reply["ok"] is False and "does not judge translation" in reply["error"]
