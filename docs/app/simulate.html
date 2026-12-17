@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Calibrex Calibration Simulator</title>
-<meta name="description" content="Inject a mounting error into a simulated IMU + 4D radar rig or a dual-LiDAR rig, change the noise, the recording length and the motion, and watch calibrex check judge it in your browser.">
+<meta name="description" content="Inject a mounting error into a simulated IMU + 4D radar rig, a dual-LiDAR rig or a camera + LiDAR rig, change the noise, the recording length and the motion, and watch calibrex check judge it in your browser.">
 <link rel="icon" type="image/svg+xml" href="../assets/brand/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -48,10 +48,10 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
 .downloads { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 8px; }
 .downloads button { font-size: .85rem; padding: 6px 12px; }
 .empty { color: var(--muted); }
-.pair-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+.pair-switch { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
 .pair-switch label { cursor: pointer; }
 .pair-switch input { position: absolute; opacity: 0; }
-.pair-switch span { display: block; text-align: center; padding: 8px 6px; border: 1px solid var(--line); border-radius: 10px; font-size: .9rem; font-weight: 600; }
+.pair-switch span { display: block; text-align: center; padding: 8px 4px; border: 1px solid var(--line); border-radius: 10px; font-size: .84rem; font-weight: 600; }
 .pair-switch input:checked + span { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .pair-switch input:focus-visible + span { outline: 2px solid var(--accent); }
 .pair-note { font-size: .82rem; color: var(--muted); margin: 0 0 10px; }
@@ -65,6 +65,7 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
 .scene-controls button { padding: 4px 12px; min-width: 44px; }
 .scene-controls select { flex: none; width: auto; padding: 4px 8px; }
 .scene-plot { width: 100%; height: 70px; display: block; }
+.scene-overlay { width: 100%; display: block; margin-top: 10px; border-radius: 10px; border: 1px solid var(--line); }
 .scene-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .78rem; color: var(--muted); margin-top: 6px; }
 .scene-legend i { display: inline-block; width: 14px; height: 4px; vertical-align: 3px; margin-right: 5px; border-radius: 2px; }
 .scene-legend i.dash { background: repeating-linear-gradient(90deg, var(--dash, var(--muted)) 0 4px, transparent 4px 7px); }
@@ -100,6 +101,7 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
       <div class="pair-switch" role="radiogroup" aria-label="Sensor pair">
         <label><input type="radio" name="pair" value="radar-imu" checked><span>IMU + 4D radar</span></label>
         <label><input type="radio" name="pair" value="lidar-lidar"><span>Two LiDARs</span></label>
+        <label><input type="radio" name="pair" value="camera-lidar"><span>Camera + LiDAR</span></label>
       </div>
       <p class="pair-note" id="pair-note"></p>
       <div class="presets" id="presets" role="group" aria-label="Presets"></div>
@@ -110,14 +112,14 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
       <div class="control"><label for="pitch_error_deg">Pitch error</label><output for="pitch_error_deg"></output>
         <input id="pitch_error_deg" type="range" min="-10" max="10" step="0.1" value="0" data-unit="°"></div>
       <div class="control"><label for="yaw_error_deg">Yaw error</label><output for="yaw_error_deg"></output>
-        <input id="yaw_error_deg" type="range" min="-10" max="10" step="0.1" value="0" data-unit="°"></div>
+        <input id="yaw_error_deg" type="range" min="-10" max="10" step="0.1" value="0" data-unit="°">
+        <small id="error-note"></small></div>
       <div class="control" data-pairs="lidar-lidar"><label for="x_error_m">x shift</label><output for="x_error_m"></output>
         <input id="x_error_m" type="range" min="-0.3" max="0.3" step="0.005" value="0" data-unit=" cm" data-scale="100"></div>
       <div class="control" data-pairs="lidar-lidar"><label for="y_error_m">y shift</label><output for="y_error_m"></output>
         <input id="y_error_m" type="range" min="-0.3" max="0.3" step="0.005" value="0" data-unit=" cm" data-scale="100"></div>
       <div class="control" data-pairs="lidar-lidar"><label for="z_error_m">z shift</label><output for="z_error_m"></output>
-        <input id="z_error_m" type="range" min="-0.3" max="0.3" step="0.005" value="0" data-unit=" cm" data-scale="100">
-        <small>About and along the first LiDAR's axes, the axes the check reports.</small></div>
+        <input id="z_error_m" type="range" min="-0.3" max="0.3" step="0.005" value="0" data-unit=" cm" data-scale="100"></div>
 
       <h3>Recording</h3>
       <div class="control"><label for="duration_s">Length</label><output for="duration_s"></output>
@@ -128,7 +130,7 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
         <small id="excitation-note"></small></div>
       <div class="control" data-pairs="radar-imu"><label for="noise_mps">Radar Doppler noise</label><output for="noise_mps"></output>
         <input id="noise_mps" type="range" min="0" max="0.5" step="0.005" value="0.01" data-unit=" m/s"></div>
-      <div class="control" data-pairs="lidar-lidar"><label for="noise_m">LiDAR range noise</label><output for="noise_m"></output>
+      <div class="control" data-pairs="lidar-lidar camera-lidar"><label for="noise_m">LiDAR range noise</label><output for="noise_m"></output>
         <input id="noise_m" type="range" min="0" max="0.1" step="0.002" value="0.01" data-unit=" cm" data-scale="100"></div>
       <div class="control"><label for="seed">Random seed</label><output for="seed"></output>
         <input id="seed" type="range" min="0" max="20" step="1" value="0" data-unit=""></div>
@@ -169,6 +171,7 @@ const PAIRS = {
       "Correct": {}, "Pitch 4°": { pitch_error_deg: 4 }, "Small error": { roll_error_deg: 0.4, pitch_error_deg: 0.8, yaw_error_deg: -1.2 },
       "Too short": { yaw_error_deg: 3, duration_s: 30 }, "Barely moving": { pitch_error_deg: 4, excitation: 0.3 }, "Noisy radar": { pitch_error_deg: 2, noise_mps: 0.3 },
     },
+    errorNote: "About the radar's axes.",
     note: "The rig of <code>calibrex demo check</code>: a hand-held IMU and a 4D radar measuring Doppler velocity. Rotation only: this pair fits the lever arm as a nuisance and does not judge it.",
     durationNote: "The radar-IMU check needs at least five 10 s windows.",
     excitationNote: "Scale of the hand-held rotation and movement; 1× is the demo.",
@@ -184,10 +187,27 @@ const PAIRS = {
       "Correct": {}, "Roll 3°": { roll_error_deg: 3 }, "Shift 5 cm": { y_error_m: 0.05 }, "Small error": { yaw_error_deg: 0.3, x_error_m: 0.015 },
       "Noisy LiDAR": { yaw_error_deg: 2, noise_m: 0.06 }, "Level rig": { pitch_error_deg: 2, excitation: 0 },
     },
+    errorNote: "About and along the first LiDAR's axes, the axes the check reports.",
     note: "Two 16-beam spinning LiDARs on a hand-held rig in a furnished room, ray-cast at 10 Hz. Rotation and translation are both judged; the scans are rigid snapshots, so the check uses its rigid-scan floors (0.5° and 3 cm).",
     durationNote: "Each scan is ray-cast and registered here in the browser: 20 s takes several seconds.",
     excitationNote: "Scale of the rig's roll and pitch sway; it always walks the room and turns about the vertical.",
     sceneNote: "Both LiDARs at real size in the room they scan, with the clouds of the latest keyframe: the first LiDAR's scan in grey, and the second LiDAR's scan placed with the true extrinsic (teal) and with the deployed one (red). A wrong extrinsic shows as doubled walls; the dashed red puck is where the deployed extrinsic puts the second LiDAR.",
+    noise: (s) => `${(s.noise_m * 100).toFixed(1)} cm`,
+  },
+  "camera-lidar": {
+    label: "Camera + LiDAR",
+    fields: ["roll_error_deg", "pitch_error_deg", "yaw_error_deg", "duration_s", "excitation", "noise_m", "seed"],
+    defaults: { roll_error_deg: 0, pitch_error_deg: 0, yaw_error_deg: 0, duration_s: 20, excitation: 1, noise_m: 0.01, seed: 0 },
+    duration: [10, 60, 5],
+    presets: {
+      "Correct": {}, "Pitch 2°": { pitch_error_deg: 2 }, "Small error": { roll_error_deg: 0.2, yaw_error_deg: -0.2 },
+      "Yaw 8°": { yaw_error_deg: 8 }, "Noisy LiDAR": { roll_error_deg: 1.5, noise_m: 0.06 }, "Pitch 10°": { pitch_error_deg: 10 },
+    },
+    errorNote: "About the camera's optical axes: roll about x (right), pitch about y (down), yaw about z (forward). The edge search starts at the deployed value: a turn of many degrees can leave it with no trusted estimate (inconclusive, not a pass).",
+    note: "A camera and a 32-beam LiDAR on a hand-held rig walking a hall of pillars and crates, one image and scan a second. The check aligns the LiDAR's depth edges with the image's edges. Rotation only: edge alignment sees translation too weakly to judge it.",
+    durationNote: "One image and scan a second; the edge alignment needs at least eight.",
+    excitationNote: "Scale of the rig's roll and pitch sway; it always walks the aisle and looks from side to side.",
+    sceneNote: "The camera and the LiDAR at real size in the hall, with the scan of the latest keyframe. The teal pyramid is the camera's view with the true extrinsic, the dashed red one where the deployed extrinsic says it looks. Below, the camera image with the scan projected into it (faint) and the scan's depth edges, the points the check scores: with the true extrinsic (teal) they sit on the image's outlines, with a wrong one (red) they slide off, and that misfit is what the check measures.",
     noise: (s) => `${(s.noise_m * 100).toFixed(1)} cm`,
   },
 };
@@ -210,7 +230,8 @@ function setPair(next) {
   pair = PAIRS[next] ? next : "radar-imu";
   const spec = PAIRS[pair];
   document.querySelector(`input[name=pair][value="${pair}"]`).checked = true;
-  document.querySelectorAll("[data-pairs]").forEach((el) => { el.hidden = el.dataset.pairs !== pair; });
+  document.querySelectorAll("[data-pairs]").forEach((el) => { el.hidden = !el.dataset.pairs.split(" ").includes(pair); });
+  $("error-note").textContent = spec.errorNote;
   const [min, max, step] = spec.duration;
   Object.assign($("duration_s"), { min, max, step });
   $("pair-note").innerHTML = spec.note;
@@ -265,7 +286,10 @@ worker.onmessage = (event) => {
 $("run").addEventListener("click", () => {
   if (!ready || busy) return;
   setBusy(true);
-  $("status").textContent = pair === "lidar-lidar" ? "Ray-casting both LiDARs and writing their bag…" : "Simulating the rig and writing its bag…";
+  $("status").textContent = {
+    "lidar-lidar": "Ray-casting both LiDARs and writing their bag…",
+    "camera-lidar": "Rendering the camera, ray-casting the LiDAR and writing their bag…",
+  }[pair] || "Simulating the rig and writing its bag…";
   worker.postMessage({ id: nextId++, type: "simulate", request: settings() });
 });
 

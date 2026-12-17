@@ -12,6 +12,11 @@
 // lidar-lidar (scene.kind "lidar_clouds"): two spinning LiDARs at real size in the room they
 // scan, and the keyframe clouds: the reference scan, and the second LiDAR's scan placed with the
 // true extrinsic (teal) and with the deployed one (red). A wrong extrinsic shows as doubled walls.
+//
+// camera-lidar (scene.kind "camera_lidar"): a camera and a LiDAR at real size in the hall they
+// see, the camera's view frustum (teal) and where the deployed extrinsic says it looks (dashed
+// red), and below, the keyframe image with the LiDAR scan projected into it with the true (teal)
+// and the deployed (red) extrinsic: a wrong rotation slides the points off the edges they belong to.
 "use strict";
 (() => {
   const quatToR = ([x, y, z, w]) => {
@@ -22,6 +27,7 @@
     const i = Math.floor(n / 3), j = n % 3;
     return A[3*i]*B[j] + A[3*i+1]*B[3+j] + A[3*i+2]*B[6+j];
   });
+  const transpose = (R) => [R[0], R[3], R[6], R[1], R[4], R[7], R[2], R[5], R[8]];
   const apply = (R, v) => [0, 1, 2].map((i) => R[3*i]*v[0] + R[3*i+1]*v[1] + R[3*i+2]*v[2]);
   const add = (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
   const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
@@ -84,6 +90,14 @@
     ...prismFaces({ r: 0.0535, h: 0.009, n: 16, side: "#0f766e", cap: "#0f766e" }).filter((f) => f.normal[2] === 0),  // optical window band
     ...boxFaces({ c: [-0.062, 0, -0.025], h: [0.012, 0.008, 0.006], color: "#0f172a" }),  // cable gland at -x
   ];
+  // A machine-vision camera in its optical frame (x right, y down, z forward): body, lens along +z.
+  const offset = (faces, d) => faces.map((f) => ({ ...f, points: f.points.map((p) => add(p, d)) }));
+  const CAMERA_BODY = { c: [0, 0, -0.025], h: [0.03, 0.03, 0.025], color: "#1e293b", faces: { "-y": "#475569" } };
+  const CAMERA_MODEL = [
+    ...boxFaces(CAMERA_BODY),
+    ...offset(prismFaces({ r: 0.019, h: 0.012, n: 12, side: "#0f172a", cap: "#0d9488" }), [0, 0, 0.012]),  // lens, glass at +z
+  ];
+  const FRUSTUM_RANGE = 1.6;  // m, drawn
   const LIGHT = (() => { const l = [0.35, 0.25, 0.9], n = Math.hypot(...l); return l.map((v) => v / n); })();
   const shade = (hex, factor) => {
     const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(Math.min(255, v * factor)));
@@ -98,6 +112,10 @@
       <span><i style="background:var(--accent)"></i>second LiDAR's scan, true extrinsic</span>
       <span><i style="background:var(--fail)"></i>second LiDAR's scan, deployed extrinsic</span>
       <span><i class="dash" style="--dash:var(--fail)"></i>second LiDAR at the deployed extrinsic</span>`,
+    camera: `<span><i style="background:var(--muted)"></i>LiDAR scan</span>
+      <span><i style="background:var(--accent);opacity:.5"></i>camera view, true extrinsic</span>
+      <span><i class="dash" style="--dash:var(--fail)"></i>camera view, deployed extrinsic</span>
+      <span>Image: <b style="color:var(--accent)">●</b> the scan's depth edges projected with the true extrinsic, <b style="color:var(--fail)">●</b> with the deployed one</span>`,
   };
   const AXES_LEGEND = `<span><b style="color:#ef4444">x</b> <b style="color:#22c55e">y</b> <b style="color:#3b82f6">z</b> axes · drag to orbit, scroll to zoom</span>`;
 
@@ -113,10 +131,12 @@
           <label class="scene-follow"><input type="checkbox" class="scene-follow-box" checked> Follow the rig</label>
           <select class="scene-speed" aria-label="Playback speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="5">5×</option></select>
         </div>
+        <canvas class="scene-overlay" hidden role="img" aria-label="The camera image with the LiDAR scan projected into it"></canvas>
         <canvas class="scene-plot" height="70" role="img" aria-label="How far apart the two placements are over the recording"></canvas>
         <div class="scene-legend"></div>`;
       this.canvas = root.querySelector(".scene-canvas");
       this.plot = root.querySelector(".scene-plot");
+      this.overlay = root.querySelector(".scene-overlay");
       this.readout = root.querySelector(".scene-readout");
       this.legend = root.querySelector(".scene-legend");
       this.time = root.querySelector(".scene-time");
@@ -140,8 +160,9 @@
       const s = simulation.scene, truth = simulation.truth, deployed = simulation.deployed;
       this.Rtrue = quatToR(truth.rotation_quat_xyzw); this.Rdep = quatToR(deployed.rotation_quat_xyzw);
       this.lever = truth.translation_m; this.leverDeployed = deployed.translation_m;
-      this.mode = s.kind === "lidar_clouds" ? "lidar" : "radar";
-      if (this.mode === "lidar") this.loadLidar(s); else this.loadRadar(s);
+      this.mode = { lidar_clouds: "lidar", camera_lidar: "camera" }[s.kind] || "radar";
+      if (this.mode === "lidar") this.loadLidar(s); else if (this.mode === "camera") this.loadCamera(s); else this.loadRadar(s);
+      this.overlay.hidden = this.mode !== "camera";
       this.legend.innerHTML = LEGENDS[this.mode] + AXES_LEGEND;
       this.view.distance = this.defaultDistance();
       this.time.max = String(this.data.length - 1);
@@ -194,6 +215,53 @@
       this.modelScale = 1;  // the clouds start at the sensors: everything stays at real scale
     }
 
+    loadCamera(s) {
+      this.data = s.times_s.map((t, i) => {
+        const R = quatToR(s.lidar_quat_xyzw[i]), p = s.lidar_position_m[i];
+        return { t, p, R, path: p };
+      });
+      this.intrinsics = s.camera;
+      // Where each placement puts the camera on the LiDAR: R_lidar_camera and its origin.
+      const mount = (Rcl, t) => { const Rlc = transpose(Rcl); return { R: Rlc, origin: scale(apply(Rlc, t), -1) }; };
+      this.mountTrue = mount(this.Rtrue, this.lever); this.mountDep = mount(this.Rdep, this.leverDeployed);
+      const { width, height, fx, fy, cx, cy } = s.camera;
+      const projectWith = (Rcl, t) => (q) => {
+        const c = add(apply(Rcl, q), t);
+        return c[2] > 0.3 ? [fx * c[0] / c[2] + cx, fy * c[1] / c[2] + cy, c[2]] : null;
+      };
+      const inImage = (uv) => uv && uv[0] >= 0 && uv[0] < width && uv[1] >= 0 && uv[1] < height;
+      this.keyframes = s.keyframes.map((k) => {
+        let sample = 0;
+        this.data.forEach((d, i) => { if (Math.abs(d.t - k.time_s) < Math.abs(this.data[sample].t - k.time_s)) sample = i; });
+        // The image as a canvas, and the scan's pixels with each extrinsic.
+        const bytes = atob(k.image_mono8_base64), image = document.createElement("canvas");
+        image.width = width; image.height = height;
+        const ctx = image.getContext("2d"), pixels = ctx.createImageData(width, height);
+        for (let i = 0; i < width * height; i++) {
+          const v = bytes.charCodeAt(i);
+          pixels.data[4*i] = pixels.data[4*i+1] = pixels.data[4*i+2] = v; pixels.data[4*i+3] = 255;
+        }
+        ctx.putImageData(pixels, 0, 0);
+        // The scan (faint) and its depth-edge points, the ones the check scores against the image's edges.
+        const uvScan = k.lidar_points_m.map(projectWith(this.Rtrue, this.lever)).filter(inImage);
+        const uvTrue = k.lidar_edge_points_m.map(projectWith(this.Rtrue, this.lever));
+        const uvDep = k.lidar_edge_points_m.map(projectWith(this.Rdep, this.leverDeployed));
+        const gaps = [];
+        uvTrue.forEach((a, i) => { const b = uvDep[i]; if (inImage(a) && b) gaps.push(Math.hypot(a[0]-b[0], a[1]-b[1])); });
+        return { ...k, sample, image, uvScan, uvTrue: uvTrue.filter(inImage), uvDep: uvDep.filter(inImage),
+          value: gaps.reduce((a, b) => a + b, 0) / (gaps.length || 1) };
+      });
+      this.series = this.keyframes.map((k) => [k.time_s, k.value]);
+      this.plotLabel = (max) => `edge points moved by the deployed extrinsic (0 – ${max.toFixed(1)} px, mean per keyframe)`;
+      this.room = s.room; this.obstacles = s.obstacles;
+      const [lo, hi] = s.room;
+      this.center = lo.map((v, k) => (v + hi[k]) / 2);
+      this.extent = Math.max(...hi.map((v, k) => v - lo[k]));
+      this.floor = lo[2];
+      this.axisLength = 0.25;
+      this.modelScale = 1;
+    }
+
     setPlaying(on) {
       this.playing = on && !!this.data;
       this.playButton.textContent = this.playing ? "❚❚" : "▶";
@@ -231,7 +299,7 @@
       this.canvas.addEventListener("wheel", (e) => { e.preventDefault(); this.zoom(Math.exp(e.deltaY * 0.001)); }, { passive: false });
     }
     defaultDistance() {
-      if (this.mode === "lidar") return this.follow.checked ? 3.5 : 1.1 * this.extent;
+      if (this.mode === "lidar" || this.mode === "camera") return this.follow.checked ? 3.5 : 1.1 * this.extent;
       return this.follow.checked ? 0.45 * this.modelScale : 1.25 * this.extent + 0.6;
     }
     zoom(factor) { this.view.distance = Math.max(0.15, Math.min(60, this.view.distance * factor)); this.draw(); }
@@ -312,7 +380,9 @@
       }
       line([current.path[0], current.path[1], this.floor], current.path, color("--muted"), 1, [3, 4]);
       const context = { g, line, polygon, addModel, paintModels, ghost, axes, color, project, current };
-      if (this.mode === "lidar") this.drawLidar(context); else this.drawRadar(context);
+      if (this.mode === "lidar") this.drawLidar(context);
+      else if (this.mode === "camera") { this.drawCamera(context); this.drawOverlay(); }
+      else this.drawRadar(context);
       this.drawPlot();
     }
 
@@ -380,6 +450,66 @@
       axes(p2, R2, this.axisLength);
       this.readout.innerHTML = `t = ${current.t.toFixed(1)} s · clouds of the scan at ${keyframe.time_s.toFixed(1)} s<br>` +
         `deployed extrinsic moves the second LiDAR's points by <b>${keyframe.value.toFixed(1)} cm</b> (mean)<br><span style="opacity:.7">sensors at real size</span>`;
+    }
+
+    // The keyframe at or before the shown time.
+    keyframeNow(current) {
+      let keyframe = this.keyframes[0];
+      for (const k of this.keyframes) if (k.time_s <= current.t + 1e-6) keyframe = k;
+      return keyframe;
+    }
+
+    drawCamera({ g, line, polygon, addModel, paintModels, axes, color, project, current }) {
+      const outline = (lo, hi, stroke) => boxEdges({ c: lo.map((v, k) => (v + hi[k]) / 2), h: lo.map((v, k) => (hi[k] - v) / 2) }).forEach(([a, b]) => line(a, b, stroke, 1));
+      outline(this.room[0], this.room[1], color("--line"));
+      this.obstacles.forEach(([lo, hi]) => outline(lo, hi, color("--muted")));
+      const keyframe = this.keyframeNow(current), pose = this.data[keyframe.sample];
+      g.fillStyle = color("--muted");
+      for (const q of keyframe.lidar_points_m) {
+        const s = project(add(pose.p, apply(pose.R, q))); if (s) g.fillRect(s[0] - 1, s[1] - 1, 2, 2);
+      }
+      // The camera on the LiDAR with each extrinsic: the true one solid, the deployed one a ghost.
+      const placed = (m) => ({ R: mul(current.R, m.R), p: add(current.p, apply(current.R, m.origin)) });
+      const camTrue = placed(this.mountTrue), camDep = placed(this.mountDep);
+      const { width, height, fx, fy, cx, cy } = this.intrinsics;
+      const frustum = (cam) => [[0, 0], [width, 0], [width, height], [0, height]].map(([u, v]) =>
+        add(cam.p, apply(cam.R, scale([(u - cx) / fx, (v - cy) / fy, 1], FRUSTUM_RANGE))));
+      const far = frustum(camTrue), ghost = frustum(camDep);
+      for (let i = 0; i < 4; i++) polygon([camTrue.p, far[i], far[(i + 1) % 4]], color("--accent"), null, 0.1);
+      polygon(far, null, color("--accent"));
+      for (let i = 0; i < 4; i++) line(camDep.p, ghost[i], color("--fail"), 1.5, [4, 3]);
+      polygon(ghost, null, color("--fail"), 1, [4, 3]);
+      line(current.p, camTrue.p, "#64748b", 4);  // mounting bracket
+      addModel(LIDAR_MODEL, current.p, current.R, 1);
+      addModel(CAMERA_MODEL, camTrue.p, camTrue.R, 1);
+      paintModels();
+      axes(current.p, current.R, this.axisLength);
+      axes(camTrue.p, camTrue.R, this.axisLength);
+      this.readout.innerHTML = `t = ${current.t.toFixed(1)} s · image and scan at ${keyframe.time_s.toFixed(1)} s<br>` +
+        `deployed extrinsic moves the edges by <b>${keyframe.value.toFixed(1)} px</b> (mean)<br><span style="opacity:.7">sensors at real size; camera axes: z forward</span>`;
+    }
+
+    // The keyframe image with the scan projected into it (faint), and its depth-edge points: teal with
+    // the true extrinsic, red with the deployed one.
+    drawOverlay() {
+      const canvas = this.overlay, dpr = window.devicePixelRatio || 1, width = canvas.clientWidth;
+      if (!width || !this.data) return;
+      const { width: w, height: h } = this.intrinsics, height = Math.round(width * h / w);
+      canvas.style.height = height + "px";
+      if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+        canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
+      }
+      const g = canvas.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const keyframe = this.keyframeNow(this.data[this.index]), k = width / w;
+      g.imageSmoothingEnabled = true; g.drawImage(keyframe.image, 0, 0, width, height);
+      const css = getComputedStyle(this.root);
+      const dots = (uv, fill, size) => { g.fillStyle = fill; for (const [u, v] of uv) g.fillRect(u * k - size / 2, v * k - size / 2, size, size); };
+      dots(keyframe.uvScan, "rgba(250,204,21,.5)", 1.5);
+      dots(keyframe.uvDep, css.getPropertyValue("--fail").trim(), 3.5);
+      dots(keyframe.uvTrue, css.getPropertyValue("--accent").trim(), 3.5);
+      g.fillStyle = "rgba(15,23,42,.7)"; g.fillRect(0, 0, width, 22);
+      g.fillStyle = "#fff"; g.font = "12px Inter, sans-serif";
+      g.fillText(`camera image at ${keyframe.time_s.toFixed(1)} s · LiDAR scan (faint) and its depth edges projected into it`, 8, 15);
     }
 
     // The plotted series over the recording, with the cursor at the shown time.

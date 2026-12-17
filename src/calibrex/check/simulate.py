@@ -14,6 +14,10 @@ lidar-lidar, shifted) by the chosen error, and runs the real check on it through
 ``lidar-lidar``
     Two spinning LiDARs on a hand-held rig in a furnished room
     (:mod:`calibrex.check.lidar_rig`): rotation and translation.
+``camera-lidar``
+    A camera and a LiDAR on a hand-held rig in a hall (:mod:`calibrex.check.camera_rig`),
+    judged by edge alignment. Rotation only: the pair does not judge translation, so a
+    translation error is refused.
 
 The data is simulated: the page shows how the verdicts respond to error, noise, length and
 motion, not how well the check does on a real recording. The reply says so, and records the
@@ -22,6 +26,7 @@ truth, the injected error and every setting as provenance.
 
 from __future__ import annotations
 
+import base64
 import json
 import tempfile
 from dataclasses import asdict, dataclass
@@ -32,7 +37,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from calibrex import __version__
-from calibrex.check import lidar_rig
+from calibrex.check import camera_rig, lidar_rig
 from calibrex.check.browser import EventSink, run_request_json
 from calibrex.check.demo import (
     DEMO_PAIR,
@@ -43,8 +48,8 @@ from calibrex.check.demo import (
     write_rig_bag,
 )
 
-SIMULATION_SCHEMA = "slac.check_simulation/v0.2"
-PAIRS = (DEMO_PAIR, lidar_rig.LIDAR_PAIR)
+SIMULATION_SCHEMA = "slac.check_simulation/v0.3"
+PAIRS = (DEMO_PAIR, lidar_rig.LIDAR_PAIR, camera_rig.CAMERA_PAIR)
 SCENE_MAX_SAMPLES = 600
 """At most this many scans are sent to the page's 3D view as poses (evenly strided)."""
 SCENE_MAX_KEYFRAMES = 12
@@ -53,6 +58,18 @@ SCENE_KEYFRAME_POINTS = 900
 """lidar-lidar: each keyframe cloud is subsampled to at most this many points."""
 LIDAR_DURATION_S = (5.0, 60.0)
 """lidar-lidar recordings are shorter: each scan is ray-cast and registered in the browser."""
+CAMERA_DURATION_S = (10.0, 60.0)
+"""camera-lidar: one frame a second, and the edge alignment needs at least eight."""
+CAMERA_MAX_ERROR_DEG = 10.0
+"""camera-lidar: the edge search starts at the deployed value and is bounded near 12 deg."""
+SCENE_CAMERA_POINTS = 2500
+"""camera-lidar: each keyframe scan is subsampled to at most this many points."""
+_ROTATION_ONLY = {
+    DEMO_PAIR: "radar-imu does not judge translation (it fits the lever arm as a nuisance)",
+    camera_rig.CAMERA_PAIR: (
+        "camera-lidar does not judge translation (edge alignment sees it too weakly)"
+    ),
+}
 SYNTHETIC_NOTE = (
     "Simulated data: the verdicts show how calibrex check responds to the injected error, "
     "noise, length and motion, not its accuracy on a real recording."
@@ -72,7 +89,7 @@ class SimulationSettings:
     z_error_m: float = 0.0
     duration_s: float = 60.0
     noise_mps: float = 0.01  # radar-imu: Doppler noise
-    noise_m: float = 0.01  # lidar-lidar: range noise
+    noise_m: float = 0.01  # lidar-lidar, camera-lidar: range noise
     excitation: float = 1.0
     offset_s: float = 0.012  # radar-imu: radar-to-IMU clock offset
     seed: int = 0
@@ -81,14 +98,17 @@ class SimulationSettings:
         if self.pair not in PAIRS:
             msg = f"pair must be one of {', '.join(PAIRS)}, got {self.pair!r}"
             raise ValueError(msg)
-        if self.pair == DEMO_PAIR and any(self.error_m):
-            msg = "radar-imu does not judge translation (it fits the lever arm as a nuisance)"
-            raise ValueError(msg)
-        low_s, high_s = LIDAR_DURATION_S if self.pair == lidar_rig.LIDAR_PAIR else (10.0, 180.0)
+        if self.pair in _ROTATION_ONLY and any(self.error_m):
+            raise ValueError(_ROTATION_ONLY[self.pair])
+        low_s, high_s = {
+            lidar_rig.LIDAR_PAIR: LIDAR_DURATION_S,
+            camera_rig.CAMERA_PAIR: CAMERA_DURATION_S,
+        }.get(self.pair, (10.0, 180.0))
+        turn = CAMERA_MAX_ERROR_DEG if self.pair == camera_rig.CAMERA_PAIR else 30.0
         bounds = {
-            "roll_error_deg": (-30.0, 30.0),
-            "pitch_error_deg": (-30.0, 30.0),
-            "yaw_error_deg": (-30.0, 30.0),
+            "roll_error_deg": (-turn, turn),
+            "pitch_error_deg": (-turn, turn),
+            "yaw_error_deg": (-turn, turn),
             "x_error_m": (-0.5, 0.5),
             "y_error_m": (-0.5, 0.5),
             "z_error_m": (-0.5, 0.5),
@@ -195,6 +215,52 @@ def lidar_scene(rig: lidar_rig.LidarRig, seed: int) -> dict[str, Any]:
     }
 
 
+def camera_scene(rig: camera_rig.CameraRig, seed: int) -> dict[str, Any]:
+    """What the page's 3D view and image overlay draw for camera-lidar.
+
+    ``lidar_position_m`` / ``lidar_quat_xyzw`` are the LiDAR's pose in the world per frame.
+    ``keyframes`` are a few frames with the image (mono8, row-major, base64), the scan in the
+    LiDAR frame (subsampled) and its depth-edge points (all of them): the page projects the
+    edge points into the image with the true and with the deployed extrinsic, so a wrong
+    rotation shows as outlines slid off the image's edges.
+    ``camera`` is the pinhole model the bag's ``CameraInfo`` carries.
+    """
+
+    count = len(rig.times_s)
+    attitude, position = camera_rig.rig_pose(rig.times_s, rig.excitation)
+    rng = np.random.default_rng(seed)
+    keyframes = []
+    for frame in np.unique(np.linspace(0, count - 1, min(count, SCENE_MAX_KEYFRAMES)).astype(int)):
+        points = rig.points[frame]
+        keep = rng.choice(len(points), min(len(points), SCENE_CAMERA_POINTS), replace=False)
+        edges = points[camera_rig.depth_edges(points)]
+        keyframes.append(
+            {
+                "time_s": round(float(rig.times_s[frame]), 4),
+                "image_mono8_base64": base64.b64encode(rig.images[frame].tobytes()).decode(),
+                "lidar_points_m": np.round(points[np.sort(keep)].astype(float), 2).tolist(),
+                "lidar_edge_points_m": np.round(edges.astype(float), 3).tolist(),
+            }
+        )
+    return {
+        "kind": "camera_lidar",
+        "times_s": np.round(rig.times_s, 4).tolist(),
+        "lidar_position_m": np.round(position, 5).tolist(),
+        "lidar_quat_xyzw": np.round(attitude.as_quat(), 6).tolist(),
+        "camera": {
+            "width": camera_rig.WIDTH,
+            "height": camera_rig.HEIGHT,
+            "fx": camera_rig.FOCAL_PX,
+            "fy": camera_rig.FOCAL_PX,
+            "cx": camera_rig.CX,
+            "cy": camera_rig.CY,
+        },
+        "keyframes": keyframes,
+        "room": [list(corner) for corner in camera_rig.ROOM],
+        "obstacles": [[list(low), list(high)] for low, high in camera_rig.OBSTACLES],
+    }
+
+
 def _check(
     bag: Path, frames: Path, label: str, pair: str, emit: EventSink | None
 ) -> dict[str, Any]:
@@ -258,6 +324,41 @@ def simulate_lidar(
     return reply
 
 
+def simulate_camera(
+    settings: SimulationSettings, work_dir: Path, emit: EventSink | None = None
+) -> dict[str, Any]:
+    """camera-lidar: render and ray-cast the camera + LiDAR rig, check the deployed rotation."""
+
+    rig = camera_rig.synthetic_camera_rig(
+        duration_s=settings.duration_s,
+        noise_m=settings.noise_m,
+        excitation=settings.excitation,
+        seed=settings.seed,
+    )
+    bag = camera_rig.write_camera_bag(rig, work_dir)
+    rotation, translation = camera_rig.true_extrinsic()
+    deployed_r, deployed_t = camera_rig.deployed_extrinsic(settings.error_deg)
+    frames = camera_rig.write_camera_frames(deployed_r, deployed_t, work_dir / "deployed.yaml")
+    reply = _check(bag, frames, "simulated_camera_rig", camera_rig.CAMERA_PAIR, emit)
+    parent, child = camera_rig.CAMERA_FRAME, camera_rig.LIDAR_FRAME
+    reply["simulation"] = {
+        "schema_version": SIMULATION_SCHEMA,
+        "note": SYNTHETIC_NOTE,
+        "pair": camera_rig.CAMERA_PAIR,
+        "settings": asdict(settings),
+        "truth": _transform(parent, child, rotation, translation),
+        "deployed": _transform(parent, child, deployed_r, deployed_t),
+        "injected_error_angle_deg": float(np.degrees((rotation.inv() * deployed_r).magnitude())),
+        "injected_error_m": 0.0,
+        "deployed_frames_yaml": frames.read_text(encoding="utf-8"),
+        "scene": camera_scene(rig, settings.seed),
+        "provenance": _provenance(
+            camera_rate_hz=camera_rig.FRAME_RATE_HZ, lidar_rate_hz=camera_rig.FRAME_RATE_HZ
+        ),
+    }
+    return reply
+
+
 def simulate(
     settings: SimulationSettings, work_dir: Path, emit: EventSink | None = None
 ) -> dict[str, Any]:
@@ -265,6 +366,8 @@ def simulate(
 
     if settings.pair == lidar_rig.LIDAR_PAIR:
         return simulate_lidar(settings, work_dir, emit)
+    if settings.pair == camera_rig.CAMERA_PAIR:
+        return simulate_camera(settings, work_dir, emit)
     rig = synthetic_rig(
         duration_s=settings.duration_s,
         offset_s=settings.offset_s,

@@ -88,7 +88,7 @@ Details and real outputs: [the workflow page](tutorials/workflow.md).
     in place and never uploaded. Compared with the command line on real bags of every pair:
     same verdicts (camera pairs agree within one to two sigma). No bag yet? The
     [simulator](app/simulate.html) turns or shifts a simulated rig's calibration (IMU + radar,
-    or two LiDARs) by an amount you choose and runs the same check on it.
+    two LiDARs, or a camera and a LiDAR) by an amount you choose and runs the same check on it.
 
 -   :material-flag-checkered: **Pre-registered SOTA claims**
 

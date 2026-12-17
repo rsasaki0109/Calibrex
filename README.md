@@ -250,10 +250,13 @@ ships an older OpenCV. The page also takes `--topic-kind` and `--camera`. The
 sensor trajectory (TUM): rotation, clock offset, gyro bias, and lever arm, with held-out evidence.
 The [calibration simulator](https://rsasaki0109.github.io/Calibrex/app/simulate.html) runs
 `calibrex check` on a simulated rig with the settings you choose: `calibrex demo check`'s IMU +
-4D radar (a roll, pitch or yaw error), or two spinning LiDARs in a furnished room (a rotation and
-a translation error), with the recording length, motion and noise. It shows each axis's verdict
-next to the injected truth, and a 3D view of the rig, its sensors and, for the LiDARs, the doubled
-walls a wrong extrinsic makes. A few seconds per run; simulated data, not accuracy evidence.
+4D radar (a roll, pitch or yaw error), two spinning LiDARs in a furnished room (a rotation and
+a translation error), or a camera and a LiDAR in a hall (a rotation error, judged by edge
+alignment), with the recording length, motion and noise. It shows each axis's verdict next to
+the injected truth, and a 3D view of the rig and its sensors: for the LiDARs, the doubled walls a
+wrong extrinsic makes; for the camera, the LiDAR's depth edges projected into its image, sliding
+off the outlines when the extrinsic is wrong. A few seconds per run; simulated data, not
+accuracy evidence.
 
 **When an axis is not observable, it says why and what would fix it.** For a lever-arm (translation)
 axis `calibrex check` and `calibrex estimate` name the rotation the recording lacks, or how much more
