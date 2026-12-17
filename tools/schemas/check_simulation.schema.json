@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "CheckSimulation",
-  "description": "The simulation block of a calibrex.check.simulate reply (docs/app/simulate.html): settings, truth, deployed value and provenance of one synthetic IMU + 4D radar check.",
+  "description": "The simulation block of a calibrex.check.simulate reply (docs/app/simulate.html): the pair, settings, truth, deployed value, 3D scene and provenance of one synthetic check.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -12,6 +12,7 @@
     "truth",
     "deployed",
     "injected_error_angle_deg",
+    "injected_error_m",
     "deployed_frames_yaml",
     "scene",
     "provenance"
@@ -53,122 +54,22 @@
           "type": "number"
         }
       }
-    }
-  },
-  "properties": {
-    "schema_version": {
-      "const": "slac.check_simulation/v0.1"
     },
-    "note": {
-      "type": "string",
-      "minLength": 1
-    },
-    "pair": {
-      "const": "radar-imu"
-    },
-    "settings": {
+    "radar_scene": {
       "type": "object",
       "additionalProperties": false,
+      "description": "radar-imu: per strided radar scan, the IMU pose in the world and the radar-measured ego velocity (radar frame).",
       "required": [
-        "roll_error_deg",
-        "pitch_error_deg",
-        "yaw_error_deg",
-        "duration_s",
-        "noise_mps",
-        "excitation",
-        "offset_s",
-        "seed"
-      ],
-      "properties": {
-        "roll_error_deg": {
-          "type": "number",
-          "minimum": -30,
-          "maximum": 30
-        },
-        "pitch_error_deg": {
-          "type": "number",
-          "minimum": -30,
-          "maximum": 30
-        },
-        "yaw_error_deg": {
-          "type": "number",
-          "minimum": -30,
-          "maximum": 30
-        },
-        "duration_s": {
-          "type": "number",
-          "minimum": 10,
-          "maximum": 180
-        },
-        "noise_mps": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 1
-        },
-        "excitation": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 2
-        },
-        "offset_s": {
-          "type": "number",
-          "minimum": -0.2,
-          "maximum": 0.2
-        },
-        "seed": {
-          "type": "integer",
-          "minimum": 0
-        }
-      }
-    },
-    "truth": {
-      "$ref": "#/$defs/transform"
-    },
-    "deployed": {
-      "$ref": "#/$defs/transform"
-    },
-    "injected_error_angle_deg": {
-      "type": "number",
-      "minimum": 0
-    },
-    "deployed_frames_yaml": {
-      "type": "string"
-    },
-    "provenance": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "generator",
-        "calibrex_version",
-        "imu_rate_hz",
-        "radar_rate_hz"
-      ],
-      "properties": {
-        "generator": {
-          "const": "calibrex.check.simulate"
-        },
-        "calibrex_version": {
-          "type": "string"
-        },
-        "imu_rate_hz": {
-          "type": "number"
-        },
-        "radar_rate_hz": {
-          "type": "number"
-        }
-      }
-    },
-    "scene": {
-      "type": "object",
-      "additionalProperties": false,
-      "description": "One entry per strided radar scan: the IMU pose in the world and the radar-measured ego velocity (radar frame).",
-      "required": [
+        "kind",
         "times_s",
         "imu_position_m",
         "imu_quat_xyzw",
         "radar_velocity_mps"
       ],
       "properties": {
+        "kind": {
+          "const": "radar_velocity"
+        },
         "times_s": {
           "type": "array",
           "items": {
@@ -210,6 +111,315 @@
           }
         }
       }
+    },
+    "lidar_scene": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "lidar-lidar: per strided scan, the reference LiDAR's pose in the world; a few keyframes with both clouds in their own sensor frames (subsampled); the room's boxes.",
+      "required": [
+        "kind",
+        "times_s",
+        "reference_position_m",
+        "reference_quat_xyzw",
+        "keyframes",
+        "room",
+        "obstacles"
+      ],
+      "properties": {
+        "kind": {
+          "const": "lidar_clouds"
+        },
+        "times_s": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 600
+        },
+        "reference_position_m": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          }
+        },
+        "reference_quat_xyzw": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 4,
+            "maxItems": 4
+          }
+        },
+        "keyframes": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "time_s",
+              "reference_points_m",
+              "target_points_m"
+            ],
+            "properties": {
+              "time_s": {
+                "type": "number"
+              },
+              "reference_points_m": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "maxItems": 900
+              },
+              "target_points_m": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "maxItems": 900
+              }
+            }
+          }
+        },
+        "room": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "obstacles": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        }
+      }
     }
-  }
+  },
+  "properties": {
+    "schema_version": {
+      "const": "slac.check_simulation/v0.2"
+    },
+    "note": {
+      "type": "string",
+      "minLength": 1
+    },
+    "pair": {
+      "enum": [
+        "radar-imu",
+        "lidar-lidar"
+      ]
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair",
+        "roll_error_deg",
+        "pitch_error_deg",
+        "yaw_error_deg",
+        "x_error_m",
+        "y_error_m",
+        "z_error_m",
+        "duration_s",
+        "noise_mps",
+        "noise_m",
+        "excitation",
+        "offset_s",
+        "seed"
+      ],
+      "properties": {
+        "pair": {
+          "enum": [
+            "radar-imu",
+            "lidar-lidar"
+          ]
+        },
+        "roll_error_deg": {
+          "type": "number",
+          "minimum": -30,
+          "maximum": 30
+        },
+        "pitch_error_deg": {
+          "type": "number",
+          "minimum": -30,
+          "maximum": 30
+        },
+        "yaw_error_deg": {
+          "type": "number",
+          "minimum": -30,
+          "maximum": 30
+        },
+        "x_error_m": {
+          "type": "number",
+          "minimum": -0.5,
+          "maximum": 0.5
+        },
+        "y_error_m": {
+          "type": "number",
+          "minimum": -0.5,
+          "maximum": 0.5
+        },
+        "z_error_m": {
+          "type": "number",
+          "minimum": -0.5,
+          "maximum": 0.5
+        },
+        "duration_s": {
+          "type": "number",
+          "minimum": 5,
+          "maximum": 180
+        },
+        "noise_mps": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "noise_m": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.2
+        },
+        "excitation": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "offset_s": {
+          "type": "number",
+          "minimum": -0.2,
+          "maximum": 0.2
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "truth": {
+      "$ref": "#/$defs/transform"
+    },
+    "deployed": {
+      "$ref": "#/$defs/transform"
+    },
+    "injected_error_angle_deg": {
+      "type": "number",
+      "minimum": 0
+    },
+    "injected_error_m": {
+      "type": "number",
+      "minimum": 0
+    },
+    "deployed_frames_yaml": {
+      "type": "string"
+    },
+    "scene": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/radar_scene"
+        },
+        {
+          "$ref": "#/$defs/lidar_scene"
+        }
+      ]
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "generator",
+        "calibrex_version"
+      ],
+      "properties": {
+        "generator": {
+          "const": "calibrex.check.simulate"
+        },
+        "calibrex_version": {
+          "type": "string"
+        },
+        "imu_rate_hz": {
+          "type": "number"
+        },
+        "radar_rate_hz": {
+          "type": "number"
+        },
+        "lidar_rate_hz": {
+          "type": "number"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "pair": {
+            "const": "radar-imu"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "scene": {
+            "$ref": "#/$defs/radar_scene"
+          },
+          "injected_error_m": {
+            "const": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "pair": {
+            "const": "lidar-lidar"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "scene": {
+            "$ref": "#/$defs/lidar_scene"
+          }
+        }
+      }
+    }
+  ]
 }

@@ -102,9 +102,10 @@ Axes the data did not observe are marked `NOT MEASURED`, never written as measur
 - [Check a bag in the browser](app/check.html): drop a rosbag2 and plan, check or estimate
   with no install; the files never leave the page
   ([how it works](tutorials/calibrex_check.md#plan-and-run-a-bag-in-the-browser)).
-- [Simulate a calibration error in the browser](app/simulate.html): turn a simulated IMU +
-  4D radar rig's deployed mounting, shorten the recording, add noise or hold the rig still,
-  and watch `calibrex check` pass, fail or stay inconclusive.
+- [Simulate a calibration error in the browser](app/simulate.html): turn or shift the
+  deployed mounting of a simulated IMU + 4D radar rig or dual-LiDAR rig, shorten the
+  recording, add noise or change the motion, and watch `calibrex check` pass, fail or stay
+  inconclusive, with a 3D view of the rig and, for the LiDARs, their point clouds.
 - [Browser calibration](tutorials/browser_calibration.md): calibrate an IMU against
   a trajectory without installing anything; data stays in the page.
 - [Calibration CI](tutorials/calibration_ci.md): gate a pipeline on calibration evidence.
