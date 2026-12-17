@@ -72,31 +72,164 @@
     return edges;
   };
 
-  // The radar looks along its +x axis (the simulator's points lie at x = 1..12 m); the IMU's top is +z.
-  const IMU_MODEL = [
-    ...boxFaces({ c: [0, 0, 0], h: [0.02, 0.02, 0.0075], color: "#1e293b", faces: { "+z": "#334155" } }),
-    ...boxFaces({ c: [0.013, 0.013, 0.0085], h: [0.004, 0.004, 0.001], color: "#f8fafc" }),  // pin-1 mark: +x +y corner
-  ];
+  // Building blocks for the detailed models. Every part is built in its own frame and placed
+  // with a rotation R (row-major 3x3) and an offset t. A face may carry flat decals (printed or
+  // inset details: antenna patches, LEDs, holes) painted right after it; smooth faces (curved
+  // sides) are drawn without outlines so a cylinder reads as one surface.
+  const I3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  const Z_TO_X = [0, 0, 1, 0, 1, 0, -1, 0, 0];    // a part built about +z, pointing along +x
+  const Z_TO_NX = [0, 0, -1, 0, 1, 0, 1, 0, 0];   // ... along -x
+  const place = (faces, R = I3, t = [0, 0, 0]) => faces.map((f) => ({
+    ...f, points: f.points.map((p) => add(apply(R, p), t)), normal: apply(R, f.normal),
+    decals: f.decals && f.decals.map((d) => ({ ...d, points: d.points.map((p) => add(apply(R, p), t)) })),
+  }));
+  // A cylinder or cone about z from z0 (radius r0) to z1 (radius r1); n sides, rotated by phase.
+  // stripes alternates the side colours (a knurled ring); caps: null leaves an end open.
+  const cylinder = ({ r, r0 = r, r1 = r, z0, z1, n = 24, phase = 0, side, top = side, bottom = side, smooth = true, stripes = null, topDecals = null }) => {
+    const ring = (radius, z) => Array.from({ length: n }, (_, i) => {
+      const a = phase + 2 * Math.PI * i / n; return [radius * Math.cos(a), radius * Math.sin(a), z];
+    });
+    const lo = ring(r0, z0), hi = ring(r1, z1), faces = [], slope = (r0 - r1) / (z1 - z0);
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n, a = phase + 2 * Math.PI * (i + 0.5) / n, m = Math.hypot(1, slope);
+      faces.push({ points: [lo[i], lo[j], hi[j], hi[i]], normal: [Math.cos(a) / m, Math.sin(a) / m, slope / m],
+        color: stripes ? stripes[i % stripes.length] : side, smooth: smooth && !stripes });
+    }
+    if (top) faces.push({ points: hi, normal: [0, 0, 1], color: top, decals: topDecals || undefined });
+    if (bottom) faces.push({ points: lo.slice().reverse(), normal: [0, 0, -1], color: bottom });
+    return faces;
+  };
+  // Flat decals in a plane spanned by unit vectors u and v about a centre.
+  const disc = (c, u, v, r, color, n = 16) => ({ color, points: Array.from({ length: n }, (_, i) => {
+    const a = 2 * Math.PI * i / n; return add(c, add(scale(u, r * Math.cos(a)), scale(v, r * Math.sin(a))));
+  }) });
+  const rect = (c, u, v, hu, hv, color) => ({ color, points: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => add(c, add(scale(u, a * hu), scale(v, b * hv)))) });
+  const arrow = (c, u, v, length, width, color) => ({ color, points: [
+    add(c, scale(v, -width / 2)), add(c, add(scale(u, length * 0.62), scale(v, -width / 2))), add(c, add(scale(u, length * 0.62), scale(v, -width * 1.4))),
+    add(c, scale(u, length)), add(c, add(scale(u, length * 0.62), scale(v, width * 1.4))), add(c, add(scale(u, length * 0.62), scale(v, width / 2))), add(c, scale(v, width / 2)),
+  ] });
+  // Decals on one face of a box built by boxFaces.
+  const withDecals = (faces, name, decals) => {
+    const normal = { "-x": [-1, 0, 0], "+x": [1, 0, 0], "-y": [0, -1, 0], "+y": [0, 1, 0], "-z": [0, 0, -1], "+z": [0, 0, 1] }[name];
+    return faces.map((f) => (f.normal.every((v, i) => v === normal[i]) ? { ...f, decals: [...(f.decals || []), ...decals] } : f));
+  };
+  const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
+
+  // The IMU: a 4 x 4 mm-class MEMS package (drawn at 4 cm, like an evaluation module) with
+  // gull-wing leads on a green breakout board. Its top is +z; the board's silkscreen shows the
+  // x (red) and y (green) axes, and the white dot is pin 1 at the +x +y corner.
+  const IMU_MODEL = (() => {
+    const parts = [];
+    const board = boxFaces({ c: [0, 0, -0.0083], h: [0.032, 0.032, 0.0008], color: "#166534" });
+    const holes = [];
+    for (const [x, y] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      holes.push(disc([0.027 * x, 0.027 * y, -0.0075], X, Y, 0.0028, "#e5e7eb"), disc([0.027 * x, 0.027 * y, -0.0075], X, Y, 0.0015, "#0f172a"));
+    }
+    parts.push(...withDecals(board, "+z", [
+      ...holes,
+      arrow([-0.03, -0.024, -0.0075], X, Y, 0.012, 0.0012, "#ef4444"),
+      arrow([-0.03, -0.024, -0.0075], Y, scale(X, -1), 0.012, 0.0012, "#22c55e"),
+    ]));
+    parts.push(...withDecals(
+      boxFaces({ c: [0, 0, 0], h: [0.02, 0.02, 0.0075], color: "#1e293b", faces: { "+z": "#334155" } }), "+z", [
+        disc([0.013, 0.013, 0.0075], X, Y, 0.0025, "#f8fafc"),                // pin-1 mark: +x +y corner
+        rect([-0.002, -0.004, 0.0075], X, Y, 0.011, 0.0012, "#64748b"),       // laser-etched marking
+        rect([-0.004, -0.009, 0.0075], X, Y, 0.009, 0.0012, "#64748b"),
+      ]));
+    for (let i = 0; i < 6; i++) {
+      const s = -0.0145 + i * 0.0058;
+      for (const [c, h] of [[[0.0225, s, -0.0055], [0.0025, 0.0011, 0.0007]], [[-0.0225, s, -0.0055], [0.0025, 0.0011, 0.0007]],
+                            [[s, 0.0225, -0.0055], [0.0011, 0.0025, 0.0007]], [[s, -0.0225, -0.0055], [0.0011, 0.0025, 0.0007]]]) {
+        parts.push(...boxFaces({ c, h, color: "#cbd5e1" }));
+      }
+    }
+    return parts;
+  })();
+
+  // The 4D radar: aluminium housing, radome at +x with its transmit (amber) and receive (teal)
+  // patch antennas, a finned heat sink and the connector with its cable at the back, and two
+  // mounting tabs.
   const RADAR_HOUSING = { c: [-0.015, 0, 0], h: [0.015, 0.05, 0.035], color: "#cbd5e1", faces: { "+x": "#0d9488" } };  // radome at +x
-  const RADAR_MODEL = [
-    ...boxFaces(RADAR_HOUSING),
-    ...boxFaces({ c: [-0.036, 0, -0.018], h: [0.006, 0.014, 0.009], color: "#475569" }),  // connector at the back
-  ];
+  const RADAR_MODEL = (() => {
+    const patches = [];
+    for (let i = 0; i < 3; i++) patches.push(rect([0, -0.03 + i * 0.012, 0.022], Y, Z, 0.0035, 0.0045, "#fbbf24"));   // TX
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) patches.push(rect([0, 0.004 + i * 0.011, -0.004 - j * 0.017], Y, Z, 0.0032, 0.0055, "#5eead4"));  // RX
+    patches.push(rect([0, -0.018, -0.012], Y, Z, 0.018, 0.012, "#115e59"));  // RF shield
+    const housing = withDecals(boxFaces(RADAR_HOUSING), "+x", patches);
+    const parts = [...withDecals(housing, "+z", [disc([-0.022, -0.038, 0.035], X, Y, 0.002, "#22c55e")])];  // status LED
+    // bezel around the radome
+    for (const [c, h] of [[[0.001, 0, 0.0335], [0.002, 0.05, 0.0015]], [[0.001, 0, -0.0335], [0.002, 0.05, 0.0015]],
+                          [[0.001, 0.0485, 0], [0.002, 0.0015, 0.032]], [[0.001, -0.0485, 0], [0.002, 0.0015, 0.032]]]) {
+      parts.push(...boxFaces({ c, h, color: "#94a3b8" }));
+    }
+    for (let i = 0; i < 7; i++) parts.push(...boxFaces({ c: [-0.034, -0.039 + i * 0.013, 0.012], h: [0.004, 0.0013, 0.02], color: "#64748b" }));  // heat-sink fins
+    parts.push(...withDecals(boxFaces({ c: [-0.036, 0, -0.018], h: [0.006, 0.014, 0.009], color: "#475569" }), "-x",   // connector at the back
+      [rect([-0.042, 0, -0.018], Y, Z, 0.01, 0.005, "#0f172a")]));
+    parts.push(...place(cylinder({ r: 0.0045, z0: 0, z1: 0.02, n: 12, side: "#111827" }), Z_TO_NX, [-0.042, 0, -0.018]));  // cable
+    for (const y of [1, -1]) {
+      parts.push(...withDecals(boxFaces({ c: [-0.026, 0.057 * y, 0], h: [0.004, 0.007, 0.02], color: "#94a3b8" }), "+x",
+        [disc([-0.022, 0.058 * y, 0.01], Y, Z, 0.0022, "#334155"), disc([-0.022, 0.058 * y, -0.01], Y, Z, 0.0022, "#334155")]));
+    }
+    return parts;
+  })();
   const RADAR_FOV = { range: 2.5, azimuthDeg: 50, elevationDeg: 15 };  // range in axis lengths (drawn, not the real range)
-  // A 16-beam spinning LiDAR, about 10 cm across; the cable leaves at -x, so the puck's heading shows.
-  const PUCK = { r: 0.052, h: 0.036, n: 16, side: "#334155", cap: "#94a3b8" };
+
+  // A 16-beam spinning LiDAR, about 10 cm across: base flange, ribbed aluminium body, the dark
+  // optical window band, a chamfered top cap with an arrow along +x, a status LED at +x and the
+  // cable gland and cable at -x, so the puck's heading shows.
+  const PUCK = { r: 0.052, h: 0.036, n: 16, side: "#334155", cap: "#94a3b8" };  // the ghost's outline
   const LIDAR_MODEL = [
-    ...prismFaces(PUCK),
-    ...prismFaces({ r: 0.0535, h: 0.009, n: 16, side: "#0f766e", cap: "#0f766e" }).filter((f) => f.normal[2] === 0),  // optical window band
-    ...boxFaces({ c: [-0.062, 0, -0.025], h: [0.012, 0.008, 0.006], color: "#0f172a" }),  // cable gland at -x
+    ...cylinder({ r: 0.0545, z0: -0.036, z1: -0.031, n: 32, side: "#1f2937" }),
+    ...cylinder({ r: 0.052, z0: -0.031, z1: -0.009, n: 32, side: "#475569", top: null, bottom: null }),
+    ...cylinder({ r: 0.0528, z0: -0.026, z1: -0.0245, n: 32, side: "#334155", top: null, bottom: null }),
+    ...cylinder({ r: 0.0528, z0: -0.019, z1: -0.0175, n: 32, side: "#334155", top: null, bottom: null }),
+    ...cylinder({ r: 0.0512, z0: -0.009, z1: 0.012, n: 32, side: "#134e4a", top: null, bottom: null }),   // optical window band
+    ...cylinder({ r: 0.0512, z0: -0.0015, z1: 0.0005, n: 32, side: "#2dd4bf", top: null, bottom: null }), // glint on the window
+    ...cylinder({ r: 0.052, z0: 0.012, z1: 0.03, n: 32, side: "#64748b", top: null, bottom: null }),
+    ...cylinder({ r0: 0.052, r1: 0.046, z0: 0.03, z1: 0.036, n: 32, side: "#94a3b8", top: "#94a3b8", topDecals: [
+      disc([0, 0, 0.036], X, Y, 0.032, "#7b8ba1", 32),
+      disc([0, 0, 0.036], X, Y, 0.029, "#94a3b8", 32),
+      arrow([-0.012, 0, 0.036], X, Y, 0.026, 0.004, "#0d9488"),
+    ] }),
+    ...boxFaces({ c: [0.0522, 0, -0.02], h: [0.0012, 0.004, 0.0022], color: "#22c55e" }),               // status LED at +x
+    ...place(cylinder({ r: 0.0075, z0: 0, z1: 0.012, n: 12, side: "#0f172a" }), Z_TO_NX, [-0.051, 0, -0.022]),  // cable gland
+    ...place(cylinder({ r: 0.0042, z0: 0.012, z1: 0.06, n: 10, side: "#111827" }), Z_TO_NX, [-0.051, 0, -0.022]),  // cable
   ];
-  // A machine-vision camera in its optical frame (x right, y down, z forward): body, lens along +z.
-  const offset = (faces, d) => faces.map((f) => ({ ...f, points: f.points.map((p) => add(p, d)) }));
-  const CAMERA_BODY = { c: [0, 0, -0.025], h: [0.03, 0.03, 0.025], color: "#1e293b", faces: { "-y": "#475569" } };
-  const CAMERA_MODEL = [
-    ...boxFaces(CAMERA_BODY),
-    ...offset(prismFaces({ r: 0.019, h: 0.012, n: 12, side: "#0f172a", cap: "#0d9488" }), [0, 0, 0.012]),  // lens, glass at +z
-  ];
+
+  // A machine-vision camera in its optical frame (x right, y down, z forward): chamfered body with
+  // cooling fins on top (-y), a silver C-mount, a lens with a knurled focus ring and blue-coated
+  // glass at +z, a mounting plate underneath (+y), and the GigE port and status LED at the back.
+  const CAMERA_MODEL = (() => {
+    const back = -0.05;
+    const parts = [
+      ...cylinder({ r: 0.0325, z0: back, z1: -0.004, n: 8, phase: Math.PI / 8, side: "#1f2937", top: "#111827", bottom: "#334155", smooth: false }),
+    ];
+    // back panel details (the bottom cap faces -z)
+    const backFace = parts[parts.length - 1];
+    backFace.decals = [
+      rect([0.008, 0.006, back], X, Y, 0.008, 0.006, "#0f172a"),         // GigE port
+      rect([0.008, 0.006, back], X, Y, 0.006, 0.0035, "#facc15"),
+      disc([-0.012, -0.012, back], X, Y, 0.0022, "#22c55e"),             // status LED
+      disc([-0.012, 0.012, back], X, Y, 0.0035, "#0f172a"),              // power / IO
+      rect([-0.002, -0.018, back], X, Y, 0.012, 0.002, "#94a3b8"),       // label
+    ];
+    for (let i = 0; i < 5; i++) parts.push(...boxFaces({ c: [-0.016 + i * 0.008, -0.0322, -0.027], h: [0.0012, 0.0022, 0.02], color: "#374151" }));  // fins
+    parts.push(...withDecals(boxFaces({ c: [0, 0.0316, -0.027], h: [0.02, 0.0016, 0.021], color: "#6b7280" }), "+y",
+      [disc([0, 0.0332, -0.027], X, Z, 0.003, "#1f2937"), disc([0, 0.0332, -0.012], X, Z, 0.0018, "#1f2937"), disc([0, 0.0332, -0.042], X, Z, 0.0018, "#1f2937")]));  // mounting plate
+    parts.push(
+      ...cylinder({ r: 0.0225, z0: -0.004, z1: 0.0, n: 24, side: "#d1d5db", top: null, bottom: null }),         // C-mount
+      ...cylinder({ r: 0.019, z0: 0.0, z1: 0.034, n: 24, side: "#111827", top: null, bottom: null }),          // lens barrel
+      ...cylinder({ r: 0.0207, z0: 0.008, z1: 0.019, n: 36, stripes: ["#1f2937", "#030712"], top: null, bottom: null }),  // focus ring
+      ...cylinder({ r: 0.0198, z0: 0.023, z1: 0.026, n: 24, side: "#4b5563", top: null, bottom: null }),         // aperture ring
+      ...cylinder({ r0: 0.019, r1: 0.0215, z0: 0.034, z1: 0.039, n: 24, side: "#111827", top: "#0c4a6e", bottom: null, topDecals: [
+        disc([0, 0, 0.039], X, Y, 0.0175, "#0f172a", 24),
+        disc([0, 0, 0.039], X, Y, 0.0155, "#155e75", 24),
+        disc([0, 0, 0.039], X, Y, 0.009, "#0e7490", 24),
+        disc([-0.006, -0.006, 0.039], X, Y, 0.0025, "#a5f3fc", 12),  // reflection
+      ] }),
+    );
+    return parts;
+  })();
   const FRUSTUM_RANGE = 1.6;  // m, drawn
   const LIGHT = (() => { const l = [0.35, 0.25, 0.9], n = Math.hypot(...l); return l.map((v) => v / n); })();
   const shade = (hex, factor) => {
@@ -211,7 +344,7 @@
       this.center = lo.map((v, k) => (v + hi[k]) / 2);
       this.extent = Math.max(...hi.map((v, k) => v - lo[k]));
       this.floor = lo[2];
-      this.axisLength = 0.25;
+      this.axisLength = 0.15;
       this.modelScale = 1;  // the clouds start at the sensors: everything stays at real scale
     }
 
@@ -258,7 +391,7 @@
       this.center = lo.map((v, k) => (v + hi[k]) / 2);
       this.extent = Math.max(...hi.map((v, k) => v - lo[k]));
       this.floor = lo[2];
-      this.axisLength = 0.25;
+      this.axisLength = 0.15;
       this.modelScale = 1;
     }
 
@@ -299,7 +432,8 @@
       this.canvas.addEventListener("wheel", (e) => { e.preventDefault(); this.zoom(Math.exp(e.deltaY * 0.001)); }, { passive: false });
     }
     defaultDistance() {
-      if (this.mode === "lidar" || this.mode === "camera") return this.follow.checked ? 3.5 : 1.1 * this.extent;
+      if (this.mode === "lidar") return this.follow.checked ? 0.7 : 1.1 * this.extent;
+      if (this.mode === "camera") return this.follow.checked ? 0.75 : 1.1 * this.extent;
       return this.follow.checked ? 0.45 * this.modelScale : 1.25 * this.extent + 0.6;
     }
     zoom(factor) { this.view.distance = Math.max(0.15, Math.min(60, this.view.distance * factor)); this.draw(); }
@@ -340,11 +474,11 @@
         g.strokeStyle = stroke; g.lineWidth = lineWidth; g.setLineDash(dash);
         g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); g.setLineDash([]);
       };
-      const polygon = (points, fill, stroke, alpha = 1, dash = []) => {
+      const polygon = (points, fill, stroke, alpha = 1, dash = [], strokeWidth = 1) => {
         const q = points.map(project); if (q.some((v) => !v)) return;
         g.beginPath(); q.forEach((v, i) => (i ? g.lineTo(v[0], v[1]) : g.moveTo(v[0], v[1]))); g.closePath();
         g.globalAlpha = alpha; if (fill) { g.fillStyle = fill; g.fill(); }
-        g.globalAlpha = 1; if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1; g.setLineDash(dash); g.stroke(); g.setLineDash([]); }
+        g.globalAlpha = 1; if (stroke) { g.strokeStyle = stroke; g.lineWidth = strokeWidth; g.setLineDash(dash); g.stroke(); g.setLineDash([]); }
       };
       // Solid models: back faces culled, the rest painted far to near with simple lighting.
       const faces = [];
@@ -354,11 +488,20 @@
           const centre = scale(points.reduce(add), 1 / points.length), view = sub(centre, project.eye);
           if (n[0]*view[0] + n[1]*view[1] + n[2]*view[2] >= 0) continue;
           const projected = project(centre); if (!projected) continue;
-          const light = 0.55 + 0.45 * Math.max(0, n[0]*LIGHT[0] + n[1]*LIGHT[1] + n[2]*LIGHT[2]);
-          faces.push({ points, depth: projected[2], fill: shade(face.color, light) });
+          const key = Math.max(0, n[0]*LIGHT[0] + n[1]*LIGHT[1] + n[2]*LIGHT[2]);
+          const fillLight = Math.max(0, -(n[0]*LIGHT[0] + n[1]*LIGHT[1]) * 0.6 - n[2] * 0.2);
+          const light = 0.5 + 0.5 * key + 0.18 * fillLight;
+          const lift = scale(face.normal, 2e-4);  // decals sit just above their face
+          const decals = (face.decals || []).map((d) => ({ points: d.points.map((v) => add(origin, scale(apply(R, add(v, lift)), k))), fill: shade(d.color, light) }));
+          faces.push({ points, depth: projected[2], fill: shade(face.color, light), smooth: face.smooth, decals });
         }
       };
-      const paintModels = () => faces.sort((a, b) => b.depth - a.depth).forEach((f) => polygon(f.points, f.fill, "rgba(15,23,42,.45)"));
+      // Curved sides are drawn edge to edge in their own colour (no seams); flat faces get a
+      // thin outline. Decals are painted right after their face.
+      const paintModels = () => faces.sort((a, b) => b.depth - a.depth).forEach((f) => {
+        polygon(f.points, f.fill, f.smooth ? f.fill : "rgba(15,23,42,.35)", 1, [], 0.6);
+        for (const d of f.decals) polygon(d.points, d.fill, d.fill, 1, [], 0.4);
+      });
       const ghost = (edges, origin, R, k) => edges.forEach(([a, b]) => line(add(origin, scale(apply(R, a), k)), add(origin, scale(apply(R, b), k)), color("--fail"), 1.5, [4, 3]));
       const axes = (origin, R, length) => {
         for (let axis = 0; axis < 3; axis++) {

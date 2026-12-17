@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Detailed sensor models in the simulator's 3D view. The IMU is a MEMS package with
+  gull-wing leads on a breakout board, which carries its x/y axes in silkscreen and a pin-1
+  mark. The radar has transmit and receive patch antennas on its radome, a bezel, a finned
+  heat sink, a connector and cable, and mounting tabs. The LiDAR has a base flange, a ribbed
+  body, a dark window band, a top cap with an arrow along +x, a status LED and a cable gland.
+  The camera has a chamfered body with cooling fins, a C-mount, a lens with a knurled focus
+  ring and coated glass, a mounting plate, and a back panel with port and LED. The renderer
+  adds decals, seamless curved surfaces and a fill light. The follow view now starts closer to
+  the LiDAR and camera rigs.
+
 - Camera-LiDAR pair in the browser calibration simulator
   ([`app/simulate.html`](docs/app/simulate.html)). A pinhole camera (320 x 240) and a
   32-beam LiDAR on a hand-held rig walk the aisle of a 20 x 14 x 5 m hall with pillars and
