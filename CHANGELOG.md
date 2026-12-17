@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- LiDAR-LiDAR pair in the browser calibration simulator
+  ([`app/simulate.html`](docs/app/simulate.html)). Two 16-beam spinning LiDARs on a
+  hand-held rig are ray-cast analytically at 10 Hz in a furnished 12 x 8 x 4 m room
+  (`calibrex.check.lidar_rig`), and `calibrex check lidar-lidar` runs on a deployed
+  extrinsic turned and shifted by the chosen error, which is applied about and along the
+  first LiDAR's axes, the axes the check reports. Rotation and translation are both judged:
+  a 20 s run takes about 10 s in the browser. The 3D view shows both LiDARs at real size in
+  the room, with keyframe clouds: the first scan, and the second placed with the true (teal)
+  and the deployed (red) extrinsic, so a wrong calibration shows as doubled walls.
+  - The simulation block is now `slac.check_simulation/v0.2`. It adds `pair`, the
+    `x/y/z_error_m` and `noise_m` settings, `injected_error_m` and the `lidar_clouds` scene,
+    and gives each scene a `kind`. radar-imu refuses a translation error, because that pair
+    fits the lever arm as a nuisance and does not judge it.
+  - Tests check that each injected axis fails alone and is measured within 0.1° or 5 mm,
+    that an error inside the tolerance passes, and that the scene's clouds lie on the room's
+    surfaces with the true extrinsic and leave them with a wrong one.
+
 - Sensor models in the simulator's 3D view. An IMU chip and a 4D radar unit
   (teal radome facing +x, where the simulated radar sees) sit on a mounting bar, with the
   radar's field of view. A dashed red ghost of the radar and its field of view shows where

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Calibrex Calibration Simulator</title>
-<meta name="description" content="Inject a mounting error into a simulated IMU + 4D radar rig, change the noise, the recording length and the motion, and watch calibrex check judge it in your browser.">
+<meta name="description" content="Inject a mounting error into a simulated IMU + 4D radar rig or a dual-LiDAR rig, change the noise, the recording length and the motion, and watch calibrex check judge it in your browser.">
 <link rel="icon" type="image/svg+xml" href="../assets/brand/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -48,6 +48,14 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
 .downloads { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 8px; }
 .downloads button { font-size: .85rem; padding: 6px 12px; }
 .empty { color: var(--muted); }
+.pair-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+.pair-switch label { cursor: pointer; }
+.pair-switch input { position: absolute; opacity: 0; }
+.pair-switch span { display: block; text-align: center; padding: 8px 6px; border: 1px solid var(--line); border-radius: 10px; font-size: .9rem; font-weight: 600; }
+.pair-switch input:checked + span { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.pair-switch input:focus-visible + span { outline: 2px solid var(--accent); }
+.pair-note { font-size: .82rem; color: var(--muted); margin: 0 0 10px; }
+[hidden] { display: none !important; }
 .scene-wrap { position: relative; }
 .scene-canvas { width: 100%; height: 420px; display: block; border: 1px solid var(--line); border-radius: 10px; touch-action: none; cursor: grab; }
 .scene-canvas:active { cursor: grabbing; }
@@ -81,23 +89,20 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
   <div class="intro">
     <div class="eyebrow">CALIBREX / SIMULATOR</div>
     <h1>Break the calibration. Watch the check catch it.</h1>
-    <p>A simulated hand-held IMU + 4D radar rig, the same one <code>calibrex demo check</code> uses.
-      Turn the deployed mounting away from the truth, shorten the recording, add radar noise or hold
-      the rig still, then run the real <code>calibrex check</code> on it. It runs here under Pyodide;
-      nothing is uploaded.</p>
+    <p>Pick a simulated sensor pair, turn or shift the deployed mounting away from the truth, shorten the
+      recording, add noise or change the motion, then run the real <code>calibrex check</code> on it. It runs
+      here under Pyodide; nothing is uploaded.</p>
   </div>
 
   <div class="sim">
     <section class="card" aria-labelledby="settings-title">
       <h2 id="settings-title">Settings</h2>
-      <div class="presets" role="group" aria-label="Presets">
-        <button type="button" data-preset="good">Correct</button>
-        <button type="button" data-preset="pitch">Pitch 4°</button>
-        <button type="button" data-preset="small">Small error</button>
-        <button type="button" data-preset="short">Too short</button>
-        <button type="button" data-preset="still">Barely moving</button>
-        <button type="button" data-preset="noisy">Noisy radar</button>
+      <div class="pair-switch" role="radiogroup" aria-label="Sensor pair">
+        <label><input type="radio" name="pair" value="radar-imu" checked><span>IMU + 4D radar</span></label>
+        <label><input type="radio" name="pair" value="lidar-lidar"><span>Two LiDARs</span></label>
       </div>
+      <p class="pair-note" id="pair-note"></p>
+      <div class="presets" id="presets" role="group" aria-label="Presets"></div>
 
       <h3>Deployed calibration error</h3>
       <div class="control"><label for="roll_error_deg">Roll error</label><output for="roll_error_deg"></output>
@@ -106,16 +111,25 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
         <input id="pitch_error_deg" type="range" min="-10" max="10" step="0.1" value="0" data-unit="°"></div>
       <div class="control"><label for="yaw_error_deg">Yaw error</label><output for="yaw_error_deg"></output>
         <input id="yaw_error_deg" type="range" min="-10" max="10" step="0.1" value="0" data-unit="°"></div>
+      <div class="control" data-pairs="lidar-lidar"><label for="x_error_m">x shift</label><output for="x_error_m"></output>
+        <input id="x_error_m" type="range" min="-0.3" max="0.3" step="0.005" value="0" data-unit=" cm" data-scale="100"></div>
+      <div class="control" data-pairs="lidar-lidar"><label for="y_error_m">y shift</label><output for="y_error_m"></output>
+        <input id="y_error_m" type="range" min="-0.3" max="0.3" step="0.005" value="0" data-unit=" cm" data-scale="100"></div>
+      <div class="control" data-pairs="lidar-lidar"><label for="z_error_m">z shift</label><output for="z_error_m"></output>
+        <input id="z_error_m" type="range" min="-0.3" max="0.3" step="0.005" value="0" data-unit=" cm" data-scale="100">
+        <small>About and along the first LiDAR's axes, the axes the check reports.</small></div>
 
       <h3>Recording</h3>
       <div class="control"><label for="duration_s">Length</label><output for="duration_s"></output>
         <input id="duration_s" type="range" min="10" max="180" step="5" value="60" data-unit=" s">
-        <small>The radar-IMU check needs at least five 10 s windows.</small></div>
+        <small id="duration-note"></small></div>
       <div class="control"><label for="excitation">Motion</label><output for="excitation"></output>
         <input id="excitation" type="range" min="0" max="2" step="0.05" value="1" data-unit="×">
-        <small>Scale of the hand-held rotation and movement; 1× is the demo.</small></div>
-      <div class="control"><label for="noise_mps">Radar Doppler noise</label><output for="noise_mps"></output>
+        <small id="excitation-note"></small></div>
+      <div class="control" data-pairs="radar-imu"><label for="noise_mps">Radar Doppler noise</label><output for="noise_mps"></output>
         <input id="noise_mps" type="range" min="0" max="0.5" step="0.005" value="0.01" data-unit=" m/s"></div>
+      <div class="control" data-pairs="lidar-lidar"><label for="noise_m">LiDAR range noise</label><output for="noise_m"></output>
+        <input id="noise_m" type="range" min="0" max="0.1" step="0.002" value="0.01" data-unit=" cm" data-scale="100"></div>
       <div class="control"><label for="seed">Random seed</label><output for="seed"></output>
         <input id="seed" type="range" min="0" max="20" step="1" value="0" data-unit=""></div>
 
@@ -130,17 +144,13 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
       </section>
       <section class="card" aria-labelledby="scene-title" style="margin-top:18px">
         <h2 id="scene-title">3D view</h2>
-        <p class="scene-note">The simulated rig moving along its path: an IMU chip and a 4D radar on a mounting bar, the
-          radar's field of view in teal, and in dashed red where the deployed calibration says the radar points. Both arrows are the same radar measurement,
-          turned into the world with the true mounting (teal) and with the deployed one (red): the angle between them is
-          the calibration error as the data sees it. It shrinks to zero whenever the rig moves along the error's rotation
-          axis, which is why the check needs varied motion.</p>
+        <p class="scene-note" id="scene-note"></p>
         <div id="scene"></div>
       </section>
       <section class="card" id="history" aria-labelledby="history-title" style="margin-top:18px">
         <h2 id="history-title">Runs</h2>
         <p class="empty" id="history-empty">Each run is listed here, so you can compare settings. Click a row to load its settings.</p>
-        <table hidden><thead><tr><th>#</th><th>Roll / pitch / yaw error</th><th>Length</th><th>Motion</th><th>Noise</th><th>Verdict</th></tr></thead><tbody></tbody></table>
+        <table hidden><thead><tr><th>#</th><th>Pair</th><th>Error</th><th>Length</th><th>Motion</th><th>Noise</th><th>Verdict</th></tr></thead><tbody></tbody></table>
       </section>
     </div>
   </div>
@@ -149,37 +159,78 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
-const FIELDS = ["roll_error_deg", "pitch_error_deg", "yaw_error_deg", "duration_s", "excitation", "noise_mps", "seed"];
-const DEFAULTS = { roll_error_deg: 0, pitch_error_deg: 0, yaw_error_deg: 0, duration_s: 60, excitation: 1, noise_mps: 0.01, seed: 0 };
-const PRESETS = {
-  good: {},
-  pitch: { pitch_error_deg: 4 },
-  small: { roll_error_deg: 0.4, pitch_error_deg: 0.8, yaw_error_deg: -1.2 },
-  short: { yaw_error_deg: 3, duration_s: 30 },
-  still: { pitch_error_deg: 4, excitation: 0.3 },
-  noisy: { pitch_error_deg: 2, noise_mps: 0.3 },
+const PAIRS = {
+  "radar-imu": {
+    label: "IMU + radar",
+    fields: ["roll_error_deg", "pitch_error_deg", "yaw_error_deg", "duration_s", "excitation", "noise_mps", "seed"],
+    defaults: { roll_error_deg: 0, pitch_error_deg: 0, yaw_error_deg: 0, duration_s: 60, excitation: 1, noise_mps: 0.01, seed: 0 },
+    duration: [10, 180, 5],
+    presets: {
+      "Correct": {}, "Pitch 4°": { pitch_error_deg: 4 }, "Small error": { roll_error_deg: 0.4, pitch_error_deg: 0.8, yaw_error_deg: -1.2 },
+      "Too short": { yaw_error_deg: 3, duration_s: 30 }, "Barely moving": { pitch_error_deg: 4, excitation: 0.3 }, "Noisy radar": { pitch_error_deg: 2, noise_mps: 0.3 },
+    },
+    note: "The rig of <code>calibrex demo check</code>: a hand-held IMU and a 4D radar measuring Doppler velocity. Rotation only: this pair fits the lever arm as a nuisance and does not judge it.",
+    durationNote: "The radar-IMU check needs at least five 10 s windows.",
+    excitationNote: "Scale of the hand-held rotation and movement; 1× is the demo.",
+    sceneNote: "The simulated rig moving along its path: an IMU chip and a 4D radar on a mounting bar (drawn enlarged), the radar's field of view in teal, and in dashed red where the deployed calibration says the radar points. Both arrows are the same radar measurement, turned into the world with the true mounting (teal) and with the deployed one (red): the angle between them is the calibration error as the data sees it. It shrinks to zero whenever the rig moves along the error's rotation axis, which is why the check needs varied motion.",
+    noise: (s) => `${s.noise_mps} m/s`,
+  },
+  "lidar-lidar": {
+    label: "Two LiDARs",
+    fields: ["roll_error_deg", "pitch_error_deg", "yaw_error_deg", "x_error_m", "y_error_m", "z_error_m", "duration_s", "excitation", "noise_m", "seed"],
+    defaults: { roll_error_deg: 0, pitch_error_deg: 0, yaw_error_deg: 0, x_error_m: 0, y_error_m: 0, z_error_m: 0, duration_s: 20, excitation: 1, noise_m: 0.01, seed: 0 },
+    duration: [5, 60, 5],
+    presets: {
+      "Correct": {}, "Roll 3°": { roll_error_deg: 3 }, "Shift 5 cm": { y_error_m: 0.05 }, "Small error": { yaw_error_deg: 0.3, x_error_m: 0.015 },
+      "Noisy LiDAR": { yaw_error_deg: 2, noise_m: 0.06 }, "Level rig": { pitch_error_deg: 2, excitation: 0 },
+    },
+    note: "Two 16-beam spinning LiDARs on a hand-held rig in a furnished room, ray-cast at 10 Hz. Rotation and translation are both judged; the scans are rigid snapshots, so the check uses its rigid-scan floors (0.5° and 3 cm).",
+    durationNote: "Each scan is ray-cast and registered here in the browser: 20 s takes several seconds.",
+    excitationNote: "Scale of the rig's roll and pitch sway; it always walks the room and turns about the vertical.",
+    sceneNote: "Both LiDARs at real size in the room they scan, with the clouds of the latest keyframe: the first LiDAR's scan in grey, and the second LiDAR's scan placed with the true extrinsic (teal) and with the deployed one (red). A wrong extrinsic shows as doubled walls; the dashed red puck is where the deployed extrinsic puts the second LiDAR.",
+    noise: (s) => `${(s.noise_m * 100).toFixed(1)} cm`,
+  },
 };
+const ALL_FIELDS = [...new Set(Object.values(PAIRS).flatMap((p) => p.fields))];
 const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const fmt = (value, digits = 2) => (value >= 0 ? "+" : "") + value.toFixed(digits);
+let pair = "radar-imu";
 
 function settings() {
-  const out = {};
-  for (const name of FIELDS) out[name] = Number($(name).value);
+  const out = { pair };
+  for (const name of PAIRS[pair].fields) out[name] = Number($(name).value);
   return out;
 }
 function show(name) {
-  const input = $(name);
-  input.parentElement.querySelector("output").textContent = input.value + input.dataset.unit;
+  const input = $(name), factor = Number(input.dataset.scale || 1);
+  const value = factor === 1 ? input.value : (Number(input.value) * factor).toFixed(1);
+  input.parentElement.querySelector("output").textContent = value + input.dataset.unit;
+}
+function setPair(next) {
+  pair = PAIRS[next] ? next : "radar-imu";
+  const spec = PAIRS[pair];
+  document.querySelector(`input[name=pair][value="${pair}"]`).checked = true;
+  document.querySelectorAll("[data-pairs]").forEach((el) => { el.hidden = el.dataset.pairs !== pair; });
+  const [min, max, step] = spec.duration;
+  Object.assign($("duration_s"), { min, max, step });
+  $("pair-note").innerHTML = spec.note;
+  $("duration-note").textContent = spec.durationNote;
+  $("excitation-note").textContent = spec.excitationNote;
+  $("scene-note").textContent = spec.sceneNote;
+  $("presets").innerHTML = Object.keys(spec.presets).map((name) => `<button type="button">${esc(name)}</button>`).join("");
+  $("presets").querySelectorAll("button").forEach((button) =>
+    button.addEventListener("click", () => apply(spec.presets[button.textContent])));
 }
 function apply(values) {
-  for (const name of FIELDS) { $(name).value = values[name] ?? DEFAULTS[name]; show(name); }
+  const spec = PAIRS[pair];
+  for (const name of spec.fields) { $(name).value = values[name] ?? spec.defaults[name]; show(name); }
   history.replaceState(null, "", "#" + new URLSearchParams(settings()).toString());
 }
-for (const name of FIELDS) $(name).addEventListener("input", () => apply(settings()));
-document.querySelectorAll("[data-preset]").forEach((button) =>
-  button.addEventListener("click", () => apply(PRESETS[button.dataset.preset])));
+for (const name of ALL_FIELDS) $(name).addEventListener("input", () => apply(settings()));
+document.querySelectorAll("input[name=pair]").forEach((radio) => radio.addEventListener("change", () => { setPair(radio.value); apply({}); }));
 const fromHash = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
-apply(Object.fromEntries(Object.entries(fromHash).filter(([k]) => FIELDS.includes(k)).map(([k, v]) => [k, Number(v)])));
+setPair(fromHash.pair);
+apply(Object.fromEntries(Object.entries(fromHash).filter(([k]) => PAIRS[pair].fields.includes(k)).map(([k, v]) => [k, Number(v)])));
 
 const scene = new CalibrexSimScene($("scene"));
 
@@ -214,24 +265,28 @@ worker.onmessage = (event) => {
 $("run").addEventListener("click", () => {
   if (!ready || busy) return;
   setBusy(true);
-  $("status").textContent = "Simulating the rig and writing its bag…";
+  $("status").textContent = pair === "lidar-lidar" ? "Ray-casting both LiDARs and writing their bag…" : "Simulating the rig and writing its bag…";
   worker.postMessage({ id: nextId++, type: "simulate", request: settings() });
 });
 
 function pairOf(payload) {
-  return payload.artifact.pairs.find((pair) => pair.pair === payload.simulation.pair);
+  return payload.artifact.pairs.find((item) => item.pair === payload.simulation.pair);
 }
+
+// Axis values as shown: degrees, or centimetres for translation (the artifact's unit is m).
+const shown = (axis, value) => axis.unit === "m" ? value * 100 : value;
+const unitOf = (axis) => axis.unit === "m" ? " cm" : "°";
 
 // One axis: the pass band (tolerance), warn band (twice it), the injected error and the
 // check's measured difference with its 1-sigma bar, on a symmetric scale.
 function axisSvg(axis, injected) {
-  const tol = axis.tolerance, delta = axis.candidate_error, std = axis.estimate_std || 0;
+  const tol = shown(axis, axis.tolerance), delta = shown(axis, axis.candidate_error), std = shown(axis, axis.estimate_std || 0);
   const span = Math.max(2.6 * tol, Math.abs(injected) * 1.25, Math.abs(delta) + std * 1.5, 1);
   const W = 600, H = 46, mid = H / 2;
   const x = (v) => W / 2 + (Math.max(-span, Math.min(span, v)) / span) * (W / 2 - 8);
   const band = (from, to, color, opacity) =>
     `<rect x="${x(from)}" y="8" width="${x(to) - x(from)}" height="${H - 16}" fill="${color}" opacity="${opacity}" rx="3"/>`;
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(axis.name)}: injected ${fmt(injected)} deg, check measured ${fmt(delta)} deg, tolerance ${tol.toFixed(2)} deg">
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(axis.name)}: injected ${fmt(injected)}${unitOf(axis)}, check measured ${fmt(delta)}${unitOf(axis)}, tolerance ${tol.toFixed(2)}${unitOf(axis)}">
     ${band(-2 * tol, 2 * tol, "var(--warn)", 0.18)}${band(-tol, tol, "var(--pass)", 0.28)}
     <line x1="${x(0)}" x2="${x(0)}" y1="4" y2="${H - 4}" stroke="var(--muted)" stroke-width="1"/>
     <line x1="${x(delta - std)}" x2="${x(delta + std)}" y1="${mid}" y2="${mid}" stroke="var(--text)" stroke-width="2"/>
@@ -241,21 +296,26 @@ function axisSvg(axis, injected) {
 }
 
 function renderResult(payload) {
-  const sim = payload.simulation, pair = pairOf(payload), s = sim.settings;
-  const injected = { roll: s.roll_error_deg, pitch: s.pitch_error_deg, yaw: s.yaw_error_deg };
-  const verdict = pair.verdict;
+  const sim = payload.simulation, item = pairOf(payload), s = sim.settings;
+  const injected = {
+    roll: s.roll_error_deg, pitch: s.pitch_error_deg, yaw: s.yaw_error_deg,
+    x: (s.x_error_m || 0) * 100, y: (s.y_error_m || 0) * 100, z: (s.z_error_m || 0) * 100,
+  };
+  const verdict = item.verdict;
   const summary = {
     pass: "Every judged axis is within tolerance of what the recording itself says.",
     warn: "At least one axis is beyond its tolerance, but within twice it.",
     fail: "At least one axis is beyond twice its tolerance: the deployed calibration disagrees with the recording.",
     inconclusive: "The recording could not judge the calibration. Inconclusive is not a pass.",
   }[verdict] || "";
+  const shift = sim.injected_error_m ? ` and ${(sim.injected_error_m * 100).toFixed(1)} cm` : "";
   let html = `<div class="headline"><span class="verdict-badge ${esc(verdict)}">${esc(verdict)}</span>
-    <p>${summary}<br>Injected error: ${sim.injected_error_angle_deg.toFixed(2)}° in total.</p></div>`;
-  if (pair.axes && pair.axes.length) {
-    for (const axis of pair.axes) {
+    <p>${summary}<br>${esc(PAIRS[sim.pair].label)} · injected error: ${sim.injected_error_angle_deg.toFixed(2)}°${shift} in total.</p></div>`;
+  if (item.axes && item.axes.length) {
+    for (const axis of item.axes) {
+      const u = unitOf(axis);
       html += `<div class="axis"><div class="axis-head"><b>${esc(axis.name)} — ${esc(axis.status)}</b>
-        <span>injected ${fmt(injected[axis.name])}° · measured ${fmt(axis.candidate_error)} ± ${axis.estimate_std.toFixed(2)}° · tolerance ${axis.tolerance.toFixed(2)}°</span></div>
+        <span>injected ${fmt(injected[axis.name])}${u} · measured ${fmt(shown(axis, axis.candidate_error))} ± ${shown(axis, axis.estimate_std).toFixed(2)}${u} · tolerance ${shown(axis, axis.tolerance).toFixed(2)}${u}</span></div>
         ${axisSvg(axis, injected[axis.name])}</div>`;
     }
     html += `<div class="legend"><span><i style="background:var(--pass);opacity:.5"></i>pass (within tolerance)</span>
@@ -263,13 +323,13 @@ function renderResult(payload) {
       <span><i style="border:2.5px solid var(--accent);border-radius:50%"></i>injected error (truth)</span>
       <span><i style="background:var(--text);border-radius:50%"></i>check's measured difference ± 1σ</span></div>`;
   }
-  const reasons = (pair.unchecked_axes || []).map((a) => `<li><b>${esc(a.name)}</b>: ${esc(a.reason)}</li>`).join("");
+  const reasons = (item.unchecked_axes || []).map((a) => `<li><b>${esc(a.name)}</b>: ${esc(a.reason)}</li>`).join("");
   if (verdict === "inconclusive" || reasons) {
-    html += `<div class="reason"><b>Why:</b> ${esc(pair.reason || "")}${reasons ? `<ul>${reasons}</ul>` : ""}</div>`;
+    html += `<div class="reason"><b>Why:</b> ${esc(item.reason || "")}${reasons ? `<ul>${reasons}</ul>` : ""}</div>`;
   }
-  if (pair.time_offset && pair.time_offset.estimate_s !== undefined && pair.time_offset.estimate_s !== null) {
+  if (item.time_offset && item.time_offset.estimate_s !== undefined && item.time_offset.estimate_s !== null && sim.truth.time_offset_s !== undefined) {
     html += `<p class="synthetic">Clock offset: true ${(sim.truth.time_offset_s * 1e3).toFixed(1)} ms, estimated
-      ${(pair.time_offset.estimate_s * 1e3).toFixed(1)} ± ${((pair.time_offset.std_s || 0) * 1e3).toFixed(1)} ms (${esc(pair.time_offset.status)}; reported, not judged).</p>`;
+      ${(item.time_offset.estimate_s * 1e3).toFixed(1)} ± ${((item.time_offset.std_s || 0) * 1e3).toFixed(1)} ms (${esc(item.time_offset.status)}; reported, not judged).</p>`;
   }
   html += `<div class="downloads"><button type="button" id="dl-report">Download check report (HTML)</button>
     <button type="button" id="dl-json">Download result JSON</button>
@@ -277,6 +337,7 @@ function renderResult(payload) {
     <details><summary>calibrex check output</summary><pre>${esc(payload.text || "")}</pre></details>
     <p class="synthetic">${esc(sim.note)} Calibrex ${esc(sim.provenance.calibrex_version)}, schema ${esc(sim.schema_version)}.</p>`;
   $("result").innerHTML = html;
+  $("scene-note").textContent = PAIRS[sim.pair].sceneNote;
   scene.load(sim);
   const save = (name, text, type) => {
     const url = URL.createObjectURL(new Blob([text], { type }));
@@ -293,14 +354,16 @@ function renderHistory() {
   const table = $("history").querySelector("table");
   table.hidden = false;
   table.tBodies[0].innerHTML = runs.map((run, index) => {
-    const s = run.simulation.settings, v = pairOf(run).verdict;
-    return `<tr data-index="${index}"><td>${index + 1}</td>
-      <td>${fmt(s.roll_error_deg, 1)} / ${fmt(s.pitch_error_deg, 1)} / ${fmt(s.yaw_error_deg, 1)}°</td>
-      <td>${s.duration_s} s</td><td>${s.excitation}×</td><td>${s.noise_mps} m/s</td>
+    const sim = run.simulation, s = sim.settings, v = pairOf(run).verdict;
+    const shift = sim.injected_error_m ? ` · ${fmt((s.x_error_m || 0) * 100, 1)} / ${fmt((s.y_error_m || 0) * 100, 1)} / ${fmt((s.z_error_m || 0) * 100, 1)} cm` : "";
+    return `<tr data-index="${index}"><td>${index + 1}</td><td>${esc(PAIRS[sim.pair].label)}</td>
+      <td>${fmt(s.roll_error_deg, 1)} / ${fmt(s.pitch_error_deg, 1)} / ${fmt(s.yaw_error_deg, 1)}°${shift}</td>
+      <td>${s.duration_s} s</td><td>${s.excitation}×</td><td>${esc(PAIRS[sim.pair].noise(s))}</td>
       <td class="v ${esc(v)}">${esc(v)}</td></tr>`;
   }).reverse().join("");
   table.tBodies[0].querySelectorAll("tr").forEach((row) => row.addEventListener("click", () => {
     const run = runs[Number(row.dataset.index)];
+    setPair(run.simulation.pair);
     apply(run.simulation.settings);
     renderResult(run);
   }));
