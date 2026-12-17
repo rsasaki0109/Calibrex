@@ -148,3 +148,13 @@ def test_the_3d_scene_is_the_rig_s_own_motion() -> None:
     assert gap.max() <= 4.0 + 1e-6
     assert gap.max() > 3.5
     assert gap.min() < 2.0  # motion along the error axis hides it
+
+
+def test_the_3d_radar_model_faces_where_the_simulated_radar_sees() -> None:
+    # write_rig_bag draws radar points at x = 1..12 m in the radar frame: the model's radome
+    # (the teal face) and its field of view must point along +x for the picture to be right.
+    demo = (REPO_ROOT / "src/calibrex/check/demo.py").read_text(encoding="utf-8")
+    assert "rng.uniform([1.0, -4.0, -2.0], [12.0, 4.0, 2.0], (64, 3))" in demo
+    scene = (REPO_ROOT / "docs/app/sim-scene.js").read_text(encoding="utf-8")
+    assert 'faces: { "+x": "#0d9488" } },  // housing, radome at +x' in scene
+    assert "[[1, a, e], [1, -a, e], [1, -a, -e], [1, a, -e]]" in scene  # FOV corners along +x

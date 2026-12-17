@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Sensor models in the simulator's 3D view. An IMU chip and a 4D radar unit
+  (teal radome facing +x, where the simulated radar sees) sit on a mounting bar, with the
+  radar's field of view. A dashed red ghost of the radar and its field of view shows where
+  the deployed calibration puts it. The models are real-size boxes drawn enlarged about the
+  IMU (the factor is shown), shaded and depth-sorted on the canvas. "Follow the rig" (on
+  by default) keeps the camera on the sensors; turn it off for the whole path.
+
 - 3D view in the browser calibration simulator ([`app/simulate.html`](docs/app/simulate.html)).
   The simulated rig moves along its path with its IMU axes and the radar's true (solid) and
   deployed (dashed) axes. Two arrows show the same radar velocity measurement turned into

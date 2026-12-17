@@ -59,7 +59,8 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
 .scene-plot { width: 100%; height: 70px; display: block; }
 .scene-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .78rem; color: var(--muted); margin-top: 6px; }
 .scene-legend i { display: inline-block; width: 14px; height: 4px; vertical-align: 3px; margin-right: 5px; border-radius: 2px; }
-.scene-legend i.dash { background: repeating-linear-gradient(90deg, var(--muted) 0 4px, transparent 4px 7px); }
+.scene-legend i.dash { background: repeating-linear-gradient(90deg, var(--dash, var(--muted)) 0 4px, transparent 4px 7px); }
+.scene-follow { font-size: .85rem; white-space: nowrap; display: flex; align-items: center; gap: 4px; }
 .scene-note { font-size: .85rem; color: var(--muted); margin: 0 0 10px; }
 </style>
 </head>
@@ -129,7 +130,8 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
       </section>
       <section class="card" aria-labelledby="scene-title" style="margin-top:18px">
         <h2 id="scene-title">3D view</h2>
-        <p class="scene-note">The simulated rig moving along its path. Both arrows are the same radar measurement,
+        <p class="scene-note">The simulated rig moving along its path: an IMU chip and a 4D radar on a mounting bar, the
+          radar's field of view in teal, and in dashed red where the deployed calibration says the radar points. Both arrows are the same radar measurement,
           turned into the world with the true mounting (teal) and with the deployed one (red): the angle between them is
           the calibration error as the data sees it. It shrinks to zero whenever the rig moves along the error's rotation
           axis, which is why the check needs varied motion.</p>
