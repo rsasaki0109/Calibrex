@@ -357,3 +357,50 @@ def test_camera_settings_are_bounded_and_rotation_only() -> None:
     request = {"pair": "camera-lidar", "z_error_m": 0.1}
     reply = json.loads(simulate_request_json(json.dumps(request)))
     assert reply["ok"] is False and "does not judge translation" in reply["error"]
+
+
+# ------------------------------------------------------------------ sweeps
+
+
+def test_a_sweep_reuses_one_recording_and_only_the_deployed_value_changes() -> None:
+    from calibrex.check import simulate as simulate_module
+
+    simulate_module._RIG_CACHE.clear()
+    first = _camera(pitch_error_deg=0.0)
+    rig = simulate_module._RIG_CACHE["camera-lidar"][1]
+    second = _camera(pitch_error_deg=2.0)
+    assert simulate_module._RIG_CACHE["camera-lidar"][1] is rig  # reused, not rebuilt
+    assert first["simulation"]["scene"]["keyframes"] == second["simulation"]["scene"]["keyframes"]
+    assert first["simulation"]["truth"] == second["simulation"]["truth"]
+    assert first["simulation"]["deployed"] != second["simulation"]["deployed"]
+    assert _pair_named(second, "camera-lidar")["verdict"] == "fail"
+    # a cached recording judges as a freshly built one does
+    simulate_module._RIG_CACHE.clear()
+    fresh = _camera(pitch_error_deg=2.0)
+    assert _pair_named(fresh, "camera-lidar")["axes"] == _pair_named(second, "camera-lidar")["axes"]
+    # any recording setting builds a new rig
+    _camera(pitch_error_deg=2.0, noise_m=0.02)
+    assert simulate_module._RIG_CACHE["camera-lidar"][1] is not rig
+
+
+def test_the_page_offers_a_sweep_over_every_error_axis() -> None:
+    import re
+
+    from calibrex.check.simulate import CAMERA_MAX_ERROR_DEG
+
+    page = (REPO_ROOT / "docs/app/simulate.html").read_text(encoding="utf-8")
+    for element in ("sweep-axis", "sweep-max", "sweep-steps", "sweep-run", "sweep-card"):
+        assert f'id="{element}"' in page
+    # each pair's default sweep limit lies inside the page's sliders and the Python bounds
+    sliders = {
+        name: float(limit)
+        for name, limit in re.findall(
+            r'<input id="(\w+)_error_[a-z]+" type="range" min="[-.\d]+" max="([.\d]+)"', page
+        )
+    }
+    limits = dict(re.findall(r'"([a-z-]+)": \{ deg: ([.\d]+)', page))
+    assert set(limits) == {"radar-imu", "lidar-lidar", "camera-lidar"}
+    assert all(0 < float(v) <= sliders["roll"] for v in limits.values())
+    assert float(limits["camera-lidar"]) <= CAMERA_MAX_ERROR_DEG
+    (shift,) = re.findall(r'"lidar-lidar": \{ deg: [.\d]+, m: ([.\d]+)', page)
+    assert 0 < float(shift) <= sliders["x"]

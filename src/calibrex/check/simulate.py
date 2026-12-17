@@ -29,9 +29,10 @@ from __future__ import annotations
 import base64
 import json
 import tempfile
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 
 import numpy as np
 from scipy.spatial.transform import Rotation
@@ -145,6 +146,27 @@ class SimulationSettings:
     @property
     def error_m(self) -> tuple[float, float, float]:
         return (self.x_error_m, self.y_error_m, self.z_error_m)
+
+
+_RigT = TypeVar("_RigT")
+_RIG_CACHE: dict[str, tuple[tuple[Any, ...], Any]] = {}
+
+
+def cached_rig(name: str, key: tuple[Any, ...], build: Callable[[], _RigT]) -> _RigT:
+    """The last rig built for ``name`` if ``key`` (its settings) is unchanged, else a new one.
+
+    A sweep varies only the deployed error, so its runs share one simulated recording: the
+    rig (images, scans, IMU samples) is built once and only the deployed calibration and the
+    check change. Rigs are read, never modified, by the code that writes their bags.
+    """
+
+    hit = _RIG_CACHE.get(name)
+    if hit is not None and hit[0] == key:
+        rig: _RigT = hit[1]
+        return rig
+    built = build()
+    _RIG_CACHE[name] = (key, built)
+    return built
 
 
 def deployed_rotation(truth: Rotation, error_deg: tuple[float, float, float]) -> Rotation:
@@ -296,11 +318,15 @@ def simulate_lidar(
 ) -> dict[str, Any]:
     """lidar-lidar: ray-cast the dual-LiDAR rig, check the deployed extrinsic."""
 
-    rig = lidar_rig.synthetic_lidar_rig(
-        duration_s=settings.duration_s,
-        noise_m=settings.noise_m,
-        excitation=settings.excitation,
-        seed=settings.seed,
+    rig = cached_rig(
+        lidar_rig.LIDAR_PAIR,
+        (settings.duration_s, settings.noise_m, settings.excitation, settings.seed),
+        lambda: lidar_rig.synthetic_lidar_rig(
+            duration_s=settings.duration_s,
+            noise_m=settings.noise_m,
+            excitation=settings.excitation,
+            seed=settings.seed,
+        ),
     )
     bag = lidar_rig.write_lidar_bag(rig, work_dir)
     rotation, translation = lidar_rig.true_extrinsic()
@@ -329,11 +355,15 @@ def simulate_camera(
 ) -> dict[str, Any]:
     """camera-lidar: render and ray-cast the camera + LiDAR rig, check the deployed rotation."""
 
-    rig = camera_rig.synthetic_camera_rig(
-        duration_s=settings.duration_s,
-        noise_m=settings.noise_m,
-        excitation=settings.excitation,
-        seed=settings.seed,
+    rig = cached_rig(
+        camera_rig.CAMERA_PAIR,
+        (settings.duration_s, settings.noise_m, settings.excitation, settings.seed),
+        lambda: camera_rig.synthetic_camera_rig(
+            duration_s=settings.duration_s,
+            noise_m=settings.noise_m,
+            excitation=settings.excitation,
+            seed=settings.seed,
+        ),
     )
     bag = camera_rig.write_camera_bag(rig, work_dir)
     rotation, translation = camera_rig.true_extrinsic()
@@ -368,12 +398,22 @@ def simulate(
         return simulate_lidar(settings, work_dir, emit)
     if settings.pair == camera_rig.CAMERA_PAIR:
         return simulate_camera(settings, work_dir, emit)
-    rig = synthetic_rig(
-        duration_s=settings.duration_s,
-        offset_s=settings.offset_s,
-        noise_mps=settings.noise_mps,
-        seed=settings.seed,
-        excitation=settings.excitation,
+    rig = cached_rig(
+        DEMO_PAIR,
+        (
+            settings.duration_s,
+            settings.offset_s,
+            settings.noise_mps,
+            settings.seed,
+            settings.excitation,
+        ),
+        lambda: synthetic_rig(
+            duration_s=settings.duration_s,
+            offset_s=settings.offset_s,
+            noise_mps=settings.noise_mps,
+            seed=settings.seed,
+            excitation=settings.excitation,
+        ),
     )
     bag = write_rig_bag(rig, work_dir)
     truth = Rotation.from_matrix(rig.radar_to_imu)
