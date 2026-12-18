@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Fix the site header of the browser simulator (`app/simulate.html`) and the IMU
+  calibration page (`app/index.html`). `app.css` styles progress bars as `.bar` (10 px tall,
+  pale, clipped). The header's own `.bar` did not undo those properties, so its navigation
+  collapsed into a 10 px pill. Only the bag check page reset them. The header rule now resets
+  them for every page. Every app page links `app.css?v=<sha256[:12]>`, so browsers fetch the
+  fixed stylesheet. `tests/unit/test_app_pages_css.py` guards both.
+
 - Shareable links in the browser calibration simulator ([`app/simulate.html`](docs/app/simulate.html)).
   The URL hash now holds the sweep (axis, limit, steps) while its box is open, next to the
   pair and its settings. "Copy link" under Run check, and one in the sweep box, copy a URL
