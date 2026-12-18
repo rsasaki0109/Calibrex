@@ -506,3 +506,18 @@ def test_the_page_sweeps_two_axes_on_a_grid() -> None:
     # a link carries the second axis, and it is read back only for an axis the pair has
     assert 'params.set("sweep2", axisName($("sweep-axis2").value))' in page
     assert 'f !== field && axisName(f) === params.get("sweep2")' in page
+
+
+def test_the_page_grades_each_verdict_against_the_injected_truth() -> None:
+    page = (REPO_ROOT / "docs/app/simulate.html").read_text(encoding="utf-8")
+    assert "function truthCheck(payload)" in page
+    # the grade follows the check's own bands: within tolerance should pass, beyond it be flagged
+    assert (
+        'size <= tolerance + 1e-9 ? "pass" : size <= 2 * tolerance + 1e-9 ? "warn" : "fail"' in page
+    )
+    for kind in ("caught", "passed", "missed", "strict", "declined"):
+        assert f"{kind}:" in page
+    # the result, the line sweep and the grid all carry the grade
+    assert page.count("truthCheck(payload)") >= 4
+    # axes a pair leaves unjudged by design are a note, not a warning
+    assert "Not judged by this pair</b> (by design, not an error)" in page

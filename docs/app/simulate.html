@@ -38,6 +38,15 @@
 .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 5px; }
 .reason { margin: 12px 0 0; padding: 10px 12px; border-left: 3px solid var(--warn); background: var(--code); border-radius: 6px; font-size: .9rem; }
 .reason ul { margin: 6px 0 0 18px; padding: 0; }
+.truth { margin: 0 0 14px; padding: 10px 14px; border-radius: 8px; border-left: 4px solid var(--inconclusive); background: var(--code); font-size: .95rem; }
+.truth b { font-size: 1.02rem; }
+.truth.caught, .truth.passed { border-color: var(--pass); } .truth.caught b, .truth.passed b { color: var(--pass); }
+.truth.missed { border-color: var(--fail); } .truth.missed b { color: var(--fail); }
+.truth.strict { border-color: var(--warn); } .truth.strict b { color: var(--warn); }
+.truth-mark { font-style: normal; font-weight: 600; font-size: .78rem; margin-left: 8px; color: var(--muted); }
+.truth-mark.ok { color: var(--pass); }
+.not-judged { margin: 12px 0 0; padding: 8px 12px; border-left: 3px solid var(--line); font-size: .85rem; color: var(--muted); }
+.not-judged ul { margin: 4px 0 0 18px; padding: 0; }
 .synthetic { font-size: .8rem; color: var(--muted); margin-top: 14px; }
 #history table { width: 100%; border-collapse: collapse; font-size: .82rem; }
 #history th, #history td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
@@ -385,6 +394,52 @@ function axisSvg(axis, injected) {
   </svg>`;
 }
 
+// Did the check get it right? The page knows the truth it injected, so it grades the verdict: an
+// axis whose injected error is beyond its tolerance should be flagged (warn or fail), and one within
+// it should pass. caught and passed are right; missed is a wrong pass; strict flags an error that is
+// within tolerance (noise near the boundary); declined is inconclusive, which is never a pass.
+function truthCheck(payload) {
+  const item = pairOf(payload), s = payload.simulation.settings;
+  const injected = { roll: s.roll_error_deg, pitch: s.pitch_error_deg, yaw: s.yaw_error_deg,
+    x: (s.x_error_m || 0) * 100, y: (s.y_error_m || 0) * 100, z: (s.z_error_m || 0) * 100 };
+  const axes = (item.axes || []).map((a) => {
+    const value = injected[a.name] || 0, tolerance = shown(a, a.tolerance), size = Math.abs(value);
+    const truth = size <= tolerance + 1e-9 ? "pass" : size <= 2 * tolerance + 1e-9 ? "warn" : "fail";
+    return { name: a.name, value, tolerance, unit: unitOf(a), status: a.status, truth };
+  });
+  const over = axes.filter((a) => a.truth !== "pass"), verdict = item.verdict;
+  const kind = verdict === "inconclusive" ? "declined" : verdict === "pass" ? (over.length ? "missed" : "passed") : (over.length ? "caught" : "strict");
+  const sim = payload.simulation, total = `${sim.injected_error_angle_deg.toFixed(2)}°` + (sim.injected_error_m ? ` and ${(sim.injected_error_m * 100).toFixed(1)} cm` : "");
+  return { kind, axes, over, verdict, anyError: axes.some((a) => a.value), total };
+}
+const TRUTH_WORDS = { caught: "caught the injected error", passed: "rightly passed", missed: "missed the injected error", strict: "stricter than the truth", declined: "no verdict" };
+const TRUTH_LEGEND = `<p class="sweep-summary" style="font-size:.85rem;color:var(--muted)">✓ the verdict is right: an injected error beyond tolerance was flagged, or one within it passed ·
+  ✗ missed · ! stricter than the truth · hover a cell or step for the measurements</p>`;
+// One line over a sweep's runs: how many verdicts the injected truth bears out.
+function gradeTally(items) {
+  if (!items.length) return "";
+  const n = (kinds) => items.filter((p) => kinds.includes(p.truth)).length;
+  const parts = [`<b style="color:var(--pass)">✓ ${n(["caught", "passed"])} of ${items.length} right</b>`];
+  if (n(["missed"])) parts.push(`<b style="color:var(--fail)">✗ ${n(["missed"])} missed</b>`);
+  if (n(["strict"])) parts.push(`<b style="color:var(--warn)">! ${n(["strict"])} stricter than the truth</b>`);
+  if (n(["declined"])) parts.push(`– ${n(["declined"])} without a verdict`);
+  return `<div class="truth ${n(["missed"]) ? "missed" : "caught"}" style="margin-bottom:8px">${parts.join(" · ")}</div>`;
+}
+const TRUTH_MARK = { caught: "✓", passed: "✓", missed: "✗", strict: "!", declined: "" };
+function truthBanner(g) {
+  const list = (axes) => axes.map((a) => `${Math.abs(a.value).toFixed(2)}${a.unit.trim()} in ${a.name} (tolerance ${a.tolerance.toFixed(2)}${a.unit.trim()})`).join(", ");
+  const V = g.verdict.toUpperCase();
+  const text = {
+    caught: `<b>✓ Caught it.</b> The deployed calibration was off by ${list(g.over)}, and the check flagged it: ${V} is the right answer here.`,
+    passed: `<b>✓ Right call.</b> ${g.anyError ? "The injected error is within every judged axis's tolerance" : "No error was injected"}, and the check passed it.`,
+    missed: `<b>✗ Missed.</b> The deployed calibration was off by ${list(g.over)}, but the check passed it.`,
+    strict: `<b>! Stricter than the truth.</b> The injected error is within every judged axis's tolerance, but the measured difference (with its noise) went over it on ${esc(g.axes.filter((a) => a.status !== "pass").map((a) => a.name).join(", "))}.`,
+    declined: `<b>– No verdict.</b> The check declined to judge rather than pass a calibration it could not see: inconclusive is never a pass.` +
+      ` The injected error was ${g.total} in total.`,
+  }[g.kind];
+  return `<div class="truth ${g.kind}">${text}</div>`;
+}
+
 function renderResult(payload) {
   const sim = payload.simulation, item = pairOf(payload), s = sim.settings;
   const injected = {
@@ -399,12 +454,15 @@ function renderResult(payload) {
     inconclusive: "The recording could not judge the calibration. Inconclusive is not a pass.",
   }[verdict] || "";
   const shift = sim.injected_error_m ? ` and ${(sim.injected_error_m * 100).toFixed(1)} cm` : "";
-  let html = `<div class="headline"><span class="verdict-badge ${esc(verdict)}">${esc(verdict)}</span>
+  const graded = truthCheck(payload);
+  let html = truthBanner(graded) + `<div class="headline"><span class="verdict-badge ${esc(verdict)}">${esc(verdict)}</span>
     <p>${summary}<br>${esc(PAIRS[sim.pair].label)} · injected error: ${sim.injected_error_angle_deg.toFixed(2)}°${shift} in total.</p></div>`;
   if (item.axes && item.axes.length) {
     for (const axis of item.axes) {
       const u = unitOf(axis);
-      html += `<div class="axis"><div class="axis-head"><b>${esc(axis.name)} — ${esc(axis.status)}</b>
+      const truth = graded.axes.find((a) => a.name === axis.name).truth;
+      const mark = truth === axis.status ? `<em class="truth-mark ok">✓ as the truth says</em>` : `<em class="truth-mark">the injected error alone is a ${esc(truth)}</em>`;
+      html += `<div class="axis"><div class="axis-head"><b>${esc(axis.name)} — ${esc(axis.status)}</b>${mark}
         <span>injected ${fmt(injected[axis.name])}${u} · measured ${fmt(shown(axis, axis.candidate_error))} ± ${shown(axis, axis.estimate_std).toFixed(2)}${u} · tolerance ${shown(axis, axis.tolerance).toFixed(2)}${u}</span></div>
         ${axisSvg(axis, injected[axis.name])}</div>`;
     }
@@ -413,9 +471,15 @@ function renderResult(payload) {
       <span><i style="border:2.5px solid var(--accent);border-radius:50%"></i>injected error (truth)</span>
       <span><i style="background:var(--text);border-radius:50%"></i>check's measured difference ± 1σ</span></div>`;
   }
-  const reasons = (item.unchecked_axes || []).map((a) => `<li><b>${esc(a.name)}</b>: ${esc(a.reason)}</li>`).join("");
-  if (verdict === "inconclusive" || reasons) {
-    html += `<div class="reason"><b>Why:</b> ${esc(item.reason || "")}${reasons ? `<ul>${reasons}</ul>` : ""}</div>`;
+  // Axes this pair leaves unjudged: one line per reason ("x, y, z: ..."). With a verdict they are
+  // a design note, not a warning; with none they are why.
+  const byReason = new Map();
+  for (const a of item.unchecked_axes || []) byReason.set(a.reason, [...(byReason.get(a.reason) || []), a.name]);
+  const reasons = [...byReason].map(([reason, names]) => `<li><b>${esc(names.join(", "))}</b>: ${esc(reason)}</li>`).join("");
+  if (verdict === "inconclusive") {
+    html += `<div class="reason"><b>Why no verdict:</b> ${esc(item.reason || "")}${reasons ? `<ul>${reasons}</ul>` : ""}</div>`;
+  } else if (reasons) {
+    html += `<div class="not-judged"><b>Not judged by this pair</b> (by design, not an error)<ul>${reasons}</ul></div>`;
   }
   if (item.time_offset && item.time_offset.estimate_s !== undefined && item.time_offset.estimate_s !== null && sim.truth.time_offset_s !== undefined) {
     html += `<p class="synthetic">Clock offset: true ${(sim.truth.time_offset_s * 1e3).toFixed(1)} ms, estimated
@@ -513,7 +577,7 @@ $("sweep-run").addEventListener("click", async () => {
     $("status").textContent = `Sweep: ${sweep.axis} = ${shift ? (value * 100).toFixed(1) + " cm" : value.toFixed(2) + "°"} (${i + 1} of ${values.length})…`;
     const payload = await request({ ...base, [field]: value });
     if (!payload.ok) { $("status").textContent = "Sweep failed: " + payload.error; break; }
-    sweep.points.push(sweepPoint(payload, sweep, value));
+    sweep.points.push({ ...sweepPoint(payload, sweep, value), truth: truthCheck(payload).kind });
     renderSweep(sweep, values.length);
   }
   setBusy(false); $("sweep-stop").hidden = true;
@@ -551,7 +615,7 @@ async function runGrid() {
       $("status").textContent = `Sweep: ${axes[0].axis} = ${shown(axes[0], a)}, ${axes[1].axis} = ${shown(axes[1], b)} (${grid.cells.length + 1} of ${steps * steps})…`;
       const payload = await request({ ...base, [fields[0]]: a, [fields[1]]: b });
       if (!payload.ok) { $("status").textContent = "Sweep failed: " + payload.error; failed = true; break outer; }
-      grid.cells.push({ i, j, verdict: pairOf(payload).verdict,
+      grid.cells.push({ i, j, verdict: pairOf(payload).verdict, truth: truthCheck(payload).kind,
         points: axes.map((ax, k) => sweepPoint(payload, ax, k ? b : a)) });
       renderGrid(grid);
     }
@@ -566,7 +630,7 @@ function renderGrid(grid) {
   const counts = {};
   for (const c of grid.cells) counts[c.verdict] = (counts[c.verdict] || 0) + 1;
   const tally = ["pass", "warn", "fail", "inconclusive"].filter((v) => counts[v]).map((v) => `${counts[v]} ${v}`).join(" · ");
-  $("sweep-summary").innerHTML = `${esc(PAIRS[grid.pair].label)} · <b>${esc(ax.axis)}</b> × <b>${esc(ay.axis)}</b> · ` +
+  $("sweep-summary").innerHTML = gradeTally(grid.cells) + `${esc(PAIRS[grid.pair].label)} · <b>${esc(ax.axis)}</b> × <b>${esc(ay.axis)}</b> · ` +
     `${grid.cells.length} of ${total} run(s)` + (tally ? `<br>${esc(tally)}` : "");
   // Cells: x the first axis, y the second (zero at the bottom), each the pair's verdict.
   const W = 600, H = 420, L = 60, R = 12, T = 12, B = 46;
@@ -584,9 +648,9 @@ function renderGrid(grid) {
       (p.measured === null ? `not judged${p.reason ? ` (${p.reason})` : ""}` : `measured ${p.measured.toFixed(2)} ± ${p.std.toFixed(2)}, ${p.status}`);
     svg += `<g><title>${esc(line(ax, px))}
 ${esc(line(ay, py))}
-verdict: ${esc(c.verdict)}</title>` +
+verdict: ${esc(c.verdict)} (${esc(TRUTH_WORDS[c.truth])})</title>` +
       `<rect x="${x + gap}" y="${y + gap}" width="${cw - 2 * gap}" height="${ch - 2 * gap}" rx="4" fill="${fill[c.verdict] || fill.inconclusive}" opacity=".85"/>` +
-      (cw > 44 && ch > 22 ? `<text x="${x + cw / 2}" y="${y + ch / 2 + 4}" font-size="11" text-anchor="middle" fill="#fff" font-weight="700">${word[c.verdict] || esc(c.verdict)}</text>` : "") + `</g>`;
+      (cw > 44 && ch > 22 ? `<text x="${x + cw / 2}" y="${y + ch / 2 + 4}" font-size="11" text-anchor="middle" fill="#fff" font-weight="700">${word[c.verdict] || esc(c.verdict)} ${TRUTH_MARK[c.truth] || ""}</text>` : "") + `</g>`;
   }
   const label = (a, v) => { const s = show(a, v); return Math.abs(s - Math.round(s)) < 1e-6 ? s.toFixed(0) : s.toFixed(s < 10 ? 2 : 1); };
   ax.values.forEach((v, i) => { svg += `<text x="${cx(i) + cw / 2}" y="${H - B + 16}" font-size="11" text-anchor="middle" fill="var(--muted)">${label(ax, v)}</text>`; });
@@ -595,12 +659,12 @@ verdict: ${esc(c.verdict)}</title>` +
   svg += `<text x="14" y="${T + (H - T - B) / 2}" font-size="12" text-anchor="middle" fill="var(--muted)" transform="rotate(-90 14 ${T + (H - T - B) / 2})">injected ${esc(ay.axis)} error (${unit(ay)})</text>`;
   svg += `</svg><div class="legend"><span><i style="background:var(--pass)"></i>pass</span><span><i style="background:var(--warn)"></i>warn</span>
     <span><i style="background:var(--fail)"></i>fail</span><span><i style="background:var(--inconclusive)"></i>not judged (n/j)</span>
-    <span><i style="border:1px dashed var(--line)"></i>still to run</span><span>hover a cell for both axes' measurements</span></div>`;
+    <span><i style="border:1px dashed var(--line)"></i>still to run</span></div>${TRUTH_LEGEND}`;
   $("sweep-plot").innerHTML = svg;
-  $("sweep-table").tHead.innerHTML = `<tr><th>${esc(ax.axis)}</th><th>${esc(ay.axis)}</th><th>${esc(ax.axis)} measured</th><th>${esc(ay.axis)} measured</th><th>Verdict</th></tr>`;
+  $("sweep-table").tHead.innerHTML = `<tr><th>${esc(ax.axis)}</th><th>${esc(ay.axis)}</th><th>${esc(ax.axis)} measured</th><th>${esc(ay.axis)} measured</th><th>Verdict</th><th>vs truth</th></tr>`;
   const cell = (p) => p.measured === null ? `not judged` : `${fmt(p.measured)} ± ${p.std.toFixed(2)} (${p.status})`;
   $("sweep-table").tBodies[0].innerHTML = grid.cells.map((c) => `<tr><td>${fmt(c.points[0].injected)} ${unit(ax)}</td><td>${fmt(c.points[1].injected)} ${unit(ay)}</td>
-    <td>${esc(cell(c.points[0]))}</td><td>${esc(cell(c.points[1]))}</td><td class="v ${esc(c.verdict)}">${esc(c.verdict)}</td></tr>`).join("");
+    <td>${esc(cell(c.points[0]))}</td><td>${esc(cell(c.points[1]))}</td><td class="v ${esc(c.verdict)}">${esc(c.verdict)}</td><td>${TRUTH_MARK[c.truth] || "–"} ${esc(TRUTH_WORDS[c.truth])}</td></tr>`).join("");
 }
 
 // What one sweep step says about the swept axis: its status (pass, warn, fail, or unchecked with the
@@ -625,7 +689,7 @@ function renderSweep(sweep, total) {
   for (const [status, label] of [["warn", "first warn"], ["fail", "first fail"], ["unchecked", "first not judged"]]) {
     const p = first(status); if (p) parts.push(`${label} at ${p.injected.toFixed(2)}${unit}`);
   }
-  $("sweep-summary").innerHTML = `${esc(PAIRS[sweep.pair].label)} · <b>${esc(sweep.axis)}</b> swept over ${pts.length} of ${total} step(s)` +
+  $("sweep-summary").innerHTML = gradeTally(pts) + `${esc(PAIRS[sweep.pair].label)} · <b>${esc(sweep.axis)}</b> swept over ${pts.length} of ${total} step(s)` +
     (tol ? ` · tolerance ${tol.toFixed(2)}${unit}` : "") + (parts.length ? `<br>${esc(parts.join(" · "))}` : "");
   // Plot: injected error (x) against the check's measured difference (y), with the truth line y = x,
   // the pass and warn bands of the measured value, and each step coloured by the axis's status.
@@ -666,13 +730,13 @@ function renderSweep(sweep, total) {
     <span><i style="background:var(--warn);opacity:.4"></i>warn band</span>
     <span><i style="border-top:2px dashed var(--accent);height:0;border-radius:0;width:18px"></i>truth (measured = injected)</span>
     <span><i style="background:var(--fail);border-radius:50%"></i>step, coloured by the axis's status</span>
-    <span><i style="border:2px solid var(--inconclusive);border-radius:50%"></i>not judged</span></div>`;
+    <span><i style="border:2px solid var(--inconclusive);border-radius:50%"></i>not judged</span></div>${TRUTH_LEGEND}`;
   $("sweep-plot").innerHTML = svg;
-  $("sweep-table").tHead.innerHTML = "<tr><th>Injected</th><th>Measured ± 1σ</th><th>Axis</th><th>Verdict</th></tr>";
+  $("sweep-table").tHead.innerHTML = "<tr><th>Injected</th><th>Measured ± 1σ</th><th>Axis</th><th>Verdict</th><th>vs truth</th></tr>";
   $("sweep-table").tBodies[0].innerHTML = pts.map((p) => `<tr><td>${fmt(p.injected)}${unit}</td>
     <td>${p.measured === null ? "—" : `${fmt(p.measured)} ± ${p.std.toFixed(2)}${unit}`}</td>
     <td>${esc(p.measured === null ? "not judged" + (p.reason ? ` (${p.reason})` : "") : p.status)}</td>
-    <td class="v ${esc(p.verdict)}">${esc(p.verdict)}</td></tr>`).join("");
+    <td class="v ${esc(p.verdict)}">${esc(p.verdict)}</td><td>${TRUTH_MARK[p.truth] || "–"} ${esc(TRUTH_WORDS[p.truth])}</td></tr>`).join("");
 }
 
 // ------------------------------------------------------------------- links
