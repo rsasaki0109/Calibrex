@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- README GIF of the browser calibration simulator (`docs/assets/calibrex-simulator.gif`,
+  960 x 540, 16 s, 0.9 MB). It is captured from the page itself, with the wheel built from
+  the working tree running under Pyodide in headless Chromium, so every verdict and number
+  in it is a real `calibrex check` result on simulated data. Three acts:
+  - a camera + LiDAR rig with a 4° pitch error (the depth edges slide off the outlines; FAIL,
+    measured +4.00°);
+  - the rig orbiting at real size, with its true and deployed camera views;
+  - a pitch sweep from 0° to 10° (pass, fail from 1.67°, not judged at 10°).
+  `tools/simulator_gif.py` (with `tools/simulator_gif_capture.mjs`) regenerates it, and
+  `docs/assets/calibrex-simulator.json` records the provenance: commit, Calibrex version,
+  the generators' SHA-256 and the results shown.
+
 - Error sweeps in the browser calibration simulator ([`app/simulate.html`](docs/app/simulate.html)).
   "Sweep an error" runs the check at 5 to 11 evenly spaced errors on one axis, from zero to a
   chosen limit, with the other settings held. It plots the measured difference against the

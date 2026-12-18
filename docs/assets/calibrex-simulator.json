@@ -1,0 +1,73 @@
+{
+  "schema": "calibrex.simulator_gif/v0",
+  "gif": "docs/assets/calibrex-simulator.gif",
+  "generator": "tools/simulator_gif.py (capture: tools/simulator_gif_capture.mjs)",
+  "git_commit": "159e30e1150f28aa6d73fad6bd39598d9ef88fb1",
+  "calibrex_version": "0.6.5",
+  "page": "docs/app/simulate.html",
+  "generator_sha256": {
+    "tools/simulator_gif.py": "2ebe4938e1d4d8bea7cf829d51b9a81058e31a6f182dc7812d572006fc6886c4",
+    "tools/simulator_gif_capture.mjs": "fc1ce561ec5ce38b0db8e24b4a7c9f22dd3425e6844c9e60436e6a60db3f8c33"
+  },
+  "runtime": "the page's own Pyodide worker in headless Chromium, with the wheel built from the working tree at git_commit",
+  "data": "simulated (calibrex.check.camera_rig); not accuracy evidence",
+  "frames": 20,
+  "duration_s": 16.04,
+  "results_shown": {
+    "camera_lidar_pitch_4deg": {
+      "verdict": "fail",
+      "axes": [
+        "roll — pass injected +0.00° · measured +0.00 ± 0.11° · tolerance 0.50°",
+        "pitch — fail injected +4.00° · measured +4.00 ± 0.03° · tolerance 0.50°",
+        "yaw — pass injected +0.00° · measured -0.00 ± 0.03° · tolerance 0.50°"
+      ]
+    },
+    "camera_lidar_pitch_sweep_0_to_10deg": {
+      "rows": [
+        [
+          "+0.00°",
+          "-0.00 ± 0.03°",
+          "pass",
+          "pass"
+        ],
+        [
+          "+1.67°",
+          "+1.65 ± 0.03°",
+          "fail",
+          "fail"
+        ],
+        [
+          "+3.33°",
+          "+3.30 ± 0.03°",
+          "fail",
+          "fail"
+        ],
+        [
+          "+5.00°",
+          "+5.00 ± 0.03°",
+          "fail",
+          "fail"
+        ],
+        [
+          "+6.67°",
+          "+6.65 ± 0.03°",
+          "fail",
+          "fail"
+        ],
+        [
+          "+8.33°",
+          "+8.30 ± 0.03°",
+          "fail",
+          "fail"
+        ],
+        [
+          "+10.00°",
+          "—",
+          "not judged (control_not_detected)",
+          "inconclusive"
+        ]
+      ],
+      "summary": "Camera + LiDAR · pitch swept over 7 of 7 step(s) · tolerance 0.50°first fail at 1.67° · first not judged at 10.00°"
+    }
+  }
+}
