@@ -53,6 +53,7 @@ from check_sweep_gifs import (
 REPO = Path(__file__).resolve().parents[1]
 GIF = REPO / "docs/assets/calibrex-simulator.gif"
 PROVENANCE = REPO / "docs/assets/calibrex-simulator.json"
+PROVENANCE_SCHEMA = "calibrex.simulator_gif/v0"
 REGISTRY = REPO / "docs/assets/readme-data-gifs.json"
 DATASET_LICENSE = "simulated by Calibrex itself (calibrex.check.camera_rig); no external dataset"
 PAGE = "app/simulate.html"
@@ -221,7 +222,7 @@ def provenance(captured: dict[str, Any], frames: int, durations: list[int]) -> d
         },
     }
     return {
-        "schema_version": "slac.readme_gif_provenance/v0.1",
+        "schema": PROVENANCE_SCHEMA,
         "gif": str(GIF.relative_to(REPO)),
         "generator": "tools/simulator_gif.py (capture: tools/simulator_gif_capture.mjs)",
         "git_commit": git_commit(),
