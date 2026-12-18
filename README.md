@@ -16,7 +16,9 @@
 
 <p align="center">
   <code>pip install calibrex</code>, then <code>calibrex demo check</code> shows a pass and a
-  fail in seconds with no dataset: <a href="#try-it-in-one-minute"><b>try it in one minute</b></a>.
+  fail in seconds with no dataset: <a href="#try-it-in-one-minute"><b>try it in one minute</b></a>.<br>
+  No install at all: <a href="https://rsasaki0109.github.io/Calibrex/sim/"><b>break a calibration in the browser simulator</b></a>
+  and watch <code>calibrex check</code> catch it.
 </p>
 
 <p align="center">
@@ -260,7 +262,7 @@ plots where the check starts to warn, fail or stop judging. A few seconds per ru
 data, not accuracy evidence.
 
 <p align="center">
-  <img alt="The browser calibration simulator: a camera and LiDAR rig with a 4 degree pitch error in the deployed extrinsic walks a hall; the LiDAR's depth edges projected with the deployed extrinsic (red) slide off the image's outlines while the true extrinsic's (teal) sit on them, and calibrex check fails pitch, measuring 4.00 degrees; the rig orbits at real size with the camera's true and deployed views; a sweep of the pitch error from 0 to 10 degrees passes at 0, fails from 1.67 degrees and is not judged at 10 degrees" src="docs/assets/calibrex-simulator.gif" width="100%">
+  <a href="https://rsasaki0109.github.io/Calibrex/sim/"><img alt="The browser calibration simulator: a camera and LiDAR rig with a 4 degree pitch error in the deployed extrinsic walks a hall; the LiDAR's depth edges projected with the deployed extrinsic (red) slide off the image's outlines while the true extrinsic's (teal) sit on them, and calibrex check fails pitch, measuring 4.00 degrees; the rig orbits at real size with the camera's true and deployed views; a sweep of the pitch error from 0 to 10 degrees passes at 0, fails from 1.67 degrees and is not judged at 10 degrees" src="docs/assets/calibrex-simulator.gif" width="100%"></a>
 </p>
 
 <p align="center">

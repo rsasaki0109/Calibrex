@@ -16,9 +16,9 @@ hide:
 
 <div class="cx-buttons" markdown="1">
 
-[The workflow](tutorials/workflow.md){ .md-button .md-button--primary }
+[Try the simulator](app/simulate.html){ .md-button .md-button--primary }
+[The workflow](tutorials/workflow.md){ .md-button }
 [Run it in the browser](app/check.html){ .md-button }
-[Simulate a calibration error](app/simulate.html){ .md-button }
 [Install](getting_started.md){ .md-button }
 [GitHub :fontawesome-brands-github:](https://github.com/rsasaki0109/Calibrex){ .md-button }
 
