@@ -297,7 +297,7 @@ const runs = [];
 function setBusy(value) {
   busy = value;
   $("run").disabled = !ready || busy;
-  $("run").textContent = !ready ? (pendingRun ? `Loading Python… then the link's ${pendingRun}` : "Loading Python…") : busy ? "Running…" : "Run check";
+  $("run").textContent = !ready ? (pendingRun ? (showingExample ? "Loading Python… then an example run" : `Loading Python… then the link's ${pendingRun}`) : "Loading Python…") : busy ? "Running…" : "Run check";
   $("sweep-run").disabled = !ready || busy;
 }
 worker.onmessage = (event) => {
@@ -318,7 +318,10 @@ worker.onmessage = (event) => {
     setBusy(false);
     const payload = message.payload;
     if (!payload.ok) { $("status").textContent = "Failed: " + payload.error; return; }
-    $("status").textContent = "Done in " + payload.seconds.toFixed(1) + " s.";
+    $("status").textContent = showingExample
+      ? `Example: a ${payload.simulation.settings.pitch_error_deg}° pitch error in the camera's deployed mounting, done in ${payload.seconds.toFixed(1)} s. Change any setting and press Run check.`
+      : "Done in " + payload.seconds.toFixed(1) + " s.";
+    showingExample = false;
     runs.push(payload);
     renderResult(payload);
     renderHistory();
@@ -562,8 +565,12 @@ function linkParams(run) {
 function writeHash() {
   history.replaceState(null, "", "#" + linkParams().toString());
 }
-function readHash() {
-  const params = new URLSearchParams(location.hash.slice(1));
+// Opened with no settings in the URL (the site's "Try the simulator" link), the page runs this
+// example by itself once Python is ready, so the first view already has a result and a 3D scene.
+const EXAMPLE = "pair=camera-lidar&pitch_error_deg=4&run=check";
+let showingExample = false;
+function readHash(hash = location.hash.slice(1)) {
+  const params = new URLSearchParams(hash);
   const number = (key) => { const v = params.has(key) ? Number(params.get(key)) : NaN; return Number.isFinite(v) ? v : null; };
   setPair(params.get("pair"));
   const values = {};
@@ -601,7 +608,11 @@ async function copyLink(button, run) {
 $("copy-link").addEventListener("click", () => copyLink($("copy-link"), "check"));
 $("sweep-link").addEventListener("click", () => copyLink($("sweep-link"), "sweep"));
 window.addEventListener("hashchange", () => startRun(readHash()));
-startRun(readHash());
+for (const event of ["input", "click"]) $("settings-title").closest("section").addEventListener(event, (e) => {
+  if (e.isTrusted && e.target.id !== "copy-link") showingExample = false;  // the user changed something
+});
+showingExample = !location.hash.slice(1);
+startRun(readHash(showingExample ? EXAMPLE : undefined));
 
 function renderHistory() {
   $("history-empty").hidden = true;

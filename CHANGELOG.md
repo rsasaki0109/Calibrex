@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- The browser calibration simulator is one click from everywhere:
+  - The docs home page leads with a **Try the simulator** button.
+  - The README links it at the top.
+  - The README's simulator GIF opens it.
+  - The short URL `https://rsasaki0109.github.io/Calibrex/sim/` forwards to it and keeps a
+    shared link's `#settings`.
+  - Opened with no settings, the page runs a worked example once Python is ready (a camera +
+    LiDAR rig with a 4° pitch error, which fails), so the first view already has a result and
+    a 3D scene.
+  - Changing any setting before then runs that instead.
+
 - Fix the site header of the browser simulator (`app/simulate.html`) and the IMU
   calibration page (`app/index.html`). `app.css` styles progress bars as `.bar` (10 px tall,
   pale, clipped). The header's own `.bar` did not undo those properties, so its navigation

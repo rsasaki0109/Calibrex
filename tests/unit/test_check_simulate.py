@@ -423,3 +423,17 @@ def test_the_page_s_links_name_only_its_own_settings() -> None:
         assert re.search(rf'<input id="{name}" type="range" min="[-.\d]+" max="[-.\d]+"', page), (
             name
         )
+
+
+def test_the_page_opens_on_a_worked_example() -> None:
+    import re
+
+    page = (REPO_ROOT / "docs/app/simulate.html").read_text(encoding="utf-8")
+    (example,) = re.findall(r'const EXAMPLE = "([^"]+)";', page)
+    params = dict(item.split("=") for item in example.split("&"))
+    # the example is a link like any other: a known pair, its own settings, and a run
+    assert params.pop("run") == "check"
+    assert params.pop("pair") == "camera-lidar"
+    assert params and all(f'id="{name}"' in page for name in params)
+    shortcut = (REPO_ROOT / "docs/sim/index.html").read_text(encoding="utf-8")
+    assert 'location.replace("../app/simulate.html" + location.hash)' in shortcut
