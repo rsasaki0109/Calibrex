@@ -492,3 +492,17 @@ def test_the_3d_preview_mounts_the_sensors_as_python_does() -> None:
         camera_rig.CY,
     )
     assert "preview(rig)" in (REPO_ROOT / "docs/app/sim-scene.js").read_text(encoding="utf-8")
+
+
+def test_the_page_sweeps_two_axes_on_a_grid() -> None:
+    import re
+
+    page = (REPO_ROOT / "docs/app/simulate.html").read_text(encoding="utf-8")
+    for element in ("sweep-axis2", "sweep-max2", "sweep-second", "sweep-count"):
+        assert f'id="{element}"' in page
+    # a grid keeps to a few steps per axis, so the runs stay in the tens
+    (grid,) = re.findall(r"grid: \[([\d, ]+)\]", page)
+    assert max(int(n) for n in grid.split(",")) ** 2 <= 49
+    # a link carries the second axis, and it is read back only for an axis the pair has
+    assert 'params.set("sweep2", axisName($("sweep-axis2").value))' in page
+    assert 'f !== field && axisName(f) === params.get("sweep2")' in page
