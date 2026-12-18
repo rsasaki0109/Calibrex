@@ -86,6 +86,7 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
 #sweep-table td.v { font-weight: 700; text-transform: uppercase; font-family: Inter, sans-serif; }
 #sweep-table td.v.pass { color: var(--pass); } #sweep-table td.v.warn { color: var(--warn); } #sweep-table td.v.fail { color: var(--fail); } #sweep-table td.v.inconclusive { color: var(--inconclusive); }
 .sweep-summary { margin: 0 0 8px; }
+#sweep-count { color: var(--muted); }
 </style>
 </head>
 <body>
@@ -157,12 +158,15 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
 
       <details class="sweep-box" id="sweep-box">
         <summary>Sweep an error</summary>
-        <p class="pair-note">Run the check at evenly spaced errors on one axis, from zero up to a limit, keeping every
+        <p class="pair-note">Run the check at evenly spaced errors on one axis, or on a grid of two, from zero up to a limit, keeping every
           other setting above. The recording is simulated once and reused, so only the deployed calibration changes.</p>
         <div class="sweep-row"><label for="sweep-axis">Axis</label><select id="sweep-axis"></select>
           <label for="sweep-max">up to</label><input id="sweep-max" type="number" step="any"><span id="sweep-unit"></span></div>
+        <div class="sweep-row"><label for="sweep-axis2">and</label><select id="sweep-axis2"></select>
+          <span id="sweep-second" hidden><label for="sweep-max2">up to</label><input id="sweep-max2" type="number" step="any"><span id="sweep-unit2"></span></span></div>
         <div class="sweep-row"><label for="sweep-steps">Steps</label>
-          <select id="sweep-steps"><option>5</option><option selected>7</option><option>9</option><option>11</option></select></div>
+          <select id="sweep-steps"><option>5</option><option selected>7</option><option>9</option><option>11</option></select>
+          <small id="sweep-count"></small></div>
         <div class="sweep-buttons"><button id="sweep-run" type="button" disabled>Run sweep</button>
           <button id="sweep-stop" type="button" hidden>Stop</button>
           <button id="sweep-link" type="button">Copy link</button></div>
@@ -442,6 +446,8 @@ const SWEEP_MAX = { "radar-imu": { deg: 5 }, "lidar-lidar": { deg: 2, m: 0.08 },
 const sweepAxes = () => PAIRS[pair].fields.filter((f) => f.endsWith("_error_deg") || f.endsWith("_error_m"));
 const axisName = (field) => field.split("_")[0];
 const isShift = (field) => field.endsWith("_m");
+// A second axis turns the sweep into a grid: every pair of values, steps × steps runs.
+const STEPS = { line: [5, 7, 9, 11], grid: [3, 5, 7] }, DEFAULT_STEPS = { line: 7, grid: 5 };
 function setSweepAxes() {
   const select = $("sweep-axis"), previous = select.value;
   select.innerHTML = sweepAxes().map((f) => `<option value="${f}">${axisName(f)}</option>`).join("");
@@ -449,17 +455,38 @@ function setSweepAxes() {
   setSweepMax();
 }
 function setSweepMax() {
-  const field = $("sweep-axis").value, shift = isShift(field);
-  const limit = Number($(field).max) * (shift ? 100 : 1);
-  $("sweep-max").max = String(limit); $("sweep-max").min = "0";
-  $("sweep-max").step = shift ? "0.5" : "0.5";
-  $("sweep-max").value = String(SWEEP_MAX[pair][shift ? "m" : "deg"] * (shift ? 100 : 1));
-  $("sweep-unit").textContent = shift ? "cm" : "°";
+  setLimit($("sweep-axis").value, "sweep-max", "sweep-unit");
+  const select = $("sweep-axis2"), previous = select.value;
+  const others = sweepAxes().filter((f) => f !== $("sweep-axis").value);
+  select.innerHTML = `<option value="">— (one axis)</option>` + others.map((f) => `<option value="${f}">${axisName(f)}</option>`).join("");
+  if (others.includes(previous)) select.value = previous;
+  setSecondAxis();
+}
+function setLimit(field, input, unit) {
+  const shift = isShift(field);
+  $(input).max = String(Number($(field).max) * (shift ? 100 : 1)); $(input).min = "0"; $(input).step = "0.5";
+  $(input).value = String(SWEEP_MAX[pair][shift ? "m" : "deg"] * (shift ? 100 : 1));
+  $(unit).textContent = shift ? "cm" : "°";
+}
+function setSecondAxis() {
+  const field = $("sweep-axis2").value, grid = Boolean(field);
+  $("sweep-second").hidden = !grid;
+  if (grid) setLimit(field, "sweep-max2", "sweep-unit2");
+  const kind = grid ? "grid" : "line", steps = $("sweep-steps"), previous = Number(steps.value);
+  steps.innerHTML = STEPS[kind].map((n) => `<option>${n}</option>`).join("");
+  steps.value = String(STEPS[kind].includes(previous) ? previous : DEFAULT_STEPS[kind]);
+  setSweepCount();
+}
+function setSweepCount() {
+  const n = Number($("sweep-steps").value);
+  $("sweep-count").textContent = $("sweep-axis2").value ? `${n} × ${n} = ${n * n} runs` : `${n} runs`;
   writeHash();
 }
 $("sweep-axis").addEventListener("change", setSweepMax);
+$("sweep-axis2").addEventListener("change", setSecondAxis);
+$("sweep-steps").addEventListener("change", setSweepCount);
 document.querySelectorAll("input[name=pair]").forEach((radio) => radio.addEventListener("change", setSweepAxes));
-for (const [id, event] of [["sweep-max", "input"], ["sweep-steps", "change"], ["sweep-box", "toggle"]]) $(id).addEventListener(event, () => writeHash());
+for (const [id, event] of [["sweep-max", "input"], ["sweep-max2", "input"], ["sweep-box", "toggle"]]) $(id).addEventListener(event, () => writeHash());
 
 let sweepStop = false;
 const request = (settingsObject) => new Promise((resolve) => {
@@ -469,6 +496,7 @@ const request = (settingsObject) => new Promise((resolve) => {
 $("sweep-stop").addEventListener("click", () => { sweepStop = true; $("sweep-stop").disabled = true; });
 $("sweep-run").addEventListener("click", async () => {
   if (!ready || busy) return;
+  if ($("sweep-axis2").value) { runGrid(); return; }
   const field = $("sweep-axis").value, shift = isShift(field), steps = Number($("sweep-steps").value);
   const input = $(field), scaleBack = shift ? 0.01 : 1;
   const limit = Math.min(Number($("sweep-max").value) || 0, Number($("sweep-max").max));
@@ -493,6 +521,87 @@ $("sweep-run").addEventListener("click", async () => {
     $("status").textContent = `Sweep ${sweepStop ? "stopped" : "done"}: ${sweep.points.length} run(s) in ${((performance.now() - started) / 1000).toFixed(1)} s.`;
   }
 });
+
+// The values one axis takes in a sweep: zero to its limit (in the shown unit) in even steps, in the
+// setting's own unit (degrees, or metres for a shift), within its slider.
+function sweepValues(field, maxInput, steps) {
+  const shift = isShift(field), scaleBack = shift ? 0.01 : 1;
+  const limit = Math.min(Number($(maxInput).value) || 0, Number($(maxInput).max));
+  if (!(limit > 0)) return null;
+  return Array.from({ length: steps }, (_, i) => Math.min(Number((limit * i / (steps - 1) * scaleBack).toFixed(6)), Number($(field).max)));
+}
+
+// Two axes at once: a run for every pair of values, row by row, each cell coloured by the pair's
+// verdict as it comes in.
+async function runGrid() {
+  const fields = [$("sweep-axis").value, $("sweep-axis2").value], steps = Number($("sweep-steps").value);
+  const values = [sweepValues(fields[0], "sweep-max", steps), sweepValues(fields[1], "sweep-max2", steps)];
+  if (!values[0] || !values[1]) { $("status").textContent = "Set both sweep limits above zero."; return; }
+  const base = settings();
+  const axes = fields.map((field, k) => ({ field, axis: axisName(field), shift: isShift(field), values: values[k] }));
+  const grid = { pair, base, axes, cells: [] };
+  setBusy(true); sweepStop = false;
+  $("sweep-stop").hidden = false; $("sweep-stop").disabled = false;
+  $("sweep-card").hidden = false; renderGrid(grid);
+  const started = performance.now(), shown = (a, v) => a.shift ? (v * 100).toFixed(1) + " cm" : v.toFixed(2) + "°";
+  let failed = false;
+  outer: for (const [j, b] of values[1].entries()) {
+    for (const [i, a] of values[0].entries()) {
+      if (sweepStop) break outer;
+      $("status").textContent = `Sweep: ${axes[0].axis} = ${shown(axes[0], a)}, ${axes[1].axis} = ${shown(axes[1], b)} (${grid.cells.length + 1} of ${steps * steps})…`;
+      const payload = await request({ ...base, [fields[0]]: a, [fields[1]]: b });
+      if (!payload.ok) { $("status").textContent = "Sweep failed: " + payload.error; failed = true; break outer; }
+      grid.cells.push({ i, j, verdict: pairOf(payload).verdict,
+        points: axes.map((ax, k) => sweepPoint(payload, ax, k ? b : a)) });
+      renderGrid(grid);
+    }
+  }
+  setBusy(false); $("sweep-stop").hidden = true;
+  if (!failed) $("status").textContent = `Sweep ${sweepStop ? "stopped" : "done"}: ${grid.cells.length} run(s) in ${((performance.now() - started) / 1000).toFixed(1)} s.`;
+}
+
+function renderGrid(grid) {
+  const [ax, ay] = grid.axes, n = ax.values.length, total = n * ay.values.length;
+  const unit = (a) => a.shift ? "cm" : "°", show = (a, v) => (a.shift ? v * 100 : v);
+  const counts = {};
+  for (const c of grid.cells) counts[c.verdict] = (counts[c.verdict] || 0) + 1;
+  const tally = ["pass", "warn", "fail", "inconclusive"].filter((v) => counts[v]).map((v) => `${counts[v]} ${v}`).join(" · ");
+  $("sweep-summary").innerHTML = `${esc(PAIRS[grid.pair].label)} · <b>${esc(ax.axis)}</b> × <b>${esc(ay.axis)}</b> · ` +
+    `${grid.cells.length} of ${total} run(s)` + (tally ? `<br>${esc(tally)}` : "");
+  // Cells: x the first axis, y the second (zero at the bottom), each the pair's verdict.
+  const W = 600, H = 420, L = 60, R = 12, T = 12, B = 46;
+  const cw = (W - L - R) / n, ch = (H - T - B) / ay.values.length, gap = 3;
+  const fill = { pass: "var(--pass)", warn: "var(--warn)", fail: "var(--fail)", inconclusive: "var(--inconclusive)" };
+  const word = { pass: "pass", warn: "warn", fail: "fail", inconclusive: "n/j" };
+  const cx = (i) => L + i * cw, cy = (j) => T + (ay.values.length - 1 - j) * ch;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Verdict for each pair of injected ${esc(ax.axis)} and ${esc(ay.axis)} errors">`;
+  for (let j = 0; j < ay.values.length; j++) for (let i = 0; i < n; i++) {
+    svg += `<rect x="${cx(i) + gap}" y="${cy(j) + gap}" width="${cw - 2 * gap}" height="${ch - 2 * gap}" rx="4" fill="none" stroke="var(--line)" stroke-dasharray="4 3"/>`;
+  }
+  for (const c of grid.cells) {
+    const [px, py] = c.points, x = cx(c.i), y = cy(c.j);
+    const line = (a, p) => `${a.axis} ${p.injected.toFixed(2)} ${unit(a)}: ` +
+      (p.measured === null ? `not judged${p.reason ? ` (${p.reason})` : ""}` : `measured ${p.measured.toFixed(2)} ± ${p.std.toFixed(2)}, ${p.status}`);
+    svg += `<g><title>${esc(line(ax, px))}
+${esc(line(ay, py))}
+verdict: ${esc(c.verdict)}</title>` +
+      `<rect x="${x + gap}" y="${y + gap}" width="${cw - 2 * gap}" height="${ch - 2 * gap}" rx="4" fill="${fill[c.verdict] || fill.inconclusive}" opacity=".85"/>` +
+      (cw > 44 && ch > 22 ? `<text x="${x + cw / 2}" y="${y + ch / 2 + 4}" font-size="11" text-anchor="middle" fill="#fff" font-weight="700">${word[c.verdict] || esc(c.verdict)}</text>` : "") + `</g>`;
+  }
+  const label = (a, v) => { const s = show(a, v); return Math.abs(s - Math.round(s)) < 1e-6 ? s.toFixed(0) : s.toFixed(s < 10 ? 2 : 1); };
+  ax.values.forEach((v, i) => { svg += `<text x="${cx(i) + cw / 2}" y="${H - B + 16}" font-size="11" text-anchor="middle" fill="var(--muted)">${label(ax, v)}</text>`; });
+  ay.values.forEach((v, j) => { svg += `<text x="${L - 6}" y="${cy(j) + ch / 2 + 4}" font-size="11" text-anchor="end" fill="var(--muted)">${label(ay, v)}</text>`; });
+  svg += `<text x="${L + (W - L - R) / 2}" y="${H - 8}" font-size="12" text-anchor="middle" fill="var(--muted)">injected ${esc(ax.axis)} error (${unit(ax)})</text>`;
+  svg += `<text x="14" y="${T + (H - T - B) / 2}" font-size="12" text-anchor="middle" fill="var(--muted)" transform="rotate(-90 14 ${T + (H - T - B) / 2})">injected ${esc(ay.axis)} error (${unit(ay)})</text>`;
+  svg += `</svg><div class="legend"><span><i style="background:var(--pass)"></i>pass</span><span><i style="background:var(--warn)"></i>warn</span>
+    <span><i style="background:var(--fail)"></i>fail</span><span><i style="background:var(--inconclusive)"></i>not judged (n/j)</span>
+    <span><i style="border:1px dashed var(--line)"></i>still to run</span><span>hover a cell for both axes' measurements</span></div>`;
+  $("sweep-plot").innerHTML = svg;
+  $("sweep-table").tHead.innerHTML = `<tr><th>${esc(ax.axis)}</th><th>${esc(ay.axis)}</th><th>${esc(ax.axis)} measured</th><th>${esc(ay.axis)} measured</th><th>Verdict</th></tr>`;
+  const cell = (p) => p.measured === null ? `not judged` : `${fmt(p.measured)} ± ${p.std.toFixed(2)} (${p.status})`;
+  $("sweep-table").tBodies[0].innerHTML = grid.cells.map((c) => `<tr><td>${fmt(c.points[0].injected)} ${unit(ax)}</td><td>${fmt(c.points[1].injected)} ${unit(ay)}</td>
+    <td>${esc(cell(c.points[0]))}</td><td>${esc(cell(c.points[1]))}</td><td class="v ${esc(c.verdict)}">${esc(c.verdict)}</td></tr>`).join("");
+}
 
 // What one sweep step says about the swept axis: its status (pass, warn, fail, or unchecked with the
 // reason code) and the measured difference with its sigma, in the shown unit.
@@ -559,6 +668,7 @@ function renderSweep(sweep, total) {
     <span><i style="background:var(--fail);border-radius:50%"></i>step, coloured by the axis's status</span>
     <span><i style="border:2px solid var(--inconclusive);border-radius:50%"></i>not judged</span></div>`;
   $("sweep-plot").innerHTML = svg;
+  $("sweep-table").tHead.innerHTML = "<tr><th>Injected</th><th>Measured ± 1σ</th><th>Axis</th><th>Verdict</th></tr>";
   $("sweep-table").tBodies[0].innerHTML = pts.map((p) => `<tr><td>${fmt(p.injected)}${unit}</td>
     <td>${p.measured === null ? "—" : `${fmt(p.measured)} ± ${p.std.toFixed(2)}${unit}`}</td>
     <td>${esc(p.measured === null ? "not judged" + (p.reason ? ` (${p.reason})` : "") : p.status)}</td>
@@ -576,6 +686,10 @@ function linkParams(run) {
     params.set("sweep", axisName($("sweep-axis").value));
     params.set("sweep_max", $("sweep-max").value);
     params.set("sweep_steps", $("sweep-steps").value);
+    if ($("sweep-axis2").value) {
+      params.set("sweep2", axisName($("sweep-axis2").value));
+      params.set("sweep2_max", $("sweep-max2").value);
+    }
   }
   if (run) params.set("run", run);
   return params;
@@ -601,7 +715,12 @@ function readHash(hash = location.hash.slice(1)) {
     $("sweep-axis").value = field; setSweepMax();
     const limit = number("sweep_max");
     if (limit !== null && limit > 0) $("sweep-max").value = String(Math.min(limit, Number($("sweep-max").max)));
+    const second = sweepAxes().find((f) => f !== field && axisName(f) === params.get("sweep2"));
+    $("sweep-axis2").value = second || ""; setSecondAxis();
+    const limit2 = number("sweep2_max");
+    if (second && limit2 !== null && limit2 > 0) $("sweep-max2").value = String(Math.min(limit2, Number($("sweep-max2").max)));
     if ([...$("sweep-steps").options].some((o) => o.value === params.get("sweep_steps"))) $("sweep-steps").value = params.get("sweep_steps");
+    setSweepCount();
   }
   writeHash();
   const run = params.get("run");

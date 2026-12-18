@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Two-axis sweeps in the browser calibration simulator. "Sweep an error" takes a second axis
+  ("and"), with its own limit.
+  - **Runs**: one for every pair of values, 3 × 3 to 7 × 7, which the page counts.
+  - **Heatmap**: each cell takes the pair's verdict colour (pass, warn, fail, not judged) as
+    its run finishes. Hovering a cell shows both axes' injected and measured values; the table
+    lists every run.
+  - **Links**: they carry `sweep2` and `sweep2_max`.
+  - **Example**: on the camera + LiDAR rig, pitch × yaw from 0° to 10° shows that a 10° pitch
+    error leaves the edge search with nothing to judge, while a 10° yaw error is still measured.
+
 - The browser simulator's 3D view shows the rig from the first moment, before Python has
   loaded. It shows the sensor models at real size on their true mounting, with a dashed red
   ghost on the deployed mounting the sliders set, and the ghost follows the sliders live. Once
