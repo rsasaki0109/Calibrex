@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- The browser simulator's 3D view shows the rig from the first moment, before Python has
+  loaded. It shows the sensor models at real size on their true mounting, with a dashed red
+  ghost on the deployed mounting the sliders set, and the ghost follows the sliders live. Once
+  a run of that pair finishes, its recording replaces the preview. The page carries each
+  pair's true extrinsic and the rule its sliders apply (`RIGS`).
+  `tests/unit/test_check_simulate.py` checks both against Python's `true_extrinsic` and
+  `deployed_*` functions. In the browser, the preview's true and deployed rotations matched
+  the run's `simulation.truth` and `simulation.deployed` to 1e-12 for all three pairs.
+
 - The browser calibration simulator is one click from everywhere:
   - The docs home page leads with a **Try the simulator** button.
   - The README links it at the top.

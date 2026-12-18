@@ -437,3 +437,58 @@ def test_the_page_opens_on_a_worked_example() -> None:
     assert params and all(f'id="{name}"' in page for name in params)
     shortcut = (REPO_ROOT / "docs/sim/index.html").read_text(encoding="utf-8")
     assert 'location.replace("../app/simulate.html" + location.hash)' in shortcut
+
+
+def test_the_3d_preview_mounts_the_sensors_as_python_does() -> None:
+    import json
+    import re
+
+    import numpy as np
+    from scipy.spatial.transform import Rotation
+
+    from calibrex.check import camera_rig, lidar_rig
+    from calibrex.check.demo import synthetic_rig
+    from calibrex.check.simulate import deployed_rotation
+
+    page = (REPO_ROOT / "docs/app/simulate.html").read_text(encoding="utf-8")
+    (block,) = re.findall(r"const RIGS = (\{.*?\n\});", page, re.S)
+    rigs = json.loads(block)
+    radar = synthetic_rig(duration_s=10.0)
+    truths = {
+        "radar-imu": (Rotation.from_matrix(radar.radar_to_imu), radar.lever_m),
+        "lidar-lidar": lidar_rig.true_extrinsic(),
+        "camera-lidar": camera_rig.true_extrinsic(),
+    }
+    assert set(rigs) == set(truths)
+    error_deg, error_m = (1.5, -2.0, 3.0), (0.02, -0.03, 0.01)
+    deployed = {
+        "radar-imu": (deployed_rotation(truths["radar-imu"][0], error_deg), radar.lever_m),
+        "lidar-lidar": lidar_rig.deployed_extrinsic(error_deg, error_m),
+        "camera-lidar": camera_rig.deployed_extrinsic(error_deg),
+    }
+    turn = Rotation.from_euler("xyz", error_deg, degrees=True)
+    for pair, rig in rigs.items():
+        rotation, translation = truths[pair]
+        page_rotation = Rotation.from_quat(rig["rotation_quat_xyzw"])
+        np.testing.assert_allclose(page_rotation.as_matrix(), rotation.as_matrix(), atol=1e-9)
+        np.testing.assert_allclose(rig["translation_m"], translation, atol=1e-12)
+        # the page's rule for the sliders gives Python's deployed rotation
+        page_deployed = (
+            page_rotation * turn.inv() if rig["turn"] == "right" else turn * page_rotation
+        )
+        np.testing.assert_allclose(
+            page_deployed.as_matrix(), deployed[pair][0].as_matrix(), atol=1e-9
+        )
+        shift = np.asarray(error_m) if pair == "lidar-lidar" else np.zeros(3)
+        np.testing.assert_allclose(
+            np.asarray(rig["translation_m"]) + shift, deployed[pair][1], atol=1e-12
+        )
+    camera = rigs["camera-lidar"]["camera"]
+    assert (camera["width"], camera["height"]) == (camera_rig.WIDTH, camera_rig.HEIGHT)
+    assert (camera["fx"], camera["fy"], camera["cx"], camera["cy"]) == (
+        camera_rig.FOCAL_PX,
+        camera_rig.FOCAL_PX,
+        camera_rig.CX,
+        camera_rig.CY,
+    )
+    assert "preview(rig)" in (REPO_ROOT / "docs/app/sim-scene.js").read_text(encoding="utf-8")

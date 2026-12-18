@@ -247,6 +247,15 @@ const PAIRS = {
     noise: (s) => `${(s.noise_m * 100).toFixed(1)} cm`,
   },
 };
+// Each pair's true extrinsic, as its run reports it in simulation.truth, and how the error sliders
+// turn it ("left": E · truth, about the parent's axes; "right": truth · E⁻¹, about the radar's), for
+// the 3D preview drawn before any run. tests/unit/test_check_simulate.py keeps these equal to Python's.
+const RIGS = {
+  "radar-imu": {"rotation_quat_xyzw": [0.337572246777, -0.034196674482, 0.799320860012, 0.495945287717], "translation_m": [0.05, 0.08, 0.07], "turn": "right"},
+  "lidar-lidar": {"rotation_quat_xyzw": [0.176945012875, 0.07734450995, 0.761263990093, 0.61901973037], "translation_m": [0.35, -0.25, -0.12], "turn": "left"},
+  "camera-lidar": {"rotation_quat_xyzw": [0.502043437397, -0.510769280654, 0.506406359025, 0.480228829253], "translation_m": [0.05, -0.08, -0.1], "turn": "left",
+    "camera": {"width": 320, "height": 240, "fx": 240.0, "fy": 240.0, "cx": 160.0, "cy": 120.0}}
+};
 const ALL_FIELDS = [...new Set(Object.values(PAIRS).flatMap((p) => p.fields))];
 const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const fmt = (value, digits = 2) => (value >= 0 ? "+" : "") + value.toFixed(digits);
@@ -282,6 +291,15 @@ function apply(values) {
   const spec = PAIRS[pair];
   for (const name of spec.fields) { $(name).value = values[name] ?? spec.defaults[name]; show(name); }
   writeHash();
+  previewScene();
+}
+// Until a run of this pair is on show, the 3D view is the rig at rest with the deployed mounting
+// the sliders set, so the sensors are there from the first moment.
+function previewScene() {
+  if (scene.data && !scene.previewing && scene.pair === pair) return;
+  const s = settings(), get = (name) => s[name] ?? 0;
+  scene.preview({ pair, ...RIGS[pair], error_deg: ["roll", "pitch", "yaw"].map((a) => get(`${a}_error_deg`)),
+    error_m: ["x", "y", "z"].map((a) => get(`${a}_error_m`)) });
 }
 for (const name of ALL_FIELDS) $(name).addEventListener("input", () => apply(settings()));
 document.querySelectorAll("input[name=pair]").forEach((radio) => radio.addEventListener("change", () => { setPair(radio.value); apply({}); }));
