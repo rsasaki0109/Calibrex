@@ -259,6 +259,17 @@ off the outlines when the extrinsic is wrong. A sweep runs one axis from zero to
 plots where the check starts to warn, fail or stop judging. A few seconds per run; simulated
 data, not accuracy evidence.
 
+<p align="center">
+  <img alt="The browser calibration simulator: a camera and LiDAR rig with a 4 degree pitch error in the deployed extrinsic walks a hall; the LiDAR's depth edges projected with the deployed extrinsic (red) slide off the image's outlines while the true extrinsic's (teal) sit on them, and calibrex check fails pitch, measuring 4.00 degrees; the rig orbits at real size with the camera's true and deployed views; a sweep of the pitch error from 0 to 10 degrees passes at 0, fails from 1.67 degrees and is not judged at 10 degrees" src="docs/assets/calibrex-simulator.gif" width="100%">
+</p>
+
+<p align="center">
+  <sub>Real <code>calibrex check</code> runs in the
+  <a href="https://rsasaki0109.github.io/Calibrex/app/simulate.html">simulator page</a> on
+  simulated data (<code>tools/simulator_gif.py</code>; provenance in
+  <code>docs/assets/calibrex-simulator.json</code>).</sub>
+</p>
+
 **When an axis is not observable, it says why and what would fix it.** For a lever-arm (translation)
 axis `calibrex check` and `calibrex estimate` name the rotation the recording lacks, or how much more
 of the same motion would reach the bound; see
