@@ -33,6 +33,17 @@
   const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
   const scale = (a, s) => [a[0]*s, a[1]*s, a[2]*s];
   const norm = (a) => Math.hypot(a[0], a[1], a[2]);
+  const IDENTITY = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  // scipy's Rotation.from_euler("xyz", degrees): extrinsic x, then y, then z, so R = Rz · Ry · Rx.
+  const eulerXYZ = (deg) => {
+    const [x, y, z] = deg.map((v) => v * Math.PI / 180), c = Math.cos, s = Math.sin;
+    const Rx = [1, 0, 0, 0, c(x), -s(x), 0, s(x), c(x)];
+    const Ry = [c(y), 0, s(y), 0, 1, 0, -s(y), 0, c(y)];
+    const Rz = [c(z), -s(z), 0, s(z), c(z), 0, 0, 0, 1];
+    return mul(Rz, mul(Ry, Rx));
+  };
+  // Where an extrinsic T_camera_lidar puts the camera on the LiDAR: R_lidar_camera and its origin.
+  const cameraMount = (Rcl, t) => { const Rlc = transpose(Rcl); return { R: Rlc, origin: scale(apply(Rlc, t), -1) }; };
   const angleDeg = (a, b) => {
     const d = (a[0]*b[0] + a[1]*b[1] + a[2]*b[2]) / ((norm(a) * norm(b)) || 1);
     return Math.acos(Math.max(-1, Math.min(1, d))) * 180 / Math.PI;
@@ -250,6 +261,14 @@
       <span><i class="dash" style="--dash:var(--fail)"></i>camera view, deployed extrinsic</span>
       <span>Image: <b style="color:var(--accent)">●</b> the scan's depth edges projected with the true extrinsic, <b style="color:var(--fail)">●</b> with the deployed one</span>`,
   };
+  // Before a run there are no scans or arrows: just the sensors and the deployed mounting.
+  const PREVIEW_LEGENDS = {
+    radar: `<span><i style="background:var(--accent);opacity:.35"></i>radar field of view, true mounting</span>
+      <span><i class="dash" style="--dash:var(--fail)"></i>radar and its field of view at the deployed mounting</span>`,
+    lidar: `<span><i class="dash" style="--dash:var(--fail)"></i>second LiDAR at the deployed extrinsic</span>`,
+    camera: `<span><i style="background:var(--accent);opacity:.5"></i>camera view, true extrinsic</span>
+      <span><i class="dash" style="--dash:var(--fail)"></i>camera view, deployed extrinsic</span>`,
+  };
   const AXES_LEGEND = `<span><b style="color:#ef4444">x</b> <b style="color:#22c55e">y</b> <b style="color:#3b82f6">z</b> axes · drag to orbit, scroll to zoom</span>`;
 
   class SimScene {
@@ -291,6 +310,7 @@
 
     load(simulation) {
       const s = simulation.scene, truth = simulation.truth, deployed = simulation.deployed;
+      this.setPreviewing(false); this.pair = simulation.pair;
       this.Rtrue = quatToR(truth.rotation_quat_xyzw); this.Rdep = quatToR(deployed.rotation_quat_xyzw);
       this.lever = truth.translation_m; this.leverDeployed = deployed.translation_m;
       this.mode = { lidar_clouds: "lidar", camera_lidar: "camera" }[s.kind] || "radar";
@@ -354,9 +374,7 @@
         return { t, p, R, path: p };
       });
       this.intrinsics = s.camera;
-      // Where each placement puts the camera on the LiDAR: R_lidar_camera and its origin.
-      const mount = (Rcl, t) => { const Rlc = transpose(Rcl); return { R: Rlc, origin: scale(apply(Rlc, t), -1) }; };
-      this.mountTrue = mount(this.Rtrue, this.lever); this.mountDep = mount(this.Rdep, this.leverDeployed);
+      this.mountTrue = cameraMount(this.Rtrue, this.lever); this.mountDep = cameraMount(this.Rdep, this.leverDeployed);
       const { width, height, fx, fy, cx, cy } = s.camera;
       const projectWith = (Rcl, t) => (q) => {
         const c = add(apply(Rcl, q), t);
@@ -393,6 +411,41 @@
       this.floor = lo[2];
       this.axisLength = 0.15;
       this.modelScale = 1;
+    }
+
+    // Before a run: the rig at rest, its sensors on the true mounting and a ghost on the deployed one
+    // the page's sliders set. rig: { pair, rotation_quat_xyzw, translation_m (the true extrinsic, as
+    // the run's simulation.truth), turn, error_deg, error_m, camera }. turn says how the error turns
+    // the truth: "left" E · truth (about the parent's axes), "right" truth · E⁻¹ (radar-imu).
+    preview(rig) {
+      const E = eulerXYZ(rig.error_deg);
+      this.Rtrue = quatToR(rig.rotation_quat_xyzw);
+      this.Rdep = rig.turn === "right" ? mul(this.Rtrue, transpose(E)) : mul(E, this.Rtrue);
+      this.lever = rig.translation_m; this.leverDeployed = add(rig.translation_m, rig.error_m || [0, 0, 0]);
+      const mode = { "lidar-lidar": "lidar", "camera-lidar": "camera" }[rig.pair] || "radar";
+      const fresh = !this.previewing || this.pair !== rig.pair;
+      this.mode = mode; this.pair = rig.pair; this.setPreviewing(true);
+      this.data = [{ t: 0, p: [0, 0, 0], R: IDENTITY, path: [0, 0, 0] }];
+      this.index = 0; this.keyframes = null; this.series = [];
+      // Frame the whole rig: the middle between the first sensor and the second.
+      const second = mode === "camera" ? cameraMount(this.Rtrue, this.lever).origin : this.lever;
+      this.center = scale(second, 0.5);
+      if (mode === "radar") { this.extent = 0.6; this.floor = -0.15; this.axisLength = 0.12; this.modelScale = 1; }
+      else { this.extent = 2; this.floor = -0.4; this.axisLength = 0.15; this.modelScale = 1; }
+      if (mode === "camera") {
+        this.intrinsics = rig.camera;
+        this.mountTrue = cameraMount(this.Rtrue, this.lever); this.mountDep = cameraMount(this.Rdep, this.leverDeployed);
+      }
+      this.legend.innerHTML = PREVIEW_LEGENDS[mode] + AXES_LEGEND;
+      if (fresh) this.view.distance = this.defaultDistance();
+      this.draw();
+    }
+    setPreviewing(on) {
+      this.previewing = on;
+      if (on) this.setPlaying(false);
+      this.overlay.hidden = on || this.mode !== "camera";
+      this.plot.hidden = on;
+      this.time.disabled = on; this.playButton.disabled = on;
     }
 
     setPlaying(on) {
@@ -432,6 +485,7 @@
       this.canvas.addEventListener("wheel", (e) => { e.preventDefault(); this.zoom(Math.exp(e.deltaY * 0.001)); }, { passive: false });
     }
     defaultDistance() {
+      if (this.previewing) return { radar: 0.55, lidar: 1.3, camera: 1.0 }[this.mode];
       if (this.mode === "lidar") return this.follow.checked ? 0.7 : 1.1 * this.extent;
       if (this.mode === "camera") return this.follow.checked ? 0.75 : 1.1 * this.extent;
       return this.follow.checked ? 0.45 * this.modelScale : 1.25 * this.extent + 0.6;
@@ -440,7 +494,7 @@
 
     camera(width, height) {
       const { yaw, pitch, distance } = this.view;
-      const c = this.follow.checked && this.data ? this.data[this.index].p : this.center || [0, 0, 0];
+      const c = this.follow.checked && this.data && !this.previewing ? this.data[this.index].p : this.center || [0, 0, 0];
       const eye = [c[0] + distance * Math.cos(pitch) * Math.cos(yaw), c[1] + distance * Math.cos(pitch) * Math.sin(yaw), c[2] + distance * Math.sin(pitch)];
       const f = [c[0]-eye[0], c[1]-eye[1], c[2]-eye[2]], fl = norm(f); const fw = scale(f, 1 / fl);
       let r = [fw[1], -fw[0], 0]; const rl = norm(r) || 1; r = scale(r, 1 / rl);
@@ -524,8 +578,12 @@
       line([current.path[0], current.path[1], this.floor], current.path, color("--muted"), 1, [3, 4]);
       const context = { g, line, polygon, addModel, paintModels, ghost, axes, color, project, current };
       if (this.mode === "lidar") this.drawLidar(context);
-      else if (this.mode === "camera") { this.drawCamera(context); this.drawOverlay(); }
+      else if (this.mode === "camera") { this.drawCamera(context); if (!this.previewing) this.drawOverlay(); }
       else this.drawRadar(context);
+      if (this.previewing) {
+        this.readout.innerHTML = `Preview · dashed red: the deployed mounting the sliders set<br>` +
+          `<span style="opacity:.7">run the check to simulate the recording</span>`;
+      }
       this.drawPlot();
     }
 
@@ -558,6 +616,7 @@
         g.lineTo(q[0] - size*Math.cos(angle - 0.4), q[1] - size*Math.sin(angle - 0.4));
         g.lineTo(q[0] - size*Math.cos(angle + 0.4), q[1] - size*Math.sin(angle + 0.4)); g.fill();
       };
+      if (this.previewing) return;
       arrow(radar, current.vDep, color("--fail"));
       arrow(radar, current.vTrue, color("--accent"));
       this.readout.innerHTML = `t = ${current.t.toFixed(1)} s · radar speed ${current.speed.toFixed(2)} m/s<br>` +
@@ -565,21 +624,23 @@
     }
 
     drawLidar({ g, line, addModel, paintModels, ghost, axes, color, project, current }) {
-      // The room's outline: walls and the boxes the scans hit.
-      const outline = (lo, hi, stroke) => boxEdges({ c: lo.map((v, k) => (v + hi[k]) / 2), h: lo.map((v, k) => (hi[k] - v) / 2) }).forEach(([a, b]) => line(a, b, stroke, 1));
-      outline(this.room[0], this.room[1], color("--line"));
-      this.obstacles.forEach(([lo, hi]) => outline(lo, hi, color("--muted")));
-      // The latest keyframe at or before now, with the reference pose of its own scan.
-      let keyframe = this.keyframes[0];
-      for (const k of this.keyframes) if (k.time_s <= current.t + 1e-6) keyframe = k;
-      const pose = this.data[keyframe.sample], Rw = pose.R, p = pose.p;
-      const dots = (points, toWorld, fill, size) => {
-        g.fillStyle = fill;
-        for (const q of points) { const s = project(toWorld(q)); if (s) g.fillRect(s[0] - size / 2, s[1] - size / 2, size, size); }
-      };
-      dots(keyframe.reference_points_m, (q) => add(p, apply(Rw, q)), color("--text"), 2);
-      dots(keyframe.target_points_m, (q) => add(p, apply(Rw, add(apply(this.Rtrue, q), this.lever))), color("--accent"), 2.5);
-      dots(keyframe.target_points_m, (q) => add(p, apply(Rw, add(apply(this.Rdep, q), this.leverDeployed))), color("--fail"), 2);
+      let keyframe = null;
+      if (!this.previewing) {
+        // The room's outline: walls and the boxes the scans hit.
+        const outline = (lo, hi, stroke) => boxEdges({ c: lo.map((v, k) => (v + hi[k]) / 2), h: lo.map((v, k) => (hi[k] - v) / 2) }).forEach(([a, b]) => line(a, b, stroke, 1));
+        outline(this.room[0], this.room[1], color("--line"));
+        this.obstacles.forEach(([lo, hi]) => outline(lo, hi, color("--muted")));
+        // The latest keyframe at or before now, with the reference pose of its own scan.
+        keyframe = this.keyframeNow(current);
+        const pose = this.data[keyframe.sample], Rw = pose.R, p = pose.p;
+        const dots = (points, toWorld, fill, size) => {
+          g.fillStyle = fill;
+          for (const q of points) { const s = project(toWorld(q)); if (s) g.fillRect(s[0] - size / 2, s[1] - size / 2, size, size); }
+        };
+        dots(keyframe.reference_points_m, (q) => add(p, apply(Rw, q)), color("--text"), 2);
+        dots(keyframe.target_points_m, (q) => add(p, apply(Rw, add(apply(this.Rtrue, q), this.lever))), color("--accent"), 2.5);
+        dots(keyframe.target_points_m, (q) => add(p, apply(Rw, add(apply(this.Rdep, q), this.leverDeployed))), color("--fail"), 2);
+      }
       // The rig at the shown time: the reference LiDAR, the second one on its true extrinsic and a
       // ghost of it where the deployed extrinsic puts it.
       const R2 = mul(current.R, this.Rtrue), p2 = add(current.p, apply(current.R, this.lever));
@@ -591,6 +652,7 @@
       ghost(prismEdges(PUCK), pg, Rg, 1);
       axes(current.p, current.R, this.axisLength);
       axes(p2, R2, this.axisLength);
+      if (!keyframe) return;
       this.readout.innerHTML = `t = ${current.t.toFixed(1)} s · clouds of the scan at ${keyframe.time_s.toFixed(1)} s<br>` +
         `deployed extrinsic moves the second LiDAR's points by <b>${keyframe.value.toFixed(1)} cm</b> (mean)<br><span style="opacity:.7">sensors at real size</span>`;
     }
@@ -603,13 +665,16 @@
     }
 
     drawCamera({ g, line, polygon, addModel, paintModels, axes, color, project, current }) {
-      const outline = (lo, hi, stroke) => boxEdges({ c: lo.map((v, k) => (v + hi[k]) / 2), h: lo.map((v, k) => (hi[k] - v) / 2) }).forEach(([a, b]) => line(a, b, stroke, 1));
-      outline(this.room[0], this.room[1], color("--line"));
-      this.obstacles.forEach(([lo, hi]) => outline(lo, hi, color("--muted")));
-      const keyframe = this.keyframeNow(current), pose = this.data[keyframe.sample];
-      g.fillStyle = color("--muted");
-      for (const q of keyframe.lidar_points_m) {
-        const s = project(add(pose.p, apply(pose.R, q))); if (s) g.fillRect(s[0] - 1, s[1] - 1, 2, 2);
+      const keyframe = this.previewing ? null : this.keyframeNow(current);
+      if (keyframe) {
+        const outline = (lo, hi, stroke) => boxEdges({ c: lo.map((v, k) => (v + hi[k]) / 2), h: lo.map((v, k) => (hi[k] - v) / 2) }).forEach(([a, b]) => line(a, b, stroke, 1));
+        outline(this.room[0], this.room[1], color("--line"));
+        this.obstacles.forEach(([lo, hi]) => outline(lo, hi, color("--muted")));
+        const pose = this.data[keyframe.sample];
+        g.fillStyle = color("--muted");
+        for (const q of keyframe.lidar_points_m) {
+          const s = project(add(pose.p, apply(pose.R, q))); if (s) g.fillRect(s[0] - 1, s[1] - 1, 2, 2);
+        }
       }
       // The camera on the LiDAR with each extrinsic: the true one solid, the deployed one a ghost.
       const placed = (m) => ({ R: mul(current.R, m.R), p: add(current.p, apply(current.R, m.origin)) });
@@ -628,6 +693,7 @@
       paintModels();
       axes(current.p, current.R, this.axisLength);
       axes(camTrue.p, camTrue.R, this.axisLength);
+      if (!keyframe) return;
       this.readout.innerHTML = `t = ${current.t.toFixed(1)} s · image and scan at ${keyframe.time_s.toFixed(1)} s<br>` +
         `deployed extrinsic moves the edges by <b>${keyframe.value.toFixed(1)} px</b> (mean)<br><span style="opacity:.7">sensors at real size; camera axes: z forward</span>`;
     }
