@@ -77,6 +77,9 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
 .sweep-row select, .sweep-row input { width: auto; padding: 4px 8px; }
 .sweep-row input[type=number] { width: 80px; }
 .sweep-buttons { display: flex; gap: 8px; margin-top: 8px; }
+.link-row { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
+.link-row button, #sweep-link { font-size: .85rem; padding: 6px 12px; white-space: nowrap; }
+.link-row small { color: var(--muted); }
 #sweep-plot svg { width: 100%; height: auto; display: block; }
 #sweep-table { width: 100%; border-collapse: collapse; font-size: .8rem; margin-top: 10px; }
 #sweep-table th, #sweep-table td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; font-family: "JetBrains Mono", monospace; }
@@ -148,6 +151,8 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
         <input id="seed" type="range" min="0" max="20" step="1" value="0" data-unit=""></div>
 
       <button id="run" class="primary big" type="button" disabled>Loading Python…</button>
+      <div class="link-row"><button id="copy-link" type="button">Copy link</button>
+        <small>The link opens these settings and runs the check.</small></div>
       <div id="status" role="status" aria-live="polite">Loading Python and Calibrex (about 30 MB the first time)…</div>
 
       <details class="sweep-box" id="sweep-box">
@@ -159,7 +164,8 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
         <div class="sweep-row"><label for="sweep-steps">Steps</label>
           <select id="sweep-steps"><option>5</option><option selected>7</option><option>9</option><option>11</option></select></div>
         <div class="sweep-buttons"><button id="sweep-run" type="button" disabled>Run sweep</button>
-          <button id="sweep-stop" type="button" hidden>Stop</button></div>
+          <button id="sweep-stop" type="button" hidden>Stop</button>
+          <button id="sweep-link" type="button">Copy link</button></div>
       </details>
     </section>
 
@@ -275,13 +281,11 @@ function setPair(next) {
 function apply(values) {
   const spec = PAIRS[pair];
   for (const name of spec.fields) { $(name).value = values[name] ?? spec.defaults[name]; show(name); }
-  history.replaceState(null, "", "#" + new URLSearchParams(settings()).toString());
+  writeHash();
 }
 for (const name of ALL_FIELDS) $(name).addEventListener("input", () => apply(settings()));
 document.querySelectorAll("input[name=pair]").forEach((radio) => radio.addEventListener("change", () => { setPair(radio.value); apply({}); }));
-const fromHash = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
-setPair(fromHash.pair);
-apply(Object.fromEntries(Object.entries(fromHash).filter(([k]) => PAIRS[pair].fields.includes(k)).map(([k, v]) => [k, Number(v)])));
+setPair();
 
 const scene = new CalibrexSimScene($("scene"));
 
@@ -293,13 +297,16 @@ const runs = [];
 function setBusy(value) {
   busy = value;
   $("run").disabled = !ready || busy;
-  $("run").textContent = !ready ? "Loading Python…" : busy ? "Running…" : "Run check";
+  $("run").textContent = !ready ? (pendingRun ? `Loading Python… then the link's ${pendingRun}` : "Loading Python…") : busy ? "Running…" : "Run check";
   $("sweep-run").disabled = !ready || busy;
 }
 worker.onmessage = (event) => {
   const message = event.data;
   if (message.type === "log") $("status").textContent = message.text;
-  else if (message.type === "ready") { ready = true; $("status").textContent = "Calibrex " + message.version + " ready."; setBusy(false); }
+  else if (message.type === "ready") {
+    ready = true; $("status").textContent = "Calibrex " + message.version + " ready."; setBusy(false);
+    if (pendingRun) startRun(pendingRun);
+  }
   else if (message.type === "failed") $("status").textContent = message.text;
   else if (message.type === "progress") {
     const e = message.event;
@@ -427,10 +434,11 @@ function setSweepMax() {
   $("sweep-max").step = shift ? "0.5" : "0.5";
   $("sweep-max").value = String(SWEEP_MAX[pair][shift ? "m" : "deg"] * (shift ? 100 : 1));
   $("sweep-unit").textContent = shift ? "cm" : "°";
+  writeHash();
 }
 $("sweep-axis").addEventListener("change", setSweepMax);
 document.querySelectorAll("input[name=pair]").forEach((radio) => radio.addEventListener("change", setSweepAxes));
-setSweepAxes();
+for (const [id, event] of [["sweep-max", "input"], ["sweep-steps", "change"], ["sweep-box", "toggle"]]) $(id).addEventListener(event, () => writeHash());
 
 let sweepStop = false;
 const request = (settingsObject) => new Promise((resolve) => {
@@ -535,6 +543,65 @@ function renderSweep(sweep, total) {
     <td>${esc(p.measured === null ? "not judged" + (p.reason ? ` (${p.reason})` : "") : p.status)}</td>
     <td class="v ${esc(p.verdict)}">${esc(p.verdict)}</td></tr>`).join("");
 }
+
+// ------------------------------------------------------------------- links
+// The page's state lives in the URL hash: the pair and its settings, and the sweep while its box is
+// open (axis, limit in the shown unit, steps). A copied link adds run=check or run=sweep, which starts
+// that run once Python is ready; the hash then drops it, so reloading the page does not run it again.
+let pendingRun = null;
+function linkParams(run) {
+  const params = new URLSearchParams(settings());
+  if ($("sweep-box").open || run === "sweep") {
+    params.set("sweep", axisName($("sweep-axis").value));
+    params.set("sweep_max", $("sweep-max").value);
+    params.set("sweep_steps", $("sweep-steps").value);
+  }
+  if (run) params.set("run", run);
+  return params;
+}
+function writeHash() {
+  history.replaceState(null, "", "#" + linkParams().toString());
+}
+function readHash() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  const number = (key) => { const v = params.has(key) ? Number(params.get(key)) : NaN; return Number.isFinite(v) ? v : null; };
+  setPair(params.get("pair"));
+  const values = {};
+  for (const name of PAIRS[pair].fields) if (number(name) !== null) values[name] = number(name);
+  apply(values);  // range inputs clamp out-of-range values to their own limits
+  setSweepAxes();
+  const field = sweepAxes().find((f) => axisName(f) === params.get("sweep"));
+  $("sweep-box").open = Boolean(field);
+  if (field) {
+    $("sweep-axis").value = field; setSweepMax();
+    const limit = number("sweep_max");
+    if (limit !== null && limit > 0) $("sweep-max").value = String(Math.min(limit, Number($("sweep-max").max)));
+    if ([...$("sweep-steps").options].some((o) => o.value === params.get("sweep_steps"))) $("sweep-steps").value = params.get("sweep_steps");
+  }
+  writeHash();
+  const run = params.get("run");
+  return run === "check" || (run === "sweep" && field) ? run : null;
+}
+function startRun(run) {
+  pendingRun = null;
+  if (!run) return;
+  if (!ready) { pendingRun = run; setBusy(false); return; }
+  if (busy) { $("status").textContent = `Settings loaded from the link; press Run ${run} when this run ends.`; return; }
+  $(run === "sweep" ? "sweep-run" : "run").click();
+}
+async function copyLink(button, run) {
+  const url = location.href.split("#")[0] + "#" + linkParams(run).toString();
+  try {
+    await navigator.clipboard.writeText(url);
+    const label = button.textContent; button.textContent = "Copied"; setTimeout(() => { button.textContent = label; }, 1500);
+  } catch {
+    $("status").textContent = "Copy this link: " + url;
+  }
+}
+$("copy-link").addEventListener("click", () => copyLink($("copy-link"), "check"));
+$("sweep-link").addEventListener("click", () => copyLink($("sweep-link"), "sweep"));
+window.addEventListener("hashchange", () => startRun(readHash()));
+startRun(readHash());
 
 function renderHistory() {
   $("history-empty").hidden = true;

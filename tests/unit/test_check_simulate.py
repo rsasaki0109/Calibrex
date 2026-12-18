@@ -404,3 +404,22 @@ def test_the_page_offers_a_sweep_over_every_error_axis() -> None:
     assert float(limits["camera-lidar"]) <= CAMERA_MAX_ERROR_DEG
     (shift,) = re.findall(r'"lidar-lidar": \{ deg: [.\d]+, m: ([.\d]+)', page)
     assert 0 < float(shift) <= sliders["x"]
+
+
+def test_the_page_s_links_name_only_its_own_settings() -> None:
+    import re
+
+    page = (REPO_ROOT / "docs/app/simulate.html").read_text(encoding="utf-8")
+    for element in ("copy-link", "sweep-link", "sweep-box"):
+        assert f'id="{element}"' in page
+    # a link starts a run only through the two buttons the page already has
+    assert 'run === "check" || (run === "sweep" && field)' in page
+    assert '$(run === "sweep" ? "sweep-run" : "run").click()' in page
+    # every setting a link can carry is a slider on the page, so the browser clamps it
+    fields = set(re.findall(r"fields: \[([^\]]+)\]", page))
+    names = {name for group in fields for name in re.findall(r'"(\w+)"', group)}
+    assert names
+    for name in names:
+        assert re.search(rf'<input id="{name}" type="range" min="[-.\d]+" max="[-.\d]+"', page), (
+            name
+        )

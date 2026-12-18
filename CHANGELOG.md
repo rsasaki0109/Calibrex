@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Shareable links in the browser calibration simulator ([`app/simulate.html`](docs/app/simulate.html)).
+  The URL hash now holds the sweep (axis, limit, steps) while its box is open, next to the
+  pair and its settings. "Copy link" under Run check, and one in the sweep box, copy a URL
+  with `run=check` or `run=sweep`: opening it loads the settings and starts that run once
+  Python is ready, then drops `run` from the hash so a reload does not repeat it. Values that
+  are not numbers are ignored, range sliders clamp the rest, a sweep axis the pair lacks is
+  dropped, and editing the hash in the address bar applies it.
+
 - README GIF of the browser calibration simulator (`docs/assets/calibrex-simulator.gif`,
   960 x 540, 16 s, 0.9 MB). It is captured from the page itself, with the wheel built from
   the working tree running under Pyodide in headless Chromium, so every verdict and number

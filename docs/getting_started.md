@@ -106,7 +106,8 @@ Axes the data did not observe are marked `NOT MEASURED`, never written as measur
   deployed mounting of a simulated IMU + 4D radar rig, dual-LiDAR rig or camera + LiDAR
   rig, shorten the recording, add noise or change the motion, and watch `calibrex check`
   pass, fail or stay inconclusive, with a 3D view of the rig, the LiDARs' point clouds, and
-  the LiDAR scan projected into the camera image.
+  the LiDAR scan projected into the camera image. "Copy link" gives a URL that reopens the
+  same settings (and sweep) and runs them, to share a case in an issue.
 - [Browser calibration](tutorials/browser_calibration.md): calibrate an IMU against
   a trajectory without installing anything; data stays in the page.
 - [Calibration CI](tutorials/calibration_ci.md): gate a pipeline on calibration evidence.
