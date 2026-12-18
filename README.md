@@ -255,8 +255,9 @@ a translation error), or a camera and a LiDAR in a hall (a rotation error, judge
 alignment), with the recording length, motion and noise. It shows each axis's verdict next to
 the injected truth, and a 3D view of the rig and its sensors: for the LiDARs, the doubled walls a
 wrong extrinsic makes; for the camera, the LiDAR's depth edges projected into its image, sliding
-off the outlines when the extrinsic is wrong. A few seconds per run; simulated data, not
-accuracy evidence.
+off the outlines when the extrinsic is wrong. A sweep runs one axis from zero to a limit and
+plots where the check starts to warn, fail or stop judging. A few seconds per run; simulated
+data, not accuracy evidence.
 
 **When an axis is not observable, it says why and what would fix it.** For a lever-arm (translation)
 axis `calibrex check` and `calibrex estimate` name the rotation the recording lacks, or how much more

@@ -71,6 +71,18 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
 .scene-legend i.dash { background: repeating-linear-gradient(90deg, var(--dash, var(--muted)) 0 4px, transparent 4px 7px); }
 .scene-follow { font-size: .85rem; white-space: nowrap; display: flex; align-items: center; gap: 4px; }
 .scene-note { font-size: .85rem; color: var(--muted); margin: 0 0 10px; }
+.sweep-box { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+.sweep-box summary { cursor: pointer; font-weight: 600; }
+.sweep-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 8px 0; font-size: .9rem; }
+.sweep-row select, .sweep-row input { width: auto; padding: 4px 8px; }
+.sweep-row input[type=number] { width: 80px; }
+.sweep-buttons { display: flex; gap: 8px; margin-top: 8px; }
+#sweep-plot svg { width: 100%; height: auto; display: block; }
+#sweep-table { width: 100%; border-collapse: collapse; font-size: .8rem; margin-top: 10px; }
+#sweep-table th, #sweep-table td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; font-family: "JetBrains Mono", monospace; }
+#sweep-table td.v { font-weight: 700; text-transform: uppercase; font-family: Inter, sans-serif; }
+#sweep-table td.v.pass { color: var(--pass); } #sweep-table td.v.warn { color: var(--warn); } #sweep-table td.v.fail { color: var(--fail); } #sweep-table td.v.inconclusive { color: var(--inconclusive); }
+.sweep-summary { margin: 0 0 8px; }
 </style>
 </head>
 <body>
@@ -137,12 +149,30 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
 
       <button id="run" class="primary big" type="button" disabled>Loading Python…</button>
       <div id="status" role="status" aria-live="polite">Loading Python and Calibrex (about 30 MB the first time)…</div>
+
+      <details class="sweep-box" id="sweep-box">
+        <summary>Sweep an error</summary>
+        <p class="pair-note">Run the check at evenly spaced errors on one axis, from zero up to a limit, keeping every
+          other setting above. The recording is simulated once and reused, so only the deployed calibration changes.</p>
+        <div class="sweep-row"><label for="sweep-axis">Axis</label><select id="sweep-axis"></select>
+          <label for="sweep-max">up to</label><input id="sweep-max" type="number" step="any"><span id="sweep-unit"></span></div>
+        <div class="sweep-row"><label for="sweep-steps">Steps</label>
+          <select id="sweep-steps"><option>5</option><option selected>7</option><option>9</option><option>11</option></select></div>
+        <div class="sweep-buttons"><button id="sweep-run" type="button" disabled>Run sweep</button>
+          <button id="sweep-stop" type="button" hidden>Stop</button></div>
+      </details>
     </section>
 
     <div>
       <section class="card" aria-labelledby="result-title">
         <h2 id="result-title">Result</h2>
         <div id="result"><p class="empty">Choose settings and press <b>Run check</b>.</p></div>
+      </section>
+      <section class="card" id="sweep-card" aria-labelledby="sweep-title" style="margin-top:18px" hidden>
+        <h2 id="sweep-title">Sweep</h2>
+        <p class="sweep-summary" id="sweep-summary"></p>
+        <div id="sweep-plot"></div>
+        <table id="sweep-table"><thead><tr><th>Injected</th><th>Measured ± 1σ</th><th>Axis</th><th>Verdict</th></tr></thead><tbody></tbody></table>
       </section>
       <section class="card" aria-labelledby="scene-title" style="margin-top:18px">
         <h2 id="scene-title">3D view</h2>
@@ -258,11 +288,13 @@ const scene = new CalibrexSimScene($("scene"));
 // The bag check page's worker: Pyodide + the Calibrex wheel.
 const worker = new Worker("check-worker.js");
 let ready = false, busy = false, nextId = 1;
+const waiting = new Map();  // sweep requests by id: their resolve functions
 const runs = [];
 function setBusy(value) {
   busy = value;
   $("run").disabled = !ready || busy;
   $("run").textContent = !ready ? "Loading Python…" : busy ? "Running…" : "Run check";
+  $("sweep-run").disabled = !ready || busy;
 }
 worker.onmessage = (event) => {
   const message = event.data;
@@ -273,6 +305,8 @@ worker.onmessage = (event) => {
     const e = message.event;
     if (e && e.text) $("status").textContent = "check: " + e.text;
     else if (e && e.event === "pair_started") $("status").textContent = "check: running " + e.label + "…";
+  } else if (message.type === "result" && waiting.has(message.id)) {
+    const resolve = waiting.get(message.id); waiting.delete(message.id); resolve(message.payload);
   } else if (message.type === "result") {
     setBusy(false);
     const payload = message.payload;
@@ -373,6 +407,135 @@ function renderResult(payload) {
   $("dl-frames").onclick = () => save("deployed.yaml", sim.deployed_frames_yaml, "application/yaml");
 }
 
+// ------------------------------------------------------------------- sweep
+// One axis's error from zero to a limit in even steps, the other settings as set above. Each step is
+// a full check; the Python side reuses the simulated recording, so only the deployed value changes.
+const SWEEP_MAX = { "radar-imu": { deg: 5 }, "lidar-lidar": { deg: 2, m: 0.08 }, "camera-lidar": { deg: 10 } };
+const sweepAxes = () => PAIRS[pair].fields.filter((f) => f.endsWith("_error_deg") || f.endsWith("_error_m"));
+const axisName = (field) => field.split("_")[0];
+const isShift = (field) => field.endsWith("_m");
+function setSweepAxes() {
+  const select = $("sweep-axis"), previous = select.value;
+  select.innerHTML = sweepAxes().map((f) => `<option value="${f}">${axisName(f)}</option>`).join("");
+  if (sweepAxes().includes(previous)) select.value = previous;
+  setSweepMax();
+}
+function setSweepMax() {
+  const field = $("sweep-axis").value, shift = isShift(field);
+  const limit = Number($(field).max) * (shift ? 100 : 1);
+  $("sweep-max").max = String(limit); $("sweep-max").min = "0";
+  $("sweep-max").step = shift ? "0.5" : "0.5";
+  $("sweep-max").value = String(SWEEP_MAX[pair][shift ? "m" : "deg"] * (shift ? 100 : 1));
+  $("sweep-unit").textContent = shift ? "cm" : "°";
+}
+$("sweep-axis").addEventListener("change", setSweepMax);
+document.querySelectorAll("input[name=pair]").forEach((radio) => radio.addEventListener("change", setSweepAxes));
+setSweepAxes();
+
+let sweepStop = false;
+const request = (settingsObject) => new Promise((resolve) => {
+  const id = nextId++; waiting.set(id, resolve);
+  worker.postMessage({ id, type: "simulate", request: settingsObject });
+});
+$("sweep-stop").addEventListener("click", () => { sweepStop = true; $("sweep-stop").disabled = true; });
+$("sweep-run").addEventListener("click", async () => {
+  if (!ready || busy) return;
+  const field = $("sweep-axis").value, shift = isShift(field), steps = Number($("sweep-steps").value);
+  const input = $(field), scaleBack = shift ? 0.01 : 1;
+  const limit = Math.min(Number($("sweep-max").value) || 0, Number($("sweep-max").max));
+  if (!(limit > 0)) { $("status").textContent = "Set a sweep limit above zero."; return; }
+  const values = Array.from({ length: steps }, (_, i) => Number((limit * i / (steps - 1) * scaleBack).toFixed(6)))
+    .map((v) => Math.min(v, Number(input.max)));
+  const base = settings(), sweep = { pair, field, axis: axisName(field), shift, base, points: [], limit: values[values.length - 1] / scaleBack };
+  setBusy(true); sweepStop = false;
+  $("sweep-stop").hidden = false; $("sweep-stop").disabled = false;
+  $("sweep-card").hidden = false; renderSweep(sweep, values.length);
+  const started = performance.now();
+  for (const [i, value] of values.entries()) {
+    if (sweepStop) break;
+    $("status").textContent = `Sweep: ${sweep.axis} = ${shift ? (value * 100).toFixed(1) + " cm" : value.toFixed(2) + "°"} (${i + 1} of ${values.length})…`;
+    const payload = await request({ ...base, [field]: value });
+    if (!payload.ok) { $("status").textContent = "Sweep failed: " + payload.error; break; }
+    sweep.points.push(sweepPoint(payload, sweep, value));
+    renderSweep(sweep, values.length);
+  }
+  setBusy(false); $("sweep-stop").hidden = true;
+  if (!$("status").textContent.startsWith("Sweep failed")) {
+    $("status").textContent = `Sweep ${sweepStop ? "stopped" : "done"}: ${sweep.points.length} run(s) in ${((performance.now() - started) / 1000).toFixed(1)} s.`;
+  }
+});
+
+// What one sweep step says about the swept axis: its status (pass, warn, fail, or unchecked with the
+// reason code) and the measured difference with its sigma, in the shown unit.
+function sweepPoint(payload, sweep, value) {
+  const item = pairOf(payload), k = sweep.shift ? 100 : 1;
+  const axis = (item.axes || []).find((a) => a.name === sweep.axis);
+  const unchecked = (item.unchecked_axes || []).find((a) => a.name === sweep.axis);
+  return {
+    injected: value * k, verdict: item.verdict,
+    status: axis ? axis.status : "unchecked", reason: unchecked ? unchecked.reason_code || unchecked.reason : (axis ? "" : item.reason_code || ""),
+    measured: axis ? axis.candidate_error * k : null, std: axis ? (axis.estimate_std || 0) * k : null,
+    tolerance: axis ? axis.tolerance * k : null,
+  };
+}
+
+function renderSweep(sweep, total) {
+  const unit = sweep.shift ? " cm" : "°", pts = sweep.points;
+  const tol = (pts.find((p) => p.tolerance !== null) || {}).tolerance;
+  const first = (status) => pts.find((p) => p.status === status || (status === "unchecked" && p.verdict === "inconclusive"));
+  const parts = [];
+  for (const [status, label] of [["warn", "first warn"], ["fail", "first fail"], ["unchecked", "first not judged"]]) {
+    const p = first(status); if (p) parts.push(`${label} at ${p.injected.toFixed(2)}${unit}`);
+  }
+  $("sweep-summary").innerHTML = `${esc(PAIRS[sweep.pair].label)} · <b>${esc(sweep.axis)}</b> swept over ${pts.length} of ${total} step(s)` +
+    (tol ? ` · tolerance ${tol.toFixed(2)}${unit}` : "") + (parts.length ? `<br>${esc(parts.join(" · "))}` : "");
+  // Plot: injected error (x) against the check's measured difference (y), with the truth line y = x,
+  // the pass and warn bands of the measured value, and each step coloured by the axis's status.
+  const W = 600, H = 300, L = 48, R = 12, T = 14, B = 40;
+  // Round tick steps (1, 2 or 5 times a power of ten) and axis ends on them.
+  const niceStep = (span) => { const raw = span / 4, p = Math.pow(10, Math.floor(Math.log10(raw))); return p * ([1, 2, 5, 10].find((m) => m * p >= raw)); };
+  const xStep = niceStep(sweep.limit), xMax = Math.ceil(sweep.limit / xStep - 1e-9) * xStep;
+  const ys = pts.filter((p) => p.measured !== null).flatMap((p) => [p.measured - p.std, p.measured + p.std]);
+  const yHi = Math.max(xMax, ...ys, (tol || 0) * 2.4), yLo = Math.min(0, ...ys, -(tol || 0) * 0.6);
+  const yStep = niceStep(yHi - yLo), yMax = Math.ceil(yHi / yStep - 1e-9) * yStep, yMin = Math.floor(yLo / yStep + 1e-9) * yStep;
+  const x = (v) => L + (v / xMax) * (W - L - R), y = (v) => T + (yMax - v) / ((yMax - yMin) || 1) * (H - T - B);
+  const colour = { pass: "var(--pass)", warn: "var(--warn)", fail: "var(--fail)" };
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Measured ${esc(sweep.axis)} difference against the injected error">`;
+  if (tol) {
+    const band = (lo, hi, fill, op) => { const a = Math.max(yMin, lo), b = Math.min(yMax, hi); if (b > a) svg += `<rect x="${L}" y="${y(b)}" width="${W - L - R}" height="${y(a) - y(b)}" fill="${fill}" opacity="${op}"/>`; };
+    band(-2 * tol, 2 * tol, "var(--warn)", 0.16); band(-tol, tol, "var(--pass)", 0.26);
+  }
+  const label = (v, step) => (step < 1 ? v.toFixed(1) : v.toFixed(0));
+  for (let vx = 0; vx <= xMax + 1e-9; vx += xStep) {
+    svg += `<text x="${x(vx)}" y="${H - B + 16}" font-size="11" text-anchor="middle" fill="var(--muted)">${label(vx, xStep)}</text>`;
+  }
+  for (let vy = yMin; vy <= yMax + 1e-9; vy += yStep) {
+    svg += `<text x="${L - 6}" y="${y(vy) + 4}" font-size="11" text-anchor="end" fill="var(--muted)">${label(vy, yStep)}</text>`;
+    svg += `<line x1="${L}" x2="${W - R}" y1="${y(vy)}" y2="${y(vy)}" stroke="var(--line)" stroke-width="1"/>`;
+  }
+  svg += `<line x1="${x(0)}" y1="${y(0)}" x2="${x(xMax)}" y2="${y(Math.min(xMax, yMax))}" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+  svg += `<text x="${W / 2}" y="${H - 6}" font-size="12" text-anchor="middle" fill="var(--muted)">injected ${esc(sweep.axis)} error (${unit.trim()})</text>`;
+  svg += `<text x="12" y="${T + (H - T - B) / 2}" font-size="12" text-anchor="middle" fill="var(--muted)" transform="rotate(-90 12 ${T + (H - T - B) / 2})">measured (${unit.trim()})</text>`;
+  for (const p of pts) {
+    if (p.measured === null) {  // not judged: a hollow grey ring on the zero line
+      svg += `<circle cx="${x(p.injected)}" cy="${y(0)}" r="6" fill="var(--panel)" stroke="var(--inconclusive)" stroke-width="2"><title>${p.injected.toFixed(2)}${unit}: not judged (${esc(p.reason)})</title></circle>`;
+      continue;
+    }
+    svg += `<line x1="${x(p.injected)}" x2="${x(p.injected)}" y1="${y(p.measured - p.std)}" y2="${y(p.measured + p.std)}" stroke="var(--text)" stroke-width="1.5"/>`;
+    svg += `<circle cx="${x(p.injected)}" cy="${y(p.measured)}" r="6" fill="${colour[p.status] || "var(--inconclusive)"}" stroke="var(--text)" stroke-width="1"><title>${p.injected.toFixed(2)}${unit}: measured ${p.measured.toFixed(2)} ± ${p.std.toFixed(2)}${unit}, ${esc(p.status)}</title></circle>`;
+  }
+  svg += `</svg><div class="legend"><span><i style="background:var(--pass);opacity:.5"></i>pass band</span>
+    <span><i style="background:var(--warn);opacity:.4"></i>warn band</span>
+    <span><i style="border-top:2px dashed var(--accent);height:0;border-radius:0;width:18px"></i>truth (measured = injected)</span>
+    <span><i style="background:var(--fail);border-radius:50%"></i>step, coloured by the axis's status</span>
+    <span><i style="border:2px solid var(--inconclusive);border-radius:50%"></i>not judged</span></div>`;
+  $("sweep-plot").innerHTML = svg;
+  $("sweep-table").tBodies[0].innerHTML = pts.map((p) => `<tr><td>${fmt(p.injected)}${unit}</td>
+    <td>${p.measured === null ? "—" : `${fmt(p.measured)} ± ${p.std.toFixed(2)}${unit}`}</td>
+    <td>${esc(p.measured === null ? "not judged" + (p.reason ? ` (${p.reason})` : "") : p.status)}</td>
+    <td class="v ${esc(p.verdict)}">${esc(p.verdict)}</td></tr>`).join("");
+}
+
 function renderHistory() {
   $("history-empty").hidden = true;
   const table = $("history").querySelector("table");
@@ -388,6 +551,7 @@ function renderHistory() {
   table.tBodies[0].querySelectorAll("tr").forEach((row) => row.addEventListener("click", () => {
     const run = runs[Number(row.dataset.index)];
     setPair(run.simulation.pair);
+    setSweepAxes();
     apply(run.simulation.settings);
     renderResult(run);
   }));

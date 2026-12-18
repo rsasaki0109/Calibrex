@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Error sweeps in the browser calibration simulator ([`app/simulate.html`](docs/app/simulate.html)).
+  "Sweep an error" runs the check at 5 to 11 evenly spaced errors on one axis, from zero to a
+  chosen limit, with the other settings held. It plots the measured difference against the
+  injected error, with the truth line, the pass and warn bands and each step coloured by the
+  axis's status; steps where the axis is not judged are drawn as hollow rings. A summary names
+  the first warn, the first fail and the first step not judged, and a table lists every step.
+  The Python side keeps the last simulated recording per pair (`cached_rig`), so a sweep builds
+  it once and only the deployed value changes: a 7-step camera-lidar sweep takes about 13 s.
+  Tests check that the recording is reused, that a reused recording judges as a fresh one does,
+  and that the page's default limits lie inside its sliders and the Python bounds.
+
 - Detailed sensor models in the simulator's 3D view. The IMU is a MEMS package with
   gull-wing leads on a breakout board, which carries its x/y axes in silkscreen and a pin-1
   mark. The radar has transmit and receive patch antennas on its radome, a bezel, a finned
