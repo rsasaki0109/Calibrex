@@ -14,7 +14,8 @@ with the wheel built from the working tree under Pyodide, and screenshots every 
 
 Waits for the runs are sped up, and the captions say so with the real run times. The data
 is simulated, and the video says so. ``docs/assets/calibrex-promo.json`` records the
-provenance (commit, Calibrex version, generator digests, the results shown).
+provenance (commit, Calibrex version, generator digests, the results shown), and
+``docs/assets/calibrex-promo-poster.jpg`` is the video's poster (the finished heatmap).
 
 Usage (needs Node.js, Playwright with Chromium, and ffmpeg with libx264)::
 
@@ -41,6 +42,7 @@ from simulator_gif import git_commit, serve
 REPO = Path(__file__).resolve().parents[1]
 VIDEO = REPO / "docs/assets/calibrex-promo.mp4"
 PROVENANCE = REPO / "docs/assets/calibrex-promo.json"
+POSTER = REPO / "docs/assets/calibrex-promo-poster.jpg"
 PROVENANCE_SCHEMA = "calibrex.promo_video/v0"
 FPS = 30
 WIDTH, HEIGHT = 1920, 1080
@@ -92,8 +94,10 @@ def compose(frames_dir: Path, frames: list[dict[str, Any]]) -> list[str]:
             x, y = (WIDTH - w) // 2, 40 if f.get("at") == "top" else HEIGHT - h - 44
             draw.rounded_rectangle((x, y, x + w, y + h), radius=24, fill=(15, 23, 42, 238))
             cy = y + 26
-            for (t, font, color), b in zip(lines, sizes):
-                draw.text(((WIDTH - (b[2] - b[0])) // 2 - b[0], cy - b[1]), t, font=font, fill=color)
+            for (t, font, color), b in zip(lines, sizes, strict=True):
+                draw.text(
+                    ((WIDTH - (b[2] - b[0])) // 2 - b[0], cy - b[1]), t, font=font, fill=color
+                )
                 cy += b[3] - b[1] + 14
             image = Image.alpha_composite(image.convert("RGBA"), layer).convert("RGB")
         name = "video-" + f["file"]
@@ -106,8 +110,14 @@ def encode(frames_dir: Path, frames: list[dict[str, Any]], output: Path) -> None
     """Encode the frames, each shown for its own duration, into an H.264 MP4 at ``FPS``."""
 
     files = compose(frames_dir, frames)
+    if output == VIDEO:
+        from PIL import Image
+
+        # The poster: the finished heatmap, the last frame with its caption at the top.
+        last = max(i for i, f in enumerate(frames) if f.get("at") == "top")
+        Image.open(frames_dir / files[last]).save(POSTER, quality=84, optimize=True)
     lines = ["ffconcat version 1.0"]
-    for name, f in zip(files, frames):
+    for name, f in zip(files, frames, strict=True):
         lines += [f"file '{name}'", f"duration {f['ms'] / 1000:.4f}"]
     lines.append(f"file '{files[-1]}'")
     playlist = frames_dir / "frames.ffconcat"
@@ -115,10 +125,30 @@ def encode(frames_dir: Path, frames: list[dict[str, Any]], output: Path) -> None
     output.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(
         [
-            "ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(playlist),
-            "-vf", f"fps={FPS},format=yuv420p", "-c:v", "libx264", "-preset", "slow",
-            "-crf", str(CRF), "-tune", "animation", "-movflags", "+faststart",
-            "-metadata", "title=Calibrex: check your calibration before you trust it",
+            "ffmpeg",
+            "-y",
+            "-loglevel",
+            "error",
+            "-f",
+            "concat",
+            "-safe",
+            "0",
+            "-i",
+            str(playlist),
+            "-vf",
+            f"fps={FPS},format=yuv420p",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "slow",
+            "-crf",
+            str(CRF),
+            "-tune",
+            "animation",
+            "-movflags",
+            "+faststart",
+            "-metadata",
+            "title=Calibrex: check your calibration before you trust it",
             str(output),
         ],
         check=True,
@@ -131,9 +161,13 @@ def provenance(captured: dict[str, Any], output: Path) -> dict[str, Any]:
     duration = sum(f["ms"] for f in captured["frames"]) / 1000
     return {
         "schema": PROVENANCE_SCHEMA,
-        "video": output.relative_to(REPO).as_posix() if output.is_relative_to(REPO) else str(output),
+        "video": output.relative_to(REPO).as_posix()
+        if output.is_relative_to(REPO)
+        else str(output),
         "sha256": hashlib.sha256(output.read_bytes()).hexdigest(),
         "size_bytes": output.stat().st_size,
+        "poster": POSTER.relative_to(REPO).as_posix(),
+        "poster_sha256": hashlib.sha256(POSTER.read_bytes()).hexdigest(),
         "generator": "tools/promo_video.py (capture: tools/promo_video_capture.mjs)",
         "git_commit": git_commit(),
         "calibrex_version": __version__,
