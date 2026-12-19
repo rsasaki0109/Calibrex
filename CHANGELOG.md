@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The promo video now opens with a cold open, cut from its own real shots with large
+  captions: the rig up close as the deployed camera tips 4° ("A 4° tilt."), a push in on the
+  verdict ("Caught."), and a pull back from the graded heatmap ("25 of 25 right."). The title
+  and end cards sit on an animated wall of verdict tiles (decorative, no real results). Still
+  40 s, now 4.7 MB.
+
 - A 40-second promo video, **Calibrex in 40 seconds**, on the docs home page and linked from
   the README (`docs/assets/calibrex-promo.mp4`, 1920x1080 H.264, silent, 3.7 MB).
   - It is recorded from the browser simulator: the rig in 3D, a 4° pitch error dragged in,

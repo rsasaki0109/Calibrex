@@ -28,7 +28,10 @@ page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
 // The "camera": a 16:9 box on the page, in page coordinates, that each frame shows. Frames are
 // clipped screenshots of it at 3x, so a box narrower than the viewport zooms in and stays sharp;
 // tools/promo_video.py scales every frame to 1920x1080 and draws the caption.
+// The cold open is captured along the way (it needs the results) and played first.
 const frames = [];
+const hook = [];
+let into = frames;
 let n = 0;
 let cam = { x: 0, y: 0, w: 1280 };
 let text = { caption: "", sub: "" };
@@ -42,9 +45,10 @@ const shot = async (ms = FRAME) => {
   }, [cam.y, h, VIEW.height]);
   const file = `frame-${String(n++).padStart(5, "0")}.png`;
   await page.screenshot({ path: join(out, file), clip: { x: cam.x, y: cam.y - scroll, width: cam.w, height: h } });
-  frames.push({ file, ms: Math.round(ms), ...text });
+  into.push({ file, ms: Math.round(ms), ...text });
 };
-// at: "bottom" or "top", where tools/promo_video.py draws the caption.
+// at: "bottom" or "top", where tools/promo_video.py draws the caption; "punch" draws it large,
+// for the cold open.
 const say = (caption, sub = "", at = "bottom") => { text = { caption, sub, at }; };
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 const move = async (to, steps = 18) => {
@@ -73,16 +77,43 @@ const CARD_CSS = `
   .url { display: inline-block; margin-top: 26px; padding: 14px 28px; border-radius: 14px; background: #14b8a6;
     color: #04211e; font-size: 30px; font-weight: 700; }
   small { display: block; margin-top: 28px; font-size: 17px; color: #94a3b8; }`;
-const card = async (html, ms, fadeFrames = 12) => {
-  await page.setContent(`<!doctype html><style>${CARD_CSS}</style><main><div id="c" style="opacity:0">${html}</div></main>`);
-  await page.evaluate(() => document.fonts.ready);
+// A decorative wall of verdict tiles (pass / warn / fail; no real results) behind the title and
+// end cards; it sweeps in from the centre over the card's first `reveal` frames.
+const MOSAIC_CSS = `
+  #wall { position: fixed; inset: -20px; display: grid; grid-template-columns: repeat(17, 1fr); gap: 8px; padding: 8px; }
+  #wall i { border-radius: 10px; opacity: 0; display: grid; place-items: center; font: 700 15px Inter, sans-serif;
+    color: rgba(255, 255, 255, 0.85); font-style: normal; }
+  #shade { position: fixed; inset: 0; background: radial-gradient(760px 420px at 50% 50%, rgba(15, 23, 42, 0.94) 30%, rgba(15, 23, 42, 0.55) 100%); }
+  #c { position: relative; }`;
+const mosaicCard = async (html, ms, reveal = 36) => {
+  await page.setContent(`<!doctype html><style>${CARD_CSS}${MOSAIC_CSS}</style><main><div id="wall"></div><div id="shade"></div><div id="c" style="opacity:0">${html}</div></main>`);
+  await page.evaluate(() => {
+    const colors = ["#2f8f5b", "#2f8f5b", "#c26a2e", "#c8423f", "#c8423f", "#c8423f"];
+    const words = { "#2f8f5b": "pass", "#c26a2e": "warn", "#c8423f": "fail" };
+    const wall = document.getElementById("wall");
+    for (let k = 0; k < 17 * 10; k++) {
+      const tile = document.createElement("i");
+      const col = colors[(k * 7 + ((k * k) % 11)) % colors.length];
+      tile.style.background = col; tile.textContent = words[col];
+      const x = (k % 17) - 8, y = Math.floor(k / 17) - 4.5;
+      tile.dataset.d = String(Math.hypot(x, y * 1.4) / 11);
+      wall.append(tile);
+    }
+    return document.fonts.ready;
+  });
   cam = { x: 0, y: 0, w: 1280 };
   say("");
-  for (let i = 1; i <= fadeFrames; i++) {
-    await page.$eval("#c", (el, o) => { el.style.opacity = String(o); el.style.transform = `translateY(${(1 - o) * 14}px)`; }, ease(i / fadeFrames));
-    await shot();
-  }
-  await shot(ms - fadeFrames * FRAME);
+  const step = (t) => page.evaluate((t) => {
+    for (const tile of document.querySelectorAll("#wall i")) {
+      const a = Math.max(0, Math.min(1, (t * 1.5 - Number(tile.dataset.d)) * 4));
+      tile.style.opacity = String(a * 0.9); tile.style.transform = `scale(${0.6 + 0.4 * a})`;
+    }
+    const c = document.getElementById("c"), o = Math.max(0, Math.min(1, (t - 0.25) / 0.5));
+    const e = o < 0.5 ? 2 * o * o : 1 - (-2 * o + 2) ** 2 / 2;
+    c.style.opacity = String(e); c.style.transform = `scale(${0.94 + 0.06 * e})`;
+  }, t);
+  for (let i = 1; i <= reveal; i++) { await step(i / reveal); await shot(); }
+  await shot(ms - reveal * FRAME);
 };
 
 // The pointer drawn over the page where the video "clicks" and "drags".
@@ -105,12 +136,23 @@ const result = () => page.evaluate(() => ({
   truth: document.querySelector(".truth")?.textContent.replace(/\s+/g, " ").trim() ?? null,
   axes: [...document.querySelectorAll(".axis-head")].map((h) => h.textContent.replace(/\s+/g, " ").trim()),
 }));
+// Cold-open shots: the page's readout hidden, frames into the hook bucket, the caption drawn large.
+const punch = async (caption, sub, body) => {
+  const keep = { cam: { ...cam }, text };
+  await page.evaluate(() => { scene.readout.style.display = "none"; });
+  into = hook;
+  say(caption, sub, "punch");
+  await body();
+  into = frames;
+  ({ cam, text } = { cam: keep.cam, text: keep.text });
+  await page.evaluate(() => { scene.readout.style.display = ""; });
+};
 const pythonReady = () => page.waitForFunction(() => !document.getElementById("run").disabled, null, { timeout: 300000 });
 
-// 1. Title card.
-await card(`<div class="brand">◈ Calibrex</div>
+// 1. Title card (after the cold open, which is captured below and played first).
+await mosaicCard(`<div class="brand">◈ Calibrex</div>
   <h1>Is your robot's calibration<br>still right?</h1>
-  <p>Break it in the browser. Watch the check catch it.</p>`, 3200);
+  <p>Break it in the browser. Watch the check catch it.</p>`, 2900);
 
 // 2. One link opens the simulator; the rig is in 3D the moment the page opens.
 await page.goto(`${base}app/simulate.html#pair=camera-lidar`);
@@ -119,16 +161,16 @@ await page.addStyleTag({ content: "::-webkit-scrollbar { display: none; }" });
 await page.evaluate((css) => { window.POINTER_CSS = css; }, POINTER);
 cam = { x: 0, y: 0, w: 1280 };
 say("One link. No install.", SITE);
-await shot(2400);
+await shot(1800);
 const sceneBox = await box("#scene");
 const rig = { x: 170, y: sceneBox.y - 70, w: 940 };
 say("The camera + LiDAR rig in 3D, the moment the page opens");
 await move(rig, 22);
 // Closer than the page's default framing, so the sensor models fill the frame.
 const start = await page.evaluate(() => ({ ...scene.view }));
-for (let i = 1; i <= 75; i++) {
+for (let i = 1; i <= 60; i++) {
   await view({
-    yaw: start.yaw + 0.9 * Math.sin((i / 75) * Math.PI), pitch: start.pitch + 0.12 * Math.sin((i / 75) * 2 * Math.PI),
+    yaw: start.yaw + 0.9 * Math.sin((i / 60) * Math.PI), pitch: start.pitch + 0.12 * Math.sin((i / 60) * 2 * Math.PI),
     distance: start.distance * (1 - 0.4 * ease(Math.min(1, i / 30))),
   });
   await shot();
@@ -155,6 +197,21 @@ await setPitch(4);
 await shot(1000);
 await pointer(null);
 
+// Cold open, shot 1: up close on the rig, the deployed camera tips 4° away from the truth.
+await punch("A 4° tilt.", "in the camera's calibration file", async () => {
+  const canvas = await box("#scene canvas");
+  cam = { x: canvas.x + canvas.w / 2 - 260, y: canvas.y + canvas.h / 2 - 150, w: 520 };
+  const v0 = await page.evaluate(() => ({ ...scene.view }));
+  for (let i = 0; i < 44; i++) {
+    const t = Math.max(0, Math.min(1, (i - 8) / 22));
+    await setPitch(Math.round(4 * ease(t) * 10) / 10);
+    await view({ yaw: v0.yaw + 0.35 - 0.012 * i, distance: v0.distance * (0.8 - 0.004 * i) });
+    await shot();
+  }
+  await view(v0);
+  await setPitch(4);
+});
+
 // 4. Run the real check under Pyodide.
 await pythonReady();
 const runBox = await box("#run");
@@ -174,16 +231,26 @@ const seconds = (Date.now() - t0) / 1000;
 const camera = await result();
 say("FAIL: the check caught the 4° pitch error", `and the page grades it against the injected truth · real run ${seconds.toFixed(1)} s, sped up`);
 await move(around(await box("section[aria-labelledby=result-title]"), 760), 20);
-await shot(3600);
+await shot(3000);
+
+// Cold open, shot 2: push in on the verdict.
+await punch("Caught.", "by the real calibrex check, in your browser", async () => {
+  const banner = await box("#result .truth");
+  for (let i = 0; i < 40; i++) {
+    const w = 680 - 160 * ease(i / 39);
+    cam = { x: banner.x + banner.w / 2 - w / 2, y: banner.y - 24, w };
+    await shot();
+  }
+});
 
 // 5. Replay the simulated recording in 3D.
 say("Replay the simulated recording", "teal: the true extrinsic · red: the deployed one, off by 4°");
 await move(around(await box("#scene"), 900, 12), 20);
 const count = await page.evaluate(() => scene.data.length);
 const replay = await page.evaluate(() => ({ ...scene.view }));
-for (let i = 0; i < 90; i++) {
-  await page.evaluate((k) => { scene.index = k; scene.time.value = String(k); scene.draw(); }, Math.min(count - 1, Math.floor((i / 90) * count)));
-  await view({ yaw: replay.yaw - 0.5 + (i / 90) * 1.0 });
+for (let i = 0; i < 75; i++) {
+  await page.evaluate((k) => { scene.index = k; scene.time.value = String(k); scene.draw(); }, Math.min(count - 1, Math.floor((i / 75) * count)));
+  await view({ yaw: replay.yaw - 0.5 + (i / 75) * 1.0 });
   await shot();
 }
 
@@ -228,18 +295,31 @@ const tally = (await page.textContent("#sweep-summary .truth")).replace(/\s+/g, 
 const rows = await page.$$eval("#sweep-table tbody tr", (r) => r.map((row) => [...row.cells].map((c) => c.textContent.trim())));
 cam = await gridCam();
 say(`${tally} against the injected truth`, `real runs ${gridSeconds.toFixed(0)} s, sped up · simulated data, not accuracy evidence`, "top");
-await shot(3800);
+await shot(3400);
+
+// Cold open, shot 3: pull back from the middle of the graded heatmap.
+await punch(`${tally.replace(/^✓\s*/, "")}.`, "every cell graded against the injected truth", async () => {
+  const plot = await box("#sweep-plot svg");
+  const full = await gridCam();
+  for (let i = 0; i < 44; i++) {
+    const e = ease(i / 43), w = 440 + (full.w - 440) * e;
+    const cx = plot.x + plot.w / 2 + (full.x + full.w / 2 - plot.x - plot.w / 2) * e;
+    const cy = plot.y + plot.h / 2 - 40 + (full.y + height(full.w) / 2 - plot.y - plot.h / 2 + 40) * e;
+    cam = { x: cx - w / 2, y: cy - height(w) / 2, w };
+    await shot();
+  }
+});
 
 // 7. End card.
-await card(`<div class="brand">◈ Calibrex</div>
+await mosaicCard(`<div class="brand">◈ Calibrex</div>
   <h1>Check your calibration<br>before you trust it.</h1>
   <p>Open-source calibration checks for robots: camera · LiDAR · radar · IMU</p>
   <div class="url">${SITE}</div>
-  <small>github.com/rsasaki0109/Calibrex · simulated data; every verdict shown came from a real calibrex check run</small>`, 4400);
+  <small>github.com/rsasaki0109/Calibrex · simulated data; every verdict shown came from a real calibrex check run</small>`, 4200, 30);
 
 const status = await page.evaluate(() => document.title);
 writeFileSync(join(out, "capture.json"), JSON.stringify({
-  base, frames, errors, status,
+  base, frames: [...hook, ...frames], errors, status,
   results_shown: {
     camera_lidar_pitch_4deg: { ...camera, seconds },
     camera_lidar_pitch_yaw_grid_5x5_0_to_2deg: { summary, rows, seconds: gridSeconds },
@@ -247,4 +327,4 @@ writeFileSync(join(out, "capture.json"), JSON.stringify({
 }, null, 1));
 await browser.close();
 if (errors.length) { console.error("page errors:", errors); process.exit(1); }
-console.log(`captured ${frames.length} frames into ${out}`);
+console.log(`captured ${hook.length + frames.length} frames into ${out}`);

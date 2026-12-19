@@ -36,7 +36,7 @@ third recording is a copy with its IMU rotated 2° about z.</p>
 
 ## Calibrex in 40 seconds
 
-<div class="cx-visual"><video controls muted playsinline preload="none" poster="assets/calibrex-promo-poster.jpg" aria-label="Calibrex in 40 seconds: the browser simulator opens a camera and LiDAR rig in 3D, the deployed camera is tilted by 4 degrees, the real calibrex check fails pitch and the page grades it as caught, the simulated recording replays, and a 5 by 5 pitch and yaw sweep is graded 25 of 25 right against the injected truth"><source src="assets/calibrex-promo.mp4" type="video/mp4"></video></div>
+<div class="cx-visual"><video controls muted playsinline preload="none" poster="assets/calibrex-promo-poster.jpg" aria-label="Calibrex in 40 seconds: a cold open (a 4 degree tilt, caught, 25 of 25 right), then the browser simulator opens a camera and LiDAR rig in 3D, the deployed camera is tilted by 4 degrees, the real calibrex check fails pitch and the page grades it as caught, the simulated recording replays, and a 5 by 5 pitch and yaw sweep is graded 25 of 25 right against the injected truth"><source src="assets/calibrex-promo.mp4" type="video/mp4"></video></div>
 
 <p class="cx-caption">Recorded from the <a href="app/simulate.html">browser simulator</a>: every verdict is a real
 <code>calibrex check</code> run under Pyodide, on simulated data (not accuracy evidence); the waits are
