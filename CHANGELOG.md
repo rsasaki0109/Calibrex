@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- A 40-second promo video, **Calibrex in 40 seconds**, on the docs home page and linked from
+  the README (`docs/assets/calibrex-promo.mp4`, 1920x1080 H.264, silent, 3.7 MB).
+  - It is recorded from the browser simulator: the rig in 3D, a 4° pitch error dragged in,
+    the real `calibrex check` catching it, the replay, and a 5 x 5 pitch x yaw sweep graded
+    25 of 25 right against the injected truth.
+  - `tools/promo_video.py` (with `tools/promo_video_capture.mjs`) rebuilds it from the
+    working tree and writes `docs/assets/calibrex-promo.json`: commit, version, generator
+    digests and the results shown. Waits are sped up; the captions give the real run times.
+
 - The browser simulator now says whether `calibrex check` got it right. A FAIL there usually
   means the check caught the error the page injected, but it read like the page failing.
   - **Result**: it opens with a grade against the injected truth:
