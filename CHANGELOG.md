@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- The browser simulator now says whether `calibrex check` got it right. A FAIL there usually
+  means the check caught the error the page injected, but it read like the page failing.
+  - **Result**: it opens with a grade against the injected truth:
+    - **✓ Caught it** (an error beyond tolerance was flagged);
+    - **✓ Right call** (one within tolerance passed);
+    - **✗ Missed**;
+    - **! Stricter than the truth** (noise near the boundary);
+    - **– No verdict** (inconclusive, never a pass).
+  - **Each axis**: it says whether its status matches what the injected error alone would give.
+  - **Sweeps and the heatmap**: they count the right verdicts ("✓ 7 of 9 right"), mark each
+    cell and step, and add a "vs truth" column.
+  - **Unjudged axes**: axes a pair leaves unjudged by design (camera + LiDAR translation) show
+    as a grey note, one line per reason, no longer as an orange "Why:" warning; that box is
+    kept for inconclusive verdicts.
+
 - Two-axis sweeps in the browser calibration simulator. "Sweep an error" takes a second axis
   ("and"), with its own limit.
   - **Runs**: one for every pair of values, 3 × 3 to 7 × 7, which the page counts.
