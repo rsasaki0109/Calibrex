@@ -1,0 +1,184 @@
+"""Render the Calibrex promo video (MP4) from real runs in the browser simulator.
+
+``tools/promo_video_capture.mjs`` drives ``docs/app/simulate.html`` in headless Chromium,
+with the wheel built from the working tree under Pyodide, and screenshots every frame at
+1920x1080. The video:
+
+1. a title card;
+2. the simulator opened from one link: the camera + LiDAR rig in 3D while Python loads;
+3. the deployed camera's pitch dragged to 4 deg: the dashed red ghost turns away;
+4. the real ``calibrex check`` run in the page: FAIL, graded against the injected truth;
+5. the simulated recording replayed in 3D;
+6. a 5 x 5 pitch x yaw sweep, every cell a real check graded against the truth;
+7. an end card with the simulator's link.
+
+Waits for the runs are sped up, and the captions say so with the real run times. The data
+is simulated, and the video says so. ``docs/assets/calibrex-promo.json`` records the
+provenance (commit, Calibrex version, generator digests, the results shown).
+
+Usage (needs Node.js, Playwright with Chromium, and ffmpeg with libx264)::
+
+    python tools/promo_video.py               # build the wheel, serve docs/, capture, encode
+    python tools/promo_video.py --skip-build --keep-frames /tmp/frames
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from check_sweep_gifs import load_font
+from simulator_gif import git_commit, serve
+
+REPO = Path(__file__).resolve().parents[1]
+VIDEO = REPO / "docs/assets/calibrex-promo.mp4"
+PROVENANCE = REPO / "docs/assets/calibrex-promo.json"
+PROVENANCE_SCHEMA = "calibrex.promo_video/v0"
+FPS = 30
+WIDTH, HEIGHT = 1920, 1080
+FONT_DIRS = (Path("/usr/share/fonts/opentype/inter"), Path("/usr/share/fonts/truetype/inter"))
+CRF = 26
+
+
+def capture(base: str, frames_dir: Path) -> dict[str, Any]:
+    """Run the Playwright capture; returns its ``capture.json``."""
+
+    script = REPO / "tools/promo_video_capture.mjs"
+    subprocess.run(["node", str(script), base, str(frames_dir)], check=True)
+    captured: dict[str, Any] = json.loads((frames_dir / "capture.json").read_text("utf-8"))
+    return captured
+
+
+def _font(size: int, bold: bool) -> Any:
+    """Inter (the site's font) when installed, else DejaVu Sans via ``load_font``."""
+
+    from PIL import ImageFont
+
+    for name in ("Inter-SemiBold.otf", "Inter-Bold.otf") if bold else ("Inter-Regular.otf",):
+        for folder in FONT_DIRS:
+            if (folder / name).exists():
+                return ImageFont.truetype(str(folder / name), size)
+    return load_font(size, bold)
+
+
+def compose(frames_dir: Path, frames: list[dict[str, Any]]) -> list[str]:
+    """Scale every captured frame to WIDTH x HEIGHT and draw its caption; returns the files."""
+
+    from PIL import Image, ImageDraw
+
+    title, sub = _font(46, True), _font(29, False)
+    files = []
+    for f in frames:
+        image = Image.open(frames_dir / f["file"]).convert("RGB")
+        if image.size != (WIDTH, HEIGHT):
+            image = image.resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS)
+        if f.get("caption"):
+            layer = Image.new("RGBA", image.size, (0, 0, 0, 0))
+            draw = ImageDraw.Draw(layer)
+            lines = [(f["caption"], title, (248, 250, 252))]
+            if f.get("sub"):
+                lines.append((f["sub"], sub, (153, 246, 228)))
+            sizes = [draw.textbbox((0, 0), t, font=font) for t, font, _ in lines]
+            w = max(b[2] - b[0] for b in sizes) + 72
+            h = sum(b[3] - b[1] for b in sizes) + 14 * (len(lines) - 1) + 52
+            x, y = (WIDTH - w) // 2, 40 if f.get("at") == "top" else HEIGHT - h - 44
+            draw.rounded_rectangle((x, y, x + w, y + h), radius=24, fill=(15, 23, 42, 238))
+            cy = y + 26
+            for (t, font, color), b in zip(lines, sizes):
+                draw.text(((WIDTH - (b[2] - b[0])) // 2 - b[0], cy - b[1]), t, font=font, fill=color)
+                cy += b[3] - b[1] + 14
+            image = Image.alpha_composite(image.convert("RGBA"), layer).convert("RGB")
+        name = "video-" + f["file"]
+        image.save(frames_dir / name)
+        files.append(name)
+    return files
+
+
+def encode(frames_dir: Path, frames: list[dict[str, Any]], output: Path) -> None:
+    """Encode the frames, each shown for its own duration, into an H.264 MP4 at ``FPS``."""
+
+    files = compose(frames_dir, frames)
+    lines = ["ffconcat version 1.0"]
+    for name, f in zip(files, frames):
+        lines += [f"file '{name}'", f"duration {f['ms'] / 1000:.4f}"]
+    lines.append(f"file '{files[-1]}'")
+    playlist = frames_dir / "frames.ffconcat"
+    playlist.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(
+        [
+            "ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(playlist),
+            "-vf", f"fps={FPS},format=yuv420p", "-c:v", "libx264", "-preset", "slow",
+            "-crf", str(CRF), "-tune", "animation", "-movflags", "+faststart",
+            "-metadata", "title=Calibrex: check your calibration before you trust it",
+            str(output),
+        ],
+        check=True,
+    )
+
+
+def provenance(captured: dict[str, Any], output: Path) -> dict[str, Any]:
+    from calibrex import __version__
+
+    duration = sum(f["ms"] for f in captured["frames"]) / 1000
+    return {
+        "schema": PROVENANCE_SCHEMA,
+        "video": output.relative_to(REPO).as_posix() if output.is_relative_to(REPO) else str(output),
+        "sha256": hashlib.sha256(output.read_bytes()).hexdigest(),
+        "size_bytes": output.stat().st_size,
+        "generator": "tools/promo_video.py (capture: tools/promo_video_capture.mjs)",
+        "git_commit": git_commit(),
+        "calibrex_version": __version__,
+        "page": "docs/app/simulate.html",
+        "generator_sha256": {
+            name: hashlib.sha256((REPO / name).read_bytes()).hexdigest()
+            for name in ("tools/promo_video.py", "tools/promo_video_capture.mjs")
+        },
+        "runtime": (
+            "the page's own Pyodide worker in headless Chromium, with the wheel built from the "
+            "working tree at git_commit"
+        ),
+        "data": "simulated (calibrex.check.camera_rig); not accuracy evidence",
+        "video_format": {"codec": "h264", "width": WIDTH, "height": HEIGHT, "fps": FPS, "crf": CRF},
+        "frames_captured": len(captured["frames"]),
+        "duration_s": round(duration, 2),
+        "results_shown": captured["results_shown"],
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--skip-build", action="store_true", help="use docs/app/wheels as is")
+    parser.add_argument("--keep-frames", type=Path, help="keep the captured frames here")
+    parser.add_argument("--output", type=Path, default=VIDEO)
+    args = parser.parse_args(argv)
+    if not args.skip_build:
+        subprocess.run([sys.executable, str(REPO / "tools/build_browser_wheel.py")], check=True)
+    server, base = serve(REPO / "docs")
+    try:
+        with tempfile.TemporaryDirectory(prefix="promo_video_") as scratch:
+            frames_dir = args.keep_frames or Path(scratch)
+            captured = capture(base, frames_dir)
+            encode(frames_dir, captured["frames"], args.output.resolve())
+    finally:
+        server.shutdown()
+    output = args.output.resolve()
+    if output == VIDEO:
+        PROVENANCE.write_text(
+            json.dumps(provenance(captured, output), indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+    print(f"wrote {output} ({output.stat().st_size} bytes)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
