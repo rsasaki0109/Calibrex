@@ -1,17 +1,17 @@
 {
   "schema": "calibrex.promo_video/v0",
   "video": "docs/assets/calibrex-promo.mp4",
-  "sha256": "6b6d4b8e4aaa581e2b53d4d737af5fb3c56f3444c2b944c052af1477dff4f987",
-  "size_bytes": 3696832,
+  "sha256": "6ce19c915e5e7ecc9fc3adc4a6ef64654ea340704d90aae1d7839d7ddec8f4eb",
+  "size_bytes": 4674852,
   "poster": "docs/assets/calibrex-promo-poster.jpg",
-  "poster_sha256": "e06b31ad52f983426b4b62175c1e1a9f632a80c4730624fdd5b9eebaec788815",
+  "poster_sha256": "7a91d5da0e4a088069901194ba304e1b13ec6fd7c2805523da2ac72421770069",
   "generator": "tools/promo_video.py (capture: tools/promo_video_capture.mjs)",
-  "git_commit": "fcf90f8fa8292b7c7cd1a3b067ca546b301cb7ec",
+  "git_commit": "1c466ff4f14b8105d2f18d94b104b88a4c9b83ad",
   "calibrex_version": "0.6.5",
   "page": "docs/app/simulate.html",
   "generator_sha256": {
-    "tools/promo_video.py": "93ba4ddfe28500c66c31babecb02acf9afa41c585a0968d966807ce7863b5cff",
-    "tools/promo_video_capture.mjs": "91e262433e8f788ffdad8cce11cfc5197837d8a414f364f654086ba9372d88e8"
+    "tools/promo_video.py": "bf4571ddde50eb1e38e5f31a49d0af4ac74dbb626f2404bf3e2d092380b3a17c",
+    "tools/promo_video_capture.mjs": "606969bfe712b190d5ab028bdbddbcb99dd71855ce9e1a6827dad6bead6d63b5"
   },
   "runtime": "the page's own Pyodide worker in headless Chromium, with the wheel built from the working tree at git_commit",
   "data": "simulated (calibrex.check.camera_rig); not accuracy evidence",
@@ -22,8 +22,8 @@
     "fps": 30,
     "crf": 26
   },
-  "frames_captured": 436,
-  "duration_s": 39.11,
+  "frames_captured": 576,
+  "duration_s": 40.23,
   "results_shown": {
     "camera_lidar_pitch_4deg": {
       "verdict": "fail",
@@ -33,7 +33,7 @@
         "pitch — fail✓ as the truth says injected +4.00° · measured +4.00 ± 0.03° · tolerance 0.50°",
         "yaw — pass✓ as the truth says injected +0.00° · measured -0.00 ± 0.03° · tolerance 0.50°"
       ],
-      "seconds": 6.507
+      "seconds": 6.703
     },
     "camera_lidar_pitch_yaw_grid_5x5_0_to_2deg": {
       "summary": "✓ 25 of 25 rightCamera + LiDAR · pitch × yaw · 25 of 25 run(s)4 pass · 4 warn · 17 fail",
@@ -239,7 +239,7 @@
           "✓ caught the injected error"
         ]
       ],
-      "seconds": 24.561
+      "seconds": 28.8
     }
   }
 }

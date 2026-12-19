@@ -4,13 +4,16 @@
 with the wheel built from the working tree under Pyodide, and screenshots every frame at
 1920x1080. The video:
 
-1. a title card;
-2. the simulator opened from one link: the camera + LiDAR rig in 3D while Python loads;
-3. the deployed camera's pitch dragged to 4 deg: the dashed red ghost turns away;
-4. the real ``calibrex check`` run in the page: FAIL, graded against the injected truth;
-5. the simulated recording replayed in 3D;
-6. a 5 x 5 pitch x yaw sweep, every cell a real check graded against the truth;
-7. an end card with the simulator's link.
+1. a cold open, cut from the shots below with large captions: the rig up close as the
+   deployed camera tips 4 deg ("A 4° tilt."), a push in on the verdict ("Caught."), and a
+   pull back from the graded heatmap (the page's own tally, e.g. "25 of 25 right.");
+2. a title card over a decorative wall of verdict tiles (no real results);
+3. the simulator opened from one link: the camera + LiDAR rig in 3D while Python loads;
+4. the deployed camera's pitch dragged to 4 deg: the dashed red ghost turns away;
+5. the real ``calibrex check`` run in the page: FAIL, graded against the injected truth;
+6. the simulated recording replayed in 3D;
+7. a 5 x 5 pitch x yaw sweep, every cell a real check graded against the truth;
+8. an end card, over the same wall, with the simulator's link.
 
 Waits for the runs are sped up, and the captions say so with the real run times. The data
 is simulated, and the video says so. ``docs/assets/calibrex-promo.json`` records the
@@ -71,6 +74,39 @@ def _font(size: int, bold: bool) -> Any:
     return load_font(size, bold)
 
 
+def _punch(image: Any, text: str, sub: str, k: int) -> Any:
+    """The cold open's caption: large, bottom left, sliding in over frame ``k`` of its shot,
+    over a dark gradient; each shot opens on a short white flash (a hard cut)."""
+
+    from PIL import Image, ImageDraw
+
+    big, small = _font(132, True), _font(38, False)
+    t = min(1.0, k / 7)
+    e = 1 - (1 - t) ** 3
+    shade = Image.new("L", (1, HEIGHT))
+    for y in range(HEIGHT):
+        shade.putpixel((0, y), int(242 * min(1.0, max(0.0, (y / HEIGHT - 0.36) / 0.44)) ** 1.2))
+    layer = Image.new("RGBA", image.size, (15, 23, 42, 0))
+    layer.putalpha(shade.resize(image.size))
+    draw = ImageDraw.Draw(layer)
+    x, alpha = 110 - int(60 * (1 - e)), int(255 * e)
+    tb, sb = draw.textbbox((0, 0), text, font=big), draw.textbbox((0, 0), sub, font=small)
+    y = HEIGHT - 110 - (sb[3] - sb[1]) - 26 - (tb[3] - tb[1])
+    draw.rectangle((x - 34, y + 8, x - 22, HEIGHT - 110), fill=(20, 184, 166, alpha))
+    draw.text((x - tb[0], y - tb[1]), text, font=big, fill=(248, 250, 252, alpha))
+    draw.text(
+        (x - sb[0], HEIGHT - 110 - (sb[3] - sb[1]) - sb[1]),
+        sub,
+        font=small,
+        fill=(153, 246, 228, alpha),
+    )
+    image = Image.alpha_composite(image.convert("RGBA"), layer)
+    if k < 3:
+        flash = Image.new("RGBA", image.size, (255, 255, 255, (150, 70, 20)[k]))
+        image = Image.alpha_composite(image, flash)
+    return image.convert("RGB")
+
+
 def compose(frames_dir: Path, frames: list[dict[str, Any]]) -> list[str]:
     """Scale every captured frame to WIDTH x HEIGHT and draw its caption; returns the files."""
 
@@ -78,11 +114,16 @@ def compose(frames_dir: Path, frames: list[dict[str, Any]]) -> list[str]:
 
     title, sub = _font(46, True), _font(29, False)
     files = []
+    k, previous = 0, None
     for f in frames:
         image = Image.open(frames_dir / f["file"]).convert("RGB")
         if image.size != (WIDTH, HEIGHT):
             image = image.resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS)
-        if f.get("caption"):
+        k = k + 1 if f.get("caption") == previous else 0
+        previous = f.get("caption")
+        if f.get("at") == "punch":
+            image = _punch(image, f["caption"], f.get("sub", ""), k)
+        elif f.get("caption"):
             layer = Image.new("RGBA", image.size, (0, 0, 0, 0))
             draw = ImageDraw.Draw(layer)
             lines = [(f["caption"], title, (248, 250, 252))]
