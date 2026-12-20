@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- The promo video's claims are tightened. Its pitch x yaw sweep now runs 0, 0.4, 0.8, 1.2
+  and 1.6°, every step at least 0.1° (over 3 sigma) away from the pass / warn / fail
+  boundaries at 0.5° and 1.0°.
+  - Before, it ran 0–2° in 0.5° steps, right on those boundaries. "25 of 25 right" then hung
+    on which side of a boundary an estimate landed, by about 0.001°.
+  - Now every axis's status also matches the band of its injected error, not only the
+    overall verdict. A new test checks both.
+  - The captions now say the calibration file is 4° off, not that the camera moved. They
+    define "right" (no error missed, no false alarm) and say the data are simulated and
+    nearly noise-free.
+
 - The promo video now opens with a cold open, cut from its own real shots with large
   captions: the rig up close as the deployed camera tips 4° ("A 4° tilt."), a push in on the
   verdict ("Caught."), and a pull back from the graded heatmap ("25 of 25 right."). The title

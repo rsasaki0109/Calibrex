@@ -33,10 +33,30 @@ def test_the_promo_video_shows_real_graded_results() -> None:
     single = shown["camera_lidar_pitch_4deg"]
     assert single["verdict"] == "fail"
     assert single["truth"].startswith("✓ Caught it")
-    grid = shown["camera_lidar_pitch_yaw_grid_5x5_0_to_2deg"]
+    grid = shown["camera_lidar_pitch_yaw_grid_5x5_0_to_1p6deg"]
     assert len(grid["rows"]) == 25
     assert "25 of 25 run(s)" in grid["summary"]
     assert all(row[-1].startswith("✓") for row in grid["rows"])
+
+
+def _band(injected_deg: float, tolerance_deg: float = 0.5) -> str:
+    size = abs(injected_deg)
+    return "pass" if size <= tolerance_deg else "warn" if size <= 2 * tolerance_deg else "fail"
+
+
+def test_the_promo_sweep_stays_clear_of_the_verdict_boundaries() -> None:
+    """Every grid cell is >= 0.1 deg (over 3 sigma) from the 0.5 / 1.0 deg boundaries, and each
+    axis's status matches the band of its injected error, not only the overall verdict."""
+
+    rows = json.loads(PROVENANCE.read_text(encoding="utf-8"))["results_shown"][
+        "camera_lidar_pitch_yaw_grid_5x5_0_to_1p6deg"
+    ]["rows"]
+    for row in rows:
+        injected = [float(row[0].split()[0]), float(row[1].split()[0])]
+        statuses = [row[2].rsplit("(", 1)[1].rstrip(")"), row[3].rsplit("(", 1)[1].rstrip(")")]
+        for value, status in zip(injected, statuses, strict=True):
+            assert min(abs(abs(value) - 0.5), abs(abs(value) - 1.0)) >= 0.1 - 1e-9
+            assert status == _band(value), row
 
 
 def test_the_docs_home_page_embeds_the_promo_video() -> None:
