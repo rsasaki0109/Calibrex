@@ -77,8 +77,9 @@ const CARD_CSS = `
   .url { display: inline-block; margin-top: 26px; padding: 14px 28px; border-radius: 14px; background: #14b8a6;
     color: #04211e; font-size: 30px; font-weight: 700; }
   small { display: block; margin-top: 28px; font-size: 17px; color: #94a3b8; }`;
-// A decorative wall of verdict tiles (pass / warn / fail; no real results) behind the title and
-// end cards; it sweeps in from the centre over the card's first `reveal` frames.
+// A decorative wall of tiles in the verdict colours behind the title and end cards. The tiles carry
+// no words: they are not verdicts, so the end card's "every verdict shown" stays true. The wall
+// sweeps in from the centre over the card's first `reveal` frames.
 const MOSAIC_CSS = `
   #wall { position: fixed; inset: -20px; display: grid; grid-template-columns: repeat(17, 1fr); gap: 8px; padding: 8px; }
   #wall i { border-radius: 10px; opacity: 0; display: grid; place-items: center; font: 700 15px Inter, sans-serif;
@@ -89,12 +90,11 @@ const mosaicCard = async (html, ms, reveal = 36) => {
   await page.setContent(`<!doctype html><style>${CARD_CSS}${MOSAIC_CSS}</style><main><div id="wall"></div><div id="shade"></div><div id="c" style="opacity:0">${html}</div></main>`);
   await page.evaluate(() => {
     const colors = ["#2f8f5b", "#2f8f5b", "#c26a2e", "#c8423f", "#c8423f", "#c8423f"];
-    const words = { "#2f8f5b": "pass", "#c26a2e": "warn", "#c8423f": "fail" };
     const wall = document.getElementById("wall");
     for (let k = 0; k < 17 * 10; k++) {
       const tile = document.createElement("i");
       const col = colors[(k * 7 + ((k * k) % 11)) % colors.length];
-      tile.style.background = col; tile.textContent = words[col];
+      tile.style.background = col;
       const x = (k % 17) - 8, y = Math.floor(k / 17) - 4.5;
       tile.dataset.d = String(Math.hypot(x, y * 1.4) / 11);
       wall.append(tile);

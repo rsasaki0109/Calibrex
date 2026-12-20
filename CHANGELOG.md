@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The promo video's title and end cards now sit on a wall of plain coloured tiles, with no
+  pass / warn / fail words. Those tiles were decorative, not verdicts, and the end card says
+  that every verdict shown came from a real check run.
+
 - The promo video's claims are tightened. Its pitch x yaw sweep now runs 0, 0.4, 0.8, 1.2
   and 1.6°, every step at least 0.1° (over 3 sigma) away from the pass / warn / fail
   boundaries at 0.5° and 1.0°.

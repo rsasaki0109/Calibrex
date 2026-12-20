@@ -7,7 +7,7 @@ with the wheel built from the working tree under Pyodide, and screenshots every 
 1. a cold open, cut from the shots below with large captions: the rig up close as the
    deployed camera tips 4 deg ("A 4° tilt."), a push in on the verdict ("Caught."), and a
    pull back from the graded heatmap (the page's own tally, e.g. "25 of 25 right.");
-2. a title card over a decorative wall of verdict tiles (no real results);
+2. a title card over a decorative wall of tiles in the verdict colours (no words: not verdicts);
 3. the simulator opened from one link: the camera + LiDAR rig in 3D while Python loads;
 4. the camera's calibration put 4 deg off in pitch (the camera itself stays put): the
    dashed red ghost, where the calibration file says the camera looks, turns away;
