@@ -22,9 +22,14 @@ is simulated, and the video says so. ``docs/assets/calibrex-promo.json`` records
 provenance (commit, Calibrex version, generator digests, the results shown), and
 ``docs/assets/calibrex-promo-poster.jpg`` is the video's poster (the finished heatmap).
 
+``--lang ja`` renders the same video with Japanese captions and cards (the simulator page
+stays in English) into ``docs/assets/calibrex-promo-ja.mp4`` with its own provenance and
+poster; it needs a Japanese font (Noto Sans CJK JP, else IPA P Gothic).
+
 Usage (needs Node.js, Playwright with Chromium, and ffmpeg with libx264)::
 
     python tools/promo_video.py               # build the wheel, serve docs/, capture, encode
+    python tools/promo_video.py --lang ja     # the Japanese-captioned video
     python tools/promo_video.py --skip-build --keep-frames /tmp/frames
 """
 
@@ -48,6 +53,22 @@ REPO = Path(__file__).resolve().parents[1]
 VIDEO = REPO / "docs/assets/calibrex-promo.mp4"
 PROVENANCE = REPO / "docs/assets/calibrex-promo.json"
 POSTER = REPO / "docs/assets/calibrex-promo-poster.jpg"
+LANGUAGES = ("en", "ja")
+# The committed video, provenance and poster for each caption language.
+ASSETS = {
+    "en": (VIDEO, PROVENANCE, POSTER),
+    "ja": (
+        REPO / "docs/assets/calibrex-promo-ja.mp4",
+        REPO / "docs/assets/calibrex-promo-ja.json",
+        REPO / "docs/assets/calibrex-promo-ja-poster.jpg",
+    ),
+}
+# Japanese captions: Noto Sans CJK JP (index 0 of the collection is JP), else IPA P Gothic.
+CJK_FONTS = {
+    True: (Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"),),
+    False: (Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"),),
+}
+CJK_FALLBACK = Path("/usr/share/fonts/opentype/ipafont-gothic/ipagp.ttf")
 PROVENANCE_SCHEMA = "calibrex.promo_video/v0"
 FPS = 30
 WIDTH, HEIGHT = 1920, 1080
@@ -55,19 +76,27 @@ FONT_DIRS = (Path("/usr/share/fonts/opentype/inter"), Path("/usr/share/fonts/tru
 CRF = 26
 
 
-def capture(base: str, frames_dir: Path) -> dict[str, Any]:
+def capture(base: str, frames_dir: Path, lang: str = "en") -> dict[str, Any]:
     """Run the Playwright capture; returns its ``capture.json``."""
 
     script = REPO / "tools/promo_video_capture.mjs"
-    subprocess.run(["node", str(script), base, str(frames_dir)], check=True)
+    subprocess.run(["node", str(script), base, str(frames_dir), lang], check=True)
     captured: dict[str, Any] = json.loads((frames_dir / "capture.json").read_text("utf-8"))
     return captured
 
 
-def _font(size: int, bold: bool) -> Any:
-    """Inter (the site's font) when installed, else DejaVu Sans via ``load_font``."""
+def _font(size: int, bold: bool, lang: str = "en") -> Any:
+    """Inter (the site's font) when installed, else DejaVu Sans via ``load_font``; for
+    Japanese, Noto Sans CJK JP, else IPA P Gothic."""
 
     from PIL import ImageFont
+
+    if lang == "ja":
+        for path in CJK_FONTS[bold]:
+            if path.exists():
+                return ImageFont.truetype(str(path), size, index=0)
+        if CJK_FALLBACK.exists():
+            return ImageFont.truetype(str(CJK_FALLBACK), size)
 
     for name in ("Inter-SemiBold.otf", "Inter-Bold.otf") if bold else ("Inter-Regular.otf",):
         for folder in FONT_DIRS:
@@ -76,13 +105,13 @@ def _font(size: int, bold: bool) -> Any:
     return load_font(size, bold)
 
 
-def _punch(image: Any, text: str, sub: str, k: int) -> Any:
+def _punch(image: Any, text: str, sub: str, k: int, lang: str = "en") -> Any:
     """The cold open's caption: large, bottom left, sliding in over frame ``k`` of its shot,
     over a dark gradient; each shot opens on a short white flash (a hard cut)."""
 
     from PIL import Image, ImageDraw
 
-    big, small = _font(132, True), _font(38, False)
+    big, small = _font(132, True, lang), _font(38, False, lang)
     t = min(1.0, k / 7)
     e = 1 - (1 - t) ** 3
     shade = Image.new("L", (1, HEIGHT))
@@ -109,12 +138,12 @@ def _punch(image: Any, text: str, sub: str, k: int) -> Any:
     return image.convert("RGB")
 
 
-def compose(frames_dir: Path, frames: list[dict[str, Any]]) -> list[str]:
+def compose(frames_dir: Path, frames: list[dict[str, Any]], lang: str = "en") -> list[str]:
     """Scale every captured frame to WIDTH x HEIGHT and draw its caption; returns the files."""
 
     from PIL import Image, ImageDraw
 
-    title, sub = _font(46, True), _font(29, False)
+    title, sub = _font(46, True, lang), _font(29, False, lang)
     files = []
     k, previous = 0, None
     for f in frames:
@@ -124,7 +153,7 @@ def compose(frames_dir: Path, frames: list[dict[str, Any]]) -> list[str]:
         k = k + 1 if f.get("caption") == previous else 0
         previous = f.get("caption")
         if f.get("at") == "punch":
-            image = _punch(image, f["caption"], f.get("sub", ""), k)
+            image = _punch(image, f["caption"], f.get("sub", ""), k, lang)
         elif f.get("caption"):
             layer = Image.new("RGBA", image.size, (0, 0, 0, 0))
             draw = ImageDraw.Draw(layer)
@@ -149,16 +178,17 @@ def compose(frames_dir: Path, frames: list[dict[str, Any]]) -> list[str]:
     return files
 
 
-def encode(frames_dir: Path, frames: list[dict[str, Any]], output: Path) -> None:
+def encode(frames_dir: Path, frames: list[dict[str, Any]], output: Path, lang: str = "en") -> None:
     """Encode the frames, each shown for its own duration, into an H.264 MP4 at ``FPS``."""
 
-    files = compose(frames_dir, frames)
-    if output == VIDEO:
+    files = compose(frames_dir, frames, lang)
+    video, _, poster = ASSETS[lang]
+    if output == video:
         from PIL import Image
 
         # The poster: the finished heatmap, the last frame with its caption at the top.
         last = max(i for i, f in enumerate(frames) if f.get("at") == "top")
-        Image.open(frames_dir / files[last]).save(POSTER, quality=84, optimize=True)
+        Image.open(frames_dir / files[last]).save(poster, quality=84, optimize=True)
     lines = ["ffconcat version 1.0"]
     for name, f in zip(files, frames, strict=True):
         lines += [f"file '{name}'", f"duration {f['ms'] / 1000:.4f}"]
@@ -198,9 +228,10 @@ def encode(frames_dir: Path, frames: list[dict[str, Any]], output: Path) -> None
     )
 
 
-def provenance(captured: dict[str, Any], output: Path) -> dict[str, Any]:
+def provenance(captured: dict[str, Any], output: Path, lang: str = "en") -> dict[str, Any]:
     from calibrex import __version__
 
+    poster = ASSETS[lang][2]
     duration = sum(f["ms"] for f in captured["frames"]) / 1000
     return {
         "schema": PROVENANCE_SCHEMA,
@@ -209,8 +240,9 @@ def provenance(captured: dict[str, Any], output: Path) -> dict[str, Any]:
         else str(output),
         "sha256": hashlib.sha256(output.read_bytes()).hexdigest(),
         "size_bytes": output.stat().st_size,
-        "poster": POSTER.relative_to(REPO).as_posix(),
-        "poster_sha256": hashlib.sha256(POSTER.read_bytes()).hexdigest(),
+        "captions": lang,
+        "poster": poster.relative_to(REPO).as_posix(),
+        "poster_sha256": hashlib.sha256(poster.read_bytes()).hexdigest(),
         "generator": "tools/promo_video.py (capture: tools/promo_video_capture.mjs)",
         "git_commit": git_commit(),
         "calibrex_version": __version__,
@@ -235,22 +267,25 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--skip-build", action="store_true", help="use docs/app/wheels as is")
     parser.add_argument("--keep-frames", type=Path, help="keep the captured frames here")
-    parser.add_argument("--output", type=Path, default=VIDEO)
+    parser.add_argument("--lang", choices=LANGUAGES, default="en", help="caption language")
+    parser.add_argument("--output", type=Path, help="default: the committed video for --lang")
     args = parser.parse_args(argv)
+    video, record, _ = ASSETS[args.lang]
+    output = (args.output or video).resolve()
     if not args.skip_build:
         subprocess.run([sys.executable, str(REPO / "tools/build_browser_wheel.py")], check=True)
     server, base = serve(REPO / "docs")
     try:
         with tempfile.TemporaryDirectory(prefix="promo_video_") as scratch:
             frames_dir = args.keep_frames or Path(scratch)
-            captured = capture(base, frames_dir)
-            encode(frames_dir, captured["frames"], args.output.resolve())
+            captured = capture(base, frames_dir, args.lang)
+            encode(frames_dir, captured["frames"], output, args.lang)
     finally:
         server.shutdown()
-    output = args.output.resolve()
-    if output == VIDEO:
-        PROVENANCE.write_text(
-            json.dumps(provenance(captured, output), indent=2, ensure_ascii=False) + "\n",
+    if output == video:
+        record.write_text(
+            json.dumps(provenance(captured, output, args.lang), indent=2, ensure_ascii=False)
+            + "\n",
             encoding="utf-8",
         )
     print(f"wrote {output} ({output.stat().st_size} bytes)")
