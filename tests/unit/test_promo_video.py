@@ -6,12 +6,22 @@ import hashlib
 import json
 from pathlib import Path
 
+import pytest
+
 REPO = Path(__file__).resolve().parents[2]
 PROVENANCE = REPO / "docs/assets/calibrex-promo.json"
 
 
-def test_the_promo_video_matches_its_provenance() -> None:
-    record = json.loads(PROVENANCE.read_text(encoding="utf-8"))
+RECORDS = {
+    "en": PROVENANCE,
+    "ja": REPO / "docs/assets/calibrex-promo-ja.json",
+}
+
+
+@pytest.mark.parametrize("lang", sorted(RECORDS))
+def test_the_promo_video_matches_its_provenance(lang: str) -> None:
+    record = json.loads(RECORDS[lang].read_text(encoding="utf-8"))
+    assert record.get("captions", "en") == lang
     assert record["schema"] == "calibrex.promo_video/v0"
     video = REPO / record["video"]
     assert hashlib.sha256(video.read_bytes()).hexdigest() == record["sha256"]
@@ -28,8 +38,9 @@ def test_the_promo_video_matches_its_provenance() -> None:
     assert record["video_format"]["height"] == 1080
 
 
-def test_the_promo_video_shows_real_graded_results() -> None:
-    shown = json.loads(PROVENANCE.read_text(encoding="utf-8"))["results_shown"]
+@pytest.mark.parametrize("lang", sorted(RECORDS))
+def test_the_promo_video_shows_real_graded_results(lang: str) -> None:
+    shown = json.loads(RECORDS[lang].read_text(encoding="utf-8"))["results_shown"]
     single = shown["camera_lidar_pitch_4deg"]
     assert single["verdict"] == "fail"
     assert single["truth"].startswith("✓ Caught it")
@@ -44,11 +55,12 @@ def _band(injected_deg: float, tolerance_deg: float = 0.5) -> str:
     return "pass" if size <= tolerance_deg else "warn" if size <= 2 * tolerance_deg else "fail"
 
 
-def test_the_promo_sweep_stays_clear_of_the_verdict_boundaries() -> None:
+@pytest.mark.parametrize("lang", sorted(RECORDS))
+def test_the_promo_sweep_stays_clear_of_the_verdict_boundaries(lang: str) -> None:
     """Every grid cell is >= 0.1 deg (over 3 sigma) from the 0.5 / 1.0 deg boundaries, and each
     axis's status matches the band of its injected error, not only the overall verdict."""
 
-    rows = json.loads(PROVENANCE.read_text(encoding="utf-8"))["results_shown"][
+    rows = json.loads(RECORDS[lang].read_text(encoding="utf-8"))["results_shown"][
         "camera_lidar_pitch_yaw_grid_5x5_0_to_1p6deg"
     ]["rows"]
     for row in rows:
@@ -63,6 +75,7 @@ def test_the_docs_home_page_embeds_the_promo_video() -> None:
     home = (REPO / "docs/index.md").read_text(encoding="utf-8")
     assert '<source src="assets/calibrex-promo.mp4" type="video/mp4">' in home
     assert 'poster="assets/calibrex-promo-poster.jpg"' in home
+    assert '<a href="assets/calibrex-promo-ja.mp4">' in home
     readme = (REPO / "README.md").read_text(encoding="utf-8")
     assert "Calibrex/#calibrex-in-40-seconds" in readme
 

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- A Japanese-captioned promo video, `docs/assets/calibrex-promo-ja.mp4`, with the same real
+  runs (the simulator page itself stays in English). The docs home page links to it.
+  `tools/promo_video.py --lang ja` renders it with its own provenance and poster; it needs a
+  Japanese font (Noto Sans CJK JP, else IPA P Gothic).
+
 - The promo video's title and end cards now sit on a wall of plain coloured tiles, with no
   pass / warn / fail words. Those tiles were decorative, not verdicts, and the end card says
   that every verdict shown came from a real check run.

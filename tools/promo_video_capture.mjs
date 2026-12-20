@@ -1,6 +1,7 @@
 // Capture the frames of the Calibrex promo video from the running simulator (tools/promo_video.py).
 //
-// Usage: node tools/promo_video_capture.mjs BASE_URL OUT_DIR
+// Usage: node tools/promo_video_capture.mjs BASE_URL OUT_DIR [en|ja]
+// The language picks the captions and the cards' text; the simulator page itself stays in English.
 // BASE_URL serves docs/ (so BASE_URL + "app/simulate.html" is the simulator). Writes PNG frames
 // and capture.json (per frame: the file and how long it is shown, plus the check results the
 // video shows) into OUT_DIR. Every verdict in the video is what the page's real `calibrex check`
@@ -11,12 +12,50 @@ import { join } from "node:path";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
-const [base, out] = process.argv.slice(2);
-if (!base || !out) { console.error("usage: node tools/promo_video_capture.mjs BASE_URL OUT_DIR"); process.exit(2); }
+const [base, out, lang = "en"] = process.argv.slice(2);
+if (!base || !out || !["en", "ja"].includes(lang)) { console.error("usage: node tools/promo_video_capture.mjs BASE_URL OUT_DIR [en|ja]"); process.exit(2); }
 mkdirSync(out, { recursive: true });
 
 const FRAME = 1000 / 30;
 const SITE = "rsasaki0109.github.io/Calibrex/sim/";
+// Every caption and card line, by language. The tally comes from the page ("✓ 25 of 25 right").
+const right = (tally) => { const [, a, b] = tally.match(/(\d+) of (\d+) right/); return { a, b }; };
+const TEXT = {
+  en: {
+    title: `<h1>Is your robot's calibration<br>still right?</h1><p>Break it in the browser. Watch the check catch it.</p>`,
+    link: "One link. No install.",
+    rig: "The camera + LiDAR rig in 3D, the moment the page opens",
+    tilt: ["Put the camera's calibration 4° off in pitch", "the camera stays put; dashed red: where the calibration file says it looks"],
+    hookTilt: ["A 4° tilt.", "in the camera's calibration file"],
+    run: ["Run the real calibrex check", "in your browser, under Pyodide: nothing is uploaded"],
+    fail: (s) => ["FAIL: the check caught the 4° pitch error", `and the page grades it against the injected truth · real run ${s} s, sped up`],
+    hookCaught: ["Caught.", "by the real calibrex check, in your browser"],
+    replay: ["Replay the simulated recording", "teal: the true extrinsic · red: the deployed one, off by 4°"],
+    sweep: ["Sweep two axes: 25 real checks", "pitch × yaw error, 0–1.6° each, every cell graded against the injected truth"],
+    tally: (t, s) => [`${t}: no error missed, no false alarm`, `simulated, nearly noise-free data: not accuracy evidence · real runs ${s} s, sped up`],
+    hookTally: (t) => [`${t.replace(/^✓\s*/, "")}.`, "no error missed, no false alarm (simulated data)"],
+    end: `<h1>Check your calibration<br>before you trust it.</h1>
+  <p>Open-source calibration checks for robots: camera · LiDAR · radar · IMU</p>`,
+    endNote: "simulated data; every verdict shown came from a real calibrex check run",
+  },
+  ja: {
+    title: `<h1>そのロボットのキャリブレーション、<br>まだ合っていますか？</h1><p>ブラウザで壊して、チェックが見抜くのを見る。</p>`,
+    link: "リンクを開くだけ。インストール不要。",
+    rig: "開いた瞬間、カメラ + LiDAR のリグが 3D で表示",
+    tilt: ["カメラのキャリブレーションを pitch 方向に 4° ずらす", "カメラ自体は動かない。赤い点線：キャリブレーションファイル上の向き"],
+    hookTilt: ["4° のずれ。", "カメラのキャリブレーションファイルに"],
+    run: ["本物の calibrex check を実行", "ブラウザ内の Pyodide で動作。データはどこにも送られない"],
+    fail: (s) => ["FAIL：pitch の 4° のずれを検出", `注入した真値と照合して採点 · 実際の実行 ${s} 秒（早送り）`],
+    hookCaught: ["見抜いた。", "本物の calibrex check が、ブラウザの中で"],
+    replay: ["シミュレーションした記録を再生", "青緑：真の外部パラメータ · 赤：4° ずれた運用中のもの"],
+    sweep: ["2 軸スイープ：25 回の本物のチェック", "pitch × yaw の誤差をそれぞれ 0〜1.6°、全セルを注入した真値と照合"],
+    tally: (t, s) => { const { a, b } = right(t); return [`✓ ${b} 件中 ${a} 件正解：見逃しゼロ、誤検知ゼロ`, `シミュレーションのほぼノイズなしのデータで、精度の証拠ではない · 実際の実行 ${s} 秒（早送り）`]; },
+    hookTally: (t) => { const { a, b } = right(t); return [`${a} / ${b} 正解。`, "見逃しゼロ、誤検知ゼロ（シミュレーションデータ）"]; },
+    end: `<h1>信じる前に、<br>キャリブレーションをチェック。</h1>
+  <p>ロボット向けオープンソースのキャリブレーションチェック：カメラ · LiDAR · レーダー · IMU</p>`,
+    endNote: "シミュレーションデータ。表示した判定はすべて本物の calibrex check の実行結果",
+  },
+}[lang];
 const VIEW = { width: 1280, height: 1000 };
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: VIEW, deviceScaleFactor: 3 });
@@ -70,7 +109,7 @@ const CARD_CSS = `
   body { margin: 0; }
   main { width: 1280px; height: 720px; display: grid; place-items: center; text-align: center;
     background: radial-gradient(1200px 600px at 50% 0%, #134e4a 0%, #0f172a 60%); color: #f8fafc;
-    font-family: Inter, system-ui, sans-serif; }
+    font-family: Inter, "Noto Sans CJK JP", "IPAPGothic", system-ui, sans-serif; }
   .brand { display: inline-flex; gap: 16px; align-items: center; font-size: 30px; font-weight: 700; color: #5eead4; }
   h1 { font-size: 64px; line-height: 1.08; margin: 26px 0 18px; letter-spacing: -0.02em; }
   p { font-size: 26px; color: #cbd5e1; margin: 8px 0; }
@@ -151,8 +190,7 @@ const pythonReady = () => page.waitForFunction(() => !document.getElementById("r
 
 // 1. Title card (after the cold open, which is captured below and played first).
 await mosaicCard(`<div class="brand">◈ Calibrex</div>
-  <h1>Is your robot's calibration<br>still right?</h1>
-  <p>Break it in the browser. Watch the check catch it.</p>`, 2900);
+  ${TEXT.title}`, 2900);
 
 // 2. One link opens the simulator; the rig is in 3D the moment the page opens.
 await page.goto(`${base}app/simulate.html#pair=camera-lidar`);
@@ -160,11 +198,11 @@ await page.waitForSelector("#scene canvas");
 await page.addStyleTag({ content: "::-webkit-scrollbar { display: none; }" });
 await page.evaluate((css) => { window.POINTER_CSS = css; }, POINTER);
 cam = { x: 0, y: 0, w: 1280 };
-say("One link. No install.", SITE);
+say(TEXT.link, SITE);
 await shot(1800);
 const sceneBox = await box("#scene");
 const rig = { x: 170, y: sceneBox.y - 70, w: 940 };
-say("The camera + LiDAR rig in 3D, the moment the page opens");
+say(TEXT.rig);
 await move(rig, 22);
 // Closer than the page's default framing, so the sensor models fill the frame.
 const start = await page.evaluate(() => ({ ...scene.view }));
@@ -178,7 +216,7 @@ for (let i = 1; i <= 60; i++) {
 await view({ ...start, distance: start.distance * 0.6 });
 
 // 3. Drag the pitch error: the dashed red ghost (the deployed mounting) turns away from the truth.
-say("Put the camera's calibration 4° off in pitch", "the camera stays put; dashed red: where the calibration file says it looks");
+say(...TEXT.tilt);
 const slider = await page.$eval("#pitch_error_deg", (el) => {
   const r = el.getBoundingClientRect();
   return { x: r.left + scrollX, y: r.top + scrollY + r.height / 2, w: r.width, min: Number(el.min), max: Number(el.max) };
@@ -198,7 +236,7 @@ await shot(1000);
 await pointer(null);
 
 // Cold open, shot 1: up close on the rig, the deployed camera tips 4° away from the truth.
-await punch("A 4° tilt.", "in the camera's calibration file", async () => {
+await punch(...TEXT.hookTilt, async () => {
   const canvas = await box("#scene canvas");
   cam = { x: canvas.x + canvas.w / 2 - 260, y: canvas.y + canvas.h / 2 - 150, w: 520 };
   const v0 = await page.evaluate(() => ({ ...scene.view }));
@@ -215,7 +253,7 @@ await punch("A 4° tilt.", "in the camera's calibration file", async () => {
 // 4. Run the real check under Pyodide.
 await pythonReady();
 const runBox = await box("#run");
-say("Run the real calibrex check", "in your browser, under Pyodide: nothing is uploaded");
+say(...TEXT.run);
 await move({ x: 150, y: runBox.y - 300, w: 760 }, 18);
 const run = { x: runBox.x + runBox.w / 2, y: runBox.y + runBox.h / 2 };
 for (let i = 1; i <= 10; i++) { await pointer(run.x - 60 + 60 * ease(i / 10), run.y + 50 - 50 * ease(i / 10)); await shot(); }
@@ -229,12 +267,12 @@ while (await page.$eval("#run", (el) => el.textContent !== "Run check")) {
 }
 const seconds = (Date.now() - t0) / 1000;
 const camera = await result();
-say("FAIL: the check caught the 4° pitch error", `and the page grades it against the injected truth · real run ${seconds.toFixed(1)} s, sped up`);
+say(...TEXT.fail(seconds.toFixed(1)));
 await move(around(await box("section[aria-labelledby=result-title]"), 760), 20);
 await shot(3000);
 
 // Cold open, shot 2: push in on the verdict.
-await punch("Caught.", "by the real calibrex check, in your browser", async () => {
+await punch(...TEXT.hookCaught, async () => {
   const banner = await box("#result .truth");
   for (let i = 0; i < 40; i++) {
     const w = 680 - 160 * ease(i / 39);
@@ -244,7 +282,7 @@ await punch("Caught.", "by the real calibrex check, in your browser", async () =
 });
 
 // 5. Replay the simulated recording in 3D.
-say("Replay the simulated recording", "teal: the true extrinsic · red: the deployed one, off by 4°");
+say(...TEXT.replay);
 await move(around(await box("#scene"), 900, 12), 20);
 const count = await page.evaluate(() => scene.data.length);
 const replay = await page.evaluate(() => ({ ...scene.view }));
@@ -258,7 +296,7 @@ for (let i = 0; i < 75; i++) {
 // The grid steps (0, 0.4, 0.8, 1.2, 1.6 deg against a 0.5 deg tolerance) keep every cell at least
 // 0.1 deg (over 3 sigma) away from the pass / warn / fail boundaries at 0.5 and 1.0 deg, so a
 // right verdict never hangs on which side of a boundary the estimate lands.
-say("Sweep two axes: 25 real checks", "pitch × yaw error, 0–1.6° each, every cell graded against the injected truth", "top");
+say(...TEXT.sweep, "top");
 await page.evaluate(() => { document.getElementById("sweep-box").open = true; });
 await page.click("#presets >> text=Correct");
 await page.selectOption("#sweep-axis", "pitch_error_deg");
@@ -297,11 +335,11 @@ const summary = (await page.textContent("#sweep-summary")).replace(/\s+/g, " ").
 const tally = (await page.textContent("#sweep-summary .truth")).replace(/\s+/g, " ").trim();
 const rows = await page.$$eval("#sweep-table tbody tr", (r) => r.map((row) => [...row.cells].map((c) => c.textContent.trim())));
 cam = await gridCam();
-say(`${tally}: no error missed, no false alarm`, `simulated, nearly noise-free data: not accuracy evidence · real runs ${gridSeconds.toFixed(0)} s, sped up`, "top");
+say(...TEXT.tally(tally, gridSeconds.toFixed(0)), "top");
 await shot(3400);
 
 // Cold open, shot 3: pull back from the middle of the graded heatmap.
-await punch(`${tally.replace(/^✓\s*/, "")}.`, "no error missed, no false alarm (simulated data)", async () => {
+await punch(...TEXT.hookTally(tally), async () => {
   const plot = await box("#sweep-plot svg");
   const full = await gridCam();
   for (let i = 0; i < 44; i++) {
@@ -315,14 +353,13 @@ await punch(`${tally.replace(/^✓\s*/, "")}.`, "no error missed, no false alarm
 
 // 7. End card.
 await mosaicCard(`<div class="brand">◈ Calibrex</div>
-  <h1>Check your calibration<br>before you trust it.</h1>
-  <p>Open-source calibration checks for robots: camera · LiDAR · radar · IMU</p>
+  ${TEXT.end}
   <div class="url">${SITE}</div>
-  <small>github.com/rsasaki0109/Calibrex · simulated data; every verdict shown came from a real calibrex check run</small>`, 4200, 30);
+  <small>github.com/rsasaki0109/Calibrex · ${TEXT.endNote}</small>`, 4200, 30);
 
 const status = await page.evaluate(() => document.title);
 writeFileSync(join(out, "capture.json"), JSON.stringify({
-  base, frames: [...hook, ...frames], errors, status,
+  base, lang, frames: [...hook, ...frames], errors, status,
   results_shown: {
     camera_lidar_pitch_4deg: { ...camera, seconds },
     camera_lidar_pitch_yaw_grid_5x5_0_to_1p6deg: { summary, rows, seconds: gridSeconds },
