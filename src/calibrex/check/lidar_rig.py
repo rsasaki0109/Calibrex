@@ -1,7 +1,9 @@
 """A synthetic dual-LiDAR rig in a furnished room, for the browser calibration simulator.
 
-Two 16-beam spinning LiDARs are mounted on one hand-held rig that moves through a
-12 x 8 x 4 m room with boxes, pillars and a shelf. Each scan is ray-cast analytically
+Two LiDARs are mounted on one hand-held rig that moves through a 12 x 8 x 4 m room with
+boxes, pillars and a shelf. The first is a 16-beam spinning LiDAR; the second is either
+another one or a solid-state LiDAR with a 70 deg circular field of view and a Livox-like
+non-repetitive rosette scan (``SCANNERS``). Each scan is ray-cast analytically
 against the room's axis-aligned boxes, so the truth is exact: ``T_lidar_lidar2`` is known,
 and ``calibrex check``'s lidar-lidar pair can be run on a deployed value turned or shifted
 away from it. Both LiDARs scan at 10 Hz on the same clock, and the scans are rigid
@@ -49,6 +51,16 @@ TRUE_ROTATION_DEG = (20.0, -10.0, 100.0)
 """``T_lidar_lidar2``'s rotation as xyz Euler angles: the second LiDAR is tilted and turned."""
 TRUE_TRANSLATION_M = (0.35, -0.25, -0.12)
 
+SCANNERS = ("spinning", "solid-state")
+"""The second LiDAR's model: a 16-beam spinning LiDAR, or a forward-looking solid-state one."""
+SOLID_STATE_FOV_DEG = 70.0
+"""The solid-state LiDAR's circular field of view (full angle) about its +x axis."""
+SOLID_STATE_POINTS = 6000
+"""Beams per solid-state scan (about as many as the spinning LiDAR's 16 x 360)."""
+_ROSETTE_LOOPS = 4
+_ROSETTE_PETALS = 5.5
+_GOLDEN_ANGLE = np.pi * (3.0 - np.sqrt(5.0))
+
 _ELEVATIONS = np.radians(np.linspace(-15.0, 15.0, 16))
 _AZIMUTHS = np.radians(np.arange(0.0, 360.0, 1.0))
 
@@ -68,6 +80,40 @@ def _beams() -> np.ndarray:
 
 BEAMS = _beams()
 """Unit beam directions of one scan in the sensor frame: 16 rings x 360 azimuths."""
+
+
+def solid_state_beams(scan: int) -> np.ndarray:
+    """Unit beam directions of solid-state scan number ``scan`` in its sensor frame.
+
+    A rose curve (``_ROSETTE_PETALS`` petals traced ``_ROSETTE_LOOPS`` times) fills a cone
+    of ``SOLID_STATE_FOV_DEG`` about +x, like a Livox rosette; each scan turns the pattern by
+    the golden angle, so successive scans fill in different gaps (a non-repetitive scan).
+    """
+
+    phase = 2.0 * np.pi * _ROSETTE_LOOPS * np.arange(SOLID_STATE_POINTS) / SOLID_STATE_POINTS
+    off_axis = np.radians(SOLID_STATE_FOV_DEG / 2.0) * np.sqrt(
+        np.abs(np.sin(_ROSETTE_PETALS * phase))
+    )
+    around = phase + scan * _GOLDEN_ANGLE
+    beams: np.ndarray = np.column_stack(
+        [
+            np.cos(off_axis),
+            np.sin(off_axis) * np.cos(around),
+            np.sin(off_axis) * np.sin(around),
+        ]
+    )
+    return beams
+
+
+def scanner_beams(scanner: str, scan: int) -> np.ndarray:
+    """Unit beam directions of scan number ``scan`` of a ``scanner`` (one of ``SCANNERS``)."""
+
+    if scanner == "spinning":
+        return BEAMS
+    if scanner == "solid-state":
+        return solid_state_beams(scan)
+    msg = f"scanner must be one of {', '.join(SCANNERS)}, got {scanner!r}"
+    raise ValueError(msg)
 
 
 def raycast(origin: np.ndarray, directions: np.ndarray) -> np.ndarray:
@@ -140,6 +186,7 @@ class LidarRig:
     target_points: list[np.ndarray]  # per scan, in the second LiDAR's frame (float32)
     excitation: float
     noise_m: float
+    scanner2: str = "spinning"  # the second LiDAR's model, one of SCANNERS
 
 
 def synthetic_lidar_rig(
@@ -148,9 +195,12 @@ def synthetic_lidar_rig(
     noise_m: float = 0.01,
     excitation: float = 1.0,
     seed: int = 0,
+    scanner2: str = "spinning",
 ) -> LidarRig:
-    """Ray-cast both LiDARs at 10 Hz for ``duration_s``, with Gaussian range noise."""
+    """Ray-cast both LiDARs at 10 Hz for ``duration_s``, with Gaussian range noise; the
+    second LiDAR is a ``scanner2`` (one of ``SCANNERS``)."""
 
+    scanner_beams(scanner2, 0)  # refuses an unknown scanner before any ray-casting
     rng = np.random.default_rng(seed)
     times = np.arange(0.0, duration_s, 1.0 / SCAN_RATE_HZ)
     attitude, position = rig_pose(times, excitation)
@@ -158,15 +208,20 @@ def synthetic_lidar_rig(
     clouds: dict[str, list[np.ndarray]] = {"reference": [], "target": []}
     for index in range(len(times)):
         sensor = attitude[index]
-        for name, rotation, origin in (
-            ("reference", sensor, position[index]),
-            ("target", sensor * mount, position[index] + sensor.apply(lever)),
+        for name, rotation, origin, beams in (
+            ("reference", sensor, position[index], BEAMS),
+            (
+                "target",
+                sensor * mount,
+                position[index] + sensor.apply(lever),
+                scanner_beams(scanner2, index),
+            ),
         ):
-            ranges = raycast(origin, rotation.apply(BEAMS))
+            ranges = raycast(origin, rotation.apply(beams))
             keep = (ranges > 0.3) & (ranges < 30.0)
             measured = ranges[keep] + rng.normal(0.0, noise_m, int(keep.sum()))
-            clouds[name].append((BEAMS[keep] * measured[:, None]).astype("<f4"))
-    return LidarRig(times, clouds["reference"], clouds["target"], excitation, noise_m)
+            clouds[name].append((beams[keep] * measured[:, None]).astype("<f4"))
+    return LidarRig(times, clouds["reference"], clouds["target"], excitation, noise_m, scanner2)
 
 
 def write_lidar_bag(rig: LidarRig, directory: Path) -> Path:

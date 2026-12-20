@@ -49,7 +49,7 @@ from calibrex.check.demo import (
     write_rig_bag,
 )
 
-SIMULATION_SCHEMA = "slac.check_simulation/v0.3"
+SIMULATION_SCHEMA = "slac.check_simulation/v0.4"
 PAIRS = (DEMO_PAIR, lidar_rig.LIDAR_PAIR, camera_rig.CAMERA_PAIR)
 SCENE_MAX_SAMPLES = 600
 """At most this many scans are sent to the page's 3D view as poses (evenly strided)."""
@@ -94,6 +94,7 @@ class SimulationSettings:
     excitation: float = 1.0
     offset_s: float = 0.012  # radar-imu: radar-to-IMU clock offset
     seed: int = 0
+    scanner2: str = "spinning"  # lidar-lidar: the second LiDAR's model (lidar_rig.SCANNERS)
 
     def __post_init__(self) -> None:
         if self.pair not in PAIRS:
@@ -101,6 +102,12 @@ class SimulationSettings:
             raise ValueError(msg)
         if self.pair in _ROTATION_ONLY and any(self.error_m):
             raise ValueError(_ROTATION_ONLY[self.pair])
+        if self.scanner2 not in lidar_rig.SCANNERS:
+            msg = f"scanner2 must be one of {', '.join(lidar_rig.SCANNERS)}, got {self.scanner2!r}"
+            raise ValueError(msg)
+        if self.scanner2 != "spinning" and self.pair != lidar_rig.LIDAR_PAIR:
+            msg = "scanner2 picks the second LiDAR of the lidar-lidar pair only"
+            raise ValueError(msg)
         low_s, high_s = {
             lidar_rig.LIDAR_PAIR: LIDAR_DURATION_S,
             camera_rig.CAMERA_PAIR: CAMERA_DURATION_S,
@@ -134,7 +141,11 @@ class SimulationSettings:
             msg = f"unknown simulation setting(s): {', '.join(unknown)}"
             raise ValueError(msg)
         typed: dict[str, Any] = {
-            name: value if name == "pair" else int(value) if name == "seed" else float(value)
+            name: str(value)
+            if name in ("pair", "scanner2")
+            else int(value)
+            if name == "seed"
+            else float(value)
             for name, value in known.items()
         }
         return cls(**typed)
@@ -208,7 +219,9 @@ def lidar_scene(rig: lidar_rig.LidarRig, seed: int) -> dict[str, Any]:
     world per (strided) scan. ``keyframes`` are a few scans with both clouds, each in its own
     sensor's frame (subsampled): the page places the second cloud with the true and with the
     deployed extrinsic, so a wrong calibration shows as doubled walls. ``room`` and
-    ``obstacles`` are the boxes the scans were ray-cast against.
+    ``obstacles`` are the boxes the scans were ray-cast against. ``target_scanner`` is the
+    second LiDAR's model (and, for a solid-state one, its field of view), so the page draws
+    the right sensor.
     """
 
     count = len(rig.times_s)
@@ -234,6 +247,8 @@ def lidar_scene(rig: lidar_rig.LidarRig, seed: int) -> dict[str, Any]:
         "keyframes": keyframes,
         "room": [list(corner) for corner in lidar_rig.ROOM],
         "obstacles": [[list(low), list(high)] for low, high in lidar_rig.OBSTACLES],
+        "target_scanner": {"model": rig.scanner2}
+        | ({"fov_deg": lidar_rig.SOLID_STATE_FOV_DEG} if rig.scanner2 == "solid-state" else {}),
     }
 
 
@@ -320,12 +335,19 @@ def simulate_lidar(
 
     rig = cached_rig(
         lidar_rig.LIDAR_PAIR,
-        (settings.duration_s, settings.noise_m, settings.excitation, settings.seed),
+        (
+            settings.duration_s,
+            settings.noise_m,
+            settings.excitation,
+            settings.seed,
+            settings.scanner2,
+        ),
         lambda: lidar_rig.synthetic_lidar_rig(
             duration_s=settings.duration_s,
             noise_m=settings.noise_m,
             excitation=settings.excitation,
             seed=settings.seed,
+            scanner2=settings.scanner2,
         ),
     )
     bag = lidar_rig.write_lidar_bag(rig, work_dir)

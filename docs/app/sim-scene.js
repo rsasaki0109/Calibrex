@@ -207,6 +207,26 @@
     ...place(cylinder({ r: 0.0042, z0: 0.012, z1: 0.06, n: 10, side: "#111827" }), Z_TO_NX, [-0.051, 0, -0.022]),  // cable
   ];
 
+  // A forward-looking solid-state LiDAR (Livox Avia class, about 9 x 6 x 6 cm) looking along +x:
+  // a dark housing with the optical window on its +x face, an arrow along +x and a status LED on
+  // top, cooling fins and the cable at the back (-x).
+  const SOLID_STATE_HOUSING = { c: [-0.0325, 0, 0], h: [0.0325, 0.0455, 0.0306], color: "#374151", faces: { "+x": "#1f2937" } };
+  const SOLID_STATE_MODEL = (() => {
+    const housing = withDecals(boxFaces(SOLID_STATE_HOUSING), "+x", [
+      rect([0, 0, 0.002], Y, Z, 0.037, 0.024, "#0f172a"),      // window frame
+      rect([0, 0, 0.002], Y, Z, 0.034, 0.021, "#134e4a"),      // optical window
+      rect([0, -0.02, 0.013], Y, Z, 0.009, 0.0025, "#2dd4bf"), // glint
+    ]);
+    const parts = [...withDecals(housing, "+z", [
+      arrow([-0.05, 0, 0.0306], X, Y, 0.032, 0.004, "#0d9488"),
+      disc([-0.012, -0.036, 0.0306], X, Y, 0.002, "#22c55e"),  // status LED
+    ])];
+    for (let i = 0; i < 7; i++) parts.push(...boxFaces({ c: [-0.069, -0.036 + i * 0.012, 0], h: [0.004, 0.0015, 0.026], color: "#4b5563" }));  // fins
+    parts.push(...place(cylinder({ r: 0.0045, z0: 0, z1: 0.05, n: 10, side: "#111827" }), Z_TO_NX, [-0.073, 0, -0.015]));  // cable
+    return parts;
+  })();
+  const FOV_RANGE = 1.2;  // m, drawn: how far the solid-state LiDAR's field-of-view cone reaches
+
   // A machine-vision camera in its optical frame (x right, y down, z forward): chamfered body with
   // cooling fins on top (-y), a silver C-mount, a lens with a knurled focus ring and blue-coated
   // glass at +z, a mounting plate underneath (+y), and the GigE port and status LED at the back.
@@ -269,6 +289,8 @@
     camera: `<span><i style="background:var(--accent);opacity:.5"></i>camera view, true extrinsic</span>
       <span><i class="dash" style="--dash:var(--fail)"></i>camera view, deployed extrinsic</span>`,
   };
+  // Added to the lidar legends when the second LiDAR is a solid-state one.
+  const FOV_LEGEND = `<span><i style="background:var(--accent);opacity:.35"></i>solid-state LiDAR's field of view (dashed red: deployed)</span>`;
   const AXES_LEGEND = `<span><b style="color:#ef4444">x</b> <b style="color:#22c55e">y</b> <b style="color:#3b82f6">z</b> axes · drag to orbit, scroll to zoom</span>`;
 
   class SimScene {
@@ -316,7 +338,7 @@
       this.mode = { lidar_clouds: "lidar", camera_lidar: "camera" }[s.kind] || "radar";
       if (this.mode === "lidar") this.loadLidar(s); else if (this.mode === "camera") this.loadCamera(s); else this.loadRadar(s);
       this.overlay.hidden = this.mode !== "camera";
-      this.legend.innerHTML = LEGENDS[this.mode] + AXES_LEGEND;
+      this.legend.innerHTML = LEGENDS[this.mode] + (this.mode === "lidar" && this.fovDeg ? FOV_LEGEND : "") + AXES_LEGEND;
       this.view.distance = this.defaultDistance();
       this.time.max = String(this.data.length - 1);
       this.index = Math.min(this.index, this.data.length - 1);
@@ -344,6 +366,8 @@
     }
 
     loadLidar(s) {
+      const scanner = s.target_scanner || { model: "spinning" };
+      this.fovDeg = scanner.model === "solid-state" ? scanner.fov_deg : null;
       this.data = s.times_s.map((t, i) => {
         const R = quatToR(s.reference_quat_xyzw[i]), p = s.reference_position_m[i];
         return { t, p, R, path: p };
@@ -436,7 +460,8 @@
         this.intrinsics = rig.camera;
         this.mountTrue = cameraMount(this.Rtrue, this.lever); this.mountDep = cameraMount(this.Rdep, this.leverDeployed);
       }
-      this.legend.innerHTML = PREVIEW_LEGENDS[mode] + AXES_LEGEND;
+      if (mode === "lidar") this.fovDeg = rig.scanner2 === "solid-state" ? rig.fov_deg : null;
+      this.legend.innerHTML = PREVIEW_LEGENDS[mode] + (mode === "lidar" && this.fovDeg ? FOV_LEGEND : "") + AXES_LEGEND;
       if (fresh) this.view.distance = this.defaultDistance();
       this.draw();
     }
@@ -623,7 +648,7 @@
         `angle between the arrows <b>${current.value.toFixed(2)}°</b><br><span style="opacity:.7">sensors and lever arm drawn ×${k}</span>`;
     }
 
-    drawLidar({ g, line, addModel, paintModels, ghost, axes, color, project, current }) {
+    drawLidar({ g, line, polygon, addModel, paintModels, ghost, axes, color, project, current }) {
       let keyframe = null;
       if (!this.previewing) {
         // The room's outline: walls and the boxes the scans hit.
@@ -646,10 +671,23 @@
       const R2 = mul(current.R, this.Rtrue), p2 = add(current.p, apply(current.R, this.lever));
       const Rg = mul(current.R, this.Rdep), pg = add(current.p, apply(current.R, this.leverDeployed));
       line(current.p, p2, "#64748b", 4);  // mounting bar
+      if (this.fovDeg) {
+        // The solid-state LiDAR's circular field of view about its +x axis, true and deployed.
+        const half = this.fovDeg * Math.PI / 360, n = 36;
+        const rim = (R, origin) => Array.from({ length: n }, (_, i) => {
+          const a = 2 * Math.PI * i / n;
+          return add(origin, apply(R, scale([Math.cos(half), Math.sin(half) * Math.cos(a), Math.sin(half) * Math.sin(a)], FOV_RANGE)));
+        });
+        const far = rim(R2, p2), off = rim(Rg, pg);
+        for (let i = 0; i < n; i++) polygon([p2, far[i], far[(i + 1) % n]], color("--accent"), null, 0.06);
+        polygon(far, null, color("--accent"));
+        for (let i = 0; i < n; i += n / 4) line(pg, off[i], color("--fail"), 1.5, [4, 3]);
+        polygon(off, null, color("--fail"), 1, [4, 3]);
+      }
       addModel(LIDAR_MODEL, current.p, current.R, 1);
-      addModel(LIDAR_MODEL, p2, R2, 1);
+      addModel(this.fovDeg ? SOLID_STATE_MODEL : LIDAR_MODEL, p2, R2, 1);
       paintModels();
-      ghost(prismEdges(PUCK), pg, Rg, 1);
+      ghost(this.fovDeg ? boxEdges(SOLID_STATE_HOUSING) : prismEdges(PUCK), pg, Rg, 1);
       axes(current.p, current.R, this.axisLength);
       axes(p2, R2, this.axisLength);
       if (!keyframe) return;
