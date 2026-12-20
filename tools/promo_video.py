@@ -9,10 +9,12 @@ with the wheel built from the working tree under Pyodide, and screenshots every 
    pull back from the graded heatmap (the page's own tally, e.g. "25 of 25 right.");
 2. a title card over a decorative wall of verdict tiles (no real results);
 3. the simulator opened from one link: the camera + LiDAR rig in 3D while Python loads;
-4. the deployed camera's pitch dragged to 4 deg: the dashed red ghost turns away;
+4. the camera's calibration put 4 deg off in pitch (the camera itself stays put): the
+   dashed red ghost, where the calibration file says the camera looks, turns away;
 5. the real ``calibrex check`` run in the page: FAIL, graded against the injected truth;
 6. the simulated recording replayed in 3D;
-7. a 5 x 5 pitch x yaw sweep, every cell a real check graded against the truth;
+7. a 5 x 5 pitch x yaw sweep (0 to 1.6 deg, every step clear of the 0.5 / 1.0 deg verdict
+   boundaries), every cell a real check graded against the truth;
 8. an end card, over the same wall, with the simulator's link.
 
 Waits for the runs are sped up, and the captions say so with the real run times. The data

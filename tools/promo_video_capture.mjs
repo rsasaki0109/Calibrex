@@ -178,7 +178,7 @@ for (let i = 1; i <= 60; i++) {
 await view({ ...start, distance: start.distance * 0.6 });
 
 // 3. Drag the pitch error: the dashed red ghost (the deployed mounting) turns away from the truth.
-say("Tilt the deployed camera by 4°", "dashed red: where the calibration file says the camera looks");
+say("Put the camera's calibration 4° off in pitch", "the camera stays put; dashed red: where the calibration file says it looks");
 const slider = await page.$eval("#pitch_error_deg", (el) => {
   const r = el.getBoundingClientRect();
   return { x: r.left + scrollX, y: r.top + scrollY + r.height / 2, w: r.width, min: Number(el.min), max: Number(el.max) };
@@ -255,13 +255,16 @@ for (let i = 0; i < 75; i++) {
 }
 
 // 6. Sweep two axes on a 5 x 5 grid: every cell is a real check, graded against the truth.
-say("Sweep two axes: 25 real checks", "pitch × yaw error, 0–2° each, every cell graded against the injected truth", "top");
+// The grid steps (0, 0.4, 0.8, 1.2, 1.6 deg against a 0.5 deg tolerance) keep every cell at least
+// 0.1 deg (over 3 sigma) away from the pass / warn / fail boundaries at 0.5 and 1.0 deg, so a
+// right verdict never hangs on which side of a boundary the estimate lands.
+say("Sweep two axes: 25 real checks", "pitch × yaw error, 0–1.6° each, every cell graded against the injected truth", "top");
 await page.evaluate(() => { document.getElementById("sweep-box").open = true; });
 await page.click("#presets >> text=Correct");
 await page.selectOption("#sweep-axis", "pitch_error_deg");
-await page.fill("#sweep-max", "2");
+await page.fill("#sweep-max", "1.6");
 await page.selectOption("#sweep-axis2", "yaw_error_deg");
-await page.fill("#sweep-max2", "2");
+await page.fill("#sweep-max2", "1.6");
 await page.selectOption("#sweep-steps", "5");
 const sweepBox = await box("#sweep-box");
 await move({ x: 150, y: sweepBox.y + sweepBox.h - 330, w: 700 }, 20);
@@ -294,11 +297,11 @@ const summary = (await page.textContent("#sweep-summary")).replace(/\s+/g, " ").
 const tally = (await page.textContent("#sweep-summary .truth")).replace(/\s+/g, " ").trim();
 const rows = await page.$$eval("#sweep-table tbody tr", (r) => r.map((row) => [...row.cells].map((c) => c.textContent.trim())));
 cam = await gridCam();
-say(`${tally} against the injected truth`, `real runs ${gridSeconds.toFixed(0)} s, sped up · simulated data, not accuracy evidence`, "top");
+say(`${tally}: no error missed, no false alarm`, `simulated, nearly noise-free data: not accuracy evidence · real runs ${gridSeconds.toFixed(0)} s, sped up`, "top");
 await shot(3400);
 
 // Cold open, shot 3: pull back from the middle of the graded heatmap.
-await punch(`${tally.replace(/^✓\s*/, "")}.`, "every cell graded against the injected truth", async () => {
+await punch(`${tally.replace(/^✓\s*/, "")}.`, "no error missed, no false alarm (simulated data)", async () => {
   const plot = await box("#sweep-plot svg");
   const full = await gridCam();
   for (let i = 0; i < 44; i++) {
@@ -322,7 +325,7 @@ writeFileSync(join(out, "capture.json"), JSON.stringify({
   base, frames: [...hook, ...frames], errors, status,
   results_shown: {
     camera_lidar_pitch_4deg: { ...camera, seconds },
-    camera_lidar_pitch_yaw_grid_5x5_0_to_2deg: { summary, rows, seconds: gridSeconds },
+    camera_lidar_pitch_yaw_grid_5x5_0_to_1p6deg: { summary, rows, seconds: gridSeconds },
   },
 }, null, 1));
 await browser.close();

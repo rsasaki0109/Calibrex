@@ -1,17 +1,17 @@
 {
   "schema": "calibrex.promo_video/v0",
   "video": "docs/assets/calibrex-promo.mp4",
-  "sha256": "6ce19c915e5e7ecc9fc3adc4a6ef64654ea340704d90aae1d7839d7ddec8f4eb",
-  "size_bytes": 4674852,
+  "sha256": "18167210b9f0f4874b1bf4e765a504897d0fa5704bf8010da351c900ab22bc20",
+  "size_bytes": 4718992,
   "poster": "docs/assets/calibrex-promo-poster.jpg",
-  "poster_sha256": "7a91d5da0e4a088069901194ba304e1b13ec6fd7c2805523da2ac72421770069",
+  "poster_sha256": "711e70f2f44eb827f36266669715a420401199dff8e4df8350f2200f5977d753",
   "generator": "tools/promo_video.py (capture: tools/promo_video_capture.mjs)",
-  "git_commit": "1c466ff4f14b8105d2f18d94b104b88a4c9b83ad",
+  "git_commit": "120e7e3457923d50df88f96383d9d466d1a425e6",
   "calibrex_version": "0.6.5",
   "page": "docs/app/simulate.html",
   "generator_sha256": {
-    "tools/promo_video.py": "bf4571ddde50eb1e38e5f31a49d0af4ac74dbb626f2404bf3e2d092380b3a17c",
-    "tools/promo_video_capture.mjs": "606969bfe712b190d5ab028bdbddbcb99dd71855ce9e1a6827dad6bead6d63b5"
+    "tools/promo_video.py": "d54213ae337c1864372ab4b95224054e6981779921bd9d22e453442ddec5eb9a",
+    "tools/promo_video_capture.mjs": "6cb3cdbc00546feb3ab57832f7b5a747959648ddd14ba28d890da5f1f690c630"
   },
   "runtime": "the page's own Pyodide worker in headless Chromium, with the wheel built from the working tree at git_commit",
   "data": "simulated (calibrex.check.camera_rig); not accuracy evidence",
@@ -22,8 +22,8 @@
     "fps": 30,
     "crf": 26
   },
-  "frames_captured": 576,
-  "duration_s": 40.23,
+  "frames_captured": 578,
+  "duration_s": 40.53,
   "results_shown": {
     "camera_lidar_pitch_4deg": {
       "verdict": "fail",
@@ -33,10 +33,10 @@
         "pitch — fail✓ as the truth says injected +4.00° · measured +4.00 ± 0.03° · tolerance 0.50°",
         "yaw — pass✓ as the truth says injected +0.00° · measured -0.00 ± 0.03° · tolerance 0.50°"
       ],
-      "seconds": 6.703
+      "seconds": 7.353
     },
-    "camera_lidar_pitch_yaw_grid_5x5_0_to_2deg": {
-      "summary": "✓ 25 of 25 rightCamera + LiDAR · pitch × yaw · 25 of 25 run(s)4 pass · 4 warn · 17 fail",
+    "camera_lidar_pitch_yaw_grid_5x5_0_to_1p6deg": {
+      "summary": "✓ 25 of 25 rightCamera + LiDAR · pitch × yaw · 25 of 25 run(s)4 pass · 5 warn · 16 fail",
       "rows": [
         [
           "+0.00 °",
@@ -47,199 +47,199 @@
           "✓ rightly passed"
         ],
         [
-          "+0.50 °",
+          "+0.40 °",
           "+0.00 °",
-          "+0.50 ± 0.03 (pass)",
-          "-0.00 ± 0.03 (pass)",
-          "pass",
-          "✓ rightly passed"
-        ],
-        [
-          "+1.00 °",
-          "+0.00 °",
-          "+1.00 ± 0.03 (warn)",
-          "-0.00 ± 0.03 (pass)",
-          "warn",
-          "✓ caught the injected error"
-        ],
-        [
-          "+1.50 °",
-          "+0.00 °",
-          "+1.50 ± 0.03 (fail)",
-          "-0.00 ± 0.03 (pass)",
-          "fail",
-          "✓ caught the injected error"
-        ],
-        [
-          "+2.00 °",
-          "+0.00 °",
-          "+2.00 ± 0.03 (fail)",
-          "-0.00 ± 0.03 (pass)",
-          "fail",
-          "✓ caught the injected error"
-        ],
-        [
-          "+0.00 °",
-          "+0.50 °",
-          "-0.00 ± 0.03 (pass)",
-          "+0.50 ± 0.03 (pass)",
-          "pass",
-          "✓ rightly passed"
-        ],
-        [
-          "+0.50 °",
-          "+0.50 °",
-          "+0.50 ± 0.03 (pass)",
-          "+0.50 ± 0.03 (pass)",
-          "pass",
-          "✓ rightly passed"
-        ],
-        [
-          "+1.00 °",
-          "+0.50 °",
-          "+1.00 ± 0.03 (warn)",
-          "+0.50 ± 0.03 (pass)",
-          "warn",
-          "✓ caught the injected error"
-        ],
-        [
-          "+1.50 °",
-          "+0.50 °",
-          "+1.50 ± 0.03 (fail)",
-          "+0.50 ± 0.03 (pass)",
-          "fail",
-          "✓ caught the injected error"
-        ],
-        [
-          "+2.00 °",
-          "+0.50 °",
-          "+2.00 ± 0.03 (fail)",
-          "+0.50 ± 0.03 (pass)",
-          "fail",
-          "✓ caught the injected error"
-        ],
-        [
-          "+0.00 °",
-          "+1.00 °",
-          "-0.00 ± 0.03 (pass)",
-          "+1.00 ± 0.03 (warn)",
-          "warn",
-          "✓ caught the injected error"
-        ],
-        [
-          "+0.50 °",
-          "+1.00 °",
-          "+0.50 ± 0.03 (pass)",
-          "+1.00 ± 0.03 (warn)",
-          "warn",
-          "✓ caught the injected error"
-        ],
-        [
-          "+1.00 °",
-          "+1.00 °",
-          "+1.00 ± 0.03 (fail)",
-          "+1.00 ± 0.03 (fail)",
-          "fail",
-          "✓ caught the injected error"
-        ],
-        [
-          "+1.50 °",
-          "+1.00 °",
-          "+1.50 ± 0.03 (fail)",
-          "+1.00 ± 0.03 (warn)",
-          "fail",
-          "✓ caught the injected error"
-        ],
-        [
-          "+2.00 °",
-          "+1.00 °",
-          "+2.00 ± 0.03 (fail)",
-          "+1.00 ± 0.03 (warn)",
-          "fail",
-          "✓ caught the injected error"
-        ],
-        [
-          "+0.00 °",
-          "+1.50 °",
+          "+0.40 ± 0.03 (pass)",
           "+0.00 ± 0.03 (pass)",
-          "+1.50 ± 0.03 (fail)",
+          "pass",
+          "✓ rightly passed"
+        ],
+        [
+          "+0.80 °",
+          "+0.00 °",
+          "+0.80 ± 0.03 (warn)",
+          "-0.00 ± 0.03 (pass)",
+          "warn",
+          "✓ caught the injected error"
+        ],
+        [
+          "+1.20 °",
+          "+0.00 °",
+          "+1.20 ± 0.03 (fail)",
+          "-0.00 ± 0.03 (pass)",
           "fail",
           "✓ caught the injected error"
         ],
         [
-          "+0.50 °",
-          "+1.50 °",
-          "+0.50 ± 0.03 (pass)",
-          "+1.50 ± 0.03 (fail)",
-          "fail",
-          "✓ caught the injected error"
-        ],
-        [
-          "+1.00 °",
-          "+1.50 °",
-          "+1.00 ± 0.03 (warn)",
-          "+1.50 ± 0.03 (fail)",
-          "fail",
-          "✓ caught the injected error"
-        ],
-        [
-          "+1.50 °",
-          "+1.50 °",
-          "+1.50 ± 0.03 (fail)",
-          "+1.50 ± 0.03 (fail)",
-          "fail",
-          "✓ caught the injected error"
-        ],
-        [
-          "+2.00 °",
-          "+1.50 °",
-          "+2.00 ± 0.03 (fail)",
-          "+1.50 ± 0.03 (fail)",
+          "+1.60 °",
+          "+0.00 °",
+          "+1.60 ± 0.03 (fail)",
+          "-0.00 ± 0.03 (pass)",
           "fail",
           "✓ caught the injected error"
         ],
         [
           "+0.00 °",
-          "+2.00 °",
+          "+0.40 °",
           "-0.00 ± 0.03 (pass)",
-          "+2.00 ± 0.03 (fail)",
+          "+0.40 ± 0.03 (pass)",
+          "pass",
+          "✓ rightly passed"
+        ],
+        [
+          "+0.40 °",
+          "+0.40 °",
+          "+0.40 ± 0.03 (pass)",
+          "+0.40 ± 0.03 (pass)",
+          "pass",
+          "✓ rightly passed"
+        ],
+        [
+          "+0.80 °",
+          "+0.40 °",
+          "+0.80 ± 0.03 (warn)",
+          "+0.40 ± 0.03 (pass)",
+          "warn",
+          "✓ caught the injected error"
+        ],
+        [
+          "+1.20 °",
+          "+0.40 °",
+          "+1.20 ± 0.03 (fail)",
+          "+0.40 ± 0.03 (pass)",
           "fail",
           "✓ caught the injected error"
         ],
         [
-          "+0.50 °",
-          "+2.00 °",
-          "+0.50 ± 0.03 (pass)",
-          "+2.00 ± 0.03 (fail)",
+          "+1.60 °",
+          "+0.40 °",
+          "+1.60 ± 0.03 (fail)",
+          "+0.40 ± 0.03 (pass)",
           "fail",
           "✓ caught the injected error"
         ],
         [
-          "+1.00 °",
-          "+2.00 °",
-          "+1.00 ± 0.03 (warn)",
-          "+2.00 ± 0.03 (fail)",
+          "+0.00 °",
+          "+0.80 °",
+          "+0.00 ± 0.03 (pass)",
+          "+0.80 ± 0.03 (warn)",
+          "warn",
+          "✓ caught the injected error"
+        ],
+        [
+          "+0.40 °",
+          "+0.80 °",
+          "+0.40 ± 0.03 (pass)",
+          "+0.80 ± 0.03 (warn)",
+          "warn",
+          "✓ caught the injected error"
+        ],
+        [
+          "+0.80 °",
+          "+0.80 °",
+          "+0.80 ± 0.03 (warn)",
+          "+0.80 ± 0.03 (warn)",
+          "warn",
+          "✓ caught the injected error"
+        ],
+        [
+          "+1.20 °",
+          "+0.80 °",
+          "+1.20 ± 0.03 (fail)",
+          "+0.80 ± 0.03 (warn)",
           "fail",
           "✓ caught the injected error"
         ],
         [
-          "+1.50 °",
-          "+2.00 °",
-          "+1.50 ± 0.03 (fail)",
-          "+2.00 ± 0.03 (fail)",
+          "+1.60 °",
+          "+0.80 °",
+          "+1.60 ± 0.03 (fail)",
+          "+0.80 ± 0.03 (warn)",
           "fail",
           "✓ caught the injected error"
         ],
         [
-          "+2.00 °",
-          "+2.00 °",
-          "+2.00 ± 0.03 (fail)",
-          "+2.00 ± 0.03 (fail)",
+          "+0.00 °",
+          "+1.20 °",
+          "-0.00 ± 0.03 (pass)",
+          "+1.20 ± 0.03 (fail)",
+          "fail",
+          "✓ caught the injected error"
+        ],
+        [
+          "+0.40 °",
+          "+1.20 °",
+          "+0.40 ± 0.03 (pass)",
+          "+1.20 ± 0.03 (fail)",
+          "fail",
+          "✓ caught the injected error"
+        ],
+        [
+          "+0.80 °",
+          "+1.20 °",
+          "+0.80 ± 0.03 (warn)",
+          "+1.20 ± 0.03 (fail)",
+          "fail",
+          "✓ caught the injected error"
+        ],
+        [
+          "+1.20 °",
+          "+1.20 °",
+          "+1.20 ± 0.03 (fail)",
+          "+1.20 ± 0.03 (fail)",
+          "fail",
+          "✓ caught the injected error"
+        ],
+        [
+          "+1.60 °",
+          "+1.20 °",
+          "+1.60 ± 0.03 (fail)",
+          "+1.20 ± 0.03 (fail)",
+          "fail",
+          "✓ caught the injected error"
+        ],
+        [
+          "+0.00 °",
+          "+1.60 °",
+          "-0.00 ± 0.03 (pass)",
+          "+1.60 ± 0.03 (fail)",
+          "fail",
+          "✓ caught the injected error"
+        ],
+        [
+          "+0.40 °",
+          "+1.60 °",
+          "+0.40 ± 0.03 (pass)",
+          "+1.60 ± 0.03 (fail)",
+          "fail",
+          "✓ caught the injected error"
+        ],
+        [
+          "+0.80 °",
+          "+1.60 °",
+          "+0.80 ± 0.03 (warn)",
+          "+1.60 ± 0.03 (fail)",
+          "fail",
+          "✓ caught the injected error"
+        ],
+        [
+          "+1.20 °",
+          "+1.60 °",
+          "+1.20 ± 0.03 (fail)",
+          "+1.60 ± 0.03 (fail)",
+          "fail",
+          "✓ caught the injected error"
+        ],
+        [
+          "+1.60 °",
+          "+1.60 °",
+          "+1.60 ± 0.03 (fail)",
+          "+1.60 ± 0.03 (fail)",
           "fail",
           "✓ caught the injected error"
         ]
       ],
-      "seconds": 28.8
+      "seconds": 29.045
     }
   }
 }
