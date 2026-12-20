@@ -256,6 +256,88 @@ def test_lidar_settings_are_bounded() -> None:
         assert reply["ok"] is False and reply["error"]
 
 
+# --------------------------------------------------- lidar-lidar, solid-state second
+
+
+def test_solid_state_beams_stay_in_their_cone_and_fill_in_scan_by_scan() -> None:
+    from calibrex.check import lidar_rig
+
+    first, second = lidar_rig.solid_state_beams(0), lidar_rig.solid_state_beams(1)
+    assert first.shape == (lidar_rig.SOLID_STATE_POINTS, 3)
+    assert np.allclose(np.linalg.norm(first, axis=1), 1.0)
+    off_axis = np.degrees(np.arccos(np.clip(first[:, 0], -1, 1)))
+    assert off_axis.max() <= lidar_rig.SOLID_STATE_FOV_DEG / 2 + 1e-9
+    assert off_axis.max() > lidar_rig.SOLID_STATE_FOV_DEG / 2 - 1  # the cone is used to its rim
+    assert not np.allclose(first, second)  # non-repetitive: each scan lands elsewhere
+    with pytest.raises(ValueError):
+        lidar_rig.scanner_beams("flash", 0)
+
+
+def test_solid_state_true_extrinsic_passes_on_all_six_axes() -> None:
+    from calibrex.check import lidar_rig
+
+    reply = _lidar(scanner2="solid-state")
+    pair = _pair_named(reply, "lidar-lidar")
+    assert pair["verdict"] == "pass"
+    assert all(a["status"] == "pass" for a in pair["axes"])
+    simulation = reply["simulation"]
+    validate_json_schema(simulation, SCHEMA)
+    assert simulation["settings"]["scanner2"] == "solid-state"
+    assert simulation["scene"]["target_scanner"] == {
+        "model": "solid-state",
+        "fov_deg": lidar_rig.SOLID_STATE_FOV_DEG,
+    }
+    assert _lidar()["simulation"]["scene"]["target_scanner"] == {"model": "spinning"}
+
+
+@pytest.mark.parametrize(
+    ("setting", "axis", "value", "unit_tolerance"),
+    [
+        ("roll_error_deg", "roll", 2.0, 0.1),
+        ("pitch_error_deg", "pitch", 1.0, 0.1),
+        ("y_error_m", "y", 0.08, 0.005),
+        ("z_error_m", "z", -0.07, 0.005),
+    ],
+)
+def test_solid_state_injected_error_fails_its_own_axis_and_is_measured(
+    setting: str, axis: str, value: float, unit_tolerance: float
+) -> None:
+    reply = _lidar(scanner2="solid-state", **{setting: value})
+    pair = _pair_named(reply, "lidar-lidar")
+    axes = {a["name"]: a for a in pair["axes"]}
+    assert pair["verdict"] == "fail"
+    assert axes[axis]["status"] == "fail"
+    assert axes[axis]["candidate_error"] == pytest.approx(value, abs=unit_tolerance)
+    assert all(a["status"] == "pass" for name, a in axes.items() if name != axis)
+    validate_json_schema(reply["simulation"], SCHEMA)
+
+
+def test_the_scanner_choice_is_refused_off_the_lidar_pair_or_unknown() -> None:
+    for request in (
+        {"pair": "lidar-lidar", "scanner2": "flash"},
+        {"pair": "radar-imu", "scanner2": "solid-state"},
+        {"pair": "camera-lidar", "scanner2": "solid-state"},
+    ):
+        reply = json.loads(simulate_request_json(json.dumps(request)))
+        assert reply["ok"] is False and reply["error"]
+
+
+def test_the_page_offers_the_second_lidar_s_scanner() -> None:
+    import re
+
+    from calibrex.check import lidar_rig
+
+    page = (REPO_ROOT / "docs/app/simulate.html").read_text(encoding="utf-8")
+    values = re.findall(r'<input type="radio" name="scanner2" value="([\w-]+)"', page)
+    assert tuple(values) == lidar_rig.SCANNERS
+    (fov,) = re.findall(r"const SOLID_STATE_FOV_DEG = ([.\d]+);", page)
+    assert float(fov) == lidar_rig.SOLID_STATE_FOV_DEG
+    # the choice rides in settings, links and the runs table, and only for lidar-lidar
+    assert 'if (pair === "lidar-lidar") out.scanner2 = scanner2();' in page
+    assert 'setScanner(params.get("scanner2"));' in page
+    assert "setScanner(run.simulation.settings.scanner2);" in page
+
+
 def test_radar_imu_refuses_a_translation_error() -> None:
     reply = json.loads(simulate_request_json(json.dumps({"x_error_m": 0.05})))
     assert reply["ok"] is False and "does not judge translation" in reply["error"]

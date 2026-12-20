@@ -228,6 +228,26 @@
             "minItems": 2,
             "maxItems": 2
           }
+        },
+        "target_scanner": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "model"
+          ],
+          "properties": {
+            "model": {
+              "enum": [
+                "spinning",
+                "solid-state"
+              ]
+            },
+            "fov_deg": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 180
+            }
+          }
         }
       }
     },
@@ -390,7 +410,7 @@
   },
   "properties": {
     "schema_version": {
-      "const": "slac.check_simulation/v0.3"
+      "const": "slac.check_simulation/v0.4"
     },
     "note": {
       "type": "string",
@@ -487,6 +507,12 @@
         "seed": {
           "type": "integer",
           "minimum": 0
+        },
+        "scanner2": {
+          "enum": [
+            "spinning",
+            "solid-state"
+          ]
         }
       }
     },

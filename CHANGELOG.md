@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- The simulator's "Two LiDARs" rig can now use a solid-state second LiDAR, besides a second
+  16-beam spinning one. It is Livox-like: a forward 70° cone with a non-repetitive rosette
+  scan that lands somewhere new each scan. Choose it with the "Second LiDAR" switch or a
+  `scanner2=solid-state` link. The 3D view shows its own housing and its field-of-view cone,
+  with the cone at the deployed extrinsic dashed in red.
+  - The simulation block is now `slac.check_simulation/v0.4`. It adds `settings.scanner2`
+    and the scene's `target_scanner`; other pairs refuse a solid-state second LiDAR.
+  - New tests check that the true mounting passes on all six axes with it, and that each
+    injected error fails its own axis and is measured within 0.1° / 5 mm.
+
 - A Japanese-captioned promo video, `docs/assets/calibrex-promo-ja.mp4`, with the same real
   runs (the simulator page itself stays in English). The docs home page links to it.
   `tools/promo_video.py --lang ja` renders it with its own provenance and poster; it needs a

@@ -64,6 +64,8 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
 .pair-switch input:checked + span { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .pair-switch input:focus-visible + span { outline: 2px solid var(--accent); }
 .pair-note { font-size: .82rem; color: var(--muted); margin: 0 0 10px; }
+.scanner-switch h3 { margin-top: 0; }
+.scanner-switch .pair-switch { grid-template-columns: repeat(2, 1fr); }
 [hidden] { display: none !important; }
 .scene-wrap { position: relative; }
 .scene-canvas { width: 100%; height: 420px; display: block; border: 1px solid var(--line); border-radius: 10px; touch-action: none; cursor: grab; }
@@ -130,6 +132,12 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
       </div>
       <p class="pair-note" id="pair-note"></p>
       <div class="presets" id="presets" role="group" aria-label="Presets"></div>
+      <div class="scanner-switch" data-pairs="lidar-lidar">
+        <h3>Second LiDAR</h3>
+        <div class="pair-switch" role="radiogroup" aria-label="Second LiDAR">
+          <label><input type="radio" name="scanner2" value="spinning" checked><span>Spinning, 16 beams</span></label>
+          <label><input type="radio" name="scanner2" value="solid-state"><span>Solid-state, 70° view</span></label>
+        </div></div>
 
       <h3>Deployed calibration error</h3>
       <div class="control"><label for="roll_error_deg">Roll error</label><output for="roll_error_deg"></output>
@@ -237,10 +245,10 @@ const PAIRS = {
       "Noisy LiDAR": { yaw_error_deg: 2, noise_m: 0.06 }, "Level rig": { pitch_error_deg: 2, excitation: 0 },
     },
     errorNote: "About and along the first LiDAR's axes, the axes the check reports.",
-    note: "Two 16-beam spinning LiDARs on a hand-held rig in a furnished room, ray-cast at 10 Hz. Rotation and translation are both judged; the scans are rigid snapshots, so the check uses its rigid-scan floors (0.5° and 3 cm).",
+    note: "A 16-beam spinning LiDAR and a second LiDAR on a hand-held rig in a furnished room, ray-cast at 10 Hz. The second is another spinning one, or a solid-state LiDAR looking forward through a 70° cone with a Livox-like rosette scan that fills in differently each scan. Rotation and translation are both judged; the scans are rigid snapshots, so the check uses its rigid-scan floors (0.5° and 3 cm).",
     durationNote: "Each scan is ray-cast and registered here in the browser: 20 s takes several seconds.",
     excitationNote: "Scale of the rig's roll and pitch sway; it always walks the room and turns about the vertical.",
-    sceneNote: "Both LiDARs at real size in the room they scan, with the clouds of the latest keyframe: the first LiDAR's scan in grey, and the second LiDAR's scan placed with the true extrinsic (teal) and with the deployed one (red). A wrong extrinsic shows as doubled walls; the dashed red puck is where the deployed extrinsic puts the second LiDAR.",
+    sceneNote: "Both LiDARs at real size in the room they scan, with the clouds of the latest keyframe: the first LiDAR's scan in grey, and the second LiDAR's scan placed with the true extrinsic (teal) and with the deployed one (red). A wrong extrinsic shows as doubled walls; the dashed red outline is where the deployed extrinsic puts the second LiDAR, and for a solid-state one the teal cone is its field of view (dashed red: where the deployed extrinsic says it looks).",
     noise: (s) => `${(s.noise_m * 100).toFixed(1)} cm`,
   },
   "camera-lidar": {
@@ -270,6 +278,15 @@ const RIGS = {
     "camera": {"width": 320, "height": 240, "fx": 240.0, "fy": 240.0, "cx": 160.0, "cy": 120.0}}
 };
 const ALL_FIELDS = [...new Set(Object.values(PAIRS).flatMap((p) => p.fields))];
+// lidar-lidar's second LiDAR: a spinning one, or a solid-state one with this field of view
+// (calibrex.check.lidar_rig.SCANNERS and SOLID_STATE_FOV_DEG; the tests keep them equal).
+const SCANNERS = ["spinning", "solid-state"];
+const SOLID_STATE_FOV_DEG = 70;
+const scanner2 = () => document.querySelector("input[name=scanner2]:checked").value;
+function setScanner(value) {
+  const next = SCANNERS.includes(value) ? value : "spinning";
+  document.querySelector(`input[name=scanner2][value="${next}"]`).checked = true;
+}
 const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const fmt = (value, digits = 2) => (value >= 0 ? "+" : "") + value.toFixed(digits);
 let pair = "radar-imu";
@@ -277,6 +294,7 @@ let pair = "radar-imu";
 function settings() {
   const out = { pair };
   for (const name of PAIRS[pair].fields) out[name] = Number($(name).value);
+  if (pair === "lidar-lidar") out.scanner2 = scanner2();
   return out;
 }
 function show(name) {
@@ -308,14 +326,16 @@ function apply(values) {
 }
 // Until a run of this pair is on show, the 3D view is the rig at rest with the deployed mounting
 // the sliders set, so the sensors are there from the first moment.
-function previewScene() {
-  if (scene.data && !scene.previewing && scene.pair === pair) return;
+function previewScene(force = false) {
+  if (!force && scene.data && !scene.previewing && scene.pair === pair) return;
   const s = settings(), get = (name) => s[name] ?? 0;
   scene.preview({ pair, ...RIGS[pair], error_deg: ["roll", "pitch", "yaw"].map((a) => get(`${a}_error_deg`)),
-    error_m: ["x", "y", "z"].map((a) => get(`${a}_error_m`)) });
+    error_m: ["x", "y", "z"].map((a) => get(`${a}_error_m`)), scanner2: s.scanner2, fov_deg: SOLID_STATE_FOV_DEG });
 }
 for (const name of ALL_FIELDS) $(name).addEventListener("input", () => apply(settings()));
 document.querySelectorAll("input[name=pair]").forEach((radio) => radio.addEventListener("change", () => { setPair(radio.value); apply({}); }));
+// Another second LiDAR is another recording: show the rig at rest with it until the next run.
+document.querySelectorAll("input[name=scanner2]").forEach((radio) => radio.addEventListener("change", () => { writeHash(); previewScene(true); }));
 setPair();
 
 const scene = new CalibrexSimScene($("scene"));
@@ -769,6 +789,7 @@ function readHash(hash = location.hash.slice(1)) {
   const params = new URLSearchParams(hash);
   const number = (key) => { const v = params.has(key) ? Number(params.get(key)) : NaN; return Number.isFinite(v) ? v : null; };
   setPair(params.get("pair"));
+  setScanner(params.get("scanner2"));
   const values = {};
   for (const name of PAIRS[pair].fields) if (number(name) !== null) values[name] = number(name);
   apply(values);  // range inputs clamp out-of-range values to their own limits
@@ -822,7 +843,8 @@ function renderHistory() {
   table.tBodies[0].innerHTML = runs.map((run, index) => {
     const sim = run.simulation, s = sim.settings, v = pairOf(run).verdict;
     const shift = sim.injected_error_m ? ` · ${fmt((s.x_error_m || 0) * 100, 1)} / ${fmt((s.y_error_m || 0) * 100, 1)} / ${fmt((s.z_error_m || 0) * 100, 1)} cm` : "";
-    return `<tr data-index="${index}"><td>${index + 1}</td><td>${esc(PAIRS[sim.pair].label)}</td>
+    const label = PAIRS[sim.pair].label + (s.scanner2 === "solid-state" ? " (solid-state)" : "");
+    return `<tr data-index="${index}"><td>${index + 1}</td><td>${esc(label)}</td>
       <td>${fmt(s.roll_error_deg, 1)} / ${fmt(s.pitch_error_deg, 1)} / ${fmt(s.yaw_error_deg, 1)}°${shift}</td>
       <td>${s.duration_s} s</td><td>${s.excitation}×</td><td>${esc(PAIRS[sim.pair].noise(s))}</td>
       <td class="v ${esc(v)}">${esc(v)}</td></tr>`;
@@ -830,6 +852,7 @@ function renderHistory() {
   table.tBodies[0].querySelectorAll("tr").forEach((row) => row.addEventListener("click", () => {
     const run = runs[Number(row.dataset.index)];
     setPair(run.simulation.pair);
+    setScanner(run.simulation.settings.scanner2);
     setSweepAxes();
     apply(run.simulation.settings);
     renderResult(run);
