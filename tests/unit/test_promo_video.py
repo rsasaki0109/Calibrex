@@ -65,3 +65,12 @@ def test_the_docs_home_page_embeds_the_promo_video() -> None:
     assert 'poster="assets/calibrex-promo-poster.jpg"' in home
     readme = (REPO / "README.md").read_text(encoding="utf-8")
     assert "Calibrex/#calibrex-in-40-seconds" in readme
+
+
+def test_the_promo_cards_show_no_made_up_verdicts() -> None:
+    """The decorative tile wall behind the title and end cards carries no verdict words: the end
+    card says every verdict shown came from a real check run."""
+
+    capture = (REPO / "tools/promo_video_capture.mjs").read_text(encoding="utf-8")
+    assert "tile.textContent" not in capture
+    assert "every verdict shown came from a real calibrex check run" in capture
