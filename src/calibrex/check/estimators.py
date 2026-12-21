@@ -779,11 +779,12 @@ cancels) and counting each DoF's shift as ``std_systematic`` keeps the reported 
 honest where the map window biases the fit, which the block jackknife cannot see (it
 shifts every block alike).
 
-- GrandTour (five spent missions, post hoc): the windows differ by up to 2 cm in
-  translation; with the shift counted, the worst cross-mission deviation fell from 9.3 to
-  2.3 standard errors in z. Those runs' reported stds stay at or below 5.4 mm and
-  0.083 deg, so 3 x std stays under the 2 cm / 0.5 deg floors: no tolerance and no
-  observability changes there.
+- GrandTour v1 and development (five spent missions, post hoc): the windows differ by up
+  to 2 cm in translation (one mission, a biased estimate; its tolerances grow to 5-6 cm);
+  with the shift counted, the worst cross-mission deviation fell from 9.3 to 2.3 standard
+  errors in z.
+- GrandTour v2 (four spent missions, post hoc, rerun at these settings): every axis stays
+  estimated and no axis status changes; one tolerance of 24 grows, from 2.0 to 2.3 cm.
 - A long featureless corridor (simulated): the along-corridor x was reported at 1.3 mm
   std with a 2.7 cm bias; with the shift counted it is unobservable (std 0.17 m), so the
   check leaves it unchecked instead of judging it.
