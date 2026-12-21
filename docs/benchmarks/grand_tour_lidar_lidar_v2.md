@@ -67,3 +67,30 @@ dense rotation prevents evaluating the peer mean. Same-time pose alignment
 uses raw scans nearest in time. The reported uncertainty floor is an
 empirical reproducibility allowance and its coverage is specific to this
 audited claim.
+
+## Post hoc: the map-window shift at check's settings
+
+*Post hoc*, on the four missions above, already spent. It does not change the verdict.
+
+`calibrex check` estimates lidar-lidar with a ±5-scan map and counts the shift to a
+nearest-scan refit (half window 0) in each reported std. The audit above used the reverse
+pairing. Here the `calibrex lidar-lidar` estimator ran at `check`'s settings, without and
+with that shift. The tolerance is `check`'s rule for deskewed scans: the larger of 3 x std
+and the 2 cm / 0.5° floor.
+
+| Mission | Largest translation std, without → with | Largest rotation std, without → with | Tolerances that change |
+| --- | --- | --- | --- |
+| 2024-10-01-11-29-55 | 5.2 → 5.5 mm | 0.062 → 0.078° | none |
+| 2024-11-15-12-06-03 | 3.7 → 3.7 mm | 0.019 → 0.027° | none |
+| 2024-11-18-17-31-36 | 3.4 → 7.6 mm | 0.036 → 0.042° | y: 2.0 → 2.3 cm |
+| 2024-12-03-13-26-40 | 3.9 → 3.9 mm | 0.022 → 0.045° | none |
+
+- All 24 axes stay estimated: the observability bounds are 2 cm and 0.1°.
+- The estimates themselves are identical; only the stds change.
+- No axis status against the dataset tf changes. Translation fails against it on every
+  mission, with or without the shift, as expected: [that tf does not align the released
+  clouds](grand_tour_lidar_lidar_dev.md#the-dataset-tf-does-not-align-the-released-clouds).
+
+These runs call the estimator, not the `calibrex check` command. The records are
+`*_window5.yaml` and `*_window5_shift0.yaml` in
+[`post_hoc/`](https://github.com/rsasaki0109/Calibrex/tree/main/docs/assets/grand_tour_lidar_lidar/post_hoc).

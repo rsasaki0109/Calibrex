@@ -11,11 +11,15 @@
   - Simulated: in an empty 80 m corridor, x along it was judged at 1.3 mm std with a
     2.7 cm bias. It is now unobservable (std 0.17 m), so the check leaves x unchecked and
     judges the other five axes.
-  - Real data, post hoc on the five spent GrandTour missions (no data read anew): with the
-    shift counted, their reported stds stay at or below 5.4 mm and 0.083 deg. 3 x std
-    stays under the 2 cm / 0.5 deg floors, so no tolerance and no observability changes
-    there. The same shift brought their worst cross-mission z deviation from 9.3 to 2.3
-    standard errors. NTU VIRAL has no such runs on record and is not re-checked here.
+  - Real data, post hoc on the four spent GrandTour v2 missions, estimator rerun with and
+    without the shift at `check`'s settings: all 24 axes stay estimated and no axis status
+    against the dataset tf changes. One tolerance of 24 grows (2024-11-18, y: 2.0 to
+    2.3 cm); the largest reported stds are 7.6 mm and 0.078 deg.
+    ([Results](docs/benchmarks/grand_tour_lidar_lidar_v2.md#post-hoc-the-map-window-shift-at-checks-settings))
+  - On the five earlier spent missions the shift brought the worst cross-mission z
+    deviation from 9.3 to 2.3 standard errors. One of them (2024-11-11, the biased
+    estimate) shifts by 1.6 cm in y and 2.0 cm in z, so there the tolerances grow to about
+    5-6 cm and z sits at the 2 cm observability bound. NTU VIRAL is not re-checked.
   - Simulated, furnished room: the spinning pair still judges all six axes at the floors.
     With the solid-state second LiDAR, a 10-20 s recording now leaves pitch unjudged
     (window shift 0.15 deg, over the 0.1 deg observability bound; its bias was 0.05 deg).
