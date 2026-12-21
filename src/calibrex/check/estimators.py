@@ -770,12 +770,35 @@ Largest measured bias 4.9 mm + 3 x the largest rigid std (8.4 mm) = 0.030 m.
 """
 
 
+LIDAR_LIDAR_SENSITIVITY_HALF_WINDOW_SCANS = 0
+"""Map half window of lidar-lidar's refit, whose shift each DoF's reported std must cover.
+
+The estimate uses a +/-5-scan map built by the reference odometry. Refitting the same train
+blocks against the single nearest reference scan (half window 0, where the odometry
+cancels) and counting each DoF's shift as ``std_systematic`` keeps the reported std
+honest where the map window biases the fit, which the block jackknife cannot see (it
+shifts every block alike).
+
+- GrandTour (five spent missions, post hoc): the windows differ by up to 2 cm in
+  translation; with the shift counted, the worst cross-mission deviation fell from 9.3 to
+  2.3 standard errors in z. Those runs' reported stds stay at or below 5.4 mm and
+  0.083 deg, so 3 x std stays under the 2 cm / 0.5 deg floors: no tolerance and no
+  observability changes there.
+- A long featureless corridor (simulated): the along-corridor x was reported at 1.3 mm
+  std with a 2.7 cm bias; with the shift counted it is unobservable (std 0.17 m), so the
+  check leaves it unchecked instead of judging it.
+"""
+
+
 def lidar_lidar_run_options(deskew: Literal["constant_velocity", "none"]) -> Any:
     """Estimator options of the lidar-lidar adapter for a deskew mode."""
 
     from calibrex.evaluation.lidar_lidar_map import LidarLidarMapOptions
 
-    return LidarLidarMapOptions(deskew=deskew)
+    return LidarLidarMapOptions(
+        deskew=deskew,
+        sensitivity_half_window_scans=LIDAR_LIDAR_SENSITIVITY_HALF_WINDOW_SCANS,
+    )
 
 
 def _rigid_note(mode: str, flag: str, topic: str) -> str:

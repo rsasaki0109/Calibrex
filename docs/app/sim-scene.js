@@ -387,6 +387,12 @@
       const [lo, hi] = s.room;
       this.center = lo.map((v, k) => (v + hi[k]) / 2);
       this.extent = Math.max(...hi.map((v, k) => v - lo[k]));
+      if (this.extent > 30) {
+        // A long corridor: frame the stretch the rig walks, not the whole of it.
+        const xs = this.data.map((d) => d.p[0]);
+        this.center = [(Math.min(...xs) + Math.max(...xs)) / 2, this.center[1], this.center[2]];
+        this.extent = Math.max(...xs) - Math.min(...xs) + 8;
+      }
       this.floor = lo[2];
       this.axisLength = 0.15;
       this.modelScale = 1;  // the clouds start at the sensors: everything stays at real scale

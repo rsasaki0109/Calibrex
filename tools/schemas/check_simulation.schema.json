@@ -410,7 +410,7 @@
   },
   "properties": {
     "schema_version": {
-      "const": "slac.check_simulation/v0.4"
+      "const": "slac.check_simulation/v0.5"
     },
     "note": {
       "type": "string",
@@ -513,6 +513,13 @@
             "spinning",
             "solid-state"
           ]
+        },
+        "place": {
+          "enum": [
+            "room",
+            "corridor"
+          ],
+          "description": "lidar-lidar: where the rig is recorded (the furnished room, or an empty 80 m corridor)."
         }
       }
     },

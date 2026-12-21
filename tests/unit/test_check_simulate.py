@@ -277,7 +277,7 @@ def test_solid_state_beams_stay_in_their_cone_and_fill_in_scan_by_scan() -> None
         lidar_rig.scanner_beams("flash", 0)
 
 
-def test_solid_state_true_extrinsic_passes_on_all_six_axes() -> None:
+def test_solid_state_true_extrinsic_passes_on_every_judged_axis() -> None:
     from calibrex.check import lidar_rig
 
     reply = _lidar(scanner2="solid-state")
@@ -298,7 +298,6 @@ def test_solid_state_true_extrinsic_passes_on_all_six_axes() -> None:
     ("setting", "axis", "value", "unit_tolerance"),
     [
         ("roll_error_deg", "roll", 2.0, 0.1),
-        ("pitch_error_deg", "pitch", 1.5, 0.1),
         ("y_error_m", "y", 0.08, 0.005),
         ("z_error_m", "z", -0.07, 0.005),
     ],
@@ -314,6 +313,20 @@ def test_solid_state_injected_error_fails_its_own_axis_and_is_measured(
     assert axes[axis]["candidate_error"] == pytest.approx(value, abs=unit_tolerance)
     assert all(a["status"] == "pass" for name, a in axes.items() if name != axis)
     validate_json_schema(reply["simulation"], SCHEMA)
+
+
+def test_solid_state_pitch_needs_a_longer_recording_to_be_judged() -> None:
+    # 10 s train on one 10 s block: the solid-state cone's map-window shift in pitch is
+    # over the 0.1 deg observability bound, so pitch is left unjudged, not guessed
+    pair = _pair_named(_lidar(scanner2="solid-state", pitch_error_deg=1.5), "lidar-lidar")
+    assert [a["name"] for a in pair["unchecked_axes"]] == ["pitch"]
+    assert pair["unchecked_axes"][0]["reason_code"] == "unobservable"
+    # 40 s trains on three blocks: pitch is judged, and the error fails it
+    reply = _run(pair="lidar-lidar", duration_s=40.0, scanner2="solid-state", pitch_error_deg=1.5)
+    axes = {a["name"]: a for a in _pair_named(reply, "lidar-lidar")["axes"]}
+    assert axes["pitch"]["status"] == "fail"
+    assert axes["pitch"]["candidate_error"] == pytest.approx(1.5, abs=0.1)
+    assert all(a["status"] == "pass" for name, a in axes.items() if name != "pitch")
 
 
 def test_the_scanner_choice_is_refused_off_the_lidar_pair_or_unknown() -> None:
@@ -337,9 +350,91 @@ def test_the_page_offers_the_second_lidar_s_scanner() -> None:
     (fov,) = re.findall(r"const SOLID_STATE_FOV_DEG = ([.\d]+);", page)
     assert float(fov) == lidar_rig.SOLID_STATE_FOV_DEG
     # the choice rides in settings, links and the runs table, and only for lidar-lidar
-    assert 'if (pair === "lidar-lidar") out.scanner2 = scanner2();' in page
+    assert 'if (pair === "lidar-lidar") { out.scanner2 = scanner2(); out.place = place(); }' in page
     assert 'setScanner(params.get("scanner2"));' in page
     assert "setScanner(run.simulation.settings.scanner2);" in page
+
+
+# ------------------------------------------------------- lidar-lidar, in a corridor
+
+
+def _corridor(**settings: Any) -> dict[str, Any]:
+    return _lidar(place="corridor", **settings)
+
+
+def test_the_corridor_s_clouds_lie_on_its_walls_and_its_ends_are_out_of_range() -> None:
+    from calibrex.check import lidar_rig
+
+    rig = lidar_rig.synthetic_lidar_rig(duration_s=2.0, noise_m=0.0, place="corridor")
+    attitude, position = lidar_rig.rig_pose(rig.times_s, rig.excitation, "corridor")
+    low, high = (np.asarray(c) for c in lidar_rig.CORRIDOR)
+    for index in range(len(rig.times_s)):
+        world = attitude[index].apply(rig.reference_points[index]) + position[index]
+        assert np.all((world > low - 1e-3) & (world < high + 1e-3))
+        # nothing comes back from the end walls: no point lies on x = 0 or x = 80 m
+        assert np.min(np.minimum(world[:, 0] - low[0], high[0] - world[:, 0])) > 1.0
+    with pytest.raises(ValueError):
+        lidar_rig.place_boxes("hall")
+
+
+def test_the_corridor_leaves_x_unjudged_and_judges_the_rest() -> None:
+    reply = _corridor()
+    pair = _pair_named(reply, "lidar-lidar")
+    simulation = reply["simulation"]
+    validate_json_schema(simulation, SCHEMA)
+    assert simulation["settings"]["place"] == "corridor"
+    assert simulation["scene"]["room"] == [[0.0, 0.0, 0.0], [80.0, 2.4, 3.0]]
+    assert pair["verdict"] == "pass"
+    assert {a["name"] for a in pair["axes"]} == {"roll", "pitch", "yaw", "y", "z"}
+    (x,) = pair["unchecked_axes"]
+    assert x["name"] == "x" and x["reason_code"] == "unobservable"
+    assert x["std"] > 0.02  # above the 2 cm observability bound, not a 1 mm guess
+
+
+def test_in_the_corridor_an_x_error_is_not_judged_but_others_still_fail() -> None:
+    pair = _pair_named(_corridor(x_error_m=0.1), "lidar-lidar")
+    assert pair["verdict"] == "pass"  # over the judged axes only
+    assert [a["name"] for a in pair["unchecked_axes"]] == ["x"]
+    for setting, axis, value in (("y_error_m", "y", 0.08), ("yaw_error_deg", "yaw", 2.0)):
+        pair = _pair_named(_corridor(**{setting: value}), "lidar-lidar")
+        axes = {a["name"]: a for a in pair["axes"]}
+        assert pair["verdict"] == "fail"
+        assert axes[axis]["status"] == "fail"
+        assert all(a["status"] == "pass" for name, a in axes.items() if name != axis)
+
+
+def test_the_room_still_judges_all_six_axes_with_the_window_sensitivity() -> None:
+    pair = _pair_named(_lidar(), "lidar-lidar")
+    assert not pair.get("unchecked_axes")
+    assert all(
+        a["tolerance"] == pytest.approx(0.5 if a["unit"] == "deg" else 0.03) for a in pair["axes"]
+    )  # the floors, not 3 x the std, still bind
+
+
+def test_the_place_is_refused_off_the_lidar_pair_or_unknown() -> None:
+    for request in (
+        {"pair": "lidar-lidar", "place": "hall"},
+        {"pair": "radar-imu", "place": "corridor"},
+        {"pair": "camera-lidar", "place": "corridor"},
+    ):
+        reply = json.loads(simulate_request_json(json.dumps(request)))
+        assert reply["ok"] is False and reply["error"]
+
+
+def test_the_page_offers_the_place_and_grades_an_error_it_cannot_see() -> None:
+    import re
+
+    from calibrex.check import lidar_rig
+
+    page = (REPO_ROOT / "docs/app/simulate.html").read_text(encoding="utf-8")
+    values = re.findall(r'<input type="radio" name="place" value="([\w-]+)"', page)
+    assert tuple(values) == lidar_rig.PLACES
+    assert "out.place = place();" in page
+    assert 'setPlace(params.get("place"));' in page
+    assert "setPlace(run.simulation.settings.place);" in page
+    # a pass with the error on an unjudged axis is neither "right" nor "missed"
+    assert 'unseen.length ? "unseen" : "passed"' in page
+    assert "Not judged on this recording" in page
 
 
 def test_radar_imu_refuses_a_translation_error() -> None:
