@@ -437,6 +437,25 @@ def test_the_page_offers_the_place_and_grades_an_error_it_cannot_see() -> None:
     assert "Not judged on this recording" in page
 
 
+def test_the_page_says_how_many_axes_a_verdict_covers() -> None:
+    import re
+
+    from calibrex.check import simulate
+
+    page = (REPO_ROOT / "docs/app/simulate.html").read_text(encoding="utf-8")
+    # the axes a pair sets out to judge are the page's error sliders, and Python refuses an
+    # error on the others, so camera-lidar's translation is "by design", not a missing axis
+    fields = dict(re.findall(r'"([\w-]+)": \{\n(?:(?!fields:).)*?fields: \[([^\]]+)\]', page, re.S))
+    assert set(fields) == set(simulate.PAIRS)
+    for pair, names in fields.items():
+        assert ("x_error_m" in names) == (pair not in simulate._ROTATION_ONLY)
+        assert all(f"{axis}_error_deg" in names for axis in ("roll", "pitch", "yaw"))
+    assert "coverage.missing.includes(a.name)" in page
+    # the badge and every verdict table carry the share
+    assert page.count("verdictText(") >= 5
+    assert ".verdict-badge.pass.partial" in page
+
+
 def test_radar_imu_refuses_a_translation_error() -> None:
     reply = json.loads(simulate_request_json(json.dumps({"x_error_m": 0.05})))
     assert reply["ok"] is False and "does not judge translation" in reply["error"]
