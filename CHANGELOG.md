@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Fixed the simulator's "Two LiDARs" room: a beam now stops at the first wall, floor or
+  ceiling it reaches. Before, it stopped at the last of the three planes it crossed, so
+  about a third of each scan was lost, and the rest landed on those planes' extensions
+  outside the room. The geometry was still static, so the verdicts mostly held, but the
+  clouds were not the room's. A new test checks that the clouds lie inside the room.
+  The solid-state test's pitch error moves from 1.0° (the warn / fail boundary once the
+  geometry is right) to 1.5°.
+
 - The simulator's "Two LiDARs" rig can now use a solid-state second LiDAR, besides a second
   16-beam spinning one. It is Livox-like: a forward 70° cone with a non-repetitive rosette
   scan that lands somewhere new each scan. Choose it with the "Second LiDAR" switch or a

@@ -123,7 +123,7 @@ def raycast(origin: np.ndarray, directions: np.ndarray) -> np.ndarray:
     inverse = 1.0 / safe
     low, high = (np.asarray(corner) for corner in ROOM)
     near, far = (low - origin) * inverse, (high - origin) * inverse
-    ranges: np.ndarray = np.max(np.maximum(near, far), axis=1)  # leaving the room
+    ranges: np.ndarray = np.min(np.maximum(near, far), axis=1)  # leaving the room
     for box_low, box_high in OBSTACLES:
         near = (np.asarray(box_low) - origin) * inverse
         far = (np.asarray(box_high) - origin) * inverse

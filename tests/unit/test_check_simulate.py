@@ -242,8 +242,12 @@ def test_lidar_scene_clouds_lie_on_the_room_and_a_wrong_extrinsic_lifts_them_off
         wrong = pose.apply(placed(simulation["deployed"], keyframe["target_points_m"])) + origin
         # within the 1 cm rounding of the scene's coordinates
         assert np.percentile(surface_distance(world), 95) < 0.02
+        # on the room's own walls, floor and ceiling, not on their planes beyond it
+        low, high = (np.asarray(c) for c in lidar_rig.ROOM)
+        for points in (world, true_target):
+            assert np.all((points > low - 0.02) & (points < high + 0.02))
         assert np.percentile(surface_distance(true_target), 95) < 0.02
-        assert np.median(surface_distance(wrong)) > 0.05
+        assert np.median(surface_distance(wrong)) > 0.03  # beyond the truth's 0.02 above
 
 
 def test_lidar_settings_are_bounded() -> None:
@@ -294,7 +298,7 @@ def test_solid_state_true_extrinsic_passes_on_all_six_axes() -> None:
     ("setting", "axis", "value", "unit_tolerance"),
     [
         ("roll_error_deg", "roll", 2.0, 0.1),
-        ("pitch_error_deg", "pitch", 1.0, 0.1),
+        ("pitch_error_deg", "pitch", 1.5, 0.1),
         ("y_error_m", "y", 0.08, 0.005),
         ("z_error_m", "z", -0.07, 0.005),
     ],
