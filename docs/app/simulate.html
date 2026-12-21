@@ -43,6 +43,7 @@
 .truth.caught, .truth.passed { border-color: var(--pass); } .truth.caught b, .truth.passed b { color: var(--pass); }
 .truth.missed { border-color: var(--fail); } .truth.missed b { color: var(--fail); }
 .truth.strict { border-color: var(--warn); } .truth.strict b { color: var(--warn); }
+.not-judged.unseen { border-left-color: var(--warn); color: var(--text); }
 .truth-mark { font-style: normal; font-weight: 600; font-size: .78rem; margin-left: 8px; color: var(--muted); }
 .truth-mark.ok { color: var(--pass); }
 .not-judged { margin: 12px 0 0; padding: 8px 12px; border-left: 3px solid var(--line); font-size: .85rem; color: var(--muted); }
@@ -137,6 +138,11 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
         <div class="pair-switch" role="radiogroup" aria-label="Second LiDAR">
           <label><input type="radio" name="scanner2" value="spinning" checked><span>Spinning, 16 beams</span></label>
           <label><input type="radio" name="scanner2" value="solid-state"><span>Solid-state, 70° view</span></label>
+        </div>
+        <h3>Place</h3>
+        <div class="pair-switch" role="radiogroup" aria-label="Place">
+          <label><input type="radio" name="place" value="room" checked><span>Furnished room</span></label>
+          <label><input type="radio" name="place" value="corridor"><span>Empty 80 m corridor</span></label>
         </div></div>
 
       <h3>Deployed calibration error</h3>
@@ -245,9 +251,9 @@ const PAIRS = {
       "Noisy LiDAR": { yaw_error_deg: 2, noise_m: 0.06 }, "Level rig": { pitch_error_deg: 2, excitation: 0 },
     },
     errorNote: "About and along the first LiDAR's axes, the axes the check reports.",
-    note: "A 16-beam spinning LiDAR and a second LiDAR on a hand-held rig in a furnished room, ray-cast at 10 Hz. The second is another spinning one, or a solid-state LiDAR looking forward through a 70° cone with a Livox-like rosette scan that fills in differently each scan. Rotation and translation are both judged; the scans are rigid snapshots, so the check uses its rigid-scan floors (0.5° and 3 cm).",
+    note: "A 16-beam spinning LiDAR and a second LiDAR on a hand-held rig in a furnished room, ray-cast at 10 Hz. The second is another spinning one, or a solid-state LiDAR looking forward through a 70° cone with a Livox-like rosette scan that fills in differently each scan. Rotation and translation are both judged; the scans are rigid snapshots, so the check uses its rigid-scan floors (0.5° and 3 cm). On a short recording the solid-state LiDAR's narrow view leaves pitch too loosely constrained to judge (40 s is enough). In the empty corridor nothing marks a shift along it, so the check leaves x unjudged rather than guess; with the solid-state LiDAR facing the near wall it sees too little to give a verdict at all.",
     durationNote: "Each scan is ray-cast and registered here in the browser: 20 s takes several seconds.",
-    excitationNote: "Scale of the rig's roll and pitch sway; it always walks the room and turns about the vertical.",
+    excitationNote: "Scale of the rig's roll and pitch sway; it walks the room turning about the vertical, or walks up and down the corridor facing along it.",
     sceneNote: "Both LiDARs at real size in the room they scan, with the clouds of the latest keyframe: the first LiDAR's scan in grey, and the second LiDAR's scan placed with the true extrinsic (teal) and with the deployed one (red). A wrong extrinsic shows as doubled walls; the dashed red outline is where the deployed extrinsic puts the second LiDAR, and for a solid-state one the teal cone is its field of view (dashed red: where the deployed extrinsic says it looks).",
     noise: (s) => `${(s.noise_m * 100).toFixed(1)} cm`,
   },
@@ -282,6 +288,13 @@ const ALL_FIELDS = [...new Set(Object.values(PAIRS).flatMap((p) => p.fields))];
 // (calibrex.check.lidar_rig.SCANNERS and SOLID_STATE_FOV_DEG; the tests keep them equal).
 const SCANNERS = ["spinning", "solid-state"];
 const SOLID_STATE_FOV_DEG = 70;
+// ... and where the rig is recorded (calibrex.check.lidar_rig.PLACES).
+const PLACES = ["room", "corridor"];
+const place = () => document.querySelector("input[name=place]:checked").value;
+function setPlace(value) {
+  const next = PLACES.includes(value) ? value : "room";
+  document.querySelector(`input[name=place][value="${next}"]`).checked = true;
+}
 const scanner2 = () => document.querySelector("input[name=scanner2]:checked").value;
 function setScanner(value) {
   const next = SCANNERS.includes(value) ? value : "spinning";
@@ -294,7 +307,7 @@ let pair = "radar-imu";
 function settings() {
   const out = { pair };
   for (const name of PAIRS[pair].fields) out[name] = Number($(name).value);
-  if (pair === "lidar-lidar") out.scanner2 = scanner2();
+  if (pair === "lidar-lidar") { out.scanner2 = scanner2(); out.place = place(); }
   return out;
 }
 function show(name) {
@@ -335,7 +348,7 @@ function previewScene(force = false) {
 for (const name of ALL_FIELDS) $(name).addEventListener("input", () => apply(settings()));
 document.querySelectorAll("input[name=pair]").forEach((radio) => radio.addEventListener("change", () => { setPair(radio.value); apply({}); }));
 // Another second LiDAR is another recording: show the rig at rest with it until the next run.
-document.querySelectorAll("input[name=scanner2]").forEach((radio) => radio.addEventListener("change", () => { writeHash(); previewScene(true); }));
+document.querySelectorAll("input[name=scanner2], input[name=place]").forEach((radio) => radio.addEventListener("change", () => { writeHash(); previewScene(true); }));
 setPair();
 
 const scene = new CalibrexSimScene($("scene"));
@@ -417,7 +430,9 @@ function axisSvg(axis, injected) {
 // Did the check get it right? The page knows the truth it injected, so it grades the verdict: an
 // axis whose injected error is beyond its tolerance should be flagged (warn or fail), and one within
 // it should pass. caught and passed are right; missed is a wrong pass; strict flags an error that is
-// within tolerance (noise near the boundary); declined is inconclusive, which is never a pass.
+// within tolerance (noise near the boundary); declined is inconclusive, which is never a pass;
+// unseen is a pass whose injected error sits on an axis the check left unjudged on this
+// recording, so the pass does not cover it (neither right nor a miss: the page says so).
 function truthCheck(payload) {
   const item = pairOf(payload), s = payload.simulation.settings;
   const injected = { roll: s.roll_error_deg, pitch: s.pitch_error_deg, yaw: s.yaw_error_deg,
@@ -428,11 +443,12 @@ function truthCheck(payload) {
     return { name: a.name, value, tolerance, unit: unitOf(a), status: a.status, truth };
   });
   const over = axes.filter((a) => a.truth !== "pass"), verdict = item.verdict;
-  const kind = verdict === "inconclusive" ? "declined" : verdict === "pass" ? (over.length ? "missed" : "passed") : (over.length ? "caught" : "strict");
+  const unseen = (item.unchecked_axes || []).filter((a) => injected[a.name]).map((a) => ({ name: a.name, value: injected[a.name], unit: unitOf(a) }));
+  const kind = verdict === "inconclusive" ? "declined" : verdict === "pass" ? (over.length ? "missed" : unseen.length ? "unseen" : "passed") : (over.length ? "caught" : "strict");
   const sim = payload.simulation, total = `${sim.injected_error_angle_deg.toFixed(2)}°` + (sim.injected_error_m ? ` and ${(sim.injected_error_m * 100).toFixed(1)} cm` : "");
-  return { kind, axes, over, verdict, anyError: axes.some((a) => a.value), total };
+  return { kind, axes, over, unseen, verdict, anyError: axes.some((a) => a.value), total };
 }
-const TRUTH_WORDS = { caught: "caught the injected error", passed: "rightly passed", missed: "missed the injected error", strict: "stricter than the truth", declined: "no verdict" };
+const TRUTH_WORDS = { caught: "caught the injected error", passed: "rightly passed", missed: "missed the injected error", strict: "stricter than the truth", declined: "no verdict", unseen: "error on an unjudged axis" };
 const TRUTH_LEGEND = `<p class="sweep-summary" style="font-size:.85rem;color:var(--muted)">✓ the verdict is right: an injected error beyond tolerance was flagged, or one within it passed ·
   ✗ missed · ! stricter than the truth · hover a cell or step for the measurements</p>`;
 // One line over a sweep's runs: how many verdicts the injected truth bears out.
@@ -443,9 +459,10 @@ function gradeTally(items) {
   if (n(["missed"])) parts.push(`<b style="color:var(--fail)">✗ ${n(["missed"])} missed</b>`);
   if (n(["strict"])) parts.push(`<b style="color:var(--warn)">! ${n(["strict"])} stricter than the truth</b>`);
   if (n(["declined"])) parts.push(`– ${n(["declined"])} without a verdict`);
+  if (n(["unseen"])) parts.push(`– ${n(["unseen"])} with the error on an unjudged axis`);
   return `<div class="truth ${n(["missed"]) ? "missed" : "caught"}" style="margin-bottom:8px">${parts.join(" · ")}</div>`;
 }
-const TRUTH_MARK = { caught: "✓", passed: "✓", missed: "✗", strict: "!", declined: "" };
+const TRUTH_MARK = { caught: "✓", passed: "✓", missed: "✗", strict: "!", declined: "", unseen: "–" };
 function truthBanner(g) {
   const list = (axes) => axes.map((a) => `${Math.abs(a.value).toFixed(2)}${a.unit.trim()} in ${a.name} (tolerance ${a.tolerance.toFixed(2)}${a.unit.trim()})`).join(", ");
   const V = g.verdict.toUpperCase();
@@ -454,6 +471,9 @@ function truthBanner(g) {
     passed: `<b>✓ Right call.</b> ${g.anyError ? "The injected error is within every judged axis's tolerance" : "No error was injected"}, and the check passed it.`,
     missed: `<b>✗ Missed.</b> The deployed calibration was off by ${list(g.over)}, but the check passed it.`,
     strict: `<b>! Stricter than the truth.</b> The injected error is within every judged axis's tolerance, but the measured difference (with its noise) went over it on ${esc(g.axes.filter((a) => a.status !== "pass").map((a) => a.name).join(", "))}.`,
+    unseen: `<b>– Not judged where the error is.</b> The deployed calibration was off by ` +
+      `${g.unseen.map((a) => `${Math.abs(a.value).toFixed(2)}${a.unit.trim()} in ${a.name}`).join(", ")}, an axis this recording cannot see, so the check left it unjudged: ` +
+      `its pass covers only ${esc(g.axes.map((a) => a.name).join(", "))}.`,
     declined: `<b>– No verdict.</b> The check declined to judge rather than pass a calibration it could not see: inconclusive is never a pass.` +
       ` The injected error was ${g.total} in total.`,
   }[g.kind];
@@ -499,7 +519,11 @@ function renderResult(payload) {
   if (verdict === "inconclusive") {
     html += `<div class="reason"><b>Why no verdict:</b> ${esc(item.reason || "")}${reasons ? `<ul>${reasons}</ul>` : ""}</div>`;
   } else if (reasons) {
-    html += `<div class="not-judged"><b>Not judged by this pair</b> (by design, not an error)<ul>${reasons}</ul></div>`;
+    // unobservable: this recording could not see the axis (not the pair's design)
+    const unseen = (item.unchecked_axes || []).some((a) => a.reason_code === "unobservable");
+    html += unseen
+      ? `<div class="not-judged unseen"><b>Not judged on this recording</b>: the data does not constrain it, so the verdict does not cover it<ul>${reasons}</ul></div>`
+      : `<div class="not-judged"><b>Not judged by this pair</b> (by design, not an error)<ul>${reasons}</ul></div>`;
   }
   if (item.time_offset && item.time_offset.estimate_s !== undefined && item.time_offset.estimate_s !== null && sim.truth.time_offset_s !== undefined) {
     html += `<p class="synthetic">Clock offset: true ${(sim.truth.time_offset_s * 1e3).toFixed(1)} ms, estimated
@@ -790,6 +814,7 @@ function readHash(hash = location.hash.slice(1)) {
   const number = (key) => { const v = params.has(key) ? Number(params.get(key)) : NaN; return Number.isFinite(v) ? v : null; };
   setPair(params.get("pair"));
   setScanner(params.get("scanner2"));
+  setPlace(params.get("place"));
   const values = {};
   for (const name of PAIRS[pair].fields) if (number(name) !== null) values[name] = number(name);
   apply(values);  // range inputs clamp out-of-range values to their own limits
@@ -843,7 +868,7 @@ function renderHistory() {
   table.tBodies[0].innerHTML = runs.map((run, index) => {
     const sim = run.simulation, s = sim.settings, v = pairOf(run).verdict;
     const shift = sim.injected_error_m ? ` · ${fmt((s.x_error_m || 0) * 100, 1)} / ${fmt((s.y_error_m || 0) * 100, 1)} / ${fmt((s.z_error_m || 0) * 100, 1)} cm` : "";
-    const label = PAIRS[sim.pair].label + (s.scanner2 === "solid-state" ? " (solid-state)" : "");
+    const label = PAIRS[sim.pair].label + [s.scanner2 === "solid-state" && "solid-state", s.place === "corridor" && "corridor"].filter(Boolean).map((w) => ` (${w})`).join("");
     return `<tr data-index="${index}"><td>${index + 1}</td><td>${esc(label)}</td>
       <td>${fmt(s.roll_error_deg, 1)} / ${fmt(s.pitch_error_deg, 1)} / ${fmt(s.yaw_error_deg, 1)}°${shift}</td>
       <td>${s.duration_s} s</td><td>${s.excitation}×</td><td>${esc(PAIRS[sim.pair].noise(s))}</td>
@@ -853,6 +878,7 @@ function renderHistory() {
     const run = runs[Number(row.dataset.index)];
     setPair(run.simulation.pair);
     setScanner(run.simulation.settings.scanner2);
+    setPlace(run.simulation.settings.place);
     setSweepAxes();
     apply(run.simulation.settings);
     renderResult(run);

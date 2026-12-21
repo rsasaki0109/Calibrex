@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+- `calibrex check`'s lidar-lidar pair now also refits each estimate against the single
+  nearest reference scan (map half window 0, where the reference odometry cancels). Each
+  DoF's shift between the two windows counts in its reported std
+  (`LIDAR_LIDAR_SENSITIVITY_HALF_WINDOW_SCANS`, the existing `std_systematic`). The block
+  jackknife cannot see a bias the map window puts on every block alike, and before this a
+  weakly constrained axis could be reported far too precisely.
+  - Simulated: in an empty 80 m corridor, x along it was judged at 1.3 mm std with a
+    2.7 cm bias. It is now unobservable (std 0.17 m), so the check leaves x unchecked and
+    judges the other five axes.
+  - Real data, post hoc on the five spent GrandTour missions (no data read anew): with the
+    shift counted, their reported stds stay at or below 5.4 mm and 0.083 deg. 3 x std
+    stays under the 2 cm / 0.5 deg floors, so no tolerance and no observability changes
+    there. The same shift brought their worst cross-mission z deviation from 9.3 to 2.3
+    standard errors. NTU VIRAL has no such runs on record and is not re-checked here.
+  - Simulated, furnished room: the spinning pair still judges all six axes at the floors.
+    With the solid-state second LiDAR, a 10-20 s recording now leaves pitch unjudged
+    (window shift 0.15 deg, over the 0.1 deg observability bound; its bias was 0.05 deg).
+    A 40 s recording judges it again and fails a 1.5 deg pitch error.
+  - Cost: one more refit per run (about 10 % more time in the simulator).
+- The simulator's "Two LiDARs" rig can be recorded in an empty 80 m corridor as well as the
+  furnished room (`place=corridor`; the simulation block is now
+  `slac.check_simulation/v0.5`, adding `settings.place`). There the check leaves x unjudged.
+  With the solid-state second LiDAR facing the near wall, it sees too little to give a
+  verdict at all.
+  - When an injected error sits on an axis the check left unjudged, the page no longer
+    calls the pass "right": it says the pass does not cover that axis. An axis unchecked
+    because the recording cannot see it is labelled "Not judged on this recording", not
+    "by design".
+
 - Fixed the simulator's "Two LiDARs" room: a beam now stops at the first wall, floor or
   ceiling it reaches. Before, it stopped at the last of the three planes it crossed, so
   about a third of each scan was lost, and the rest landed on those planes' extensions

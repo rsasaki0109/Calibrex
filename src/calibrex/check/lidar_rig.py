@@ -1,13 +1,16 @@
-"""A synthetic dual-LiDAR rig in a furnished room, for the browser calibration simulator.
+"""A synthetic dual-LiDAR rig in a furnished room or a corridor, for the browser simulator.
 
 Two LiDARs are mounted on one hand-held rig that moves through a 12 x 8 x 4 m room with
-boxes, pillars and a shelf. The first is a 16-beam spinning LiDAR; the second is either
-another one or a solid-state LiDAR with a 70 deg circular field of view and a Livox-like
-non-repetitive rosette scan (``SCANNERS``). Each scan is ray-cast analytically
-against the room's axis-aligned boxes, so the truth is exact: ``T_lidar_lidar2`` is known,
-and ``calibrex check``'s lidar-lidar pair can be run on a deployed value turned or shifted
-away from it. Both LiDARs scan at 10 Hz on the same clock, and the scans are rigid
-snapshots (no per-point time), so the check uses its rigid-scan floors.
+boxes, pillars and a shelf, or walks along an empty 80 m corridor (``PLACES``). The
+corridor's end walls are out of range, so its walls, floor and ceiling hardly constrain a
+shift along it: the case where a check has to say what it cannot judge. The first LiDAR is a
+16-beam spinning one; the second is either another one or a solid-state LiDAR with a 70 deg
+circular field of view and a Livox-like non-repetitive rosette scan (``SCANNERS``). Each
+scan is ray-cast analytically against the place's axis-aligned boxes, so the truth is exact:
+``T_lidar_lidar2`` is known, and ``calibrex check``'s lidar-lidar pair can be run on a
+deployed value turned or shifted away from it. Both LiDARs scan at 10 Hz on the same clock,
+and the scans are rigid snapshots (no per-point time), so the check uses its rigid-scan
+floors.
 
 The data is simulated: it shows how the verdicts respond to the error, the noise and the
 motion, not how well the check does on a real recording.
@@ -46,6 +49,32 @@ OBSTACLES: tuple[tuple[tuple[float, float, float], tuple[float, float, float]], 
     ((0.0, 3.0, 1.0), (0.5, 5.0, 2.5)),  # shelf on the wall
 )
 """Solid boxes in the room (min, max corners, m)."""
+
+PLACES = ("room", "corridor")
+"""Where the rig is recorded: the furnished room, or an empty corridor."""
+CORRIDOR: tuple[tuple[float, float, float], tuple[float, float, float]] = (
+    (0.0, 0.0, 0.0),
+    (80.0, 2.4, 3.0),
+)
+"""The corridor's interior (min, max corners, m): 80 m long, so its end walls lie beyond the
+LiDARs' 30 m range wherever the rig walks (34-46 m along it)."""
+
+
+def place_boxes(
+    place: str,
+) -> tuple[
+    tuple[tuple[float, float, float], tuple[float, float, float]],
+    tuple[tuple[tuple[float, float, float], tuple[float, float, float]], ...],
+]:
+    """The interior box and the solid boxes of ``place`` (one of ``PLACES``)."""
+
+    if place == "room":
+        return ROOM, OBSTACLES
+    if place == "corridor":
+        return CORRIDOR, ()
+    msg = f"place must be one of {', '.join(PLACES)}, got {place!r}"
+    raise ValueError(msg)
+
 
 TRUE_ROTATION_DEG = (20.0, -10.0, 100.0)
 """``T_lidar_lidar2``'s rotation as xyz Euler angles: the second LiDAR is tilted and turned."""
@@ -116,15 +145,16 @@ def scanner_beams(scanner: str, scan: int) -> np.ndarray:
     raise ValueError(msg)
 
 
-def raycast(origin: np.ndarray, directions: np.ndarray) -> np.ndarray:
+def raycast(origin: np.ndarray, directions: np.ndarray, place: str = "room") -> np.ndarray:
     """Range (m) along each unit direction from ``origin`` to the first surface it hits."""
 
+    interior, obstacles = place_boxes(place)
     safe = np.where(np.abs(directions) < 1e-12, 1e-12, directions)
     inverse = 1.0 / safe
-    low, high = (np.asarray(corner) for corner in ROOM)
+    low, high = (np.asarray(corner) for corner in interior)
     near, far = (low - origin) * inverse, (high - origin) * inverse
     ranges: np.ndarray = np.min(np.maximum(near, far), axis=1)  # leaving the room
-    for box_low, box_high in OBSTACLES:
+    for box_low, box_high in obstacles:
         near = (np.asarray(box_low) - origin) * inverse
         far = (np.asarray(box_high) - origin) * inverse
         enter = np.max(np.minimum(near, far), axis=1)
@@ -134,14 +164,36 @@ def raycast(origin: np.ndarray, directions: np.ndarray) -> np.ndarray:
     return ranges
 
 
-def rig_pose(times_s: np.ndarray, excitation: float = 1.0) -> tuple[Rotation, np.ndarray]:
+def rig_pose(
+    times_s: np.ndarray, excitation: float = 1.0, place: str = "room"
+) -> tuple[Rotation, np.ndarray]:
     """The reference LiDAR's attitude ``R_world_lidar`` and position (m) at ``times_s``.
 
-    The rig walks a smooth loop through the free part of the room, turning about the
-    vertical; ``excitation`` scales its roll and pitch sway (0 keeps it level).
+    In the room the rig walks a smooth loop through its free part, turning about the
+    vertical; in the corridor it walks back and forth along it, facing down it. ``excitation``
+    scales its roll and pitch sway (0 keeps it level).
     """
 
+    place_boxes(place)
     t = np.asarray(times_s, dtype=float)
+    if place == "corridor":
+        middle = (CORRIDOR[0][0] + CORRIDOR[1][0]) / 2.0
+        width = CORRIDOR[1][1] - CORRIDOR[0][1]
+        position = np.column_stack(
+            [
+                middle + 6.0 * np.sin(0.21 * t),
+                width / 2.0 + 0.25 * np.sin(0.29 * t + 1.0),
+                1.4 + 0.15 * np.sin(0.5 * t),
+            ]
+        )
+        angles = np.column_stack(
+            [
+                0.15 * excitation * np.sin(0.7 * t),
+                0.12 * excitation * np.sin(0.9 * t + 0.5),
+                0.05 * np.sin(0.15 * t),
+            ]
+        )
+        return Rotation.from_euler("xyz", angles), position
     position = np.column_stack(
         [
             6.0 + 2.5 * np.sin(0.21 * t),
@@ -187,6 +239,7 @@ class LidarRig:
     excitation: float
     noise_m: float
     scanner2: str = "spinning"  # the second LiDAR's model, one of SCANNERS
+    place: str = "room"  # where the rig is recorded, one of PLACES
 
 
 def synthetic_lidar_rig(
@@ -196,14 +249,15 @@ def synthetic_lidar_rig(
     excitation: float = 1.0,
     seed: int = 0,
     scanner2: str = "spinning",
+    place: str = "room",
 ) -> LidarRig:
-    """Ray-cast both LiDARs at 10 Hz for ``duration_s``, with Gaussian range noise; the
-    second LiDAR is a ``scanner2`` (one of ``SCANNERS``)."""
+    """Ray-cast both LiDARs at 10 Hz for ``duration_s`` in ``place`` (one of ``PLACES``),
+    with Gaussian range noise; the second LiDAR is a ``scanner2`` (one of ``SCANNERS``)."""
 
     scanner_beams(scanner2, 0)  # refuses an unknown scanner before any ray-casting
     rng = np.random.default_rng(seed)
     times = np.arange(0.0, duration_s, 1.0 / SCAN_RATE_HZ)
-    attitude, position = rig_pose(times, excitation)
+    attitude, position = rig_pose(times, excitation, place)
     mount, lever = true_extrinsic()
     clouds: dict[str, list[np.ndarray]] = {"reference": [], "target": []}
     for index in range(len(times)):
@@ -217,11 +271,13 @@ def synthetic_lidar_rig(
                 scanner_beams(scanner2, index),
             ),
         ):
-            ranges = raycast(origin, rotation.apply(beams))
+            ranges = raycast(origin, rotation.apply(beams), place)
             keep = (ranges > 0.3) & (ranges < 30.0)
             measured = ranges[keep] + rng.normal(0.0, noise_m, int(keep.sum()))
             clouds[name].append((beams[keep] * measured[:, None]).astype("<f4"))
-    return LidarRig(times, clouds["reference"], clouds["target"], excitation, noise_m, scanner2)
+    return LidarRig(
+        times, clouds["reference"], clouds["target"], excitation, noise_m, scanner2, place
+    )
 
 
 def write_lidar_bag(rig: LidarRig, directory: Path) -> Path:
