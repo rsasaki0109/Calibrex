@@ -3481,7 +3481,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "per-point time field and treats a reference cloud without one as rigid scans; none "
         "forces rigid scans (biased at speed); constant_velocity requires the field; both also "
         "places every map and target point at its own capture time (needs the field in both "
-        "clouds; tested in simulation only)",
+        "clouds)",
     )
     check.add_argument(
         "--gnss-lidar-deskew",
