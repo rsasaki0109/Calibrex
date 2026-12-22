@@ -1,5 +1,70 @@
 {
   "$defs": {
+    "LidarLidarClockOffsetProbe": {
+      "additionalProperties": false,
+      "description": "Which target clock offset would fit best: a diagnostic, not applied to the estimate.",
+      "properties": {
+        "at_search_edge": {
+          "title": "At Search Edge",
+          "type": "boolean"
+        },
+        "profile": {
+          "items": {
+            "$ref": "#/$defs/LidarLidarTimeOffsetProfilePoint"
+          },
+          "title": "Profile",
+          "type": "array"
+        },
+        "samples": {
+          "minimum": 0,
+          "title": "Samples",
+          "type": "integer"
+        },
+        "search_half_width_s": {
+          "exclusiveMinimum": 0.0,
+          "title": "Search Half Width S",
+          "type": "number"
+        },
+        "search_step_s": {
+          "exclusiveMinimum": 0.0,
+          "title": "Search Step S",
+          "type": "number"
+        },
+        "std_jackknife_s": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Std Jackknife S"
+        },
+        "transform": {
+          "$ref": "#/$defs/LidarLidarTransform",
+          "description": "The extrinsic refitted with the target's stamps moved by value_s."
+        },
+        "value_s": {
+          "description": "t_reference = t_target + value_s",
+          "title": "Value S",
+          "type": "number"
+        }
+      },
+      "required": [
+        "value_s",
+        "at_search_edge",
+        "search_half_width_s",
+        "search_step_s",
+        "samples",
+        "profile",
+        "transform"
+      ],
+      "title": "LidarLidarClockOffsetProbe",
+      "type": "object"
+    },
     "LidarLidarControl": {
       "additionalProperties": false,
       "description": "Held-out chi-square increase after shifting one DoF.",
@@ -455,6 +520,18 @@
       },
       "title": "Calibrated Dofs",
       "type": "array"
+    },
+    "clock_offset_probe": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/LidarLidarClockOffsetProbe"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Diagnostic clock-offset fit; the estimate above trusts the stamps."
     },
     "dofs": {
       "items": {

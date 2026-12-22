@@ -264,7 +264,7 @@ const PAIRS = {
     errorNote: "About and along the first LiDAR's axes, the axes the check reports.",
     note: "A 16-beam spinning LiDAR and a second LiDAR on a hand-held rig in a furnished room, ray-cast at 10 Hz. The second is another spinning one, or a solid-state LiDAR looking forward through a 70° cone with a Livox-like rosette scan that fills in differently each scan. Rotation and translation are both judged; the scans are rigid snapshots, so the check uses its rigid-scan floors (0.5° and 3 cm). On a short recording the solid-state LiDAR's narrow view leaves pitch too loosely constrained to judge (40 s is enough). In the empty corridor nothing marks a shift along it, so the check leaves x unjudged rather than guess; with the solid-state LiDAR facing the near wall it sees too little to give a verdict at all.",
     durationNote: "Each scan is ray-cast and registered here in the browser: 20 s takes several seconds.",
-    offsetNote: "A scan of the second LiDAR stamped t was really taken this much later. This check trusts the stamps: on a longer recording an offset blurs the axes until they can no longer be judged, and on a short one, where the rig turns mostly one way, it can pass for a mounting error.",
+    offsetNote: "A scan of the second LiDAR stamped t was really taken this much later. This check's axes trust the stamps, and it reports the offset it sees next to them: on a longer recording an offset blurs the axes until they can no longer be judged, and on a short one, where the rig turns mostly one way, it can pass for a mounting error.",
     excitationNote: "Scale of the rig's roll and pitch sway; it walks the room turning about the vertical, or walks up and down the corridor facing along it.",
     sceneNote: "Both LiDARs at real size in the room they scan, with the clouds of the latest keyframe: the first LiDAR's scan in grey, and the second LiDAR's scan placed with the true extrinsic (teal) and with the deployed one (red). A wrong extrinsic shows as doubled walls; the dashed red outline is where the deployed extrinsic puts the second LiDAR, and for a solid-state one the teal cone is its field of view (dashed red: where the deployed extrinsic says it looks).",
     noise: (s) => `${(s.noise_m * 100).toFixed(1)} cm`,
@@ -506,20 +506,20 @@ function truthBanner(g) {
   return `<div class="truth ${g.kind}">${text}</div>`;
 }
 
-// The clock offset of the recording. radar-imu estimates it (reported, not judged). The other pairs
-// trust the stamps, so an offset shows only as axes the check can no longer judge: the page, which
-// knows the truth, says so, because check's own reasons cannot.
+// The clock offset of the recording. radar-imu and lidar-lidar estimate it (reported, not judged).
+// Only radar-imu's axes allow for it: the other two pairs' axes trust the stamps, so the page, which
+// knows the truth, says what the offset did to them.
 function clockNote(payload, coverage) {
   const sim = payload.simulation, found = pairOf(payload).time_offset, ms = (v) => (v * 1e3).toFixed(1);
   const truth = sim.truth.time_offset_s;
   if (truth === undefined) return "";
+  let measured = "";
   if (found) {
-    const measured = `estimated ${ms(found.estimate_s)} ± ${ms(found.std_s || 0)} ms (${esc(found.status)}; reported, not judged)`;
-    const off = Math.abs(found.estimate_s - truth) > 3 * (found.std_s || 0);
-    return `<p class="synthetic">Clock offset: true ${ms(truth)} ms, ${measured}` +
-      (off && Math.abs(truth) > 0.1 ? ". The check searches ±100 ms only, so it cannot reach this one.</p>" : ".</p>");
+    const own = (found.note || "").replace(/^reported only; not judged\.? ?/, "");
+    measured = `<p class="synthetic">Clock offset: true ${ms(truth)} ms, estimated ${ms(found.estimate_s)} ± ${ms(found.std_s || 0)} ms (${esc(found.status)}; reported, not judged).` +
+      (own ? ` <b>What check says:</b> ${esc(own)}.` : "") + "</p>";
   }
-  if (!truth) return "";
+  if (!truth || sim.pair === "radar-imu") return measured;
   const kind = truthCheck(payload).kind, strict = kind === "strict", lost = coverage.missing.length;
   const failed = kind === "declined" && !lost;
   const effect = [
@@ -528,7 +528,7 @@ function clockNote(payload, coverage) {
     failed ? "The offset can be what made the estimate fail its own held-out check." : "",
     !strict && !lost && !failed ? "Every axis is still judged, but the measured differences above include whatever the offset adds." : "",
   ].filter(Boolean).join(" ") + " Set it to 0 to compare.";
-  return `<div class="not-judged${strict || lost || failed ? " unseen" : ""}"><b>The clocks are ${ms(truth)} ms apart</b>, and this pair does not estimate that: it trusts the stamps. ${effect}</div>`;
+  return `<div class="not-judged${strict || lost || failed ? " unseen" : ""}"><b>The clocks are ${ms(truth)} ms apart</b>, and this pair's axes trust the stamps. ${effect}</div>` + measured;
 }
 
 function renderResult(payload) {

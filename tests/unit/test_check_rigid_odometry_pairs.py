@@ -125,7 +125,7 @@ def test_default_path_still_deskews_with_the_per_point_time(
 ) -> None:
     assert LidarLidarMapOptions().deskew == "constant_velocity"
     assert lidar_lidar_run_options("constant_velocity") == dataclasses.replace(
-        LidarLidarMapOptions(), sensitivity_half_window_scans=0
+        LidarLidarMapOptions(), sensitivity_half_window_scans=0, clock_offset_probe_s=0.2
     )
     recorder, profiles = _collect(monkeypatch, LidarLidarMapOptions())
     assert all(item is not None and len(item) == 50 for item in recorder.offsets)
@@ -142,7 +142,10 @@ def test_rigid_mode_hands_the_odometry_no_point_time_and_reads_none(
 
 def test_rigid_options_change_nothing_but_the_mode() -> None:
     assert lidar_lidar_run_options("none") == dataclasses.replace(
-        LidarLidarMapOptions(), deskew="none", sensitivity_half_window_scans=0
+        LidarLidarMapOptions(),
+        deskew="none",
+        sensitivity_half_window_scans=0,
+        clock_offset_probe_s=0.2,
     )
 
 
@@ -275,7 +278,7 @@ def test_reference_with_time_is_deskewed_and_a_target_without_time_is_fine(
     assert seen[0]["point_time_field"] == "t"
     assert seen[0]["target_point_time_field"] is None  # the target is never deskewed
     assert seen[0]["options"] == dataclasses.replace(
-        LidarLidarMapOptions(), sensitivity_half_window_scans=0
+        LidarLidarMapOptions(), sensitivity_half_window_scans=0, clock_offset_probe_s=0.2
     )
     assert all(e.floor is None for e in run.estimates)
     assert not any("rigid" in note for note in run.notes)

@@ -61,6 +61,7 @@ from calibrex.evaluation.edge_preparation_cache import EdgePreparationCache
 
 if TYPE_CHECKING:
     from calibrex.core.camera_lidar_edge import CameraLidarEdgeArtifact
+    from calibrex.core.lidar_lidar_extrinsic import LidarLidarClockOffsetProbe
     from calibrex.data.livox_ros2 import ScanStore
     from calibrex.evaluation.imu_lidar_rotation import ImuLidarRunOptions
     from calibrex.evaluation.visual_rotation import CameraModel
@@ -814,6 +815,67 @@ shifts every block alike).
 """
 
 
+LIDAR_LIDAR_CLOCK_SEARCH_S = 0.2
+LIDAR_LIDAR_CLOCK_STD_S = 0.015
+"""A probed lidar-lidar clock offset with a larger std is reported as unobservable."""
+LIDAR_LIDAR_CLOCK_MIN_S = 0.02
+"""Smallest offset worth a warning; it must also be over three stds from zero.
+
+On 19 simulated dual-LiDAR recordings with matching clocks (5-40 s) the offsets reported as
+estimated reached 18 ms, within two stds of zero, so none raised the warning.
+"""
+
+
+def lidar_lidar_time_offset(
+    probe: LidarLidarClockOffsetProbe, candidate: FloatArray, estimate: FloatArray
+) -> CheckTimeOffset:
+    """The clock offset that fits a lidar-lidar pair best, and what it does to the axes.
+
+    The pair's estimate trusts the stamps, so an offset between them passes for a mounting
+    error while the rig turns. The note says so and gives the most affected axis both ways.
+    """
+
+    value, std = probe.value_s, probe.std_jackknife_s
+    base = "reported only; not judged. "
+    if probe.at_search_edge:
+        status: Literal["estimated", "unobservable"] = "unobservable"
+        note = (
+            f"{base}The fit stopped at the edge of its +/-{probe.search_half_width_s * 1e3:g} ms "
+            "search, so the true offset may be larger: check the sensors' time synchronization"
+        )
+    elif std is None or std > LIDAR_LIDAR_CLOCK_STD_S:
+        status, note = "unobservable", "reported only; not judged"
+    else:
+        status, note = "estimated", "reported only; not judged"
+        if abs(value) >= max(LIDAR_LIDAR_CLOCK_MIN_S, 3.0 * std):
+            refit = transform_matrix(
+                probe.transform.translation_m, probe.transform.rotation_quat_xyzw
+            )
+            before, after = (
+                np.r_[
+                    rotation_errors_deg(candidate[:3, :3], found[:3, :3]),
+                    (candidate[:3, 3] - found[:3, 3]) * 100.0,
+                ]
+                for found in (estimate, refit)
+            )
+            # the axis that moves most, counted in the pair's floors
+            floors = np.repeat(
+                [LIDAR_LIDAR_RIGID_ROTATION_FLOOR_DEG, LIDAR_LIDAR_RIGID_TRANSLATION_FLOOR_M * 1e2],
+                3,
+            )
+            axis = int(np.argmax(np.abs(after - before) / floors))
+            name = ("roll", "pitch", "yaw", "x", "y", "z")[axis]
+            note = (
+                f"{base}The target's stamps look {abs(value) * 1e3:.0f} ms "
+                f"{'early' if value > 0 else 'late'}, and the axes trust them: with that "
+                f"corrected, the {name} error reads {after[axis]:+.2f} "
+                f"{'deg' if axis < 3 else 'cm'} instead of {before[axis]:+.2f}. Check the "
+                "clocks and the stamping (a cloud stamped at the start of its sweep looks half a "
+                "sweep early) before changing the mounting"
+            )
+    return CheckTimeOffset(estimate_s=value, std_s=std, status=status, note=note)
+
+
 def lidar_lidar_run_options(deskew: Literal["constant_velocity", "none"]) -> Any:
     """Estimator options of the lidar-lidar adapter for a deskew mode."""
 
@@ -822,6 +884,7 @@ def lidar_lidar_run_options(deskew: Literal["constant_velocity", "none"]) -> Any
     return LidarLidarMapOptions(
         deskew=deskew,
         sensitivity_half_window_scans=LIDAR_LIDAR_SENSITIVITY_HALF_WINDOW_SCANS,
+        clock_offset_probe_s=LIDAR_LIDAR_CLOCK_SEARCH_S,
     )
 
 
@@ -883,11 +946,16 @@ def run_lidar_lidar(ctx: PairContext) -> EstimatorRun:
         "of the registration is reported through the held-out residual, not a large delta",
     ]
     estimates: list[AxisEstimate] = []
+    time_offset: CheckTimeOffset | None = None
     solved = artifact.transform is not None and artifact.solver_status != "insufficient_samples"
     if artifact.transform is not None:
         estimate = transform_matrix(
             artifact.transform.translation_m, artifact.transform.rotation_quat_xyzw
         )
+        if artifact.clock_offset_probe is not None:
+            time_offset = lidar_lidar_time_offset(
+                artifact.clock_offset_probe, ctx.candidate, estimate
+            )
         estimates += rotation_axis_estimates(artifact.dofs, ctx.candidate[:3, :3], estimate[:3, :3])
         estimates += translation_axis_estimates(
             [r for r in artifact.dofs if r.name in {"x", "y", "z"}],
@@ -917,6 +985,7 @@ def run_lidar_lidar(ctx: PairContext) -> EstimatorRun:
         policy_reasons=tuple(artifact.policy_reasons),
         estimates=tuple(estimates),
         compared=ctx.candidate,
+        time_offset=time_offset,
         notes=tuple(notes),
         deskew=deskew,
     )
