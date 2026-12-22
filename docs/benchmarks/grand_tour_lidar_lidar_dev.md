@@ -156,7 +156,25 @@ axes. Both hold.
 - The one note without a shift says 33 ± 9 ms on 2024-11-04-13-07-13. It is probably a false
   alarm: the first 30 s of that recording read 1 ± 4 ms, and 40 s parts from 40 s on read
   36 ± 17, −7 ± 16, −2 ± 6 and −15 ± 11 ms. One fixed offset does not explain these. The
-  reported std is then too small, and the cause is not found.
+  reported std is then too small.
+
+**Cause and fix.** The probe thinned the target scans to 25,000 points in all, so on a long
+recording the cost of each candidate offset was noisy, and three of those costs set the
+minimum. With 100,000 points the same 200 s reads 3 ± 7 ms. `check` now keeps 100,000 points
+and fits five candidates. That setting was chosen among nine on four windows per mission, so
+it was then compared with the old one on four other windows per mission (30–60 s each):
+
+| Shift | Runs | Note shown, before → after | Median error, before → after |
+| --- | ---: | ---: | ---: |
+| none | 20 | 1 → 0 | 12 → 8 ms |
+| 50 ms | 20 | 9 → 12 | 10 → 8 ms |
+| ±100 ms | 40 | 26 → 32 | 11 → 8 ms |
+
+- Notes that were wrong by more than 30 ms: 5 before, none after.
+- The misses are silent: their std is too large to report an offset.
+- Each run is in
+  [`clock_probe_thinning.json`](../assets/grand_tour_lidar_lidar/post_hoc/clock_probe_thinning.json).
+  The tables above this one show the probe before the fix.
 
 Every run is in
 [`check_deskew.json`](../assets/grand_tour_lidar_lidar/post_hoc/check_deskew.json), and the ten
