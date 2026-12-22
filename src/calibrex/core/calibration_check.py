@@ -349,10 +349,11 @@ class CheckOptions(StrictModel):
         description="relative floor of the camera-focal tolerance (0.005 = 0.5 %); "
         "absent in artifacts that predate camera-focal",
     )
-    lidar_lidar_deskew: Literal["auto", "constant_velocity", "none"] | None = Field(
+    lidar_lidar_deskew: Literal["auto", "constant_velocity", "none", "both"] | None = Field(
         default=None,
         description="lidar-lidar deskew selection (reference odometry): auto uses the per-point "
-        "time field when the reference cloud has one and rigid scans otherwise",
+        "time field when the reference cloud has one and rigid scans otherwise; both also "
+        "places every map and target point at its own capture time",
     )
     gnss_lidar_deskew: Literal["auto", "constant_velocity", "none"] | None = Field(
         default=None,

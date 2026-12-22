@@ -184,7 +184,7 @@ class EstimateOptions(StrictModel):
     imu_lidar_translation: bool = True
     acceleration_unit: Literal["mps2", "g"] = "mps2"
     imu_lidar_deskew: Literal["auto", "gyro", "none"] = "auto"
-    lidar_lidar_deskew: Literal["auto", "constant_velocity", "none"] = "auto"
+    lidar_lidar_deskew: Literal["auto", "constant_velocity", "none", "both"] = "auto"
     gnss_lidar_deskew: Literal["auto", "constant_velocity", "none"] = "auto"
     camera_lidar_motion: Literal["auto", "none"] = "auto"
     camera_lidar_start_scan_min_control_t: float | None = Field(

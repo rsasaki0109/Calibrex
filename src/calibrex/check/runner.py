@@ -217,8 +217,9 @@ class CheckRunOptions:
     imu_lidar_deskew: Literal["auto", "gyro", "none"] = "auto"
     """imu-lidar deskew: auto = per-point time when the cloud has it, rigid scans otherwise."""
     rigid_scan_rotation_floor_deg: float = RIGID_SCAN_ROTATION_FLOOR_DEG
-    lidar_lidar_deskew: Literal["auto", "constant_velocity", "none"] = "auto"
-    """lidar-lidar: auto = per-point time when the reference cloud has it, rigid scans otherwise."""
+    lidar_lidar_deskew: Literal["auto", "constant_velocity", "none", "both"] = "auto"
+    """lidar-lidar: auto = per-point time when the reference cloud has it, rigid scans otherwise;
+    both = also correct the sweeps of the map and the target scans (needs both clouds' times)."""
     gnss_lidar_deskew: Literal["auto", "constant_velocity", "none"] = "auto"
     """gnss-lidar: auto = per-point time when the cloud has it, rigid scans otherwise."""
     camera_lidar_motion: Literal["auto", "none"] = "auto"

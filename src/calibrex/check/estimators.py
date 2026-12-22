@@ -168,7 +168,7 @@ class RunControls:
     acceleration_unit: Literal["mps2", "g"] = "mps2"
     imu_lidar_deskew: Literal["auto", "gyro", "none"] = "auto"
     rigid_scan_rotation_floor_deg: float = RIGID_SCAN_ROTATION_FLOOR_DEG
-    lidar_lidar_deskew: Literal["auto", "constant_velocity", "none"] = "auto"
+    lidar_lidar_deskew: Literal["auto", "constant_velocity", "none", "both"] = "auto"
     gnss_lidar_deskew: Literal["auto", "constant_velocity", "none"] = "auto"
     camera_lidar_motion: Literal["auto", "none"] = "auto"
     frame_tree: StaticFrameTree | None = None
@@ -913,10 +913,14 @@ def run_lidar_lidar(ctx: PairContext) -> EstimatorRun:
 
     reference_topic = _require_lidar_topic(ctx, ctx.sensor_topics.get("first", ()))
     target_topic = _require_lidar_topic(ctx, ctx.sensor_topics.get("second", ()))
-    # Only the reference odometry deskews (the target scans are registered as given),
-    # so only the reference cloud needs a per-point time field.
+    # Unless asked for "both", only the reference odometry deskews (the target scans are
+    # registered as given), so only the reference cloud needs a per-point time field.
+    mode = ctx.controls.lidar_lidar_deskew
     deskew, ref_time = select_odometry_deskew(
-        ctx.bag, reference_topic, ctx.controls.lidar_lidar_deskew, "--lidar-lidar-deskew"
+        ctx.bag,
+        reference_topic,
+        "constant_velocity" if mode == "both" else mode,
+        "--lidar-lidar-deskew",
     )
     rigid = deskew == "none"
     ref_field: str | None = None
@@ -924,8 +928,16 @@ def run_lidar_lidar(ctx: PairContext) -> EstimatorRun:
     if ref_time is not None:
         ref_field, ref_encoding = ref_time
     options = lidar_lidar_run_options(deskew)
-    # Only the clock offset probe reads the target's times.
+    # Only the clock offset probe and "both" read the target's times.
     target_time = None if rigid else detect_point_time(ctx.bag, target_topic)
+    if mode == "both":
+        if target_time is None:
+            raise CheckSkipError(
+                "unsupported_sensor",
+                f"{target_topic} has no usable per-point time field, so its sweeps cannot be "
+                "corrected (--lidar-lidar-deskew auto registers its scans as given)",
+            )
+        options = replace(options, sweep_correction=True)
     ctx.controls.progress(f"lidar-lidar: {reference_topic} -> {target_topic}")
     artifact = run_ros2_lidar_lidar_map(
         ctx.bag,
@@ -934,10 +946,10 @@ def run_lidar_lidar(ctx: PairContext) -> EstimatorRun:
         initial=ctx.candidate,
         point_time_field=ref_field,
         point_time_encoding=ref_encoding,
-        # the target's own time field is never used: it is read as the reference's
+        # the target's own time field goes in ``target_time``, for the uses named above
         target_point_time_field=None,
         target_point_time_encoding=ref_encoding,
-        probe_target_time=target_time,
+        target_time=target_time,
         options=options,
         dataset_family=DATASET_FAMILY,
         dataset_license=DATASET_LICENSE,
@@ -947,10 +959,15 @@ def run_lidar_lidar(ctx: PairContext) -> EstimatorRun:
         command=["calibrex", "check", str(ctx.bag), "lidar-lidar", reference_topic, target_topic],
     )
     notes = [
-        _rigid_note(ctx.controls.lidar_lidar_deskew, "--lidar-lidar-deskew", reference_topic)
+        _rigid_note(mode, "--lidar-lidar-deskew", reference_topic)
         if rigid
         else f"per-point time: {reference_topic} field '{ref_field}' ({ref_encoding}) deskews "
-        "the reference odometry; the target scans are registered as given",
+        "the reference odometry; "
+        + (
+            "every map and target point is placed at its own capture time"
+            if mode == "both"
+            else "the target scans are registered as given"
+        ),
         "the solver starts at the candidate; a candidate far outside the capture range "
         "of the registration is reported through the held-out residual, not a large delta",
     ]

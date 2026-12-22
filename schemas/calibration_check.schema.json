@@ -1317,7 +1317,8 @@
               "enum": [
                 "auto",
                 "constant_velocity",
-                "none"
+                "none",
+                "both"
               ],
               "type": "string"
             },
@@ -1326,7 +1327,7 @@
             }
           ],
           "default": null,
-          "description": "lidar-lidar deskew selection (reference odometry): auto uses the per-point time field when the reference cloud has one and rigid scans otherwise",
+          "description": "lidar-lidar deskew selection (reference odometry): auto uses the per-point time field when the reference cloud has one and rigid scans otherwise; both also places every map and target point at its own capture time",
           "title": "Lidar Lidar Deskew"
         },
         "max_duration_s": {

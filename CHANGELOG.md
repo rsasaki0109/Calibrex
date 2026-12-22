@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `--lidar-lidar-deskew both` corrects scan sweeps in the lidar-lidar estimate itself: every
+  map and target point is placed at its own capture time. It needs per-point times in both
+  clouds. On simulated 0.1 s sweeps the largest translation error fell from 0.7-1.1 cm to
+  0.1-0.2 cm. Off by default: `auto` is unchanged, and `both` has not been run on real data.
 - The simulator's Two LiDARs rig can record 0.1 s sweeps instead of snapshots ("One scan
   takes"): each beam fires from where the rig then is, and the points carry their times.
 - `check`'s lidar-lidar pair reports the clock offset between the two LiDARs (`time_offset`,
