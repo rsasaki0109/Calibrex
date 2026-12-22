@@ -26,6 +26,7 @@ from calibrex.evaluation.lidar_lidar_map import (
     LidarLidarMapOptions,
     ReferenceTrajectory,
     TargetScan,
+    _fitted_minimum,
     build_trajectory_samples,
     estimate_time_offset,
     evaluate_lidar_lidar_map,
@@ -112,9 +113,9 @@ def go2_scene(
         offsets = np.sort(rng.uniform(0.0, period, target_points))
         sensor = body_pose(true_start + offsets) @ TRUE_X
         chosen = world[rng.choice(len(world), target_points, replace=False)]
-        local = np.einsum(
-            "nji,nj->ni", sensor[:, :3, :3], chosen - sensor[:, :3, 3]
-        ) + rng.normal(0.0, 0.01, (target_points, 3))
+        local = np.einsum("nji,nj->ni", sensor[:, :3, :3], chosen - sensor[:, :3, 3]) + rng.normal(
+            0.0, 0.01, (target_points, 3)
+        )
         # The target clock stamps the scan start CLOCK_OFFSET_S early.
         targets.append(TargetScan(float(true_start - CLOCK_OFFSET_S), local, offsets))
     return trajectory, targets
@@ -181,11 +182,19 @@ def test_per_point_jacobian_matches_finite_differences() -> None:
     for column, dof in enumerate(("roll", "pitch", "yaw", "x", "y", "z")):
         moved = perturb_extrinsic(TRUE_X, dof, epsilon)
         shifted = MapSample(
-            0.0, 0, sample.reference_pose, points[keep], sample.map_points,
+            0.0,
+            0,
+            sample.reference_pose,
+            points[keep],
+            sample.map_points,
             point_poses=poses[keep],
         ).world_points(moved)
         base = MapSample(
-            0.0, 0, sample.reference_pose, points[keep], sample.map_points,
+            0.0,
+            0,
+            sample.reference_pose,
+            points[keep],
+            sample.map_points,
             point_poses=poses[keep],
         ).world_points(TRUE_X)
         numeric = np.einsum("ij,ij->i", shifted - base, normals[keep]) / epsilon
@@ -374,3 +383,25 @@ def test_cli_map_half_window_reaches_the_options(
     captured.clear()
     assert main([*arguments, "--map-half-window-scans", "-1"]) != 0
     assert captured == {}
+
+
+# ------------------------------------------------------------ clock offset probe
+
+
+def test_the_probe_minimum_is_exact_on_a_parabola_and_flags_the_search_edge() -> None:
+    offsets = 0.05 * np.arange(-4, 5)
+    for true in (-0.13, 0.0, 0.017, 0.14):  # the outer ones have fewer than five candidates
+        value, edge = _fitted_minimum(offsets, 3.0 + (offsets - true) ** 2)
+        assert value == pytest.approx(true, abs=1e-9) and not edge
+    value, edge = _fitted_minimum(offsets, (offsets - 0.3) ** 2)
+    assert value == pytest.approx(0.2) and edge
+
+
+def test_the_probe_minimum_holds_against_one_noisy_candidate() -> None:
+    """The costs of a 200 s GrandTour run with matching clocks, thinned too hard: 33 ms."""
+
+    offsets = 0.05 * np.arange(-4, 5)
+    noisy = [17.072, 16.888, 16.727, 16.555, 16.493, 16.458, 16.635, 16.852, 16.935]
+    kept = [16.921, 16.754, 16.638, 16.499, 16.437, 16.485, 16.636, 16.79, 16.951]
+    assert abs(_fitted_minimum(offsets, np.array(noisy))[0]) < 0.025
+    assert abs(_fitted_minimum(offsets, np.array(kept))[0]) < 0.005

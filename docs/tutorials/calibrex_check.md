@@ -1717,12 +1717,12 @@ largest rotation and translation error over the judged axes):
   missions](../benchmarks/grand_tour_lidar_lidar_dev.md#post-hoc-checks-sweep-correction-and-clock-note)
   the held-out residual fell on all five, but a check without map or odometry preferred the
   corrected mounting on one mission and could not tell the two apart on the other four.
-- The clock note was tested there too: it named a known 100 ms shift in 18 of 20 runs, and it
-  gave one probable false alarm (33 ms) in five full runs with the stamps as recorded. Repeat
-  the run on another part of the recording before trusting a small offset.
+- The clock note was tested there too, on 30-60 s parts: it named a known 100 ms shift in 32
+  of 40 runs and a 50 ms shift in 12 of 20, and it stayed silent in all 20 with the stamps as
+  recorded. No note is therefore not proof that the clocks agree.
 
 A 50 ms offset on 10 s of data is missed or underestimated (19 and 25 ms in two prototype
-runs). The probe has not been run on real recordings. It adds roughly half to all of the
+runs). The probe adds roughly half to all of the
 pair's runtime again on these short simulated rigs; its samples and points are capped, so the
 share falls on long recordings. The `lidar_lidar_extrinsic` evidence file holds the fit as
 `clock_offset_probe`.

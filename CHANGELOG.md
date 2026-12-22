@@ -20,8 +20,8 @@
     clocks: a solid-state second LiDAR read 37 ms early as rigid scans and 13 ms (no note)
     with its point times. Without the times, the note says to check the stamping too.
   - Post hoc on the same missions with the Livox stamps moved by 100 ms: the note appeared in
-    8 of 10 runs on 30 s and 10 of 10 on 100 s. With the stamps as recorded it appeared in 0
-    of 5 runs on 30 s and 1 of 5 on 200 s (33 ms, probably a false alarm).
+    32 of 40 runs on 30-60 s. With the stamps as recorded it appeared in none of 20. An
+    earlier setting that thinned the points harder gave false alarms (33 ms on a 200 s run).
   - The fit is in the pair's evidence as `clock_offset_probe` (optional schema field). The pair
     takes up to about twice as long on 10-20 s recordings.
 - Fixed: `check` no longer reports a clock offset as estimated when the fit stopped at the edge
