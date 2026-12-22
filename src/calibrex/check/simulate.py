@@ -65,6 +65,9 @@ CAMERA_MAX_ERROR_DEG = 10.0
 """camera-lidar: the edge search starts at the deployed value and is bounded near 12 deg."""
 SCENE_CAMERA_POINTS = 2500
 """camera-lidar: each keyframe scan is subsampled to at most this many points."""
+DEFAULT_OFFSET_S = {DEMO_PAIR: 0.012}
+"""The clock offset a pair's rig has unless one is asked for (``calibrex demo check``'s; else 0)."""
+MAX_OFFSET_S = 0.2
 _ROTATION_ONLY = {
     DEMO_PAIR: "radar-imu does not judge translation (it fits the lever arm as a nuisance)",
     camera_rig.CAMERA_PAIR: (
@@ -92,12 +95,16 @@ class SimulationSettings:
     noise_mps: float = 0.01  # radar-imu: Doppler noise
     noise_m: float = 0.01  # lidar-lidar, camera-lidar: range noise
     excitation: float = 1.0
-    offset_s: float = 0.012  # radar-imu: radar-to-IMU clock offset
+    offset_s: float | None = None
+    """Clock offset: the second sensor's measurement stamped ``t`` was taken at ``t + offset_s``.
+    ``None`` is the pair's own default (``DEFAULT_OFFSET_S``), filled in on creation."""
     seed: int = 0
     scanner2: str = "spinning"  # lidar-lidar: the second LiDAR's model (lidar_rig.SCANNERS)
     place: str = "room"  # lidar-lidar: where the rig is recorded (lidar_rig.PLACES)
 
     def __post_init__(self) -> None:
+        if self.offset_s is None:
+            object.__setattr__(self, "offset_s", DEFAULT_OFFSET_S.get(self.pair, 0.0))
         if self.pair not in PAIRS:
             msg = f"pair must be one of {', '.join(PAIRS)}, got {self.pair!r}"
             raise ValueError(msg)
@@ -131,7 +138,7 @@ class SimulationSettings:
             "noise_mps": (0.0, 1.0),
             "noise_m": (0.0, 0.2),
             "excitation": (0.0, 2.0),
-            "offset_s": (-0.2, 0.2),
+            "offset_s": (-MAX_OFFSET_S, MAX_OFFSET_S),
             "seed": (0, 2**31 - 1),
         }
         for name, (low, high) in bounds.items():
@@ -156,6 +163,12 @@ class SimulationSettings:
             for name, value in known.items()
         }
         return cls(**typed)
+
+    @property
+    def clock_offset_s(self) -> float:
+        """``offset_s``, which is always a number once the settings exist."""
+
+        return 0.0 if self.offset_s is None else self.offset_s
 
     @property
     def error_deg(self) -> tuple[float, float, float]:
@@ -351,6 +364,7 @@ def simulate_lidar(
             settings.seed,
             settings.scanner2,
             settings.place,
+            settings.clock_offset_s,
         ),
         lambda: lidar_rig.synthetic_lidar_rig(
             duration_s=settings.duration_s,
@@ -359,6 +373,7 @@ def simulate_lidar(
             seed=settings.seed,
             scanner2=settings.scanner2,
             place=settings.place,
+            offset_s=settings.clock_offset_s,
         ),
     )
     bag = lidar_rig.write_lidar_bag(rig, work_dir)
@@ -372,7 +387,10 @@ def simulate_lidar(
         "note": SYNTHETIC_NOTE,
         "pair": lidar_rig.LIDAR_PAIR,
         "settings": asdict(settings),
-        "truth": _transform(parent, child, rotation, translation),
+        "truth": {
+            **_transform(parent, child, rotation, translation),
+            "time_offset_s": settings.clock_offset_s,
+        },
         "deployed": _transform(parent, child, deployed_r, deployed_t),
         "injected_error_angle_deg": float(np.degrees((rotation.inv() * deployed_r).magnitude())),
         "injected_error_m": float(np.linalg.norm(deployed_t - translation)),
@@ -390,12 +408,19 @@ def simulate_camera(
 
     rig = cached_rig(
         camera_rig.CAMERA_PAIR,
-        (settings.duration_s, settings.noise_m, settings.excitation, settings.seed),
+        (
+            settings.duration_s,
+            settings.noise_m,
+            settings.excitation,
+            settings.seed,
+            settings.clock_offset_s,
+        ),
         lambda: camera_rig.synthetic_camera_rig(
             duration_s=settings.duration_s,
             noise_m=settings.noise_m,
             excitation=settings.excitation,
             seed=settings.seed,
+            offset_s=settings.clock_offset_s,
         ),
     )
     bag = camera_rig.write_camera_bag(rig, work_dir)
@@ -409,7 +434,10 @@ def simulate_camera(
         "note": SYNTHETIC_NOTE,
         "pair": camera_rig.CAMERA_PAIR,
         "settings": asdict(settings),
-        "truth": _transform(parent, child, rotation, translation),
+        "truth": {
+            **_transform(parent, child, rotation, translation),
+            "time_offset_s": settings.clock_offset_s,
+        },
         "deployed": _transform(parent, child, deployed_r, deployed_t),
         "injected_error_angle_deg": float(np.degrees((rotation.inv() * deployed_r).magnitude())),
         "injected_error_m": 0.0,
@@ -435,14 +463,14 @@ def simulate(
         DEMO_PAIR,
         (
             settings.duration_s,
-            settings.offset_s,
+            settings.clock_offset_s,
             settings.noise_mps,
             settings.seed,
             settings.excitation,
         ),
         lambda: synthetic_rig(
             duration_s=settings.duration_s,
-            offset_s=settings.offset_s,
+            offset_s=settings.clock_offset_s,
             noise_mps=settings.noise_mps,
             seed=settings.seed,
             excitation=settings.excitation,
