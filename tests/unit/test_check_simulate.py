@@ -456,6 +456,73 @@ def test_the_page_says_how_many_axes_a_verdict_covers() -> None:
     assert ".verdict-badge.pass.partial" in page
 
 
+def test_radar_imu_estimates_a_clock_offset_and_still_judges_the_mounting() -> None:
+    reply = _run(pitch_error_deg=4.0, offset_s=0.05)
+    item = _pair(reply)
+    assert item["verdict"] == "fail"
+    assert {a["name"]: a["status"] for a in item["axes"]}["pitch"] == "fail"
+    assert item["time_offset"]["status"] == "estimated"
+    assert abs(item["time_offset"]["estimate_s"] - 0.05) < 0.006
+    assert reply["simulation"]["truth"]["time_offset_s"] == 0.05
+
+
+def test_a_clock_offset_costs_lidar_lidar_an_axis_and_hides_an_error_on_it() -> None:
+    # the pair trusts the stamps: on 40 s, 50 ms leaves yaw unjudged, so a 2 deg yaw error
+    # goes unseen (the pass must not claim yaw)
+    reply = _run(pair="lidar-lidar", duration_s=40.0, yaw_error_deg=2.0, offset_s=0.05)
+    item = _pair_named(reply, "lidar-lidar")
+    assert item["verdict"] == "pass" and item["coverage"] == "partial"
+    assert "yaw" in [a["name"] for a in item["unchecked_axes"]]
+    assert all(a["status"] == "pass" for a in item["axes"])
+    assert item.get("time_offset") is None
+    assert reply["simulation"]["truth"]["time_offset_s"] == 0.05
+
+
+def test_on_a_short_recording_a_clock_offset_passes_for_a_mounting_error() -> None:
+    # 10 s of the rig turning mostly one way: 100 ms of offset reads as a steady yaw error
+    # on a correct mounting. A known limit of a pair that trusts the stamps.
+    def yaw(offset_s: float) -> dict[str, Any]:
+        reply = _run(pair="lidar-lidar", duration_s=10.0, offset_s=offset_s)
+        axes = _pair_named(reply, "lidar-lidar")["axes"]
+        return next(a for a in axes if a["name"] == "yaw")
+
+    late, early = yaw(0.1), yaw(-0.1)
+    assert late["status"] == early["status"] == "warn"
+    assert late["candidate_error"] < -0.5 and early["candidate_error"] > 0.5
+
+
+def test_a_clock_offset_leaves_camera_lidar_without_a_verdict() -> None:
+    reply = _run(pair="camera-lidar", duration_s=20.0, pitch_error_deg=2.0, offset_s=0.05)
+    assert _pair_named(reply, "camera-lidar")["verdict"] == "inconclusive"
+
+
+def test_a_clock_offset_moves_only_the_second_sensor_s_scan() -> None:
+    from calibrex.check import camera_rig, lidar_rig
+
+    late = lidar_rig.synthetic_lidar_rig(duration_s=1.0, noise_m=0.0, offset_s=0.1)
+    true = lidar_rig.synthetic_lidar_rig(duration_s=1.0, noise_m=0.0)
+    assert np.array_equal(late.reference_points[3], true.reference_points[3])
+    # 100 ms late is the next scan of a 10 Hz sensor, stamped one scan early
+    assert np.allclose(late.target_points[3], true.target_points[4], atol=1e-5)
+    camera_late = camera_rig.synthetic_camera_rig(duration_s=2.0, noise_m=0.0, offset_s=1.0)
+    camera_true = camera_rig.synthetic_camera_rig(duration_s=2.0, noise_m=0.0)
+    assert np.array_equal(camera_late.images[0], camera_true.images[0])
+    assert np.allclose(camera_late.points[0], camera_true.points[1], atol=1e-5)
+
+
+def test_the_clock_offset_default_is_the_pair_s_own_and_matches_the_page() -> None:
+    import re
+
+    from calibrex.check import simulate
+
+    page = (REPO_ROOT / "docs/app/simulate.html").read_text(encoding="utf-8")
+    defaults = [float(v) for v in re.findall(r"defaults: \{[^}]*offset_s: ([\d.]+)", page)]
+    assert defaults == [simulate.SimulationSettings(pair=p).offset_s for p in simulate.PAIRS]
+    limit = simulate.MAX_OFFSET_S
+    assert f'id="offset_s" type="range" min="-{limit}" max="{limit}"' in page
+    assert "this pair does not estimate that: it trusts the stamps" in page
+
+
 def test_radar_imu_refuses_a_translation_error() -> None:
     reply = json.loads(simulate_request_json(json.dumps({"x_error_m": 0.05})))
     assert reply["ok"] is False and "does not judge translation" in reply["error"]

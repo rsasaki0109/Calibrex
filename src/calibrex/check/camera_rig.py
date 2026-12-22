@@ -6,7 +6,8 @@ The image is rendered and the scan ray-cast analytically against those boxes, so
 the truth is exact: ``T_camera_lidar`` is known, and ``calibrex check``'s camera-lidar pair
 (edge alignment) can be run on a deployed value turned away from it. Every surface has its
 own shade, so the box outlines the LiDAR sees as depth edges are also edges in the image.
-Image and scan are taken at the same instant (1 Hz), so no motion compensation is needed.
+Image and scan are taken at the same instant (1 Hz), so no motion compensation is needed,
+unless a clock offset between the two is asked for.
 
 camera-lidar judges rotation only: its edge objective sees translation through parallax
 alone, too weakly to judge, so the simulator injects rotation errors only.
@@ -220,11 +221,12 @@ def depth_edges(points: np.ndarray) -> np.ndarray:
 
 @dataclass(frozen=True)
 class CameraRig:
-    times_s: np.ndarray  # frame times (image and scan together)
+    times_s: np.ndarray  # frame stamps (image and scan; taken together when offset_s is 0)
     images: list[np.ndarray]  # per frame, mono8 (HEIGHT x WIDTH)
     points: list[np.ndarray]  # per frame, in the LiDAR frame (float32)
     excitation: float
     noise_m: float
+    offset_s: float = 0.0  # a scan stamped t was taken at t + offset
 
 
 def camera_pose(
@@ -244,16 +246,22 @@ def synthetic_camera_rig(
     noise_m: float = 0.01,
     excitation: float = 1.0,
     seed: int = 0,
+    offset_s: float = 0.0,
 ) -> CameraRig:
-    """Render the image and ray-cast the scan at 1 Hz for ``duration_s``, with noise."""
+    """Render the image and ray-cast the scan at 1 Hz for ``duration_s``, with noise.
+
+    With ``offset_s`` the LiDAR's clock is off: its scan stamped ``t`` was taken at
+    ``t + offset_s`` while the image stamped ``t`` was taken at ``t``.
+    """
 
     rng = np.random.default_rng(seed)
     times = np.arange(0.0, duration_s, 1.0 / FRAME_RATE_HZ)
     attitude, position = rig_pose(times, excitation)
+    late_attitude, late_position = rig_pose(times + offset_s, excitation)
     images, clouds = [], []
     for index in range(len(times)):
         lidar = attitude[index]
-        ranges, _ = raycast_shaded(position[index], lidar.apply(LIDAR_BEAMS))
+        ranges, _ = raycast_shaded(late_position[index], late_attitude[index].apply(LIDAR_BEAMS))
         keep = (ranges > 0.3) & (ranges < 30.0)
         measured = ranges[keep] + rng.normal(0.0, noise_m, int(keep.sum()))
         clouds.append((LIDAR_BEAMS[keep] * measured[:, None]).astype("<f4"))
@@ -261,7 +269,7 @@ def synthetic_camera_rig(
         _, shade = raycast_shaded(origin, camera.apply(PIXEL_RAYS))
         noisy = shade + rng.normal(0.0, IMAGE_NOISE, shade.shape)
         images.append(np.clip(np.round(noisy), 0, 255).astype(np.uint8).reshape(HEIGHT, WIDTH))
-    return CameraRig(times, images, clouds, excitation, noise_m)
+    return CameraRig(times, images, clouds, excitation, noise_m, offset_s)
 
 
 def write_camera_bag(rig: CameraRig, directory: Path) -> Path:

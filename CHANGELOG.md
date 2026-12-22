@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- The simulator injects a clock offset between the two sensors (up to 200 ms) in every pair.
+  - radar-imu estimates the offset itself, within its +/-100 ms search, and still judges the
+    mounting.
+  - lidar-lidar and camera-lidar trust the stamps, and the page says so next to the result,
+    since `check`'s own reasons do not name the clock. Simulated lidar-lidar, correct
+    mounting, 50-100 ms: on 5-10 s of data the offset can pass for a yaw error (100 ms on
+    10 s: 0.7 deg, warn); around 20 s the estimate fails its own held-out check
+    (inconclusive); from 30 s it raised no false alarm but mostly left axes unjudged, which can
+    hide a real error on them. camera-lidar loses axes from 10 ms and its verdict at 50 ms.
+- Fixed: on a phone the simulator page scrolled sideways; wide tables now scroll in their card.
 - The simulator's verdict says how many axes it covers when the recording left some
   unjudged: "PASS · 5/6 axes", outlined instead of solid green, with the missing axes named.
   The runs table and the sweeps show the same share.

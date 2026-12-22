@@ -233,13 +233,14 @@ def deployed_extrinsic(
 
 @dataclass(frozen=True)
 class LidarRig:
-    times_s: np.ndarray  # scan times (both LiDARs scan together)
+    times_s: np.ndarray  # scan stamps (both LiDARs'; taken together when offset_s is 0)
     reference_points: list[np.ndarray]  # per scan, in the reference LiDAR frame (float32)
     target_points: list[np.ndarray]  # per scan, in the second LiDAR's frame (float32)
     excitation: float
     noise_m: float
     scanner2: str = "spinning"  # the second LiDAR's model, one of SCANNERS
     place: str = "room"  # where the rig is recorded, one of PLACES
+    offset_s: float = 0.0  # a target scan stamped t was taken at t + offset
 
 
 def synthetic_lidar_rig(
@@ -250,24 +251,30 @@ def synthetic_lidar_rig(
     seed: int = 0,
     scanner2: str = "spinning",
     place: str = "room",
+    offset_s: float = 0.0,
 ) -> LidarRig:
     """Ray-cast both LiDARs at 10 Hz for ``duration_s`` in ``place`` (one of ``PLACES``),
-    with Gaussian range noise; the second LiDAR is a ``scanner2`` (one of ``SCANNERS``)."""
+    with Gaussian range noise; the second LiDAR is a ``scanner2`` (one of ``SCANNERS``).
+
+    With ``offset_s`` the second LiDAR's clock is off: its scan stamped ``t`` was taken at
+    ``t + offset_s``, as the radar's in :mod:`calibrex.check.demo`.
+    """
 
     scanner_beams(scanner2, 0)  # refuses an unknown scanner before any ray-casting
     rng = np.random.default_rng(seed)
     times = np.arange(0.0, duration_s, 1.0 / SCAN_RATE_HZ)
     attitude, position = rig_pose(times, excitation, place)
+    late_attitude, late_position = rig_pose(times + offset_s, excitation, place)
     mount, lever = true_extrinsic()
     clouds: dict[str, list[np.ndarray]] = {"reference": [], "target": []}
     for index in range(len(times)):
-        sensor = attitude[index]
+        sensor, late = attitude[index], late_attitude[index]
         for name, rotation, origin, beams in (
             ("reference", sensor, position[index], BEAMS),
             (
                 "target",
-                sensor * mount,
-                position[index] + sensor.apply(lever),
+                late * mount,
+                late_position[index] + late.apply(lever),
                 scanner_beams(scanner2, index),
             ),
         ):
@@ -276,7 +283,7 @@ def synthetic_lidar_rig(
             measured = ranges[keep] + rng.normal(0.0, noise_m, int(keep.sum()))
             clouds[name].append((beams[keep] * measured[:, None]).astype("<f4"))
     return LidarRig(
-        times, clouds["reference"], clouds["target"], excitation, noise_m, scanner2, place
+        times, clouds["reference"], clouds["target"], excitation, noise_m, scanner2, place, offset_s
     )
 
 
