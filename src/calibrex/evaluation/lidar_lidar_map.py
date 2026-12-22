@@ -874,7 +874,12 @@ def _swept_samples(
 PROBE_STEP_S = 0.05
 PROBE_BLOCK_S = 2.0
 PROBE_MAX_SAMPLES = 60
-PROBE_MAX_POINTS = 25_000  # over all samples; a short recording needs every point it has
+PROBE_MAX_POINTS = 100_000
+"""Target points over all samples.
+
+Thinned harder, the cost of each candidate offset is noisy: at 25,000 points two of five
+200 s GrandTour recordings read 33 and -39 ms, and at 100,000 the same two read 3 and 5 ms.
+"""
 
 
 def probe_clock_offset(
@@ -949,13 +954,13 @@ def probe_clock_offset(
             members = [s for s, block in zip(shifted, column, strict=True) if block == index]
             costs[row, index] = chi_square(members, start, solver.huber_m, solver)[0]
     total = costs.sum(axis=1) / points.sum()
-    value_s, edge = _parabolic_minimum(candidates, total)
+    value_s, edge = _fitted_minimum(candidates, total)
     groups = min(options.jackknife_groups, len(names))
     drops = []
     for members_left_out in np.array_split(np.arange(len(names)), groups):
         keep = np.setdiff1d(np.arange(len(names)), members_left_out)
         drops.append(
-            _parabolic_minimum(candidates, costs[:, keep].sum(axis=1) / points[keep].sum())[0]
+            _fitted_minimum(candidates, costs[:, keep].sum(axis=1) / points[keep].sum())[0]
         )
     spread = np.asarray(drops)
     best = solve_map_extrinsic(moved(value_s), initial, solver).transform
@@ -988,6 +993,25 @@ def _parabolic_minimum(candidates: FloatArray, costs: FloatArray) -> tuple[float
     step = candidates[best + 1] - candidates[best]
     shift = 0.0 if curvature <= 0.0 else 0.5 * (left - right) / curvature
     return float(candidates[best] + np.clip(shift, -0.5, 0.5) * step), False
+
+
+def _fitted_minimum(candidates: FloatArray, costs: FloatArray) -> tuple[float, bool]:
+    """The minimum of a parabola through up to five candidates around the lowest cost.
+
+    Three points follow the noise of each cost; five average it.  The second value says
+    whether the lowest cost is at the edge of the search.
+    """
+
+    best = int(np.argmin(costs))
+    if best == 0 or best == len(costs) - 1:
+        return float(candidates[best]), True
+    first, last = max(0, best - 2), min(len(costs), best + 3)
+    step = candidates[best + 1] - candidates[best]
+    x = (candidates[first:last] - candidates[best]) / step
+    curvature, slope, _ = np.polyfit(x, costs[first:last], 2)
+    shift = 0.0 if curvature <= 0.0 else -0.5 * slope / curvature
+    reach = min(best - first, last - 1 - best)
+    return float(candidates[best] + np.clip(shift, -reach, reach) * step), False
 
 
 def _transform_record(transform: FloatArray, parent: str, child: str) -> LidarLidarTransform:
