@@ -145,8 +145,24 @@ def scanner_beams(scanner: str, scan: int) -> np.ndarray:
     raise ValueError(msg)
 
 
+def beam_times(scanner: str, sweep_s: float) -> np.ndarray:
+    """Seconds after the stamp at which each of ``scanner_beams`` fires.
+
+    The spinning LiDAR turns once from azimuth 0 in ``sweep_s``, all rings together; the
+    solid-state one traces its rosette over it.
+    """
+
+    if scanner == "spinning":
+        turn: np.ndarray = np.tile(_AZIMUTHS / (2.0 * np.pi), len(_ELEVATIONS))
+        return turn * sweep_s
+    return np.arange(SOLID_STATE_POINTS) / SOLID_STATE_POINTS * sweep_s
+
+
 def raycast(origin: np.ndarray, directions: np.ndarray, place: str = "room") -> np.ndarray:
-    """Range (m) along each unit direction from ``origin`` to the first surface it hits."""
+    """Range (m) along each unit direction from ``origin`` to the first surface it hits.
+
+    ``origin`` is one position, or one per direction.
+    """
 
     interior, obstacles = place_boxes(place)
     safe = np.where(np.abs(directions) < 1e-12, 1e-12, directions)
@@ -241,6 +257,9 @@ class LidarRig:
     scanner2: str = "spinning"  # the second LiDAR's model, one of SCANNERS
     place: str = "room"  # where the rig is recorded, one of PLACES
     offset_s: float = 0.0  # a target scan stamped t was taken at t + offset
+    # Each point's capture time (s after the stamp), when a scan takes time; else None.
+    reference_times: list[np.ndarray] | None = None
+    target_times: list[np.ndarray] | None = None
 
 
 def synthetic_lidar_rig(
@@ -252,12 +271,16 @@ def synthetic_lidar_rig(
     scanner2: str = "spinning",
     place: str = "room",
     offset_s: float = 0.0,
+    sweep_s: float = 0.0,
 ) -> LidarRig:
     """Ray-cast both LiDARs at 10 Hz for ``duration_s`` in ``place`` (one of ``PLACES``),
     with Gaussian range noise; the second LiDAR is a ``scanner2`` (one of ``SCANNERS``).
 
     With ``offset_s`` the second LiDAR's clock is off: its scan stamped ``t`` was taken at
     ``t + offset_s``, as the radar's in :mod:`calibrex.check.demo`.
+
+    With ``sweep_s`` a scan is no snapshot: each beam fires at its own time in the sweep
+    (``beam_times``) from wherever the rig then is, and every point carries that time.
     """
 
     scanner_beams(scanner2, 0)  # refuses an unknown scanner before any ray-casting
@@ -267,28 +290,50 @@ def synthetic_lidar_rig(
     late_attitude, late_position = rig_pose(times + offset_s, excitation, place)
     mount, lever = true_extrinsic()
     clouds: dict[str, list[np.ndarray]] = {"reference": [], "target": []}
+    captured: dict[str, list[np.ndarray]] = {"reference": [], "target": []}
     for index in range(len(times)):
         sensor, late = attitude[index], late_attitude[index]
-        for name, rotation, origin, beams in (
-            ("reference", sensor, position[index], BEAMS),
+        spot, late_spot = position[index], late_position[index]
+        if sweep_s > 0.0:
+            fired = beam_times("spinning", sweep_s), beam_times(scanner2, sweep_s)
+            sensor, spot = rig_pose(times[index] + fired[0], excitation, place)
+            late, late_spot = rig_pose(times[index] + offset_s + fired[1], excitation, place)
+        for number, (name, rotation, origin, beams) in enumerate(
             (
-                "target",
-                late * mount,
-                late_position[index] + late.apply(lever),
-                scanner_beams(scanner2, index),
-            ),
+                ("reference", sensor, spot, BEAMS),
+                (
+                    "target",
+                    late * mount,
+                    late_spot + late.apply(lever),
+                    scanner_beams(scanner2, index),
+                ),
+            )
         ):
             ranges = raycast(origin, rotation.apply(beams), place)
             keep = (ranges > 0.3) & (ranges < 30.0)
             measured = ranges[keep] + rng.normal(0.0, noise_m, int(keep.sum()))
             clouds[name].append((beams[keep] * measured[:, None]).astype("<f4"))
+            if sweep_s > 0.0:
+                captured[name].append(fired[number][keep].astype("<f4"))
     return LidarRig(
-        times, clouds["reference"], clouds["target"], excitation, noise_m, scanner2, place, offset_s
+        times,
+        clouds["reference"],
+        clouds["target"],
+        excitation,
+        noise_m,
+        scanner2,
+        place,
+        offset_s,
+        captured["reference"] if sweep_s > 0.0 else None,
+        captured["target"] if sweep_s > 0.0 else None,
     )
 
 
 def write_lidar_bag(rig: LidarRig, directory: Path) -> Path:
-    """The rig as a ROS 2 bag with ``/lidar/points`` and ``/lidar2/points`` (PointCloud2)."""
+    """The rig as a ROS 2 bag with ``/lidar/points`` and ``/lidar2/points`` (PointCloud2).
+
+    Points that carry a capture time get a ``time`` field (seconds after the stamp).
+    """
 
     from calibrex.data.ros_cdr_writer import encode_pointcloud2
     from calibrex.data.rosbag2_writer import Rosbag2Writer
@@ -297,22 +342,24 @@ def write_lidar_bag(rig: LidarRig, directory: Path) -> Path:
     with Rosbag2Writer(bag) as writer:
         writer.add_topic(REFERENCE_TOPIC, "sensor_msgs/msg/PointCloud2")
         writer.add_topic(TARGET_TOPIC, "sensor_msgs/msg/PointCloud2")
-        for t, reference, target in zip(
-            rig.times_s, rig.reference_points, rig.target_points, strict=True
-        ):
+        for index, t in enumerate(rig.times_s):
             ns = round((t + _START_S) * 1e9)
-            for topic, frame, points in (
-                (REFERENCE_TOPIC, REFERENCE_FRAME, reference),
-                (TARGET_TOPIC, TARGET_FRAME, target),
+            for topic, frame, clouds, captured in (
+                (REFERENCE_TOPIC, REFERENCE_FRAME, rig.reference_points, rig.reference_times),
+                (TARGET_TOPIC, TARGET_FRAME, rig.target_points, rig.target_times),
             ):
+                points, fields = clouds[index], _FIELDS
+                if captured is not None:
+                    points = np.column_stack([points, captured[index]])
+                    fields = [*_FIELDS, ("time", 12, 7, 1)]
                 writer.write(
                     topic,
                     ns,
                     encode_pointcloud2(
                         frame_id=frame,
                         timestamp_ns=ns,
-                        fields=_FIELDS,
-                        point_step=12,
+                        fields=fields,
+                        point_step=4 * len(fields),
                         data=points.tobytes(),
                     ),
                 )

@@ -49,7 +49,7 @@ from calibrex.check.demo import (
     write_rig_bag,
 )
 
-SIMULATION_SCHEMA = "slac.check_simulation/v0.5"
+SIMULATION_SCHEMA = "slac.check_simulation/v0.6"
 PAIRS = (DEMO_PAIR, lidar_rig.LIDAR_PAIR, camera_rig.CAMERA_PAIR)
 SCENE_MAX_SAMPLES = 600
 """At most this many scans are sent to the page's 3D view as poses (evenly strided)."""
@@ -101,6 +101,8 @@ class SimulationSettings:
     seed: int = 0
     scanner2: str = "spinning"  # lidar-lidar: the second LiDAR's model (lidar_rig.SCANNERS)
     place: str = "room"  # lidar-lidar: where the rig is recorded (lidar_rig.PLACES)
+    sweep_s: float = 0.0
+    """lidar-lidar: how long one scan takes. 0 is a snapshot; else points carry their times."""
 
     def __post_init__(self) -> None:
         if self.offset_s is None:
@@ -122,6 +124,9 @@ class SimulationSettings:
         if self.place != "room" and self.pair != lidar_rig.LIDAR_PAIR:
             msg = "place picks where the lidar-lidar rig is recorded, for that pair only"
             raise ValueError(msg)
+        if self.sweep_s and self.pair != lidar_rig.LIDAR_PAIR:
+            msg = "sweep_s sets the scan time of the lidar-lidar pair only"
+            raise ValueError(msg)
         low_s, high_s = {
             lidar_rig.LIDAR_PAIR: LIDAR_DURATION_S,
             camera_rig.CAMERA_PAIR: CAMERA_DURATION_S,
@@ -139,6 +144,7 @@ class SimulationSettings:
             "noise_m": (0.0, 0.2),
             "excitation": (0.0, 2.0),
             "offset_s": (-MAX_OFFSET_S, MAX_OFFSET_S),
+            "sweep_s": (0.0, 1.0 / lidar_rig.SCAN_RATE_HZ),
             "seed": (0, 2**31 - 1),
         }
         for name, (low, high) in bounds.items():
@@ -365,6 +371,7 @@ def simulate_lidar(
             settings.scanner2,
             settings.place,
             settings.clock_offset_s,
+            settings.sweep_s,
         ),
         lambda: lidar_rig.synthetic_lidar_rig(
             duration_s=settings.duration_s,
@@ -374,6 +381,7 @@ def simulate_lidar(
             scanner2=settings.scanner2,
             place=settings.place,
             offset_s=settings.clock_offset_s,
+            sweep_s=settings.sweep_s,
         ),
     )
     bag = lidar_rig.write_lidar_bag(rig, work_dir)

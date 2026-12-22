@@ -410,7 +410,7 @@
   },
   "properties": {
     "schema_version": {
-      "const": "slac.check_simulation/v0.5"
+      "const": "slac.check_simulation/v0.6"
     },
     "note": {
       "type": "string",
@@ -521,6 +521,12 @@
             "corridor"
           ],
           "description": "lidar-lidar: where the rig is recorded (the furnished room, or an empty 80 m corridor)."
+        },
+        "sweep_s": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.1,
+          "description": "lidar-lidar: how long one scan takes. 0 is a snapshot; otherwise every point has its capture time."
         }
       }
     },

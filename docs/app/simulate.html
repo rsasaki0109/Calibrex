@@ -148,6 +148,11 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
         <div class="pair-switch" role="radiogroup" aria-label="Place">
           <label><input type="radio" name="place" value="room" checked><span>Furnished room</span></label>
           <label><input type="radio" name="place" value="corridor"><span>Empty 80 m corridor</span></label>
+        </div>
+        <h3>One scan takes</h3>
+        <div class="pair-switch" role="radiogroup" aria-label="One scan takes">
+          <label><input type="radio" name="sweep_s" value="0" checked><span>No time (a snapshot)</span></label>
+          <label><input type="radio" name="sweep_s" value="0.1"><span>0.1 s, with point times</span></label>
         </div></div>
 
       <h3>Deployed calibration error</h3>
@@ -309,6 +314,13 @@ function setPlace(value) {
   const next = PLACES.includes(value) ? value : "room";
   document.querySelector(`input[name=place][value="${next}"]`).checked = true;
 }
+// ... and whether a scan is a snapshot or a sweep the rig moves through (settings.sweep_s).
+const SWEEPS_S = [0, 0.1];
+const scanTime = () => Number(document.querySelector("input[name=sweep_s]:checked").value);
+function setScanTime(value) {
+  const next = SWEEPS_S.includes(Number(value)) ? Number(value) : 0;
+  document.querySelector(`input[name=sweep_s][value="${next}"]`).checked = true;
+}
 const scanner2 = () => document.querySelector("input[name=scanner2]:checked").value;
 function setScanner(value) {
   const next = SCANNERS.includes(value) ? value : "spinning";
@@ -321,7 +333,7 @@ let pair = "radar-imu";
 function settings() {
   const out = { pair };
   for (const name of PAIRS[pair].fields) out[name] = Number($(name).value);
-  if (pair === "lidar-lidar") { out.scanner2 = scanner2(); out.place = place(); }
+  if (pair === "lidar-lidar") { out.scanner2 = scanner2(); out.place = place(); out.sweep_s = scanTime(); }
   return out;
 }
 function show(name) {
@@ -363,7 +375,7 @@ function previewScene(force = false) {
 for (const name of ALL_FIELDS) $(name).addEventListener("input", () => apply(settings()));
 document.querySelectorAll("input[name=pair]").forEach((radio) => radio.addEventListener("change", () => { setPair(radio.value); apply({}); }));
 // Another second LiDAR is another recording: show the rig at rest with it until the next run.
-document.querySelectorAll("input[name=scanner2], input[name=place]").forEach((radio) => radio.addEventListener("change", () => { writeHash(); previewScene(true); }));
+document.querySelectorAll("input[name=scanner2], input[name=place], input[name=sweep_s]").forEach((radio) => radio.addEventListener("change", () => { writeHash(); previewScene(true); }));
 setPair();
 
 const scene = new CalibrexSimScene($("scene"));
@@ -865,6 +877,7 @@ function readHash(hash = location.hash.slice(1)) {
   setPair(params.get("pair"));
   setScanner(params.get("scanner2"));
   setPlace(params.get("place"));
+  setScanTime(params.get("sweep_s"));
   const values = {};
   for (const name of PAIRS[pair].fields) if (number(name) !== null) values[name] = number(name);
   apply(values);  // range inputs clamp out-of-range values to their own limits
@@ -918,7 +931,7 @@ function renderHistory() {
   table.tBodies[0].innerHTML = runs.map((run, index) => {
     const sim = run.simulation, s = sim.settings, v = pairOf(run).verdict;
     const shift = sim.injected_error_m ? ` · ${fmt((s.x_error_m || 0) * 100, 1)} / ${fmt((s.y_error_m || 0) * 100, 1)} / ${fmt((s.z_error_m || 0) * 100, 1)} cm` : "";
-    const label = PAIRS[sim.pair].label + [s.scanner2 === "solid-state" && "solid-state", s.place === "corridor" && "corridor"].filter(Boolean).map((w) => ` (${w})`).join("");
+    const label = PAIRS[sim.pair].label + [s.scanner2 === "solid-state" && "solid-state", s.place === "corridor" && "corridor", s.sweep_s > 0 && "0.1 s sweeps"].filter(Boolean).map((w) => ` (${w})`).join("");
     const clock = s.offset_s !== PAIRS[sim.pair].defaults.offset_s ? ` · clock ${fmt(s.offset_s * 1e3, 0)} ms` : "";
     return `<tr data-index="${index}"><td>${index + 1}</td><td>${esc(label + clock)}</td>
       <td>${fmt(s.roll_error_deg, 1)} / ${fmt(s.pitch_error_deg, 1)} / ${fmt(s.yaw_error_deg, 1)}°${shift}</td>
@@ -930,6 +943,7 @@ function renderHistory() {
     setPair(run.simulation.pair);
     setScanner(run.simulation.settings.scanner2);
     setPlace(run.simulation.settings.place);
+    setScanTime(run.simulation.settings.sweep_s);
     setSweepAxes();
     apply(run.simulation.settings);
     renderResult(run);

@@ -349,7 +349,8 @@ def test_the_page_offers_the_second_lidar_s_scanner() -> None:
     (fov,) = re.findall(r"const SOLID_STATE_FOV_DEG = ([.\d]+);", page)
     assert float(fov) == lidar_rig.SOLID_STATE_FOV_DEG
     # the choice rides in settings, links and the runs table, and only for lidar-lidar
-    assert 'if (pair === "lidar-lidar") { out.scanner2 = scanner2(); out.place = place(); }' in page
+    assert 'if (pair === "lidar-lidar") { out.scanner2 = scanner2(); out.place = place();' in page
+    assert "out.sweep_s = scanTime(); }" in page
     assert 'setScanner(params.get("scanner2"));' in page
     assert "setScanner(run.simulation.settings.scanner2);" in page
 
@@ -507,6 +508,88 @@ def test_lidar_lidar_does_not_blame_the_clock_for_a_mounting_error() -> None:
     assert item["verdict"] == "fail" and yaw["candidate_error"] > 1.8
     assert abs(item["time_offset"]["estimate_s"]) < 0.015
     assert item["time_offset"]["note"] == "reported only; not judged"
+
+
+def test_a_sweep_is_not_reported_as_a_clock_offset() -> None:
+    # A scan takes 0.1 s and the rig moves through it. Read as rigid scans, this forward-looking
+    # LiDAR looked 37 ms early with perfect clocks; the points' own times take that out.
+    reply = _run(pair="lidar-lidar", duration_s=20.0, seed=1, scanner2="solid-state", sweep_s=0.1)
+    item = _pair_named(reply, "lidar-lidar")
+    assert item["verdict"] == "pass"
+    assert abs(item["time_offset"]["estimate_s"]) < 0.02
+    assert item["time_offset"]["note"] == "reported only; not judged"
+
+
+def test_a_clock_offset_is_still_found_through_the_sweeps() -> None:
+    reply = _run(pair="lidar-lidar", duration_s=10.0, seed=1, sweep_s=0.1, offset_s=0.1)
+    offset = _pair_named(reply, "lidar-lidar")["time_offset"]
+    assert offset["status"] == "estimated" and abs(offset["estimate_s"] - 0.1) < 0.02
+    assert "Check the clocks before changing the mounting" in offset["note"]
+
+
+@pytest.mark.parametrize(
+    ("value", "std", "corrected", "status", "text"),
+    [
+        (0.0895, 0.0157, True, "estimated", "90 ms early"),  # a wide std, but far from zero
+        (0.0895, 0.0157, False, "estimated", "the clocks and the stamping"),
+        (0.0264, 0.0211, True, "unobservable", None),
+        (0.0130, 0.0040, True, "estimated", None),  # clear, but too small to matter
+    ],
+)
+def test_when_lidar_lidar_names_the_clock(
+    value: float, std: float, corrected: bool, status: str, text: str | None
+) -> None:
+    from calibrex.check.estimators import lidar_lidar_time_offset
+    from calibrex.core.lidar_lidar_extrinsic import (
+        LidarLidarClockOffsetProbe,
+        LidarLidarTransform,
+    )
+
+    probe = LidarLidarClockOffsetProbe(
+        value_s=value,
+        std_jackknife_s=std,
+        at_search_edge=False,
+        search_half_width_s=0.2,
+        search_step_s=0.05,
+        sweep_corrected=corrected,
+        samples=9,
+        profile=[],
+        transform=LidarLidarTransform(
+            parent_frame="a",
+            child_frame="b",
+            translation_m=[0.0, 0.0, 0.0],
+            rotation_quat_xyzw=[0.0, 0.0, 0.0, 1.0],
+        ),
+    )
+    found = lidar_lidar_time_offset(probe, np.eye(4), np.eye(4))
+    assert found.status == status
+    assert (text in found.note) if text else found.note == "reported only; not judged"
+
+
+def test_a_swept_scan_records_when_each_point_was_seen() -> None:
+    from calibrex.check import lidar_rig
+
+    rig = lidar_rig.synthetic_lidar_rig(duration_s=0.5, noise_m=0.0, sweep_s=0.1)
+    assert rig.target_times is not None
+    points, times = rig.target_points[3], rig.target_times[3]
+    assert len(points) == len(times) and times.min() >= 0.0 and 0.09 < times.max() < 0.1
+    # placed by the pose at its own time, every point lies on a surface seen from there
+    mount, lever = lidar_rig.true_extrinsic()
+    attitude, position = lidar_rig.rig_pose(rig.times_s[3] + times)
+    rays = (attitude * mount).apply(points)
+    ranges = np.linalg.norm(rays, axis=1)
+    origin = position + attitude.apply(lever)
+    assert np.allclose(lidar_rig.raycast(origin, rays / ranges[:, None]), ranges, atol=1e-3)
+    assert lidar_rig.synthetic_lidar_rig(duration_s=0.5).target_times is None
+
+
+def test_the_sweep_is_for_the_lidar_pair_and_the_page_offers_it() -> None:
+    for request in ({"pair": "radar-imu", "sweep_s": 0.1}, {"pair": "lidar-lidar", "sweep_s": 0.2}):
+        assert json.loads(simulate_request_json(json.dumps(request)))["ok"] is False
+    page = (REPO_ROOT / "docs/app/simulate.html").read_text(encoding="utf-8")
+    assert re.findall(r'name="sweep_s" value="([\d.]+)"', page) == ["0", "0.1"]
+    assert 'setScanTime(params.get("sweep_s"));' in page
+    assert "setScanTime(run.simulation.settings.sweep_s);" in page
 
 
 def test_a_clock_offset_leaves_camera_lidar_without_a_verdict() -> None:
