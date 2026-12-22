@@ -302,6 +302,18 @@ class EventProgress(CheckProgress):
         self._send("run_finished")
 
 
+def _lidar_lidar_deskew(
+    request: dict[str, Any],
+) -> Literal["auto", "constant_velocity", "none", "both"] | None:
+    """The request's ``--lidar-lidar-deskew`` value; ``None`` leaves the default."""
+
+    value = request.get("lidar_lidar_deskew")
+    if value in (None, "auto", "constant_velocity", "none", "both"):
+        return value
+    msg = f"lidar_lidar_deskew must be auto, constant_velocity, none or both, got {value!r}"
+    raise DatasetError(msg)
+
+
 def run_options_from_request(request: dict[str, Any], work_dir: Path) -> CheckRunOptions:
     """The :class:`CheckRunOptions` of a browser run request (no cache; bounded scan memory)."""
 
@@ -315,6 +327,7 @@ def run_options_from_request(request: dict[str, Any], work_dir: Path) -> CheckRu
         base_dir=work_dir,
         cache_dir=None,
         scan_memory_mb=int(request.get("scan_memory_mb", BROWSER_SCAN_MEMORY_MB)),
+        lidar_lidar_deskew=_lidar_lidar_deskew(request) or "auto",
     )
 
 
@@ -329,6 +342,7 @@ def run_command(
     camera: str | None = None,
     pairs: Sequence[str] = (),
     max_duration_s: float | None = None,
+    lidar_lidar_deskew: str | None = None,
 ) -> str:
     """The local ``calibrex check`` / ``calibrex estimate`` command equal to a browser run."""
 
@@ -347,6 +361,8 @@ def run_command(
         argv += ["--pairs", ",".join(pairs)]
     if max_duration_s:
         argv += ["--max-duration-s", f"{max_duration_s:g}"]
+    if lidar_lidar_deskew:
+        argv += ["--lidar-lidar-deskew", lidar_lidar_deskew]
     if mode == "check":
         argv += ["--output", "check.json", "--html", "check.html"]
     else:
@@ -364,8 +380,9 @@ def run_request_json(
     """Run the pair estimators of one request (``check`` or ``estimate``) and return JSON.
 
     The request is the plan request of :func:`plan_request_json` plus ``mode``
-    (``"check"`` by default, or ``"estimate"``), ``pairs``, ``max_duration_s`` and
-    ``camera``. ``emit`` receives the :class:`EventProgress` events as JSON strings.
+    (``"check"`` by default, or ``"estimate"``), ``pairs``, ``max_duration_s``,
+    ``camera`` and ``lidar_lidar_deskew``. ``emit`` receives the :class:`EventProgress`
+    events as JSON strings.
     The reply is ``{"ok": true, "mode", "artifact", "text", "html"?, "files", "command",
     "seconds"}`` or ``{"ok": false, "error"}``. ``files`` maps an export name
     (``frames.yaml``) to its text. A pair that cannot run reports itself in the
@@ -407,6 +424,8 @@ def run_request_json(
             "camera": camera,
             "pairs": request.get("pairs") or (),
             "max_duration_s": max_duration,
+            # only `calibrex check` has the flag
+            "lidar_lidar_deskew": _lidar_lidar_deskew(request) if mode == "check" else None,
         }
         recorded = shlex.split(run_command(mode, label, **argv_args))
         command = run_command(mode, request.get("command_bag") or label, **argv_args)

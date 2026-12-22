@@ -350,7 +350,7 @@ def test_the_page_offers_the_second_lidar_s_scanner() -> None:
     assert float(fov) == lidar_rig.SOLID_STATE_FOV_DEG
     # the choice rides in settings, links and the runs table, and only for lidar-lidar
     assert 'if (pair === "lidar-lidar") { out.scanner2 = scanner2(); out.place = place();' in page
-    assert "out.sweep_s = scanTime(); }" in page
+    assert "out.sweep_s = scanTime(); out.deskew = deskew(); }" in page
     assert 'setScanner(params.get("scanner2"));' in page
     assert "setScanner(run.simulation.settings.scanner2);" in page
 
@@ -614,6 +614,38 @@ def test_the_sweep_is_for_the_lidar_pair_and_the_page_offers_it() -> None:
     assert re.findall(r'name="sweep_s" value="([\d.]+)"', page) == ["0", "0.1"]
     assert 'setScanTime(params.get("sweep_s"));' in page
     assert "setScanTime(run.simulation.settings.sweep_s);" in page
+
+
+def test_the_simulator_runs_check_with_every_point_corrected() -> None:
+    settings: dict[str, Any] = {"pair": "lidar-lidar", "duration_s": 10.0, "sweep_s": 0.1}
+    given, corrected = _run(**settings, seed=1), _run(**settings, seed=1, deskew="both")
+    assert given["artifact"]["options"]["lidar_lidar_deskew"] == "auto"
+    assert "--lidar-lidar-deskew" not in given["command"]
+    assert corrected["artifact"]["options"]["lidar_lidar_deskew"] == "both"
+    assert "--lidar-lidar-deskew both" in corrected["command"]
+    assert corrected["simulation"]["settings"]["deskew"] == "both"
+
+    def worst_shift(reply: dict[str, Any]) -> float:
+        axes = _pair_named(reply, "lidar-lidar")["axes"]
+        return max(abs(axis["candidate_error"]) for axis in axes if axis["unit"] == "m")
+
+    assert worst_shift(corrected) < 0.002 < 0.005 < worst_shift(given)
+
+
+def test_the_sweep_correction_needs_sweeps_and_the_page_offers_it() -> None:
+    from calibrex.check.simulate import DESKEWS
+
+    for request in (
+        {"pair": "lidar-lidar", "deskew": "both"},  # a snapshot has nothing to correct
+        {"pair": "radar-imu", "deskew": "both"},
+        {"pair": "lidar-lidar", "sweep_s": 0.1, "deskew": "none"},
+    ):
+        assert json.loads(simulate_request_json(json.dumps(request)))["ok"] is False
+    page = (REPO_ROOT / "docs/app/simulate.html").read_text(encoding="utf-8")
+    assert tuple(re.findall(r'name="deskew" value="(\w+)"', page)) == DESKEWS
+    assert 'setDeskew(params.get("deskew"));' in page
+    assert "setDeskew(run.simulation.settings.deskew);" in page
+    assert "html += sweepNote(payload);" in page
 
 
 def test_a_clock_offset_leaves_camera_lidar_without_a_verdict() -> None:

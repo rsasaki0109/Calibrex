@@ -49,8 +49,9 @@ from calibrex.check.demo import (
     write_rig_bag,
 )
 
-SIMULATION_SCHEMA = "slac.check_simulation/v0.6"
+SIMULATION_SCHEMA = "slac.check_simulation/v0.7"
 PAIRS = (DEMO_PAIR, lidar_rig.LIDAR_PAIR, camera_rig.CAMERA_PAIR)
+DESKEWS = ("auto", "both")
 SCENE_MAX_SAMPLES = 600
 """At most this many scans are sent to the page's 3D view as poses (evenly strided)."""
 SCENE_MAX_KEYFRAMES = 12
@@ -103,6 +104,9 @@ class SimulationSettings:
     place: str = "room"  # lidar-lidar: where the rig is recorded (lidar_rig.PLACES)
     sweep_s: float = 0.0
     """lidar-lidar: how long one scan takes. 0 is a snapshot; else points carry their times."""
+    deskew: str = "auto"
+    """lidar-lidar with sweeps: ``both`` also places every map and target point at its own
+    capture time (``calibrex check --lidar-lidar-deskew both``)."""
 
     def __post_init__(self) -> None:
         if self.offset_s is None:
@@ -126,6 +130,12 @@ class SimulationSettings:
             raise ValueError(msg)
         if self.sweep_s and self.pair != lidar_rig.LIDAR_PAIR:
             msg = "sweep_s sets the scan time of the lidar-lidar pair only"
+            raise ValueError(msg)
+        if self.deskew not in DESKEWS:
+            msg = f"deskew must be one of {', '.join(DESKEWS)}, got {self.deskew!r}"
+            raise ValueError(msg)
+        if self.deskew == "both" and not self.sweep_s:
+            msg = "deskew 'both' corrects sweeps, so it needs lidar-lidar with sweep_s above 0"
             raise ValueError(msg)
         low_s, high_s = {
             lidar_rig.LIDAR_PAIR: LIDAR_DURATION_S,
@@ -162,7 +172,7 @@ class SimulationSettings:
             raise ValueError(msg)
         typed: dict[str, Any] = {
             name: str(value)
-            if name in ("pair", "scanner2", "place")
+            if name in ("pair", "scanner2", "place", "deskew")
             else int(value)
             if name == "seed"
             else float(value)
@@ -327,7 +337,12 @@ def camera_scene(rig: camera_rig.CameraRig, seed: int) -> dict[str, Any]:
 
 
 def _check(
-    bag: Path, frames: Path, label: str, pair: str, emit: EventSink | None
+    bag: Path,
+    frames: Path,
+    label: str,
+    pair: str,
+    emit: EventSink | None,
+    **options: str,
 ) -> dict[str, Any]:
     request = {
         "mode": "check",
@@ -336,6 +351,7 @@ def _check(
         "tf_files": [str(frames)],
         "tf_labels": ["deployed.yaml"],
         "pairs": [pair],
+        **options,
     }
     reply: dict[str, Any] = json.loads(run_request_json(json.dumps(request), emit))
     return reply
@@ -388,7 +404,8 @@ def simulate_lidar(
     rotation, translation = lidar_rig.true_extrinsic()
     deployed_r, deployed_t = lidar_rig.deployed_extrinsic(settings.error_deg, settings.error_m)
     frames = lidar_rig.write_lidar_frames(deployed_r, deployed_t, work_dir / "deployed.yaml")
-    reply = _check(bag, frames, "simulated_lidar_rig", lidar_rig.LIDAR_PAIR, emit)
+    options = {"lidar_lidar_deskew": settings.deskew} if settings.deskew != "auto" else {}
+    reply = _check(bag, frames, "simulated_lidar_rig", lidar_rig.LIDAR_PAIR, emit, **options)
     parent, child = lidar_rig.REFERENCE_FRAME, lidar_rig.TARGET_FRAME
     reply["simulation"] = {
         "schema_version": SIMULATION_SCHEMA,
