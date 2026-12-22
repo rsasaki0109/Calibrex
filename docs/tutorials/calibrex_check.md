@@ -1657,6 +1657,35 @@ gives `fail` on `indoor_easy_01`; each known-bad re-check is served from the
 cache in about 4 s. Autoware `all-sensors-bag1` is unchanged: `imu-lidar` is
 still skipped `degenerate_frames` (cloud and IMU are both in `base_link`).
 
+### lidar-lidar and the clocks
+
+`lidar-lidar` matches both clouds at their stamps, so while the rig turns, a clock offset
+passes for a mounting error. The pair therefore also fits the target's clock offset within
++/-200 ms, refitting the extrinsic for each candidate, and reports it as `time_offset`.
+
+- **It changes no verdict.** The axes, their stds and the policy still trust the stamps.
+- **The note.** From 20 ms and three stds the report names the offset and the axis it moves
+  most: "The target's stamps look 96 ms early, and the axes trust them: with that corrected,
+  the yaw error reads -0.02 deg instead of -0.70."
+- **It is not always a clock.** A cloud stamped at the start of its sweep, and registered as
+  one rigid scan, looks about half a sweep early (50 ms at 10 Hz) with perfect clocks. That
+  still biases the estimate, so the note says to check the stamping too.
+
+Simulated dual-LiDAR rig (10 Hz snapshots, `calibrex.check.simulate`, one run each):
+
+| Recording | True offset | Yaw error put on the mounting | Reported offset | Yaw error (axes / offset corrected) | Verdict |
+|---|---:|---:|---:|---:|---|
+| 10 s | 0 ms | 0 deg | -6.6 +/- 21.4 ms, unobservable | -, no note | `pass` |
+| 10 s | 100 ms | 0 deg | 96.1 +/- 10.3 ms | -0.70 / -0.02 deg | `warn` |
+| 20 s | 0 ms | 2 deg | 1.1 +/- 3.4 ms | -, no note | `fail` |
+| 20 s | 50 ms | 1 deg | 45.2 +/- 5.3 ms | +0.65 / +0.99 deg | `inconclusive` |
+
+A 50 ms offset on 10 s of data is missed or underestimated (19 and 25 ms in two prototype
+runs). The probe has not been run on real recordings. It adds roughly half to all of the
+pair's runtime again on these short simulated rigs; its samples and points are capped, so the
+share falls on long recordings. The `lidar_lidar_extrinsic` evidence file holds the fit as
+`clock_offset_probe`.
+
 ### lidar-lidar and gnss-lidar on rigid scans
 
 Both pairs used the per-point time field for exactly one thing: the constant-velocity

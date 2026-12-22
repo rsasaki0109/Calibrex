@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -340,8 +341,6 @@ def test_the_scanner_choice_is_refused_off_the_lidar_pair_or_unknown() -> None:
 
 
 def test_the_page_offers_the_second_lidar_s_scanner() -> None:
-    import re
-
     from calibrex.check import lidar_rig
 
     page = (REPO_ROOT / "docs/app/simulate.html").read_text(encoding="utf-8")
@@ -422,8 +421,6 @@ def test_the_place_is_refused_off_the_lidar_pair_or_unknown() -> None:
 
 
 def test_the_page_offers_the_place_and_grades_an_error_it_cannot_see() -> None:
-    import re
-
     from calibrex.check import lidar_rig
 
     page = (REPO_ROOT / "docs/app/simulate.html").read_text(encoding="utf-8")
@@ -438,8 +435,6 @@ def test_the_page_offers_the_place_and_grades_an_error_it_cannot_see() -> None:
 
 
 def test_the_page_says_how_many_axes_a_verdict_covers() -> None:
-    import re
-
     from calibrex.check import simulate
 
     page = (REPO_ROOT / "docs/app/simulate.html").read_text(encoding="utf-8")
@@ -476,28 +471,42 @@ def test_radar_imu_does_not_claim_a_clock_offset_beyond_its_search() -> None:
 
 
 def test_a_clock_offset_costs_lidar_lidar_an_axis_and_hides_an_error_on_it() -> None:
-    # the pair trusts the stamps: on 40 s, 50 ms leaves yaw unjudged, so a 2 deg yaw error
-    # goes unseen (the pass must not claim yaw)
+    # the pair's axes trust the stamps: on 40 s, 50 ms leaves yaw unjudged, so a 2 deg yaw
+    # error goes unseen (the pass must not claim yaw); the offset itself is reported
     reply = _run(pair="lidar-lidar", duration_s=40.0, yaw_error_deg=2.0, offset_s=0.05)
     item = _pair_named(reply, "lidar-lidar")
     assert item["verdict"] == "pass" and item["coverage"] == "partial"
     assert "yaw" in [a["name"] for a in item["unchecked_axes"]]
     assert all(a["status"] == "pass" for a in item["axes"])
-    assert item.get("time_offset") is None
+    assert item["time_offset"]["status"] == "estimated"
+    assert abs(item["time_offset"]["estimate_s"] - 0.05) < 0.01
     assert reply["simulation"]["truth"]["time_offset_s"] == 0.05
 
 
 def test_on_a_short_recording_a_clock_offset_passes_for_a_mounting_error() -> None:
     # 10 s of the rig turning mostly one way: 100 ms of offset reads as a steady yaw error
-    # on a correct mounting. A known limit of a pair that trusts the stamps.
-    def yaw(offset_s: float) -> dict[str, Any]:
+    # on a correct mounting. The verdict trusts the stamps; the note names the clock instead.
+    def yaw(offset_s: float, stamps: str) -> dict[str, Any]:
         reply = _run(pair="lidar-lidar", duration_s=10.0, offset_s=offset_s)
-        axes = _pair_named(reply, "lidar-lidar")["axes"]
-        return next(a for a in axes if a["name"] == "yaw")
+        item = _pair_named(reply, "lidar-lidar")
+        assert item["time_offset"]["status"] == "estimated"
+        assert abs(item["time_offset"]["estimate_s"] - offset_s) < 0.02
+        found = re.search(rf"ms {stamps},.* the yaw error reads (\S+) deg", reply["text"])
+        assert found is not None and abs(float(found[1])) < 0.15
+        return next(a for a in item["axes"] if a["name"] == "yaw")
 
-    late, early = yaw(0.1), yaw(-0.1)
+    late, early = yaw(0.1, "early"), yaw(-0.1, "late")
     assert late["status"] == early["status"] == "warn"
     assert late["candidate_error"] < -0.5 and early["candidate_error"] > 0.5
+
+
+def test_lidar_lidar_does_not_blame_the_clock_for_a_mounting_error() -> None:
+    reply = _run(pair="lidar-lidar", duration_s=20.0, yaw_error_deg=2.0)
+    item = _pair_named(reply, "lidar-lidar")
+    yaw = next(a for a in item["axes"] if a["name"] == "yaw")
+    assert item["verdict"] == "fail" and yaw["candidate_error"] > 1.8
+    assert abs(item["time_offset"]["estimate_s"]) < 0.015
+    assert item["time_offset"]["note"] == "reported only; not judged"
 
 
 def test_a_clock_offset_leaves_camera_lidar_without_a_verdict() -> None:
@@ -520,8 +529,6 @@ def test_a_clock_offset_moves_only_the_second_sensor_s_scan() -> None:
 
 
 def test_the_clock_offset_default_is_the_pair_s_own_and_matches_the_page() -> None:
-    import re
-
     from calibrex.check import simulate
 
     page = (REPO_ROOT / "docs/app/simulate.html").read_text(encoding="utf-8")
@@ -529,7 +536,7 @@ def test_the_clock_offset_default_is_the_pair_s_own_and_matches_the_page() -> No
     assert defaults == [simulate.SimulationSettings(pair=p).offset_s for p in simulate.PAIRS]
     limit = simulate.MAX_OFFSET_S
     assert f'id="offset_s" type="range" min="-{limit}" max="{limit}"' in page
-    assert "this pair does not estimate that: it trusts the stamps" in page
+    assert "this pair's axes trust the stamps" in page
 
 
 def test_radar_imu_refuses_a_translation_error() -> None:
@@ -660,8 +667,6 @@ def test_a_sweep_reuses_one_recording_and_only_the_deployed_value_changes() -> N
 
 
 def test_the_page_offers_a_sweep_over_every_error_axis() -> None:
-    import re
-
     from calibrex.check.simulate import CAMERA_MAX_ERROR_DEG
 
     page = (REPO_ROOT / "docs/app/simulate.html").read_text(encoding="utf-8")
@@ -683,8 +688,6 @@ def test_the_page_offers_a_sweep_over_every_error_axis() -> None:
 
 
 def test_the_page_s_links_name_only_its_own_settings() -> None:
-    import re
-
     page = (REPO_ROOT / "docs/app/simulate.html").read_text(encoding="utf-8")
     for element in ("copy-link", "sweep-link", "sweep-box"):
         assert f'id="{element}"' in page
@@ -702,8 +705,6 @@ def test_the_page_s_links_name_only_its_own_settings() -> None:
 
 
 def test_the_page_opens_on_a_worked_example() -> None:
-    import re
-
     page = (REPO_ROOT / "docs/app/simulate.html").read_text(encoding="utf-8")
     (example,) = re.findall(r'const EXAMPLE = "([^"]+)";', page)
     params = dict(item.split("=") for item in example.split("&"))
@@ -717,7 +718,6 @@ def test_the_page_opens_on_a_worked_example() -> None:
 
 def test_the_3d_preview_mounts_the_sensors_as_python_does() -> None:
     import json
-    import re
 
     import numpy as np
     from scipy.spatial.transform import Rotation
@@ -771,8 +771,6 @@ def test_the_3d_preview_mounts_the_sensors_as_python_does() -> None:
 
 
 def test_the_page_sweeps_two_axes_on_a_grid() -> None:
-    import re
-
     page = (REPO_ROOT / "docs/app/simulate.html").read_text(encoding="utf-8")
     for element in ("sweep-axis2", "sweep-max2", "sweep-second", "sweep-count"):
         assert f'id="{element}"' in page

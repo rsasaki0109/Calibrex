@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- `check`'s lidar-lidar pair reports the clock offset between the two LiDARs (`time_offset`,
+  +/-200 ms search). Its axes and verdict still trust the stamps, but when the offset is clear
+  the report says which axis it moves: on a simulated 10 s recording with a correct mounting
+  and a 100 ms offset, yaw warns at 0.70 deg, and the note gives 0.02 deg with the offset
+  corrected. A real 2 deg yaw error gets no such note.
+  - A cloud stamped at the start of its sweep reads about half a sweep early with perfect
+    clocks; the note says so. Tested on simulated snapshots only, not on real recordings.
+  - The fit is in the pair's evidence as `clock_offset_probe` (optional schema field). The pair
+    takes up to about twice as long on 10-20 s recordings.
 - Fixed: `check` no longer reports a clock offset as estimated when the fit stopped at the edge
   of its search. radar-imu, imu-lidar and camera-imu search +/-100 ms, ins-lidar and gnss-lidar
   +/-200 ms, lidar-wheel_odometry +/-300 ms. A true 120 ms read "100.0 +- 1.9 ms (estimated)";
@@ -13,8 +22,8 @@
 - The simulator injects a clock offset between the two sensors (up to 200 ms) in every pair.
   - radar-imu estimates the offset itself, within its +/-100 ms search, and still judges the
     mounting.
-  - lidar-lidar and camera-lidar trust the stamps, and the page says so next to the result,
-    since `check`'s own reasons do not name the clock. Simulated lidar-lidar, correct
+  - The axes of lidar-lidar and camera-lidar trust the stamps, and the page says so next to
+    the result. Simulated lidar-lidar, correct
     mounting, 50-100 ms: on 5-10 s of data the offset can pass for a yaw error (100 ms on
     10 s: 0.7 deg, warn); around 20 s the estimate fails its own held-out check
     (inconclusive); from 30 s it raised no false alarm but mostly left axes unjudged, which can

@@ -125,6 +125,21 @@ class LidarLidarTimeOffset(StrictModel):
     profile: list[LidarLidarTimeOffsetProfilePoint] = Field(default_factory=list)
 
 
+class LidarLidarClockOffsetProbe(StrictModel):
+    """Which target clock offset would fit best: a diagnostic, not applied to the estimate."""
+
+    value_s: float = Field(description="t_reference = t_target + value_s")
+    std_jackknife_s: float | None = Field(default=None, ge=0.0)
+    at_search_edge: bool
+    search_half_width_s: float = Field(gt=0.0)
+    search_step_s: float = Field(gt=0.0)
+    samples: int = Field(ge=0)
+    profile: list[LidarLidarTimeOffsetProfilePoint]
+    transform: LidarLidarTransform = Field(
+        description="The extrinsic refitted with the target's stamps moved by value_s."
+    )
+
+
 class LidarLidarExtrinsicArtifact(StrictModel):
     """Evidence for one LiDAR-LiDAR extrinsic calibration run."""
 
@@ -151,6 +166,10 @@ class LidarLidarExtrinsicArtifact(StrictModel):
     time_offset: LidarLidarTimeOffset | None = Field(
         default=None,
         description="Clock offset applied to target point times (reference_trajectory only).",
+    )
+    clock_offset_probe: LidarLidarClockOffsetProbe | None = Field(
+        default=None,
+        description="Diagnostic clock-offset fit; the estimate above trusts the stamps.",
     )
     train_blocks: list[int] = Field(default_factory=list)
     holdout_blocks: list[int] = Field(default_factory=list)
