@@ -26,7 +26,10 @@
 #run { width: 100%; margin-top: 14px; }
 #status { font-size: .85rem; color: var(--muted); min-height: 1.3em; margin-top: 10px; }
 .verdict-badge { display: inline-block; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 4px 12px; border-radius: 999px; color: #fff; background: var(--inconclusive); }
+.verdict-badge { white-space: nowrap; }
 .verdict-badge.pass { background: var(--pass); } .verdict-badge.warn { background: var(--warn); } .verdict-badge.fail { background: var(--fail); }
+/* A pass that leaves axes unjudged is outlined, not solid: it vouches for some axes only. */
+.verdict-badge.pass.partial { background: transparent; color: var(--pass); box-shadow: inset 0 0 0 2px var(--pass); }
 .headline { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .headline p { margin: 0; color: var(--muted); }
 .axis { margin: 16px 0 6px; }
@@ -448,6 +451,17 @@ function truthCheck(payload) {
   const sim = payload.simulation, total = `${sim.injected_error_angle_deg.toFixed(2)}°` + (sim.injected_error_m ? ` and ${(sim.injected_error_m * 100).toFixed(1)} cm` : "");
   return { kind, axes, over, unseen, verdict, anyError: axes.some((a) => a.value), total };
 }
+// The axes a pair sets out to judge are the ones the page can inject an error on. When this recording
+// left some of them unjudged, the verdict says how many it covers ("5/6"). An axis the pair never
+// judges (camera-lidar's translation) does not count against it.
+const judgedByDesign = (name) => PAIRS[name].fields.filter((f) => /_error_(deg|m)$/.test(f)).map((f) => f.split("_")[0]);
+function coverageOf(payload) {
+  const item = pairOf(payload), names = judgedByDesign(payload.simulation.pair);
+  const seen = names.filter((name) => (item.axes || []).some((a) => a.name === name));
+  const missing = names.filter((name) => !seen.includes(name));
+  return { missing, share: missing.length && item.verdict !== "inconclusive" ? `${seen.length}/${names.length}` : "" };
+}
+const verdictText = (verdict, share) => esc(verdict) + (share ? ` · ${share} axes` : "");
 const TRUTH_WORDS = { caught: "caught the injected error", passed: "rightly passed", missed: "missed the injected error", strict: "stricter than the truth", declined: "no verdict", unseen: "error on an unjudged axis" };
 const TRUTH_LEGEND = `<p class="sweep-summary" style="font-size:.85rem;color:var(--muted)">✓ the verdict is right: an injected error beyond tolerance was flagged, or one within it passed ·
   ✗ missed · ! stricter than the truth · hover a cell or step for the measurements</p>`;
@@ -494,9 +508,9 @@ function renderResult(payload) {
     inconclusive: "The recording could not judge the calibration. Inconclusive is not a pass.",
   }[verdict] || "";
   const shift = sim.injected_error_m ? ` and ${(sim.injected_error_m * 100).toFixed(1)} cm` : "";
-  const graded = truthCheck(payload);
-  let html = truthBanner(graded) + `<div class="headline"><span class="verdict-badge ${esc(verdict)}">${esc(verdict)}</span>
-    <p>${summary}<br>${esc(PAIRS[sim.pair].label)} · injected error: ${sim.injected_error_angle_deg.toFixed(2)}°${shift} in total.</p></div>`;
+  const graded = truthCheck(payload), coverage = coverageOf(payload);
+  let html = truthBanner(graded) + `<div class="headline"><span class="verdict-badge ${esc(verdict)}${coverage.share ? " partial" : ""}">${verdictText(verdict, coverage.share)}</span>
+    <p>${summary}${coverage.share ? ` <b>Not judged: ${esc(coverage.missing.join(", "))}.</b>` : ""}<br>${esc(PAIRS[sim.pair].label)} · injected error: ${sim.injected_error_angle_deg.toFixed(2)}°${shift} in total.</p></div>`;
   if (item.axes && item.axes.length) {
     for (const axis of item.axes) {
       const u = unitOf(axis);
@@ -511,19 +525,21 @@ function renderResult(payload) {
       <span><i style="border:2.5px solid var(--accent);border-radius:50%"></i>injected error (truth)</span>
       <span><i style="background:var(--text);border-radius:50%"></i>check's measured difference ± 1σ</span></div>`;
   }
-  // Axes this pair leaves unjudged: one line per reason ("x, y, z: ..."). With a verdict they are
-  // a design note, not a warning; with none they are why.
-  const byReason = new Map();
-  for (const a of item.unchecked_axes || []) byReason.set(a.reason, [...(byReason.get(a.reason) || []), a.name]);
-  const reasons = [...byReason].map(([reason, names]) => `<li><b>${esc(names.join(", "))}</b>: ${esc(reason)}</li>`).join("");
+  // Axes left unjudged, one line per reason ("x, y, z: ..."). Axes this recording could not show
+  // limit the verdict; axes the pair never judges are a design note.
+  const reasonList = (axes) => {
+    const byReason = new Map();
+    for (const a of axes) byReason.set(a.reason, [...(byReason.get(a.reason) || []), a.name]);
+    return byReason.size ? `<ul>${[...byReason].map(([reason, names]) => `<li><b>${esc(names.join(", "))}</b>: ${esc(reason)}</li>`).join("")}</ul>` : "";
+  };
+  const unchecked = item.unchecked_axes || [];
   if (verdict === "inconclusive") {
-    html += `<div class="reason"><b>Why no verdict:</b> ${esc(item.reason || "")}${reasons ? `<ul>${reasons}</ul>` : ""}</div>`;
-  } else if (reasons) {
-    // unobservable: this recording could not see the axis (not the pair's design)
-    const unseen = (item.unchecked_axes || []).some((a) => a.reason_code === "unobservable");
-    html += unseen
-      ? `<div class="not-judged unseen"><b>Not judged on this recording</b>: the data does not constrain it, so the verdict does not cover it<ul>${reasons}</ul></div>`
-      : `<div class="not-judged"><b>Not judged by this pair</b> (by design, not an error)<ul>${reasons}</ul></div>`;
+    html += `<div class="reason"><b>Why no verdict:</b> ${esc(item.reason || "")}${reasonList(unchecked)}</div>`;
+  } else {
+    const unseen = reasonList(unchecked.filter((a) => coverage.missing.includes(a.name)));
+    const byDesign = reasonList(unchecked.filter((a) => !coverage.missing.includes(a.name)));
+    if (unseen) html += `<div class="not-judged unseen"><b>Not judged on this recording</b>: the verdict does not cover it${unseen}</div>`;
+    if (byDesign) html += `<div class="not-judged"><b>Not judged by this pair</b> (by design, not an error)${byDesign}</div>`;
   }
   if (item.time_offset && item.time_offset.estimate_s !== undefined && item.time_offset.estimate_s !== null && sim.truth.time_offset_s !== undefined) {
     html += `<p class="synthetic">Clock offset: true ${(sim.truth.time_offset_s * 1e3).toFixed(1)} ms, estimated
@@ -621,7 +637,7 @@ $("sweep-run").addEventListener("click", async () => {
     $("status").textContent = `Sweep: ${sweep.axis} = ${shift ? (value * 100).toFixed(1) + " cm" : value.toFixed(2) + "°"} (${i + 1} of ${values.length})…`;
     const payload = await request({ ...base, [field]: value });
     if (!payload.ok) { $("status").textContent = "Sweep failed: " + payload.error; break; }
-    sweep.points.push({ ...sweepPoint(payload, sweep, value), truth: truthCheck(payload).kind });
+    sweep.points.push({ ...sweepPoint(payload, sweep, value), share: coverageOf(payload).share, truth: truthCheck(payload).kind });
     renderSweep(sweep, values.length);
   }
   setBusy(false); $("sweep-stop").hidden = true;
@@ -659,7 +675,7 @@ async function runGrid() {
       $("status").textContent = `Sweep: ${axes[0].axis} = ${shown(axes[0], a)}, ${axes[1].axis} = ${shown(axes[1], b)} (${grid.cells.length + 1} of ${steps * steps})…`;
       const payload = await request({ ...base, [fields[0]]: a, [fields[1]]: b });
       if (!payload.ok) { $("status").textContent = "Sweep failed: " + payload.error; failed = true; break outer; }
-      grid.cells.push({ i, j, verdict: pairOf(payload).verdict, truth: truthCheck(payload).kind,
+      grid.cells.push({ i, j, verdict: pairOf(payload).verdict, share: coverageOf(payload).share, truth: truthCheck(payload).kind,
         points: axes.map((ax, k) => sweepPoint(payload, ax, k ? b : a)) });
       renderGrid(grid);
     }
@@ -692,9 +708,9 @@ function renderGrid(grid) {
       (p.measured === null ? `not judged${p.reason ? ` (${p.reason})` : ""}` : `measured ${p.measured.toFixed(2)} ± ${p.std.toFixed(2)}, ${p.status}`);
     svg += `<g><title>${esc(line(ax, px))}
 ${esc(line(ay, py))}
-verdict: ${esc(c.verdict)} (${esc(TRUTH_WORDS[c.truth])})</title>` +
+verdict: ${verdictText(c.verdict, c.share)} (${esc(TRUTH_WORDS[c.truth])})</title>` +
       `<rect x="${x + gap}" y="${y + gap}" width="${cw - 2 * gap}" height="${ch - 2 * gap}" rx="4" fill="${fill[c.verdict] || fill.inconclusive}" opacity=".85"/>` +
-      (cw > 44 && ch > 22 ? `<text x="${x + cw / 2}" y="${y + ch / 2 + 4}" font-size="11" text-anchor="middle" fill="#fff" font-weight="700">${word[c.verdict] || esc(c.verdict)} ${TRUTH_MARK[c.truth] || ""}</text>` : "") + `</g>`;
+      (cw > 44 && ch > 22 ? `<text x="${x + cw / 2}" y="${y + ch / 2 + 4}" font-size="11" text-anchor="middle" fill="#fff" font-weight="700">${word[c.verdict] || esc(c.verdict)}${c.share && cw > 74 ? ` ${c.share}` : ""} ${TRUTH_MARK[c.truth] || ""}</text>` : "") + `</g>`;
   }
   const label = (a, v) => { const s = show(a, v); return Math.abs(s - Math.round(s)) < 1e-6 ? s.toFixed(0) : s.toFixed(s < 10 ? 2 : 1); };
   ax.values.forEach((v, i) => { svg += `<text x="${cx(i) + cw / 2}" y="${H - B + 16}" font-size="11" text-anchor="middle" fill="var(--muted)">${label(ax, v)}</text>`; });
@@ -708,7 +724,7 @@ verdict: ${esc(c.verdict)} (${esc(TRUTH_WORDS[c.truth])})</title>` +
   $("sweep-table").tHead.innerHTML = `<tr><th>${esc(ax.axis)}</th><th>${esc(ay.axis)}</th><th>${esc(ax.axis)} measured</th><th>${esc(ay.axis)} measured</th><th>Verdict</th><th>vs truth</th></tr>`;
   const cell = (p) => p.measured === null ? `not judged` : `${fmt(p.measured)} ± ${p.std.toFixed(2)} (${p.status})`;
   $("sweep-table").tBodies[0].innerHTML = grid.cells.map((c) => `<tr><td>${fmt(c.points[0].injected)} ${unit(ax)}</td><td>${fmt(c.points[1].injected)} ${unit(ay)}</td>
-    <td>${esc(cell(c.points[0]))}</td><td>${esc(cell(c.points[1]))}</td><td class="v ${esc(c.verdict)}">${esc(c.verdict)}</td><td>${TRUTH_MARK[c.truth] || "–"} ${esc(TRUTH_WORDS[c.truth])}</td></tr>`).join("");
+    <td>${esc(cell(c.points[0]))}</td><td>${esc(cell(c.points[1]))}</td><td class="v ${esc(c.verdict)}">${verdictText(c.verdict, c.share)}</td><td>${TRUTH_MARK[c.truth] || "–"} ${esc(TRUTH_WORDS[c.truth])}</td></tr>`).join("");
 }
 
 // What one sweep step says about the swept axis: its status (pass, warn, fail, or unchecked with the
@@ -780,7 +796,7 @@ function renderSweep(sweep, total) {
   $("sweep-table").tBodies[0].innerHTML = pts.map((p) => `<tr><td>${fmt(p.injected)}${unit}</td>
     <td>${p.measured === null ? "—" : `${fmt(p.measured)} ± ${p.std.toFixed(2)}${unit}`}</td>
     <td>${esc(p.measured === null ? "not judged" + (p.reason ? ` (${p.reason})` : "") : p.status)}</td>
-    <td class="v ${esc(p.verdict)}">${esc(p.verdict)}</td><td>${TRUTH_MARK[p.truth] || "–"} ${esc(TRUTH_WORDS[p.truth])}</td></tr>`).join("");
+    <td class="v ${esc(p.verdict)}">${verdictText(p.verdict, p.share)}</td><td>${TRUTH_MARK[p.truth] || "–"} ${esc(TRUTH_WORDS[p.truth])}</td></tr>`).join("");
 }
 
 // ------------------------------------------------------------------- links
@@ -872,7 +888,7 @@ function renderHistory() {
     return `<tr data-index="${index}"><td>${index + 1}</td><td>${esc(label)}</td>
       <td>${fmt(s.roll_error_deg, 1)} / ${fmt(s.pitch_error_deg, 1)} / ${fmt(s.yaw_error_deg, 1)}°${shift}</td>
       <td>${s.duration_s} s</td><td>${s.excitation}×</td><td>${esc(PAIRS[sim.pair].noise(s))}</td>
-      <td class="v ${esc(v)}">${esc(v)}</td></tr>`;
+      <td class="v ${esc(v)}">${verdictText(v, coverageOf(run).share)}</td></tr>`;
   }).reverse().join("");
   table.tBodies[0].querySelectorAll("tr").forEach((row) => row.addEventListener("click", () => {
     const run = runs[Number(row.dataset.index)];

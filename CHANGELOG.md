@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The simulator's verdict says how many axes it covers when the recording left some
+  unjudged: "PASS · 5/6 axes", outlined instead of solid green, with the missing axes named.
+  The runs table and the sweeps show the same share.
+  - Fixed: camera-lidar's translation, which that pair never judges, was labelled "Not
+    judged on this recording". It is "by design" again.
+
 - `calibrex check`'s lidar-lidar pair now also refits each estimate against the single
   nearest reference scan (map half window 0, where the reference odometry cancels). Each
   DoF's shift between the two windows counts in its reported std
