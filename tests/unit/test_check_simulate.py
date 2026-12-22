@@ -466,6 +466,15 @@ def test_radar_imu_estimates_a_clock_offset_and_still_judges_the_mounting() -> N
     assert reply["simulation"]["truth"]["time_offset_s"] == 0.05
 
 
+def test_radar_imu_does_not_claim_a_clock_offset_beyond_its_search() -> None:
+    reply = _run(offset_s=0.12)
+    item = _pair(reply)
+    assert item["verdict"] == "pass"  # the mounting axes stay right, with wider tolerances
+    assert item["time_offset"]["status"] == "unobservable"
+    assert "edge of its +/-100 ms search" in item["time_offset"]["note"]
+    assert "edge of its +/-100 ms search" in reply["text"]
+
+
 def test_a_clock_offset_costs_lidar_lidar_an_axis_and_hides_an_error_on_it() -> None:
     # the pair trusts the stamps: on 40 s, 50 ms leaves yaw unjudged, so a 2 deg yaw error
     # goes unseen (the pass must not claim yaw)

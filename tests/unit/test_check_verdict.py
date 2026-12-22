@@ -318,6 +318,27 @@ def test_ins_prior_constrained_axis_is_unchecked_as_a_prior() -> None:
     assert "prior" in (estimate.unchecked_reason or "")
 
 
+@pytest.mark.parametrize("estimate_s", [0.1, -0.09999999999999999])
+def test_a_time_offset_at_the_edge_of_its_search_is_not_estimated(estimate_s: float) -> None:
+    record = InsLidarDofRecord(
+        name="time_offset",
+        unit="s",
+        value=estimate_s,
+        std_analytic=0.0019,
+        std_jackknife=0.0019,
+        std_reported=0.0019,
+        status="estimated",
+    )
+
+    pinned = time_offset_of([record], estimate_s, 0.1, "the pair's own note")
+    inside = time_offset_of([record], 0.0992, 0.1, "the pair's own note")
+
+    assert pinned is not None and pinned.status == "unobservable"
+    assert "edge of its +/-100 ms search" in pinned.note
+    assert inside is not None and inside.status == "estimated"
+    assert inside.note == "the pair's own note"
+
+
 def test_time_offset_of_maps_a_prior_status_to_unobservable() -> None:
     record = InsLidarDofRecord(
         name="time_offset",
@@ -329,6 +350,6 @@ def test_time_offset_of_maps_a_prior_status_to_unobservable() -> None:
         status="prior",
     )
 
-    offset = time_offset_of([record], 0.004)
+    offset = time_offset_of([record], 0.004, 0.2)
 
     assert offset is not None and offset.status == "unobservable"

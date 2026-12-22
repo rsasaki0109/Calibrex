@@ -268,6 +268,7 @@ def test_a_time_offset_note_beyond_the_default_is_printed_under_it(
         time_offset=estimators.time_offset_of(
             [SimpleNamespace(name="time_offset", std_reported=0.0004, status="estimated")],
             -0.0031,
+            0.1,
             estimators.IMU_LIDAR_TIME_OFFSET_NOTE,
         ),
     )
@@ -363,7 +364,12 @@ def test_a_disputed_axis_is_named_without_changing_the_verdict(
     run = _run((0.0, 0.0, 0.0))
     axes = list(run.estimates)
     axes[0] = AxisEstimate(
-        "roll", "deg", 0.0, 0.3, False, "the cross-beam-alone fit differs by 3.15 deg",
+        "roll",
+        "deg",
+        0.0,
+        0.3,
+        False,
+        "the cross-beam-alone fit differs by 3.15 deg",
         "edge_disagreement",
     )
     axes[2] = AxisEstimate("yaw", "deg", 0.0, 3.0, False, "x", "unobservable")
