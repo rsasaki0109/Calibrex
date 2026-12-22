@@ -1693,9 +1693,27 @@ offset 0):
 Two spinning LiDARs mostly cancel, because each sweeps all directions; a LiDAR that looks one
 way does not. In 23 swept recordings with matching clocks the corrected fit raised no note.
 
-**The estimate itself does not use the target's times.** The map also holds the reference
+**By default the estimate does not use the target's times.** The map also holds the reference
 scans as given; only the odometry behind it is deskewed. On these rigs the sweep moves the
 axes by up to 0.13 deg and 1.1 cm, inside the tolerances (0.5 deg, 2 cm or more).
+
+`--lidar-lidar-deskew both` corrects the estimate as well: every map and target point goes
+where the odometry was at its capture time. It needs the time field in both clouds and skips
+the pair without them. Estimate errors on the simulated rig with 0.1 s sweeps (one run each,
+largest rotation and translation error over the judged axes):
+
+| Second LiDAR | Recording | `auto` | `both` |
+|---|---|---:|---:|
+| spinning | 10 s, seed 1 | 0.06 deg, 0.72 cm | 0.07 deg, 0.07 cm |
+| spinning | 20 s, seed 0 | 0.06 deg, 0.67 cm | 0.09 deg, 0.10 cm |
+| solid-state | 20 s, seed 0 | 0.12 deg, 1.07 cm | 0.02 deg, 0.19 cm |
+| solid-state | 20 s, seed 1 | 0.13 deg, 0.96 cm | 0.01 deg, 0.12 cm |
+| solid-state | 20 s, seed 2 | 0.12 deg, 1.12 cm | 0.01 deg, 0.13 cm |
+
+- It does not make more axes observable. The solid-state LiDAR leaves pitch (sometimes roll)
+  unjudged on 20 s in this room with sweeps, with corrected sweeps and with snapshots alike.
+- It is off by default because it moves the estimate that verdicts rest on, and it has not
+  been run on real recordings.
 
 A 50 ms offset on 10 s of data is missed or underestimated (19 and 25 ms in two prototype
 runs). The probe has not been run on real recordings. It adds roughly half to all of the

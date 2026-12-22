@@ -284,6 +284,18 @@ def test_reference_with_time_is_deskewed_and_a_target_without_time_is_fine(
     assert not any("rigid" in note for note in run.notes)
 
 
+def test_both_corrects_the_target_too_and_needs_its_times(monkeypatch: pytest.MonkeyPatch) -> None:
+    controls = RunControls(lidar_lidar_deskew="both")
+    run, seen = _run_lidar_lidar(monkeypatch, controls, {"/a": True, "/b": True})
+    assert seen[0]["options"].sweep_correction and seen[0]["target_time"] == ("t", "offset_s")
+    assert run.deskew == "constant_velocity"
+    assert any("at its own capture time" in note for note in run.notes)
+    # a missing field skips the pair instead of quietly judging uncorrected scans
+    for times in ({"/a": True, "/b": False}, {"/a": False, "/b": True}):
+        with pytest.raises(CheckSkipError, match="no usable per-point time field"):
+            _run_lidar_lidar(monkeypatch, controls, times)
+
+
 def test_reference_without_time_runs_rigid_with_the_rigid_floors(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

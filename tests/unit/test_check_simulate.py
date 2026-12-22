@@ -520,6 +520,30 @@ def test_a_sweep_is_not_reported_as_a_clock_offset() -> None:
     assert item["time_offset"]["note"] == "reported only; not judged"
 
 
+def test_correcting_the_sweeps_takes_their_bias_out_of_the_estimate(tmp_path: Path) -> None:
+    from calibrex.check import lidar_rig
+    from calibrex.cli.main import main
+
+    rig = lidar_rig.synthetic_lidar_rig(duration_s=10.0, seed=1, sweep_s=0.1)
+    bag = lidar_rig.write_lidar_bag(rig, tmp_path)
+    frames = lidar_rig.write_lidar_frames(*lidar_rig.true_extrinsic(), tmp_path / "tf.yaml")
+
+    def errors(mode: str) -> dict[str, float]:
+        out = tmp_path / f"{mode}.json"
+        flags = ["--tf", str(frames), "--output", str(out), "--no-cache", "--fail-on", "never"]
+        assert main(["check", str(bag), *flags, "--lidar-lidar-deskew", mode]) == 0
+        artifact = json.loads(out.read_text(encoding="utf-8"))
+        assert artifact["options"]["lidar_lidar_deskew"] == mode
+        (item,) = [p for p in artifact["pairs"] if p["pair"] == "lidar-lidar"]
+        assert item["verdict"] == "pass" and len(item["axes"]) == 6
+        return {axis["name"]: abs(axis["candidate_error"]) for axis in item["axes"]}
+
+    given, corrected = errors("auto"), errors("both")
+    assert given["x"] > 0.005 and given["y"] > 0.004  # metres, on a correct mounting
+    assert max(corrected[axis] for axis in ("x", "y", "z")) < 0.002
+    assert max(corrected[axis] for axis in ("roll", "pitch", "yaw")) < 0.1
+
+
 def test_a_clock_offset_is_still_found_through_the_sweeps() -> None:
     reply = _run(pair="lidar-lidar", duration_s=10.0, seed=1, sweep_s=0.1, offset_s=0.1)
     offset = _pair_named(reply, "lidar-lidar")["time_offset"]
