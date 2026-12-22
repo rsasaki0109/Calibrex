@@ -5,7 +5,9 @@
 - `--lidar-lidar-deskew both` corrects scan sweeps in the lidar-lidar estimate itself: every
   map and target point is placed at its own capture time. It needs per-point times in both
   clouds. On simulated 0.1 s sweeps the largest translation error fell from 0.7-1.1 cm to
-  0.1-0.2 cm. Off by default: `auto` is unchanged, and `both` has not been run on real data.
+  0.1-0.2 cm. Off by default: `auto` is unchanged.
+  - Post hoc on five spent GrandTour missions (Hesai and MID360): the held-out residual fell
+    on all five, but a map-free check preferred the corrected mounting on only one of them.
 - The simulator's Two LiDARs rig can record 0.1 s sweeps instead of snapshots ("One scan
   takes"): each beam fires from where the rig then is, and the points carry their times.
 - `check`'s lidar-lidar pair reports the clock offset between the two LiDARs (`time_offset`,
@@ -17,7 +19,9 @@
     time, so a scan's 0.1 s sweep is not taken for a clock offset. Simulated with matching
     clocks: a solid-state second LiDAR read 37 ms early as rigid scans and 13 ms (no note)
     with its point times. Without the times, the note says to check the stamping too.
-  - Tested in simulation only, not on real recordings.
+  - Post hoc on the same missions with the Livox stamps moved by 100 ms: the note appeared in
+    8 of 10 runs on 30 s and 10 of 10 on 100 s. With the stamps as recorded it appeared in 0
+    of 5 runs on 30 s and 1 of 5 on 200 s (33 ms, probably a false alarm).
   - The fit is in the pair's evidence as `clock_offset_probe` (optional schema field). The pair
     takes up to about twice as long on 10-20 s recordings.
 - Fixed: `check` no longer reports a clock offset as estimated when the fit stopped at the edge

@@ -1,0 +1,240 @@
+schema_version: slac.lidar_lidar_extrinsic/v0.1
+method: map_registration/v0.1
+solver_status: converged
+policy_status: pass
+policy_reasons:
+- every DoF is estimated and held-out blocks detect every control
+calibrated_dofs:
+- roll
+- pitch
+- yaw
+- x
+- y
+- z
+transform:
+  parent_frame: /hesai_points
+  child_frame: /livox_points
+  translation_m:
+  - -0.0052774530636075685
+  - 0.006969001659405938
+  - 0.1061030449964377
+  rotation_quat_xyzw:
+  - 0.7079142854327908
+  - -0.7062975081624661
+  - 0.00024305564598755763
+  - -0.0010655363088417815
+dofs:
+- name: roll
+  unit: deg
+  value: -179.89389060841563
+  std_analytic: 0.0008652840344085483
+  std_jackknife: 0.01620223878135993
+  std_systematic: 0.018335047549566615
+  std_reported: 0.018335047549566615
+  status: estimated
+  reference_value: -179.8874555415296
+  error_to_reference: 0.06652368790879365
+  known_bad_control:
+    amount: 1.0
+    unit: deg
+    holdout_delta_chi2: 355566.3359426833
+    detected: true
+- name: pitch
+  unit: deg
+  value: 0.0665230592572199
+  std_analytic: 0.0006868510702611528
+  std_jackknife: 0.013675885996315168
+  std_systematic: 0.014981539284541406
+  std_reported: 0.014981539284541406
+  status: estimated
+  reference_value: -1.5231040118648082e-05
+  error_to_reference: 0.006584306559424362
+  known_bad_control:
+    amount: 1.0
+    unit: deg
+    holdout_delta_chi2: 503269.7636868055
+    detected: true
+- name: yaw
+  unit: deg
+  value: -89.8689333081893
+  std_analytic: 0.0014692824614897329
+  std_jackknife: 0.008608018028250446
+  std_systematic: 0.003899890522483573
+  std_reported: 0.008608018028250446
+  status: estimated
+  reference_value: -89.87401832340548
+  error_to_reference: 0.0050887494896715586
+  known_bad_control:
+    amount: 1.0
+    unit: deg
+    holdout_delta_chi2: 90551.63154640049
+    detected: true
+- name: x
+  unit: m
+  value: -0.0052774530636075685
+  std_analytic: 0.0002209243858209274
+  std_jackknife: 0.0029771166261157254
+  std_systematic: 0.00021780384235091377
+  std_reported: 0.0029771166261157254
+  status: estimated
+  reference_value: 0.0006354389523680372
+  error_to_reference: -0.005912892015975606
+  known_bad_control:
+    amount: 0.05
+    unit: m
+    holdout_delta_chi2: 11136.734580473974
+    detected: true
+- name: y
+  unit: m
+  value: 0.006969001659405938
+  std_analytic: 0.00027930785729854104
+  std_jackknife: 0.0029748890056733148
+  std_systematic: 0.0002750314249495619
+  std_reported: 0.0029748890056733148
+  status: estimated
+  reference_value: 0.013204846660005215
+  error_to_reference: -0.006235845000599277
+  known_bad_control:
+    amount: 0.05
+    unit: m
+    holdout_delta_chi2: 404.7984574078582
+    detected: true
+- name: z
+  unit: m
+  value: 0.1061030449964377
+  std_analytic: 0.00011018449715379094
+  std_jackknife: 0.0021838053994555004
+  std_systematic: 0.0019580515787274294
+  std_reported: 0.0021838053994555004
+  status: estimated
+  reference_value: 0.09890198650776508
+  error_to_reference: 0.0072010584886726264
+  known_bad_control:
+    amount: 0.05
+    unit: m
+    holdout_delta_chi2: 96668.04710614914
+    detected: true
+residual_sigma_m: 0.03732488951665669
+holdout_median_residual_m: 0.02434640731142019
+reference_holdout_delta_chi2: 1233.792276748456
+samples:
+  reference_scans: 2001
+  samples: 199
+  train_samples: 130
+  holdout_samples: 69
+  train_correspondences: 189217
+  holdout_correspondences: 108094
+time_offset: null
+clock_offset_probe:
+  value_s: 0.007363712906589218
+  std_jackknife_s: 0.00860422880328586
+  at_search_edge: false
+  search_half_width_s: 0.2
+  search_step_s: 0.05
+  sweep_corrected: true
+  samples: 60
+  profile:
+  - offset_s: -0.2
+    train_cost_per_point: 15.258084949664251
+  - offset_s: -0.15000000000000002
+    train_cost_per_point: 15.053074696266307
+  - offset_s: -0.1
+    train_cost_per_point: 14.969234703386725
+  - offset_s: -0.05
+    train_cost_per_point: 14.816838290750109
+  - offset_s: 0.0
+    train_cost_per_point: 14.658157496563936
+  - offset_s: 0.05
+    train_cost_per_point: 14.744629034936407
+  - offset_s: 0.1
+    train_cost_per_point: 14.888009914054084
+  - offset_s: 0.15000000000000002
+    train_cost_per_point: 15.048296479104057
+  - offset_s: 0.2
+    train_cost_per_point: 15.427911299160906
+  transform:
+    parent_frame: /hesai_points
+    child_frame: /livox_points
+    translation_m:
+    - -0.00582042179951481
+    - 0.008092620431874956
+    - 0.10645579173983938
+    rotation_quat_xyzw:
+    - 0.7080532385479278
+    - -0.7061584703084552
+    - -1.5688022323379652e-05
+    - -0.0009088164278924735
+train_blocks:
+- 0
+- 2
+- 3
+- 5
+- 6
+- 8
+- 9
+- 11
+- 12
+- 14
+- 15
+- 17
+- 18
+holdout_blocks:
+- 1
+- 4
+- 7
+- 10
+- 13
+- 16
+- 19
+jackknife_fits: 8
+options:
+  sample_every_scans: 10
+  map_half_window_scans: 5
+  block_duration_s: 10.0
+  holdout_every: 3
+  jackknife_groups: 8
+  rotation_control_deg: 1.0
+  translation_control_m: 0.05
+  detection_delta_chi2: 9.0
+  observable_rotation_std_deg: 0.1
+  observable_translation_std_m: 0.02
+  voxel_size_m: 0.2
+  max_correspondence_m: 0.5
+  huber_m: 0.05
+  iterations: 30
+  sensitivity_half_window_scans: 0
+  sweep_correction: true
+  clock_offset_probe_s: 0.2
+reference: deployed candidate calibration (T_reference_target)
+limitations:
+- The reference LiDAR's odometry supplies the map; its drift over the map window adds
+  noise to every sample.
+- 'The clock offset between the two LiDARs is not estimated; both clouds are matched
+  at their header times. (A clock_offset_probe, if present, is a diagnostic: it does
+  not change the estimate.)'
+- The reference transform, if given, is a comparison, not ground truth.
+- Every map and target point was placed at its capture time by the reference odometry,
+  interpolated between scans (linear in translation, geodesic in rotation); motion
+  faster than the scan rate is not resolved, and a wrong per-point time misplaces
+  its point.
+provenance:
+  generator: calibrex.evaluation.lidar_lidar_map
+  generator_version: 0.6.5
+  git_commit: b2df87a91
+  command:
+  - calibrex
+  - check
+  - /tmp/claude-0/s/405852309679/scratchpad/gt/2024-11-14-13-45-37/bag
+  - lidar-lidar
+  - /hesai_points
+  - /livox_points
+  dataset_family: calibrex-check
+  sequence_ids:
+  - bag
+  reference_topic: /hesai_points
+  target_topic: /livox_points
+  input_sha256: 7e07107e2a31dbf988c869153fbda13bd0ec52e8f6b55c40e078491f7d7927d6
+  input_digest_scope: bag metadata.yaml in full; bag databases by size and first 64
+    MiB
+  dataset_license: user-provided
+  created_at: '2026-12-22T17:41:47.325619+00:00'

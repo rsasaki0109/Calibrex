@@ -111,6 +111,58 @@ this is resolved. An audit would need either:
 - the maintainers' answer;
 - a reference that the same-time check accepts.
 
+## Post hoc: check's sweep correction and clock note
+
+*Post hoc*, on the development mission and the four spent v1 missions. It changes no verdict.
+`calibrex check` ran on Hesai → MID360 with the development estimate above as the candidate,
+once as by default (`auto`) and once with `--lidar-lidar-deskew both`, which places every map
+and target point at its own capture time. There is no ground truth for the mounting here.
+
+Two criteria for `both` were fixed before any result was read: a lower held-out residual on
+at least 4 of 5 missions, and a smaller spread across missions (one rig) on at least 4 of 6
+axes. Both hold.
+
+| Mission (first 200 s) | Held-out median, `auto` → `both` | Same-time scans, `auto` → `both` | Scans where `both` is lower |
+| --- | ---: | ---: | ---: |
+| 2024-11-02-17-43-10 | 19.3 → 14.5 mm | 21.2 → 21.3 mm | 17/40 |
+| 2024-11-03-07-52-45 | 23.9 → 22.5 mm | 23.5 → 23.4 mm | 23/40 |
+| 2024-11-04-13-07-13 | 27.7 → 23.9 mm | 29.5 → 29.1 mm | 21/40 |
+| 2024-11-11-12-42-47 | 36.5 → 31.0 mm | 27.3 → 25.9 mm | 37/40 |
+| 2024-11-14-13-45-37 | 27.5 → 24.4 mm | 31.4 → 31.5 mm | 21/40 |
+
+| Spread over the five missions (max − min) | roll | pitch | yaw | x | y | z |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `auto` | 0.10° | 0.22° | 0.51° | 1.0 cm | 1.8 cm | 2.6 cm |
+| `both` | 0.04° | 0.22° | 0.41° | 0.8 cm | 1.1 cm | 2.2 cm |
+
+- **The held-out residual also falls because the map is sharper,** not only because the
+  mounting is better. So a third check was added after seeing those results: 40 pairs of
+  single scans per mission, without map or odometry. It prefers the `both` mounting clearly on
+  one mission and cannot tell the two apart on the other four.
+- **Verdicts agree:** all ten runs pass. `auto` left y unjudged on 2024-11-14-13-45-37;
+  `both` judged all six axes.
+- `both` therefore stays opt-in.
+
+**The clock note.** The MID360's stamps and point times were moved by ±100 ms, a known error:
+
+| Recording used | Note shown | Estimated size of the shift |
+| --- | ---: | ---: |
+| 30 s, shifted | 8 of 10 | 54–133 ms |
+| 100 s, shifted | 10 of 10 | 82–129 ms |
+| 30 s, as recorded | 0 of 5 | up to 14 ms |
+| 200 s, as recorded | 1 of 5 | up to 39 ms |
+
+- The two misses (−68 ± 31 and −54 ± 22 ms) had a std too large to report an offset.
+- The one note without a shift says 33 ± 9 ms on 2024-11-04-13-07-13. It is probably a false
+  alarm: the first 30 s of that recording read 1 ± 4 ms, and 40 s parts from 40 s on read
+  36 ± 17, −7 ± 16, −2 ± 6 and −15 ± 11 ms. One fixed offset does not explain these. The
+  reported std is then too small, and the cause is not found.
+
+Every run is in
+[`check_deskew.json`](../assets/grand_tour_lidar_lidar/post_hoc/check_deskew.json), and the ten
+200 s estimates are the `*_check_auto.yaml` and `*_check_both.yaml` files next to it. They come
+from `tools/grand_tour_check_deskew.py`.
+
 ## What this does not show
 
 - That the per-point mode helps a sparse L1. The MID360 here gives about 12,000 points per
