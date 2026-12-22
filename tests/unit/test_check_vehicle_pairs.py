@@ -9,6 +9,7 @@ failed by every pair that involves the LiDAR and not by the pair that does not.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -113,6 +114,37 @@ def test_true_mounts_pass_on_every_vehicle_pair(good_artifact: Any) -> None:
     assert [(a.name, a.reason_code) for a in ins.unchecked_axes] == [("z", "unobservable")]
     assert ins.coverage == "partial"
     assert artifact.overall_verdict == "pass"
+
+
+def test_a_clock_offset_beyond_the_search_is_not_blamed_on_the_mounting(
+    tmp_path: Path, simulation: vf.Simulation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression: at a 210 ms offset ins-lidar still judged x and called the offset estimated.
+
+    Its search stops at 200 ms; the rest goes into the lever arm (speed x time), with a std
+    that does not cover it when the motion is known to millimetres.
+    """
+
+    bag = vf.write_vehicle_bag(tmp_path / "bag", simulation)
+
+    def ins(offset_s: float) -> CheckPairRecord:
+        track = vf.lidar_track(simulation)
+        late = replace(track, times_s=tuple(t - offset_s for t in track.times_s))
+        monkeypatch.setattr(vehicle_inputs, "read_lidar_odometry", lambda *_a, **_k: late)
+        out = tmp_path / f"{offset_s:g}"
+        return pair(run_check(bag, out, pairs=("ins-lidar",)), "ins-lidar")
+
+    inside, beyond = ins(0.15), ins(0.21)
+    assert inside.verdict == "pass"
+    assert {"x", "y"} <= {a.name for a in inside.axes}
+    assert inside.time_offset is not None and inside.time_offset.status == "estimated"
+    assert abs(inside.time_offset.estimate_s - 0.15) < 0.005
+
+    assert beyond.verdict == "pass"
+    assert {a.name for a in beyond.axes} == {"roll", "pitch", "yaw"}
+    reasons = {a.name: a.reason for a in beyond.unchecked_axes}
+    assert "edge of its +/-200 ms search" in reasons["x"]
+    assert beyond.time_offset is not None and beyond.time_offset.status == "unobservable"
 
 
 def test_estimates_are_in_the_documented_conventions(good_artifact: Any) -> None:

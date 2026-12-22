@@ -354,13 +354,35 @@ estimator recovers the offset to the microsecond.
 """
 
 
+def time_offset_at_bound(estimate_s: float, bound_s: float) -> bool:
+    """Whether a clock-offset fit stopped at the edge of its ``+/- bound_s`` search.
+
+    Such a value is where the search ended, not an optimum: the true offset may lie beyond.
+    """
+
+    return abs(estimate_s) >= bound_s - 1e-6
+
+
 def time_offset_of(
-    records: Sequence[Any], estimate_s: float, note: str | None = None
+    records: Sequence[Any], estimate_s: float, bound_s: float, note: str | None = None
 ) -> CheckTimeOffset | None:
-    """The clock-offset record of a rotation artifact (``note`` replaces the default note)."""
+    """The clock-offset record of a rotation artifact (``note`` replaces the default note).
+
+    An offset at the edge of the estimator's ``+/- bound_s`` search is ``unobservable``
+    whatever its std: the std is the spread around the edge, not around the true offset.
+    """
 
     for record in records:
         if record.name == "time_offset":
+            if time_offset_at_bound(estimate_s, bound_s):
+                return CheckTimeOffset(
+                    estimate_s=float(estimate_s),
+                    std_s=float(record.std_reported),
+                    status="unobservable",
+                    note="reported only; not judged. The fit stopped at the edge of its "
+                    f"+/-{bound_s * 1e3:g} ms search, so the true offset may be larger: "
+                    "check the sensors' time synchronization",
+                )
             return CheckTimeOffset(
                 estimate_s=float(estimate_s),
                 std_s=float(record.std_reported),
@@ -737,6 +759,7 @@ def run_imu_lidar(ctx: PairContext) -> EstimatorRun:
         time_offset=time_offset_of(
             rotation.dofs,
             rotation.time_offset_s,
+            imu_lidar_run_options(deskew).solver.time_offset_bound_s,
             IMU_LIDAR_TIME_OFFSET_NOTE if deskew == "gyro" else None,
         ),
         notes=tuple(notes),
@@ -1289,7 +1312,9 @@ def run_camera_imu(ctx: PairContext) -> EstimatorRun:
         policy_reasons=tuple(artifact.policy_reasons),
         estimates=tuple(estimates),
         compared=candidate,
-        time_offset=time_offset_of(artifact.dofs, artifact.time_offset_s),
+        time_offset=time_offset_of(
+            artifact.dofs, artifact.time_offset_s, run_options.evaluation.solver.time_offset_bound_s
+        ),
         notes=(
             f"intrinsics: {intrinsics_source}",
             stride_note,
@@ -1997,6 +2022,7 @@ def run_ins_lidar(ctx: PairContext) -> EstimatorRun:
         rebase=lambda hit: hit,
     )
     estimates: list[AxisEstimate]
+    bound_s = options.solver.time_offset_bound_s
     transform = artifact.transform
     solved = transform is not None and artifact.solver_status == "converged"
     if transform is not None:
@@ -2008,6 +2034,21 @@ def run_ins_lidar(ctx: PairContext) -> EstimatorRun:
             candidate[:3, 3],
             transform.translation_m,
         )
+        if time_offset_at_bound(artifact.time_offset_s or 0.0, bound_s):
+            # On a moving vehicle the offset the search could not reach goes into the
+            # translation (speed x time), and its std need not cover that.
+            estimates = [
+                replace(
+                    item,
+                    estimated=False,
+                    unchecked_reason="the clock offset stopped at the edge of its "
+                    f"+/-{bound_s * 1e3:g} ms search; an offset beyond it shifts this axis",
+                    unchecked_code="unobservable",
+                )
+                if item.unit == "m" and item.estimated
+                else item
+                for item in estimates
+            ]
     else:
         estimates = [
             _unestimated(item)
@@ -2021,7 +2062,7 @@ def run_ins_lidar(ctx: PairContext) -> EstimatorRun:
         estimates=estimates,
         compared=candidate,
         solved=solved,
-        time_offset=time_offset_of(artifact.dofs, artifact.time_offset_s or 0.0),
+        time_offset=time_offset_of(artifact.dofs, artifact.time_offset_s or 0.0, bound_s),
         notes=(
             f"INS pose from {ins_topic}, LiDAR odometry on {lidar_topic} ({_RIGID_SWEEP_NOTE})",
             "an axis constrained only by a prior or by nothing is listed as unchecked",
@@ -2121,7 +2162,9 @@ def run_lidar_wheel(ctx: PairContext) -> EstimatorRun:
         ),
         compared=candidate,
         solved=artifact.rotation_quat_xyzw is not None,
-        time_offset=time_offset_of(artifact.parameters, artifact.time_offset_s or 0.0),
+        time_offset=time_offset_of(
+            artifact.parameters, artifact.time_offset_s or 0.0, options.solver.time_offset_bound_s
+        ),
         notes=(
             f"wheel speed (linear.x) and yaw rate (angular.z) from {wheel_topic} ({wheel_type}); "
             f"LiDAR odometry on {lidar_topic} ({_RIGID_SWEEP_NOTE})",
@@ -2368,7 +2411,9 @@ def run_gnss_lidar(ctx: PairContext) -> EstimatorRun:
         policy_reasons=tuple(artifact.policy_reasons),
         estimates=tuple(estimates),
         compared=invert_transform(ctx.candidate),
-        time_offset=time_offset_of(artifact.dofs, artifact.time_offset_s),
+        time_offset=time_offset_of(
+            artifact.dofs, artifact.time_offset_s, run_options.solver.time_offset_bound_s
+        ),
         deskew=deskew,
         notes=(
             f"GNSS from NavSatFix {gnss_topic}; "
@@ -3348,7 +3393,9 @@ def run_radar_imu(ctx: PairContext) -> EstimatorRun:
         policy_reasons=tuple(artifact.policy_reasons),
         estimates=tuple(estimates),
         compared=candidate,
-        time_offset=time_offset_of(artifact.dofs, artifact.time_offset_s),
+        time_offset=time_offset_of(
+            artifact.dofs, artifact.time_offset_s, options.max_time_offset_s
+        ),
         notes=tuple(notes),
     )
 

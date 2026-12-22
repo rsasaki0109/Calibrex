@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Fixed: `check` no longer reports a clock offset as estimated when the fit stopped at the edge
+  of its search. radar-imu, imu-lidar and camera-imu search +/-100 ms, ins-lidar and gnss-lidar
+  +/-200 ms, lidar-wheel_odometry +/-300 ms. A true 120 ms read "100.0 +- 1.9 ms (estimated)";
+  it is now `unobservable`, with a note that the true offset may be larger.
+  - ins-lidar also leaves x, y and z unjudged then, since the offset the search cannot reach
+    goes into them. On simulated motion with millimetre noise, a 210 ms offset moved the
+    estimator's x by 6.5 cm with a 5 mm std, over three times its 2 cm tolerance.
+  - lidar-wheel_odometry no longer crashes on an offset far beyond its search.
 - The simulator injects a clock offset between the two sensors (up to 200 ms) in every pair.
   - radar-imu estimates the offset itself, within its +/-100 ms search, and still judges the
     mounting.

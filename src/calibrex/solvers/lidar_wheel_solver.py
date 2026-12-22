@@ -267,7 +267,9 @@ def _yaw_rate_offset_scan(
 
     rates = np.array([item.angular_rate_rps for item in moving]) @ base.T
     middle = np.array([0.5 * (item.start_s + item.end_s) for item in moving])
-    candidates = np.arange(-opts.time_offset_bound_s, opts.time_offset_bound_s + step_s, step_s)
+    bound = opts.time_offset_bound_s
+    # arange can step past the bound, and the fit refuses a start outside it
+    candidates = np.clip(np.arange(-bound, bound + step_s, step_s), -bound, bound)
     costs = [
         float(np.sum((rates[:, 2] - wheel.at(middle + offset)[1]) ** 2)) for offset in candidates
     ]

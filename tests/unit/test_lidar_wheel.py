@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -104,6 +105,16 @@ def test_an_upside_down_lidar_on_a_slow_robot() -> None:
     assert np.degrees(error) < 0.2
     assert result.speed_scale == pytest.approx(SCALE, abs=0.01)
     assert result.time_offset_s == pytest.approx(OFFSET, abs=0.02)
+
+
+def test_an_offset_beyond_the_search_stops_at_its_edge(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Regression: the coarse scan's last step overshot the bound and the fit refused it."""
+
+    monkeypatch.setattr(sys.modules[__name__], "OFFSET", 0.6)
+    times, poses, wheel = drive()
+    result = solve_lidar_wheel(motions_from_poses(times, poses), wheel)
+
+    assert result.time_offset_s == pytest.approx(LidarWheelOptions().time_offset_bound_s, abs=1e-6)
 
 
 def test_parse_wheel_csv_accepts_headers_and_sorts() -> None:
