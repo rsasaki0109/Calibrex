@@ -2,13 +2,18 @@
 
 ## Unreleased
 
+- The simulator's Two LiDARs rig can record 0.1 s sweeps instead of snapshots ("One scan
+  takes"): each beam fires from where the rig then is, and the points carry their times.
 - `check`'s lidar-lidar pair reports the clock offset between the two LiDARs (`time_offset`,
   +/-200 ms search). Its axes and verdict still trust the stamps, but when the offset is clear
   the report says which axis it moves: on a simulated 10 s recording with a correct mounting
   and a 100 ms offset, yaw warns at 0.70 deg, and the note gives 0.02 deg with the offset
   corrected. A real 2 deg yaw error gets no such note.
-  - A cloud stamped at the start of its sweep reads about half a sweep early with perfect
-    clocks; the note says so. Tested on simulated snapshots only, not on real recordings.
+  - When both clouds have per-point times, the fit places every point at its own capture
+    time, so a scan's 0.1 s sweep is not taken for a clock offset. Simulated with matching
+    clocks: a solid-state second LiDAR read 37 ms early as rigid scans and 13 ms (no note)
+    with its point times. Without the times, the note says to check the stamping too.
+  - Tested in simulation only, not on real recordings.
   - The fit is in the pair's evidence as `clock_offset_probe` (optional schema field). The pair
     takes up to about twice as long on 10-20 s recordings.
 - Fixed: `check` no longer reports a clock offset as estimated when the fit stopped at the edge

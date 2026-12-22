@@ -284,13 +284,15 @@ def collect_map_samples(
     odometry_backend: OdometryBackend = "cpu",
     _odometry_execution: dict[str, Any] | None = None,
     _sensitivity: list[MapSample] | None = None,
-    _trajectory: list[ReferenceTrajectory] | None = None,
+    _probe: list[ClockProbeInputs] | None = None,
+    _probe_target_time: tuple[str, PointTimeEncoding] | None = None,
 ) -> tuple[list[MapSample], int]:
     """Run the reference odometry, then build one sample per strided target scan.
 
     With ``options.sensitivity_half_window_scans`` set, ``_sensitivity`` receives the
-    same samples with that map half window.  ``_trajectory`` receives the reference
-    odometry's poses (without its scans).
+    same samples with that map half window.  ``_probe`` receives the
+    inputs of :func:`probe_clock_offset`; ``_probe_target_time`` is the target's own
+    per-point time, which only the probe uses.
 
     ``point_time_field``/``point_time_encoding`` describe the reference LiDAR's
     per-point time; the target uses the same unless ``target_point_time_field``
@@ -324,6 +326,7 @@ def collect_map_samples(
         _odometry_execution["odometry_options"] = asdict(opts.odometry)
     scans: list[NDArray[np.float32]] = []
     times: list[float] = []
+    scan_offsets: list[FloatArray | None] = []
     first: float | None = None
     reference_scan_stream = iter_livox_points(
         bag, profile(reference_topic), max_seconds=max_seconds
@@ -339,24 +342,26 @@ def collect_map_samples(
         local = preprocess_scan(points[finite], opts.preprocess)
         scans.append((local @ pose[:3, :3].T + pose[:3, 3]).astype(np.float32))
         times.append(time_s)
+        if _probe is not None and _probe_target_time is not None:
+            scan_offsets.append(_voxel_offsets(points, offsets, opts.preprocess, len(local)))
     if first is None:
         raise ValueError(f"{bag} has no scans on {reference_topic}")
     poses = odometry.poses
     reference_times = np.asarray(times)
-    if _trajectory is not None and np.all(np.diff(reference_times) > 0.0):
-        nothing = np.empty((0, 3), dtype=np.float32)
-        _trajectory.append(
-            ReferenceTrajectory(
-                reference_times, np.asarray(poses[: len(times)]), (nothing,) * len(times), first
-            )
-        )
     half = opts.map_half_window_scans
     samples: list[MapSample] = []
     emit_stage(f"target scans against the reference map ({target_topic})")
-    target_scans = iter_livox_points(
-        bag, profile(target_topic, target=True), max_seconds=max_seconds
-    )
-    for index, (time_s, points, _) in enumerate(target_scans):
+    target_profile = profile(target_topic, target=True)
+    if _probe is not None and _probe_target_time is not None and opts.deskew != "none":
+        target_profile = replace(
+            target_profile,
+            point_time_field=_probe_target_time[0],
+            point_time_encoding=_probe_target_time[1],
+        )
+    centers: list[int] = []
+    target_offsets: list[FloatArray | None] = []
+    target_scans = iter_livox_points(bag, target_profile, max_seconds=max_seconds)
+    for index, (time_s, points, point_offsets) in enumerate(target_scans):
         if index % opts.sample_every_scans:
             continue
         nearest = int(np.argmin(np.abs(reference_times - time_s)))
@@ -380,6 +385,13 @@ def collect_map_samples(
                 ),
             )
         )
+        if _probe is not None:
+            centers.append(nearest)
+            target_offsets.append(
+                _voxel_offsets(
+                    points, point_offsets, opts.target_preprocess or opts.preprocess, len(target)
+                )
+            )
         other = opts.sensitivity_half_window_scans
         if _sensitivity is not None and other is not None and other != half:
             _sensitivity.append(
@@ -393,6 +405,16 @@ def collect_map_samples(
                     ).astype(np.float64),
                 )
             )
+    if _probe is not None and np.all(np.diff(reference_times) > 0.0):
+        nothing = np.empty((0, 3), dtype=np.float32)
+        trajectory = ReferenceTrajectory(
+            reference_times, np.asarray(poses[: len(times)]), (nothing,) * len(times), first
+        )
+        _probe.append(
+            _clock_probe_inputs(
+                trajectory, samples, centers, target_offsets, scans, scan_offsets, half
+            )
+        )
     return samples, len(scans)
 
 
@@ -731,6 +753,85 @@ def estimate_time_offset(
     )
 
 
+@dataclass(frozen=True)
+class ClockProbeInputs:
+    """What :func:`probe_clock_offset` fits: samples whose target scans it moves in time."""
+
+    trajectory: ReferenceTrajectory  # poses only, no scans
+    samples: tuple[MapSample, ...]
+    # Seconds after the stamp of every target point, per sample; None: rigid scans.
+    target_offsets_s: tuple[FloatArray, ...] | None
+
+
+def _voxel_offsets(
+    points: FloatArray, offsets_s: FloatArray | None, options: ScanOdometryOptions, count: int
+) -> FloatArray | None:
+    """Mean capture time of each of the ``count`` voxels ``preprocess_scan`` returned."""
+
+    if offsets_s is None:
+        return None
+    _, averaged = preprocess_timed_scan(points, offsets_s, options)
+    # Fewer voxels means points without a time: no correction rather than a misaligned one.
+    return averaged if averaged is not None and len(averaged) == count else None
+
+
+def _clock_probe_inputs(
+    trajectory: ReferenceTrajectory,
+    samples: Sequence[MapSample],
+    centers: Sequence[int],
+    target_offsets: Sequence[FloatArray | None],
+    scans: Sequence[NDArray[np.float32]],
+    scan_offsets: Sequence[FloatArray | None],
+    half: int,
+) -> ClockProbeInputs:
+    """At most ``PROBE_MAX_SAMPLES`` samples, motion-corrected when every point has a time.
+
+    A sweep is not a snapshot: a LiDAR that looks one way only sees its map about half a
+    sweep late, which reads as a clock offset. With per-point times in both clouds, the map's
+    points move to where the odometry was at their capture, and so do the target's.
+    """
+
+    chosen: Sequence[int] = range(len(samples))
+    if len(samples) > PROBE_MAX_SAMPLES:
+        chosen = [int(i) for i in np.linspace(0, len(samples) - 1, PROBE_MAX_SAMPLES)]
+    kept = [samples[index] for index in chosen]
+    offsets = [item for item in (target_offsets[index] for index in chosen) if item is not None]
+    needed = {
+        scan for index in chosen for scan in range(centers[index] - half, centers[index] + half + 1)
+    }
+    times = trajectory.times_s
+    corrected: dict[int, NDArray[np.float32]] = {}
+    if len(offsets) == len(kept) and scan_offsets:
+        for scan in needed:
+            captured = scan_offsets[scan]
+            if captured is None:
+                break
+            pose = trajectory.poses[scan]
+            local = (scans[scan] - pose[:3, 3]) @ pose[:3, :3]
+            at = trajectory.interpolate(np.clip(times[scan] + captured, times[0], times[-1]))
+            corrected[scan] = (np.einsum("nij,nj->ni", at[:, :3, :3], local) + at[:, :3, 3]).astype(
+                np.float32
+            )
+    if not needed or len(corrected) < len(needed):
+        return ClockProbeInputs(trajectory, tuple(kept), None)
+    moved = [
+        MapSample(
+            time_s=sample.time_s,
+            block=sample.block,
+            reference_pose=sample.reference_pose,
+            target_points=sample.target_points,
+            map_points=np.concatenate(
+                [
+                    corrected[scan]
+                    for scan in range(centers[index] - half, centers[index] + half + 1)
+                ]
+            ).astype(np.float64),
+        )
+        for index, sample in zip(chosen, kept, strict=True)
+    ]
+    return ClockProbeInputs(trajectory, tuple(moved), tuple(offsets))
+
+
 PROBE_STEP_S = 0.05
 PROBE_BLOCK_S = 2.0
 PROBE_MAX_SAMPLES = 60
@@ -738,28 +839,25 @@ PROBE_MAX_POINTS = 25_000  # over all samples; a short recording needs every poi
 
 
 def probe_clock_offset(
-    samples: Sequence[MapSample],
-    trajectory: ReferenceTrajectory,
+    inputs: ClockProbeInputs,
     initial: FloatArray,
     options: LidarLidarMapOptions,
     half_width_s: float,
     frames: tuple[str, str] = ("reference", "target"),
 ) -> LidarLidarClockOffsetProbe | None:
-    """The target clock offset that fits ``samples`` best, refitting the extrinsic for each.
+    """The target clock offset that fits ``inputs`` best, refitting the extrinsic for each.
 
     Every candidate keeps the samples' maps and only moves the reference pose along the
     odometry, so the costs are comparable.  (:func:`estimate_time_offset` rebuilds the maps,
     which hold one scan fewer when the offset lands on a reference scan: on simulated rigs
-    with matching clocks that pulled it 25 ms off zero.)  At most ``PROBE_MAX_SAMPLES``
-    evenly spaced samples are used; ``None`` when they cannot support a fit.
+    with matching clocks that pulled it 25 ms off zero.)  ``None`` when the samples cannot
+    support a fit.
     """
 
     count = math.ceil(half_width_s / PROBE_STEP_S)
     step = half_width_s / count
     candidates = step * np.arange(-count, count + 1)
-    if len(samples) > PROBE_MAX_SAMPLES:
-        chosen = np.linspace(0, len(samples) - 1, PROBE_MAX_SAMPLES).astype(int)
-        samples = [samples[index] for index in chosen]
+    trajectory, samples = inputs.trajectory, inputs.samples
     times = np.array([sample.time_s for sample in samples])
     inside = (times - half_width_s >= trajectory.times_s[0]) & (
         times + half_width_s <= trajectory.times_s[-1]
@@ -774,11 +872,25 @@ def probe_clock_offset(
     for sample in kept:
         sample.prepare(solver)  # the moved copies share the map's tree and normals
     kept = [replace(s, target_points=s.target_points[:: max(stride, 1)]) for s in kept]
+    captured = None
+    if inputs.target_offsets_s is not None:
+        used = zip(inputs.target_offsets_s, inside, strict=True)
+        captured = [offsets[:: max(stride, 1)] for offsets, use in used if use]
 
     def moved(offset_s: float) -> list[MapSample]:
         poses = trajectory.interpolate(times + offset_s)
+        shifted = [replace(s, reference_pose=pose) for s, pose in zip(kept, poses, strict=True)]
+        if captured is None:
+            return shifted
+        first, last = trajectory.times_s[0], trajectory.times_s[-1]
         return [
-            replace(sample, reference_pose=pose) for sample, pose in zip(kept, poses, strict=True)
+            replace(
+                sample,
+                point_poses=trajectory.interpolate(
+                    np.clip(sample.time_s + offset_s + offsets, first, last)
+                ),
+            )
+            for sample, offsets in zip(shifted, captured, strict=True)
         ]
 
     blocks = np.floor((times - trajectory.first_time_s) / PROBE_BLOCK_S).astype(int)
@@ -818,6 +930,7 @@ def probe_clock_offset(
         at_search_edge=edge,
         search_half_width_s=half_width_s,
         search_step_s=step,
+        sweep_corrected=captured is not None,
         samples=len(kept),
         profile=[
             LidarLidarTimeOffsetProfilePoint(offset_s=float(o), train_cost_per_point=float(c))
@@ -869,11 +982,14 @@ def run_ros2_lidar_lidar_map(
     backend: MapBackend = "cpu",
     odometry_backend: OdometryBackend = "cpu",
     time_offset_search: tuple[float, float] | None = None,
+    probe_target_time: tuple[str, PointTimeEncoding] | None = None,
 ) -> LidarLidarExtrinsicArtifact:
     """Calibrate ``T_reference_target`` for two LiDARs recorded in one ROS 2 bag.
 
     ``time_offset_search`` is ``(half_width_s, step_s)`` around
     ``options.target_time_offset_s``; it needs ``target_motion="reference_trajectory"``.
+    ``probe_target_time`` is the target's own per-point time field and encoding, for the
+    clock offset probe alone: the estimate registers target scans as given.
     """
 
     opts = options or LidarLidarMapOptions()
@@ -882,7 +998,7 @@ def run_ros2_lidar_lidar_map(
     if time_offset_search is not None and opts.target_motion != "reference_trajectory":
         raise ValueError("a time offset search needs target_motion='reference_trajectory'")
     sensitivity: list[MapSample] = []
-    poses: list[ReferenceTrajectory] = []
+    probe_inputs: list[ClockProbeInputs] = []
     other = opts.sensitivity_half_window_scans
     if opts.target_motion == "rigid_nearest":
         samples, reference_scans = collect_map_samples(
@@ -898,7 +1014,8 @@ def run_ros2_lidar_lidar_map(
             odometry_backend=odometry_backend,
             _odometry_execution=odometry_execution,
             _sensitivity=sensitivity,
-            _trajectory=poses,
+            _probe=probe_inputs if opts.clock_offset_probe_s is not None else None,
+            _probe_target_time=probe_target_time,
         )
     else:
         trajectory = read_reference_trajectory(
@@ -976,10 +1093,10 @@ def run_ros2_lidar_lidar_map(
     if result.transform is not None:
         transform = _transform_record(result.transform, reference_topic, target_topic)
     probe = None
-    if poses and opts.clock_offset_probe_s is not None and result.transform is not None:
+    if probe_inputs and opts.clock_offset_probe_s is not None and result.transform is not None:
         emit_stage("clock offset probe")
         probe = probe_clock_offset(
-            samples, poses[0], result.transform, opts, opts.clock_offset_probe_s,
+            probe_inputs[0], result.transform, opts, opts.clock_offset_probe_s,
             (reference_topic, target_topic),
         )  # fmt: skip
     return LidarLidarExtrinsicArtifact(

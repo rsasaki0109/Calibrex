@@ -1667,9 +1667,10 @@ passes for a mounting error. The pair therefore also fits the target's clock off
 - **The note.** From 20 ms and three stds the report names the offset and the axis it moves
   most: "The target's stamps look 96 ms early, and the axes trust them: with that corrected,
   the yaw error reads -0.02 deg instead of -0.70."
-- **It is not always a clock.** A cloud stamped at the start of its sweep, and registered as
-  one rigid scan, looks about half a sweep early (50 ms at 10 Hz) with perfect clocks. That
-  still biases the estimate, so the note says to check the stamping too.
+- **Sweeps are taken out when both clouds have per-point times.** A scan read as one rigid
+  cloud can look late or early with perfect clocks. When both clouds have the field, the fit
+  places every point at its own capture time (`sweep_corrected` in the evidence). Otherwise
+  the note says to check the stamping as well as the clocks.
 
 Simulated dual-LiDAR rig (10 Hz snapshots, `calibrex.check.simulate`, one run each):
 
@@ -1679,6 +1680,22 @@ Simulated dual-LiDAR rig (10 Hz snapshots, `calibrex.check.simulate`, one run ea
 | 10 s | 100 ms | 0 deg | 96.1 +/- 10.3 ms | -0.70 / -0.02 deg | `warn` |
 | 20 s | 0 ms | 2 deg | 1.1 +/- 3.4 ms | -, no note | `fail` |
 | 20 s | 50 ms | 1 deg | 45.2 +/- 5.3 ms | +0.65 / +0.99 deg | `inconclusive` |
+
+With sweeps instead of snapshots (each scan takes 0.1 s, and every point has its time; true
+offset 0):
+
+| Second LiDAR | Recording | Offset, scans read as rigid | Offset, points at their own times |
+|---|---|---:|---:|
+| spinning | 10 s, seed 1 | -36.8 +/- 9.0 ms, false note | -7.0 +/- 8.0 ms |
+| spinning | 10 s, seed 3 | -17.9 +/- 10.1 ms | -7.9 +/- 6.0 ms |
+| solid-state, 70 deg view | 20 s, seed 1 | 37.2 +/- 3.5 ms, false note | 12.9 +/- 4.3 ms |
+
+Two spinning LiDARs mostly cancel, because each sweeps all directions; a LiDAR that looks one
+way does not. In 23 swept recordings with matching clocks the corrected fit raised no note.
+
+**The estimate itself does not use the target's times.** The map also holds the reference
+scans as given; only the odometry behind it is deskewed. On these rigs the sweep moves the
+axes by up to 0.13 deg and 1.1 cm, inside the tolerances (0.5 deg, 2 cm or more).
 
 A 50 ms offset on 10 s of data is missed or underestimated (19 and 25 ms in two prototype
 runs). The probe has not been run on real recordings. It adds roughly half to all of the

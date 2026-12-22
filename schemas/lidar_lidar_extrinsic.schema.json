@@ -43,6 +43,12 @@
           "default": null,
           "title": "Std Jackknife S"
         },
+        "sweep_corrected": {
+          "default": false,
+          "description": "Both clouds' per-point times were used, so scan sweeps do not add to value_s.",
+          "title": "Sweep Corrected",
+          "type": "boolean"
+        },
         "transform": {
           "$ref": "#/$defs/LidarLidarTransform",
           "description": "The extrinsic refitted with the target's stamps moved by value_s."

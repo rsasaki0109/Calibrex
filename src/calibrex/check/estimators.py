@@ -817,7 +817,8 @@ shifts every block alike).
 
 LIDAR_LIDAR_CLOCK_SEARCH_S = 0.2
 LIDAR_LIDAR_CLOCK_STD_S = 0.015
-"""A probed lidar-lidar clock offset with a larger std is reported as unobservable."""
+"""A probed lidar-lidar clock offset with a larger std is unobservable, unless it is still
+over three stds from zero."""
 LIDAR_LIDAR_CLOCK_MIN_S = 0.02
 """Smallest offset worth a warning; it must also be over three stds from zero.
 
@@ -843,7 +844,7 @@ def lidar_lidar_time_offset(
             f"{base}The fit stopped at the edge of its +/-{probe.search_half_width_s * 1e3:g} ms "
             "search, so the true offset may be larger: check the sensors' time synchronization"
         )
-    elif std is None or std > LIDAR_LIDAR_CLOCK_STD_S:
+    elif std is None or (std > LIDAR_LIDAR_CLOCK_STD_S and abs(value) < 3.0 * std):
         status, note = "unobservable", "reported only; not judged"
     else:
         status, note = "estimated", "reported only; not judged"
@@ -865,13 +866,18 @@ def lidar_lidar_time_offset(
             )
             axis = int(np.argmax(np.abs(after - before) / floors))
             name = ("roll", "pitch", "yaw", "x", "y", "z")[axis]
+            cause = (
+                "the clocks"
+                if probe.sweep_corrected
+                else "the clocks and the stamping (a sweep read as one rigid scan can look up to "
+                "half a sweep early)"
+            )
             note = (
                 f"{base}The target's stamps look {abs(value) * 1e3:.0f} ms "
                 f"{'early' if value > 0 else 'late'}, and the axes trust them: with that "
                 f"corrected, the {name} error reads {after[axis]:+.2f} "
-                f"{'deg' if axis < 3 else 'cm'} instead of {before[axis]:+.2f}. Check the "
-                "clocks and the stamping (a cloud stamped at the start of its sweep looks half a "
-                "sweep early) before changing the mounting"
+                f"{'deg' if axis < 3 else 'cm'} instead of {before[axis]:+.2f}. Check "
+                f"{cause} before changing the mounting"
             )
     return CheckTimeOffset(estimate_s=value, std_s=std, status=status, note=note)
 
@@ -918,6 +924,8 @@ def run_lidar_lidar(ctx: PairContext) -> EstimatorRun:
     if ref_time is not None:
         ref_field, ref_encoding = ref_time
     options = lidar_lidar_run_options(deskew)
+    # Only the clock offset probe reads the target's times.
+    target_time = None if rigid else detect_point_time(ctx.bag, target_topic)
     ctx.controls.progress(f"lidar-lidar: {reference_topic} -> {target_topic}")
     artifact = run_ros2_lidar_lidar_map(
         ctx.bag,
@@ -929,6 +937,7 @@ def run_lidar_lidar(ctx: PairContext) -> EstimatorRun:
         # the target's own time field is never used: it is read as the reference's
         target_point_time_field=None,
         target_point_time_encoding=ref_encoding,
+        probe_target_time=target_time,
         options=options,
         dataset_family=DATASET_FAMILY,
         dataset_license=DATASET_LICENSE,

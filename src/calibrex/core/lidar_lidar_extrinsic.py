@@ -133,6 +133,10 @@ class LidarLidarClockOffsetProbe(StrictModel):
     at_search_edge: bool
     search_half_width_s: float = Field(gt=0.0)
     search_step_s: float = Field(gt=0.0)
+    sweep_corrected: bool = Field(
+        default=False,
+        description="Both clouds' per-point times were used, so scan sweeps do not add to value_s.",
+    )
     samples: int = Field(ge=0)
     profile: list[LidarLidarTimeOffsetProfilePoint]
     transform: LidarLidarTransform = Field(
