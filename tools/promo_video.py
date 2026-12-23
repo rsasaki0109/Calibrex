@@ -15,9 +15,13 @@ with the wheel built from the working tree under Pyodide, and screenshots every 
 6. the simulated recording replayed in 3D;
 7. a 5 x 5 pitch x yaw sweep (0 to 1.6 deg, every step clear of the 0.5 / 1.0 deg verdict
    boundaries), every cell a real check graded against the truth;
-8. an end card, over the same wall, with the simulator's link.
+8. two LiDARs, the second one solid-state, in 3D;
+9. a correct mounting in an empty corridor: the axis along it is left unjudged, not passed;
+10. a correct mounting with clocks 100 ms apart: check names the clocks, not the mounting;
+11. an end card, over the same wall, with the simulator's link.
 
-Waits for the runs are sped up, and the captions say so with the real run times. The data
+Waits for the runs in 5 and 7 are sped up, and the captions say so with the real run times;
+those in 9 and 10 are cut. The data
 is simulated, and the video says so. ``docs/assets/calibrex-promo.json`` records the
 provenance (commit, Calibrex version, generator digests, the results shown), and
 ``docs/assets/calibrex-promo-poster.jpg`` is the video's poster (the finished heatmap).
