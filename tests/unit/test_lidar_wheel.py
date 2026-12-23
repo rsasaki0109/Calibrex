@@ -89,6 +89,29 @@ def test_recovers_rotation_scale_offset_and_lever() -> None:
     assert np.all(np.isfinite(wheel_std(result)))
 
 
+def test_the_clock_offset_is_solved_with_unix_stamps() -> None:
+    """A recording's stamps are ~1e9 s, which cannot resolve the solver's difference step.
+
+    With them the offset stayed on the 2 ms scan that starts the fit, with a zero std.
+    """
+
+    times, poses, wheel = drive()
+    options = IntervalMeanWheelOptions()
+    near_zero = solve_lidar_wheel(motions_from_poses(times, poses), wheel, options=options)
+    epoch = 1_328_000_000.0
+    stamped = solve_lidar_wheel(
+        motions_from_poses(times + epoch, poses),
+        WheelOdometry(wheel.times_s + epoch, wheel.speed_mps, wheel.yaw_rate_rps),
+        options=options,
+    )
+
+    assert near_zero.time_offset_s is not None
+    assert stamped.time_offset_s == pytest.approx(near_zero.time_offset_s, abs=2e-5)
+    assert abs(stamped.time_offset_s / 0.002 - round(stamped.time_offset_s / 0.002)) > 1e-3
+    np.testing.assert_allclose(wheel_std(stamped), wheel_std(near_zero), rtol=0.02)
+    assert wheel_std(stamped)[5] > 1e-5
+
+
 def test_an_upside_down_lidar_on_a_slow_robot() -> None:
     """NCLT's Segway: the LiDAR mounted upside down, driving at about 1.2 m/s.
 

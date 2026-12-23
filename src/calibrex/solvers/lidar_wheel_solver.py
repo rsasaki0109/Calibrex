@@ -215,6 +215,13 @@ def _make_residual_evaluator(
     rates = np.array([item.angular_rate_rps for item in moving])
     start = np.array([item.start_s for item in moving])
     end = np.array([item.end_s for item in moving])
+    if opts.wheel_interval_mean:
+        # Absolute stamps (~1e9 s) resolve only ~0.2 us, more than the solver's
+        # finite-difference step, so the clock offset would never leave its start. Solve in
+        # time since the first wheel sample. The frozen benchmarks keep absolute stamps.
+        origin = float(wheel.times_s[0])
+        start, end = start - origin, end - origin
+        wheel = WheelOdometry(wheel.times_s - origin, wheel.speed_mps, wheel.yaw_rate_rps)
 
     def interpolate(offset: float) -> tuple[FloatArray, FloatArray, FloatArray]:
         speed, yaw_rate = _wheel_signals(wheel, start, end, offset, opts)
