@@ -233,8 +233,8 @@ versions of `check`'s estimator are compared:
 - The FOG's offset fits the LiDAR's yaw to the KVH fibre-optic gyro's heading. NCLT's
   odometry takes its heading from this gyro, so the two should agree; the gyro is not an
   independent check of the wheels.
-- **Raw wheel speeds** (`wheels.csv`, 38 Hz) run 26-32 ms behind the FOG on every session with
-  the fix. The spread between sessions falls from 3.4 (0.6.5) to 1.8 ms (fixed). Nothing here
+- **Raw wheel speeds** (`wheels.csv`, 38-55 Hz on average) run 26-32 ms behind the FOG on every
+  session with the fix. The spread between sessions falls from 3.4 (0.6.5) to 1.8 ms (fixed). Nothing here
   says what the true wheel delay is.
 - **Rotation hardly moves** between 0.7.0 and the fix: at most 0.33 deg, a pitch whose std is
   0.41-0.44 deg. Roll and pitch stay as uncertain as the audit found.
