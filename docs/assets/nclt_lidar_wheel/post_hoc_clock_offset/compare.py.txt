@@ -1,0 +1,77 @@
+"""Post hoc on spent NCLT sessions: check's lidar-wheel_odometry before and after the interval mean.
+
+usage: an.py SESSION  (writes res/SESSION.json)"""
+import json,sys,time,tarfile,io,hashlib
+from pathlib import Path
+import numpy as np
+R=Path("CHECKOUT"); sys.path[:0]=[str(R),str(R/"src")]
+from calibrex.check.estimators import rotation_errors_deg, time_offset_at_bound
+from calibrex.evaluation.lidar_wheel import LidarWheelRunOptions, evaluate_lidar_wheel
+from calibrex.solvers.lidar_wheel_solver import CHECK_MIN_SPEED_MPS, IntervalMeanWheelOptions, LidarWheelOptions, WheelOdometry
+from calibrex.solvers.vehicle_frame_solver import motions_from_poses
+from tools.nclt_to_rosbag2 import reference_base_velodyne
+s=sys.argv[1]; S=Path(__file__).parent; REF=reference_base_velodyne()
+from calibrex.solvers import lidar_wheel_solver as LS
+make=LS._make_residual_evaluator
+def absolute(moving,wheel,base,opts):   # 0.7.0: the interval mean, on absolute stamps
+    a=np.array([m.start_s for m in moving]); b=np.array([m.end_s for m in moving])
+    V=np.array([m.velocity_mps for m in moving]); W=np.array([m.angular_rate_rps for m in moving])
+    def f(p):
+        rot=LS.Rotation.from_rotvec(p[:3]).as_matrix()@base; v,y=wheel.mean_over(a+float(p[5]),b+float(p[5]))
+        return LS._residual_rows(V@rot.T,W@rot.T,v,y,opts.velocity_sigma_mps+opts.velocity_sigma_fraction*np.abs(v),p,opts)
+    return f
+OPT={"v0.6.5":LidarWheelRunOptions(solver=LidarWheelOptions(min_speed_mps=CHECK_MIN_SPEED_MPS)),
+     "v0.7.0":LidarWheelRunOptions(solver=IntervalMeanWheelOptions(min_speed_mps=CHECK_MIN_SPEED_MPS)),
+     "fixed":LidarWheelRunOptions(solver=IntervalMeanWheelOptions(min_speed_mps=CHECK_MIN_SPEED_MPS))}
+z=np.load(S/"tracks"/f"{s}.npz"); O=OPT["v0.6.5"]; motions=[]
+for k,(a,b) in enumerate(z["segments"]):
+    motions+=motions_from_poses(z["times"][a:b],list(z["poses"][a:b]),step=O.step_frames,block_duration_s=O.block_duration_s,block_offset=k*100_000)
+t0=float(z["times"][0]); motions=[m for m in motions if m.end_s<=t0+1800]
+def csv(n):
+    with tarfile.open(S/f"{s}_sen.tar.gz") as a: r=np.loadtxt(io.TextIOWrapper(a.extractfile(f"{s}/{n}.csv")),delimiter=",")
+    r=r[np.argsort(r[:,0],kind="stable")]; t=r[:,0]*1e-6; k=(t>t0-5)&(t<t0+1830); t,r=t[k],r[k]
+    u=np.r_[True,np.diff(t)>0]; return t[u],r[u]
+kt,kr=csv("kvh"); heading=np.unwrap(kr[:,1])
+wt,wr=csv("wheels"); v=(wr[:,1]+wr[:,2])/2; diff=wr[:,2]-wr[:,1]
+g=np.arange(t0+5,t0+1790,2.); ek=WheelOdometry(z["wheel_times"],z["wheel_linear"][:,0],z["wheel_angular"][:,2]).mean_over(g[:-1],g[1:])[1]
+if np.corrcoef(np.diff(np.interp(g,kt,heading)),ek)[0,1]<0: heading=-heading      # to z up, as the odometry
+# track width from the FOG: heading change over 10 s against the integral of the wheel difference
+I=np.r_[0,np.cumsum((diff[1:]+diff[:-1])/2*np.diff(wt))]; g=np.arange(t0+5,t0+1790,10.)
+dI=np.diff(np.interp(g,wt,I)); dH=np.diff(np.interp(g,kt,heading)); inv=float(dI@dH/(dI@dI))
+WH={"ekf_100hz":WheelOdometry(z["wheel_times"],z["wheel_linear"][:,0],z["wheel_angular"][:,2]),
+    "raw_wheels":WheelOdometry(wt,v,diff*inv)}
+def sub(w,hz):   # what a driver publishing at hz would have sent: the newest sample at each tick
+    g=np.arange(w.times_s[0],w.times_s[-1],1/hz); i=np.unique(np.searchsorted(w.times_s,g,side="right")-1); i=i[i>=0]
+    return WheelOdometry(w.times_s[i],w.speed_mps[i],w.yaw_rate_rps[i])
+WH["raw_10hz"]=sub(WH["raw_wheels"],10)
+def shift(w,d): return WheelOdometry(w.times_s+d,w.speed_mps,w.yaw_rate_rps)
+def fit(ms,w,mode):
+    c=time.time(); LS._make_residual_evaluator=absolute if mode=="v0.7.0" else make
+    try: ev=evaluate_lidar_wheel(ms,w,OPT[mode])
+    except Exception as e: return {"error":repr(e)[:200]}
+    r=ev.result
+    if r.rotation is None: return {"error":"no rotation"}
+    rec={x.name:x for x in ev.records}; e=rotation_errors_deg(REF[:3,:3],r.rotation)
+    return {"offset_s":r.time_offset_s,"offset_std_s":rec["time_offset"].std_reported,"offset_status":str(rec["time_offset"].status),"at_edge":time_offset_at_bound(r.time_offset_s,.3),
+      "errors_deg":dict(zip(("roll","pitch","yaw"),map(float,e))),"stds_deg":{k:rec[k].std_reported for k in("roll","pitch","yaw")},"lever_m":r.lever_m,"speed_scale":r.speed_scale,"motions":len(ms),"seconds":round(time.time()-c,1)}
+# reference: LiDAR yaw increments against the FOG's heading increments, which no estimate above reads
+mv=[m for m in motions if np.linalg.norm(m.velocity_mps)>=.5]; a=np.array([m.start_s for m in mv]); b=np.array([m.end_s for m in mv])
+yl=(np.array([m.angular_rate_rps for m in mv])@REF[:3,:3].T)[:,2]*(b-a)
+def cost(d): return float(np.sum(np.clip(np.abs(yl-(np.interp(b+d,kt,heading)-np.interp(a+d,kt,heading))),0,.05)**2))
+D=np.arange(-.3,.3001,.002); C=[cost(d) for d in D]; i=int(np.clip(np.argmin(C),1,len(D)-2)); p=np.polyfit(D[i-1:i+2]-D[i],C[i-1:i+2],2)
+out={"session":s,"fog_offset_s":float(D[i]-p[1]/(2*p[0])),"track_width_m":1/inv,"yaw_rate_corr":float(np.corrcoef(dI*inv,dH)[0,1]),"scan_period_s":float(np.median(np.diff(z["times"]))),"wheel_dt_ms":{k:float(np.mean(np.diff(w.times_s))*1e3) for k,w in WH.items()},"runs":[]}
+def add(kind,ms,wn,d):
+    for m in OPT: out["runs"].append({"kind":kind,"wheel":wn,"shift_s":d,"code":m,**fit(ms,shift(WH[wn],d),m)})
+quick=len(sys.argv)>2
+add("full",motions,"ekf_100hz",0.)
+print(json.dumps({k:v for k,v in out.items() if k!="runs"}),flush=True)
+for r in out["runs"]: print(r,flush=True)
+if quick: sys.exit()
+for wn in WH:
+    if wn!="ekf_100hz": add("full",motions,wn,0.)
+    win=[[m for m in motions if m.start_s>=t0+300*k and m.end_s<=t0+300*(k+1)] for k in range(6)]
+    for k,ms in enumerate(win if wn!="raw_10hz" else []): add(f"5min_{k}",ms,wn,0.)
+    for d in(-.137,-.05,.031,.083): add("shift",win[1]+win[2],wn,d)
+    add("shift",win[1]+win[2],wn,0.)
+    for d in(-.5,.35): add("beyond",win[1]+win[2],wn,d)
+(S/"res").mkdir(exist_ok=True); (S/"res"/f"{s}.json").write_text(json.dumps(out,indent=1,default=float)); print("done")

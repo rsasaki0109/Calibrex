@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Fixed: on a real recording, `check`'s lidar-wheel_odometry clock offset stayed on the 2 ms scan
+  that starts its fit, and its std could read as zero. Unix stamps cannot resolve the solver's
+  difference step; the fit now runs in time since the first wheel sample. 0.6.5 and 0.7.0 are
+  affected; no other pair is. `calibrex lidar-wheel` and the frozen benchmarks are unchanged.
+  - Post hoc on 30 minutes of six spent NCLT sessions, the offset is within 1.5 ms RMS of a
+    fibre-optic gyro's (0.7.0: 2.4 ms, 0.6.5: 16.0 ms). One 5-minute window of 36 that read
+    300 ms in 0.7.0 now reads 85 ms, near its session's others.
+  - Not solved: with an offset beyond the +/-300 ms search, 2 of 12 of those runs still read a
+    wrong offset as estimated.
+    ([Results](docs/benchmarks/lidar_wheel_odometry.md#post-hoc-the-clock-offset-before-and-after-two-fixes))
+
 ## 0.7.0 - 2026-12-23
 
 Highlights:

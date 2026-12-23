@@ -1,0 +1,21 @@
+"""First 1802 s of one spent NCLT session's audit hour: LiDAR odometry and wheel twist."""
+import json, shutil, sys, time
+from pathlib import Path
+import numpy as np
+W=Path("CHECKOUT"); S=Path("WORK")
+sys.path.insert(0,str(W)); sys.path.insert(0,str(W/"src"))
+from tools.nclt_to_rosbag2 import convert
+from tools.nclt_lidar_wheel_audit import SESSIONS
+from calibrex.check import vehicle_inputs
+s=sys.argv[1]; t0=time.time(); work=S/"work"/s; work.mkdir(parents=True,exist_ok=True)
+sen=work/f"{s}_sen.tar.gz"
+if not sen.exists(): sen.symlink_to(S/f"{s}_sen.tar.gz")
+bag=work/"bag"
+if bag.exists(): shutil.rmtree(bag)
+et=None if s not in SESSIONS else (SESSIONS[s][1],SESSIONS[s][3])
+info=convert(s,bag,work,start_s=60.0,duration_s=1802.0,decimate=4,etags=et); t1=time.time(); print(s,"bag",round(t1-t0),flush=True)
+track=vehicle_inputs.read_lidar_odometry(bag,"/velodyne_points")
+tw=vehicle_inputs.read_twist_track(bag,"/wheel_odom","nav_msgs/msg/Odometry")
+np.savez_compressed(S/"tracks"/f"{s}.npz",times=np.asarray(track.times_s),poses=np.asarray(track.poses),segments=np.asarray(track.segments),wheel_times=tw.times_s,wheel_linear=tw.linear_mps,wheel_angular=tw.angular_rps)
+(S/"tracks"/f"{s}.json").write_text(json.dumps({**info,"seconds":time.time()-t0},indent=1,default=float))
+shutil.rmtree(bag); print(s,"done",round(time.time()-t0),flush=True)
