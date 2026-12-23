@@ -147,6 +147,35 @@ def test_a_clock_offset_beyond_the_search_is_not_blamed_on_the_mounting(
     assert beyond.time_offset is not None and beyond.time_offset.status == "unobservable"
 
 
+def test_a_wheel_clock_offset_beyond_the_search_leaves_roll_and_pitch_unjudged(
+    tmp_path: Path, simulation: vf.Simulation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The fit searches +/-300 ms; a coarse +/-1 s yaw-rate scan says the offset lies outside."""
+
+    bag = vf.write_vehicle_bag(tmp_path / "bag", simulation)
+
+    def wheel(offset_s: float) -> CheckPairRecord:
+        track = vf.lidar_track(simulation)
+        # the simulated wheels are 50 ms early already
+        late = replace(track, times_s=tuple(t - offset_s for t in track.times_s))
+        monkeypatch.setattr(vehicle_inputs, "read_lidar_odometry", lambda *_a, **_k: late)
+        out = tmp_path / f"{offset_s:g}"
+        name = "lidar-wheel_odometry"
+        return pair(run_check(bag, out, pairs=(name,)), name)
+
+    inside, beyond = wheel(0.2), wheel(0.6)
+    # roll needs turns this drive may not have, as for lidar-vehicle above
+    assert {a.name for a in inside.axes} >= {"pitch", "yaw"}
+    assert inside.time_offset is not None and inside.time_offset.status == "estimated"
+    assert abs(inside.time_offset.estimate_s - 0.15) < 0.01
+
+    assert not {a.name for a in beyond.axes} & {"roll", "pitch"}
+    reasons = {a.name: a.reason for a in beyond.unchecked_axes}
+    assert {"roll", "pitch"} <= set(reasons)
+    assert beyond.time_offset is not None and beyond.time_offset.status == "unobservable"
+    assert "+550 ms, outside the +/-300 ms search" in beyond.time_offset.note
+
+
 def test_estimates_are_in_the_documented_conventions(good_artifact: Any) -> None:
     artifact, _root = good_artifact
     # vehicle pairs report the sensor's pose in the vehicle frame

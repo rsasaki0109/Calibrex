@@ -170,6 +170,7 @@ def build_artifact(
     references: list[LidarWheelReference],
     provenance: LidarWheelProvenance,
     limitations: Sequence[str],
+    yaw_scan_time_offset_s: float | None = None,
 ) -> LidarWheelOdometryArtifact:
     """Assemble the schema-valid artifact."""
 
@@ -187,6 +188,7 @@ def build_artifact(
         lever_m=result.lever_m,
         speed_scale=result.speed_scale,
         time_offset_s=result.time_offset_s,
+        yaw_scan_time_offset_s=yaw_scan_time_offset_s,
         parameters=list(evaluation.records),
         references=references,
         motions=motions,
