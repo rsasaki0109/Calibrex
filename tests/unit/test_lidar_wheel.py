@@ -12,6 +12,7 @@ from calibrex.core.lidar_wheel_odometry import load_lidar_wheel_odometry
 from calibrex.core.validation import validate_file
 from calibrex.solvers.lidar_wheel_solver import (
     CHECK_MIN_SPEED_MPS,
+    IntervalMeanWheelOptions,
     LidarWheelOptions,
     WheelOdometry,
     parse_wheel_csv,
@@ -115,6 +116,59 @@ def test_an_offset_beyond_the_search_stops_at_its_edge(monkeypatch: pytest.Monke
     result = solve_lidar_wheel(motions_from_poses(times, poses), wheel)
 
     assert result.time_offset_s == pytest.approx(LidarWheelOptions().time_offset_bound_s, abs=1e-6)
+
+
+def noisy_wheels(offset_s: float, rate_hz: float, seed: int) -> WheelOdometry:
+    """Wheel odometry with 0.02 rad/s of yaw-rate noise, sampled at ``rate_hz``."""
+
+    rng = np.random.default_rng(seed)
+    times = np.arange(-1.0, 121.0, 1.0 / rate_hz) + rng.uniform(0.0, 1.0 / rate_hz)
+    return WheelOdometry(
+        times,
+        speed(times - offset_s) / SCALE + rng.normal(0, 0.04, len(times)),
+        yaw_rate(times - offset_s) + rng.normal(0, 0.02, len(times)),
+    )
+
+
+def test_the_interval_mean_is_the_mean_of_the_interpolated_signal() -> None:
+    wheel = noisy_wheels(0.0, 7.0, 0)
+    start = np.array([-3.0, -1.05, 0.31, 5.0, 118.0, 125.0])
+    end = start + np.array([0.5, 0.4, 0.01, 2.0, 6.0, 0.3])
+    means = wheel.mean_over(start, end)
+    for index, (first, last) in enumerate(zip(start, end, strict=True)):
+        dense = np.linspace(first, last, 200_001)
+        for mean, values in zip(means, wheel.at(dense), strict=True):
+            assert mean[index] == pytest.approx(np.trapezoid(values, dense) / (last - first))
+
+
+@pytest.mark.parametrize("rate_hz", [10.0, 50.0])
+def test_the_interval_mean_keeps_wheel_noise_from_drawing_the_offset(rate_hz: float) -> None:
+    """Interpolated wheel noise is smallest halfway between samples, which drew the offset there."""
+
+    times, poses, _ = drive()
+    motions = motions_from_poses(times, poses)
+    errors: dict[bool, list[float]] = {False: [], True: []}
+    for seed in range(3):
+        wheel = noisy_wheels(0.25, rate_hz, seed)
+        for mean, found in errors.items():
+            options = IntervalMeanWheelOptions() if mean else LidarWheelOptions()
+            offset = solve_lidar_wheel(motions, wheel, options).time_offset_s
+            assert offset is not None
+            found.append(abs(offset - 0.25))
+    assert max(errors[True]) < 0.02
+    assert max(errors[True]) < 0.5 * max(errors[False])
+
+
+def test_an_offset_just_beyond_the_search_reaches_its_edge() -> None:
+    """Regression: 315 ms stopped short of the 300 ms edge, and so read as an estimate."""
+
+    times, poses, _ = drive()
+    options = IntervalMeanWheelOptions()
+    for seed in range(3):
+        result = solve_lidar_wheel(
+            motions_from_poses(times, poses), noisy_wheels(0.33, 50.0, seed), options
+        )
+        assert result.time_offset_s == pytest.approx(options.time_offset_bound_s, abs=1e-6)
 
 
 def test_parse_wheel_csv_accepts_headers_and_sorts() -> None:

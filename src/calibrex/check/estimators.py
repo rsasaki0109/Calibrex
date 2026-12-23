@@ -2183,7 +2183,7 @@ def run_lidar_wheel(ctx: PairContext) -> EstimatorRun:
     )
     from calibrex.solvers.lidar_wheel_solver import (
         CHECK_MIN_SPEED_MPS,
-        LidarWheelOptions,
+        IntervalMeanWheelOptions,
         WheelOdometry,
     )
 
@@ -2201,7 +2201,9 @@ def run_lidar_wheel(ctx: PairContext) -> EstimatorRun:
         )
     wheel_topic = wheel_topics[0]
     wheel_type = ctx.topic_types[wheel_topic]
-    options = LidarWheelRunOptions(solver=LidarWheelOptions(min_speed_mps=CHECK_MIN_SPEED_MPS))
+    options = LidarWheelRunOptions(
+        solver=IntervalMeanWheelOptions(min_speed_mps=CHECK_MIN_SPEED_MPS)
+    )
     candidate = invert_transform(ctx.candidate)  # T_wheel_lidar
 
     def compute() -> Any:
@@ -2241,6 +2243,7 @@ def run_lidar_wheel(ctx: PairContext) -> EstimatorRun:
             "wheel_topic": wheel_topic,
             "lidar_topic": lidar_topic,
             "max_duration_s": ctx.controls.max_duration_s,
+            "wheel_interval_mean": options.solver.wheel_interval_mean,
             "options": options,
         },
         loader=load_lidar_wheel_odometry,
