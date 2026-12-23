@@ -1,21 +1,21 @@
 {
   "schema": "calibrex.promo_video/v0",
   "video": "docs/assets/calibrex-promo-ja.mp4",
-  "sha256": "0f9aa56b7cdc217d1a647bbc77857fd2d774fe28f255cf7732d334b7ec90e126",
-  "size_bytes": 4699632,
+  "sha256": "4b999f95a22b54f9f0f1b444ee90f31f8f28a2d6f24cb4f7a083965338bffab1",
+  "size_bytes": 6700112,
   "captions": "ja",
   "poster": "docs/assets/calibrex-promo-ja-poster.jpg",
-  "poster_sha256": "60c76ea183803d57cfd94b81a94e648d72da7482b5ae81650ea2f2acb8562613",
+  "poster_sha256": "bbe8d6d602b6e352e733ade27a28bc2f45115cd7b7fe73098a9555def2b2c426",
   "generator": "tools/promo_video.py (capture: tools/promo_video_capture.mjs)",
-  "git_commit": "42b76833fe3e877efcaa2057eb82a6882d533faa",
+  "git_commit": "1f997da1145566380bcd399937b9d0d30a282022",
   "calibrex_version": "0.6.5",
   "page": "docs/app/simulate.html",
   "generator_sha256": {
-    "tools/promo_video.py": "31453ca1d398d4a6ea74d3d380791f7c77449f9dfa261fc964977d75de05fe80",
-    "tools/promo_video_capture.mjs": "45cab63d0ad99a601da301d025a4e3e7eadbda7857dd7f574b976d062ed6d8db"
+    "tools/promo_video.py": "44a8d6de0b87900ea2e89134d94f62f58b74d3f3f52bccc3a87a189b8d5b0b7b",
+    "tools/promo_video_capture.mjs": "60b9dbeecfc33acb65248aa9147f6a97df8e6dbfab77ccf3d086c1041bbc6e0e"
   },
   "runtime": "the page's own Pyodide worker in headless Chromium, with the wheel built from the working tree at git_commit",
-  "data": "simulated (calibrex.check.camera_rig); not accuracy evidence",
+  "data": "simulated (calibrex.check.camera_rig, lidar_rig); not accuracy evidence",
   "video_format": {
     "codec": "h264",
     "width": 1920,
@@ -23,8 +23,8 @@
     "fps": 30,
     "crf": 26
   },
-  "frames_captured": 580,
-  "duration_s": 40.83,
+  "frames_captured": 832,
+  "duration_s": 55.91,
   "results_shown": {
     "camera_lidar_pitch_4deg": {
       "verdict": "fail",
@@ -34,7 +34,7 @@
         "pitch — fail✓ as the truth says injected +4.00° · measured +4.00 ± 0.03° · tolerance 0.50°",
         "yaw — pass✓ as the truth says injected +0.00° · measured -0.00 ± 0.03° · tolerance 0.50°"
       ],
-      "seconds": 8.237
+      "seconds": 9.386
     },
     "camera_lidar_pitch_yaw_grid_5x5_0_to_1p6deg": {
       "summary": "✓ 25 of 25 rightCamera + LiDAR · pitch × yaw · 25 of 25 run(s)4 pass · 5 warn · 16 fail",
@@ -240,7 +240,40 @@
           "✓ caught the injected error"
         ]
       ],
-      "seconds": 28.419
+      "seconds": 33.692
+    },
+    "lidar_lidar_empty_corridor": {
+      "verdict": "pass · 5/6 axes",
+      "truth": "✓ Right call. No error was injected, and the check passed it.",
+      "axes": [
+        "roll — pass✓ as the truth says injected +0.00° · measured -0.06 ± 0.01° · tolerance 0.50°",
+        "pitch — pass✓ as the truth says injected +0.00° · measured +0.01 ± 0.08° · tolerance 0.50°",
+        "yaw — pass✓ as the truth says injected +0.00° · measured -0.00 ± 0.01° · tolerance 0.50°",
+        "y — pass✓ as the truth says injected +0.00 cm · measured +0.09 ± 0.52 cm · tolerance 3.00 cm",
+        "z — pass✓ as the truth says injected +0.00 cm · measured +0.01 ± 1.40 cm · tolerance 4.19 cm"
+      ],
+      "settings": "place=corridor",
+      "seconds": 31.147,
+      "not_judged": "x"
+    },
+    "lidar_lidar_clock_offset_100ms": {
+      "verdict": "inconclusive",
+      "truth": "– No verdict. The check declined to judge rather than pass a calibration it could not see: inconclusive is never a pass. The injected error was 0.00° in total.",
+      "axes": [
+        "roll — pass✓ as the truth says injected +0.00° · measured -0.25 ± 0.01° · tolerance 0.50°",
+        "pitch — pass✓ as the truth says injected +0.00° · measured +0.12 ± 0.03° · tolerance 0.50°",
+        "yaw — warnthe injected error alone is a pass injected +0.00° · measured -0.70 ± 0.01° · tolerance 0.50°",
+        "x — pass✓ as the truth says injected +0.00 cm · measured +0.88 ± 0.04 cm · tolerance 3.00 cm",
+        "z — pass✓ as the truth says injected +0.00 cm · measured +0.48 ± 0.10 cm · tolerance 3.00 cm"
+      ],
+      "settings": "offset_s=0.1",
+      "seconds": 32.591,
+      "time_offset": {
+        "estimate_s": 0.09862450010240696,
+        "std_s": 0.0037617721490081275,
+        "status": "estimated",
+        "note": "reported only; not judged. The target's stamps look 99 ms early, and the axes trust them: with that corrected, the yaw error reads +0.00 deg instead of -0.70. Check the clocks and the stamping (a sweep read as one rigid scan can look up to half a sweep early) before changing the mounting"
+      }
     }
   }
 }

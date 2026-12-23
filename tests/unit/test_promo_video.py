@@ -50,6 +50,20 @@ def test_the_promo_video_shows_real_graded_results(lang: str) -> None:
     assert all(row[-1].startswith("✓") for row in grid["rows"])
 
 
+@pytest.mark.parametrize("lang", sorted(RECORDS))
+def test_the_promo_lidar_scenes_show_what_check_said(lang: str) -> None:
+    """The captions say 5 of 6 axes, x not judged, and a yaw error the clock offset explains."""
+
+    shown = json.loads(RECORDS[lang].read_text(encoding="utf-8"))["results_shown"]
+    corridor = shown["lidar_lidar_empty_corridor"]
+    assert corridor["verdict"] == "pass · 5/6 axes"
+    assert corridor["not_judged"] == "x"
+    offset = shown["lidar_lidar_clock_offset_100ms"]["time_offset"]
+    assert offset["status"] == "estimated"
+    assert abs(offset["estimate_s"] - 0.1) < 0.005
+    assert "the yaw error reads +0.00 deg instead of -0.70" in offset["note"]
+
+
 def _band(injected_deg: float, tolerance_deg: float = 0.5) -> str:
     size = abs(injected_deg)
     return "pass" if size <= tolerance_deg else "warn" if size <= 2 * tolerance_deg else "fail"
@@ -77,7 +91,7 @@ def test_the_docs_home_page_embeds_the_promo_video() -> None:
     assert 'poster="assets/calibrex-promo-poster.jpg"' in home
     assert '<a href="assets/calibrex-promo-ja.mp4">' in home
     readme = (REPO / "README.md").read_text(encoding="utf-8")
-    assert "Calibrex/#calibrex-in-40-seconds" in readme
+    assert "Calibrex/#calibrex-in-a-minute" in readme
 
 
 def test_the_promo_cards_show_no_made_up_verdicts() -> None:

@@ -34,6 +34,10 @@ const TEXT = {
     sweep: ["Sweep two axes: 25 real checks", "pitch × yaw error, 0–1.6° each, every cell graded against the injected truth"],
     tally: (t, s) => [`${t}: no error missed, no false alarm`, `simulated, nearly noise-free data: not accuracy evidence · real runs ${s} s, sped up`],
     hookTally: (t) => [`${t.replace(/^✓\s*/, "")}.`, "no error missed, no false alarm (simulated data)"],
+    pair: ["Two LiDARs, too. Solid-state included", "the second one: a solid-state LiDAR with a 70° view"],
+    corridor: ["An empty 80 m corridor: too little to go on", "move along it, and the scans look almost the same"],
+    unseen: (n, of, axes) => ["It won't guess.", `${n} of ${of} axes judged. Along the corridor (${axes}) it says "not judged" (simulated data)`],
+    clock: (ms, axis, was, now) => ["It was the clocks.", `The mounting is right. Undo a ${ms} ms clock offset: ${axis} error ${was}° → ${now}° (simulated)`],
     end: `<h1>Check your calibration<br>before you trust it.</h1>
   <p>Open-source calibration checks for robots: camera · LiDAR · radar · IMU</p>`,
     endNote: "simulated data; every verdict shown came from a real calibrex check run",
@@ -51,6 +55,10 @@ const TEXT = {
     sweep: ["2 軸スイープ：25 回の本物のチェック", "pitch × yaw の誤差をそれぞれ 0〜1.6°、全セルを注入した真値と照合"],
     tally: (t, s) => { const { a, b } = right(t); return [`✓ ${b} 件中 ${a} 件正解：見逃しゼロ、誤検知ゼロ`, `シミュレーションのほぼノイズなしのデータで、精度の証拠ではない · 実際の実行 ${s} 秒（早送り）`]; },
     hookTally: (t) => { const { a, b } = right(t); return [`${a} / ${b} 正解。`, "見逃しゼロ、誤検知ゼロ（シミュレーションデータ）"]; },
+    pair: ["LiDAR 同士の組も。solid-state にも対応", "2 台目：視野 70° の solid-state LiDAR"],
+    corridor: ["何もない 80 m の廊下。手がかりが足りない場所", "前後に動いても、スキャンの見え方はほとんど変わらない"],
+    unseen: (n, of, axes) => ["見えない軸は、判定しない。", `${of} 軸中 ${n} 軸だけを判定。廊下の向き（${axes}）は「判定していない」と表示（シミュレーション）`],
+    clock: (ms, axis, was, now) => ["ずれていたのは、時計。", `取り付けは正しい。${ms} ms の時刻ずれを直すと、${axis} の誤差は ${was}° → ${now}°（シミュレーション）`],
     end: `<h1>信じる前に、<br>キャリブレーションをチェック。</h1>
   <p>ロボット向けオープンソースのキャリブレーションチェック：カメラ · LiDAR · レーダー · IMU</p>`,
     endNote: "シミュレーションデータ。表示した判定はすべて本物の calibrex check の実行結果",
@@ -351,7 +359,75 @@ await punch(...TEXT.hookTally(tally), async () => {
   }
 });
 
-// 7. End card.
+// 7. Two LiDARs, the second one solid-state: a preview of the rig, no check run.
+// A fresh page for each scene, so nothing is left over from the one before.
+const open = async (hash) => {
+  await page.goto("about:blank");
+  await page.goto(`${base}app/simulate.html#pair=lidar-lidar&${hash}`);
+  await page.waitForSelector("#scene canvas");
+  await page.addStyleTag({ content: "::-webkit-scrollbar { display: none; }" });
+  await page.waitForTimeout(500);
+};
+// A camera box of width w centred on the 3D view, `dy` below its middle.
+const onScene = async (w, dy) => {
+  const canvas = await box("#scene canvas");
+  return { x: canvas.x + canvas.w / 2 - w / 2, y: canvas.y + canvas.h / 2 - height(w) / 2 + dy, w };
+};
+await open("scanner2=solid-state");
+await page.evaluate(() => { scene.readout.style.display = "none"; });
+say(...TEXT.pair);
+cam = await onScene(640, 45);
+const pairView = await page.evaluate(() => ({ ...scene.view }));
+for (let i = 0; i < 90; i++) {
+  await view({ yaw: pairView.yaw + 0.55 - 0.5 * ease(i / 89), distance: pairView.distance * (0.95 - 0.15 * ease(i / 89)) });
+  await shot();
+}
+
+// 8. A correct mounting in an empty corridor: the axis along it is left unjudged. The wait for
+// the run is cut, not sped up (so is the next one).
+const simulated = async (hash) => {
+  await open(`${hash}&duration_s=20&run=check`);
+  const start = Date.now();
+  await page.waitForFunction(() => runs.length === 1, null, { timeout: 300000 });
+  await page.waitForTimeout(500);
+  return { ...await result(), settings: hash, seconds: (Date.now() - start) / 1000 };
+};
+const corridor = await simulated("place=corridor");
+corridor.not_judged = (await page.textContent("#result")).match(/Not judged: ([^.]+)\./)[1];
+const [, judged, of] = corridor.verdict.match(/(\d+)\/(\d+)/);
+await page.evaluate(() => { scene.readout.style.display = "none"; });
+say(...TEXT.corridor);
+cam = await onScene(700, 30);
+const scans = await page.evaluate(() => scene.data.length);
+for (let i = 0; i < 110; i++) {
+  await page.evaluate((k) => { scene.index = k; scene.draw(); }, Math.floor(scans * (0.3 + 0.25 * (i / 110))));
+  await view({ distance: 2.6, yaw: Math.PI + 0.22 - 0.2 * ease(i / 109), pitch: 0.16 });
+  await shot();
+}
+// Large captions, as in the cold open, over the page's own words.
+const words = async (b, wide, narrow) => {
+  for (let i = 0; i < 24; i++) {
+    const w = wide + (narrow - wide) * ease(i / 23);
+    cam = { x: b.x + b.w / 2 - w / 2, y: b.y - 12, w };
+    await shot();
+  }
+};
+say(...TEXT.unseen(judged, of, corridor.not_judged), "punch");
+await words(await box("#result .truth"), 700, 620);
+await shot(2600);
+
+// 9. A correct mounting and clocks 100 ms apart: check names the clocks.
+const clock = await simulated("offset_s=0.1");
+clock.time_offset = await page.evaluate(() => pairOf(runs[0]).time_offset);
+const [, moved, now, was] = clock.time_offset.note.match(/the (\w+) error reads ([+-][\d.]+) deg instead of ([+-][\d.]+[0-9])/);
+const plain = (v) => (Number(v) === 0 ? "0.00" : v.replace("-", "−"));
+say(...TEXT.clock(Math.round(Math.abs(clock.time_offset.estimate_s) * 1000), moved, plain(was), plain(now)), "punch");
+const said = await page.evaluateHandle(() => [...document.querySelectorAll("#result p.synthetic")].find((p) => p.textContent.startsWith("Clock offset")));
+const saidBox = await said.evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height }; });
+await words(saidBox, saidBox.w + 120, saidBox.w + 40);
+await shot(4000);
+
+// 10. End card.
 await mosaicCard(`<div class="brand">◈ Calibrex</div>
   ${TEXT.end}
   <div class="url">${SITE}</div>
@@ -363,6 +439,8 @@ writeFileSync(join(out, "capture.json"), JSON.stringify({
   results_shown: {
     camera_lidar_pitch_4deg: { ...camera, seconds },
     camera_lidar_pitch_yaw_grid_5x5_0_to_1p6deg: { summary, rows, seconds: gridSeconds },
+    lidar_lidar_empty_corridor: corridor,
+    lidar_lidar_clock_offset_100ms: clock,
   },
 }, null, 1));
 await browser.close();
