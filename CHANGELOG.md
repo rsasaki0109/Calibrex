@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `check`'s lidar-lidar pair says when a recording cannot show a clock offset, and how large one
+  could be there unseen, instead of only "reported only; not judged". On the five spent GrandTour
+  missions (post hoc) this covers all 8 of the 40 runs with a known 100 ms shift that the note
+  did not name: in most of them the robot stood nearly still. A rig standing still is no longer
+  told that its offset may lie beyond the search.
 - `check`'s lidar-wheel_odometry pair estimates its clock offset without the pull towards
   points halfway between wheel samples: it compares each LiDAR motion with the wheels' mean over
   the same interval. On simulated drives with noisy 10-100 Hz wheels the RMS error fell from

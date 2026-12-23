@@ -556,8 +556,11 @@ def test_a_clock_offset_is_still_found_through_the_sweeps() -> None:
     [
         (0.0895, 0.0157, True, "estimated", "90 ms early"),  # a wide std, but far from zero
         (0.0895, 0.0157, False, "estimated", "the clocks and the stamping"),
-        (0.0264, 0.0211, True, "unobservable", None),
+        (0.0264, 0.0211, True, "unobservable", "under about 70 ms would not show"),
+        (0.0033, 0.0950, True, "unobservable", "cannot show even a 200 ms clock offset"),
         (0.0130, 0.0040, True, "estimated", None),  # clear, but too small to matter
+        (0.2, 0.0, True, "unobservable", "stopped at the edge"),
+        (0.2, 0.3700, True, "unobservable", "the clocks are unchecked"),  # standing still
     ],
 )
 def test_when_lidar_lidar_names_the_clock(
@@ -572,7 +575,7 @@ def test_when_lidar_lidar_names_the_clock(
     probe = LidarLidarClockOffsetProbe(
         value_s=value,
         std_jackknife_s=std,
-        at_search_edge=False,
+        at_search_edge=value == 0.2,
         search_half_width_s=0.2,
         search_step_s=0.05,
         sweep_corrected=corrected,

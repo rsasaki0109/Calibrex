@@ -1,0 +1,790 @@
+{
+ "kind": "post hoc on spent missions; no verdict changes",
+ "dataset": "leggedrobotics/grand_tour_dataset",
+ "dataset_revision": "af6b6dd6f91696f8ec8c98134e195514834911b2",
+ "source": "clock_probe_thinning.json (after)",
+ "method": "the note lidar_lidar_time_offset gives for each saved probe result; moving_fraction is the share of the window's probe samples at over 0.1 m/s or 5 deg/s, from the reference odometry over +/-0.1 s",
+ "git_commit": "151a109dd plus this change",
+ "windows": [
+  {
+   "mission": "2024-11-02-17-43-10",
+   "window_s": [
+    20,
+    80
+   ],
+   "samples": 60,
+   "moving_fraction": 0.78,
+   "runs": [
+    {
+     "livox_shift_s": -0.1,
+     "offset_s": 0.1042,
+     "std_s": 0.0056,
+     "named": true,
+     "note": "names the offset"
+    },
+    {
+     "livox_shift_s": 0.0,
+     "offset_s": 0.0042,
+     "std_s": 0.0055,
+     "named": false,
+     "note": null
+    },
+    {
+     "livox_shift_s": 0.05,
+     "offset_s": -0.0458,
+     "std_s": 0.0056,
+     "named": true,
+     "note": "names the offset"
+    },
+    {
+     "livox_shift_s": 0.1,
+     "offset_s": -0.0958,
+     "std_s": 0.0062,
+     "named": true,
+     "note": "names the offset"
+    }
+   ]
+  },
+  {
+   "mission": "2024-11-02-17-43-10",
+   "window_s": [
+    45,
+    75
+   ],
+   "samples": 30,
+   "moving_fraction": 1.0,
+   "runs": [
+    {
+     "livox_shift_s": -0.1,
+     "offset_s": 0.1014,
+     "std_s": 0.0073,
+     "named": true,
+     "note": "names the offset"
+    },
+    {
+     "livox_shift_s": 0.0,
+     "offset_s": 0.0014,
+     "std_s": 0.0073,
+     "named": false,
+     "note": null
+    },
+    {
+     "livox_shift_s": 0.05,
+     "offset_s": -0.0486,
+     "std_s": 0.0073,
+     "named": true,
+     "note": "names the offset"
+    },
+    {
+     "livox_shift_s": 0.1,
+     "offset_s": -0.0985,
+     "std_s": 0.0069,
+     "named": true,
+     "note": "names the offset"
+    }
+   ]
+  },
+  {
+   "mission": "2024-11-02-17-43-10",
+   "window_s": [
+    130,
+    160
+   ],
+   "samples": 30,
+   "moving_fraction": 1.0,
+   "runs": [
+    {
+     "livox_shift_s": -0.1,
+     "offset_s": 0.0996,
+     "std_s": 0.0018,
+     "named": true,
+     "note": "names the offset"
+    },
+    {
+     "livox_shift_s": 0.0,
+     "offset_s": -0.0005,
+     "std_s": 0.0018,
+     "named": false,
+     "note": null
+    },
+    {
+     "livox_shift_s": 0.05,
+     "offset_s": -0.0505,
+     "std_s": 0.0018,
+     "named": true,
+     "note": "names the offset"
+    },
+    {
+     "livox_shift_s": 0.1,
+     "offset_s": -0.1006,
+     "std_s": 0.0012,
+     "named": true,
+     "note": "names the offset"
+    }
+   ]
+  },
+  {
+   "mission": "2024-11-02-17-43-10",
+   "window_s": [
+    165,
+    195
+   ],
+   "samples": 30,
+   "moving_fraction": 0.13,
+   "runs": [
+    {
+     "livox_shift_s": -0.1,
+     "offset_s": 0.1007,
+     "std_s": 0.099,
+     "named": false,
+     "note": "This recording cannot show even a 200 ms clock offset, so the clocks are unchecked"
+    },
+    {
+     "livox_shift_s": 0.0,
+     "offset_s": 0.0007,
+     "std_s": 0.0948,
+     "named": false,
+     "note": "This recording cannot show even a 200 ms clock offset, so the clocks are unchecked"
+    },
+    {
+     "livox_shift_s": 0.05,
+     "offset_s": -0.0495,
+     "std_s": 0.1349,
+     "named": false,
+     "note": "This recording cannot show even a 200 ms clock offset, so the clocks are unchecked"
+    },
+    {
+     "livox_shift_s": 0.1,
+     "offset_s": -0.0995,
+     "std_s": 0.0531,
+     "named": false,
+     "note": "A clock offset under about 160 ms would not show in this recording"
+    }
+   ]
+  },
+  {
+   "mission": "2024-11-03-07-52-45",
+   "window_s": [
+    20,
+    80
+   ],
+   "samples": 60,
+   "moving_fraction": 0.62,
+   "runs": [
+    {
+     "livox_shift_s": -0.1,
+     "offset_s": 0.107,
+     "std_s": 0.0153,
+     "named": true,
+     "note": "names the offset"
+    },
+    {
+     "livox_shift_s": 0.0,
+     "offset_s": 0.007,
+     "std_s": 0.0153,
+     "named": false,
+     "note": "A clock offset under about 50 ms would not show in this recording"
+    },
+    {
+     "livox_shift_s": 0.05,
+     "offset_s": -0.043,
+     "std_s": 0.0173,
+     "named": false,
+     "note": "A clock offset under about 60 ms would not show in this recording"
+    },
+    {
+     "livox_shift_s": 0.1,
+     "offset_s": -0.093,
+     "std_s": 0.0175,
+     "named": true,
+     "note": "names the offset"
+    }
+   ]
+  },
+  {
+   "mission": "2024-11-03-07-52-45",
+   "window_s": [
+    45,
+    75
+   ],
+   "samples": 30,
+   "moving_fraction": 0.97,
+   "runs": [
+    {
+     "livox_shift_s": -0.1,
+     "offset_s": 0.1131,
+     "std_s": 0.0104,
+     "named": true,
+     "note": "names the offset"
+    },
+    {
+     "livox_shift_s": 0.0,
+     "offset_s": 0.0131,
+     "std_s": 0.0104,
+     "named": false,
+     "note": null
+    },
+    {
+     "livox_shift_s": 0.05,
+     "offset_s": -0.0369,
+     "std_s": 0.012,
+     "named": true,
+     "note": "names the offset"
+    },
+    {
+     "livox_shift_s": 0.1,
+     "offset_s": -0.0869,
+     "std_s": 0.0121,
+     "named": true,
+     "note": "names the offset"
+    }
+   ]
+  },
+  {
+   "mission": "2024-11-03-07-52-45",
+   "window_s": [
+    130,
+    160
+   ],
+   "samples": 30,
+   "moving_fraction": 0.2,
+   "runs": [
+    {
+     "livox_shift_s": -0.1,
+     "offset_s": 0.11,
+     "std_s": 0.0523,
+     "named": false,
+     "note": "A clock offset under about 160 ms would not show in this recording"
+    },
+    {
+     "livox_shift_s": 0.0,
+     "offset_s": 0.01,
+     "std_s": 0.0519,
+     "named": false,
+     "note": "A clock offset under about 160 ms would not show in this recording"
+    },
+    {
+     "livox_shift_s": 0.05,
+     "offset_s": -0.04,
+     "std_s": 0.0509,
+     "named": false,
+     "note": "A clock offset under about 160 ms would not show in this recording"
+    },
+    {
+     "livox_shift_s": 0.1,
+     "offset_s": -0.0903,
+     "std_s": 0.0558,
+     "named": false,
+     "note": "A clock offset under about 170 ms would not show in this recording"
+    }
+   ]
+  },
+  {
+   "mission": "2024-11-03-07-52-45",
+   "window_s": [
+    165,
+    195
+   ],
+   "samples": 18,
+   "moving_fraction": 0.0,
+   "runs": [
+    {
+     "livox_shift_s": -0.1,
+     "offset_s": -0.008,
+     "std_s": 0.195,
+     "named": false,
+     "note": "This recording cannot show even a 200 ms clock offset, so the clocks are unchecked"
+    },
+    {
+     "livox_shift_s": 0.0,
+     "offset_s": 0.2,
+     "std_s": 0.37,
+     "named": false,
+     "note": "This recording cannot show even a 200 ms clock offset, so the clocks are unchecked"
+    },
+    {
+     "livox_shift_s": 0.05,
+     "offset_s": 0.1538,
+     "std_s": 0.382,
+     "named": false,
+     "note": "This recording cannot show even a 200 ms clock offset, so the clocks are unchecked"
+    },
+    {
+     "livox_shift_s": 0.1,
+     "offset_s": 0.1563,
+     "std_s": 0.4013,
+     "named": false,
+     "note": "This recording cannot show even a 200 ms clock offset, so the clocks are unchecked"
+    }
+   ]
+  },
+  {
+   "mission": "2024-11-04-13-07-13",
+   "window_s": [
+    20,
+    80
+   ],
+   "samples": 60,
+   "moving_fraction": 0.97,
+   "runs": [
+    {
+     "livox_shift_s": -0.1,
+     "offset_s": 0.1105,
+     "std_s": 0.0074,
+     "named": true,
+     "note": "names the offset"
+    },
+    {
+     "livox_shift_s": 0.0,
+     "offset_s": 0.0103,
+     "std_s": 0.0074,
+     "named": false,
+     "note": null
+    },
+    {
+     "livox_shift_s": 0.05,
+     "offset_s": -0.0396,
+     "std_s": 0.0074,
+     "named": true,
+     "note": "names the offset"
+    },
+    {
+     "livox_shift_s": 0.1,
+     "offset_s": -0.0896,
+     "std_s": 0.0089,
+     "named": true,
+     "note": "names the offset"
+    }
+   ]
+  },
+  {
+   "mission": "2024-11-04-13-07-13",
+   "window_s": [
+    45,
+    75
+   ],
+   "samples": 30,
+   "moving_fraction": 0.97,
+   "runs": [
+    {
+     "livox_shift_s": -0.1,
+     "offset_s": 0.1252,
+     "std_s": 0.0171,
+     "named": true,
+     "note": "names the offset"
+    },
+    {
+     "livox_shift_s": 0.0,
+     "offset_s": 0.0286,
+     "std_s": 0.0214,
+     "named": false,
+     "note": "A clock offset under about 70 ms would not show in this recording"
+    },
+    {
+     "livox_shift_s": 0.05,
+     "offset_s": -0.0216,
+     "std_s": 0.0217,
+     "named": false,
+     "note": "A clock offset under about 70 ms would not show in this recording"
+    },
+    {
+     "livox_shift_s": 0.1,
+     "offset_s": -0.0715,
+     "std_s": 0.0158,
+     "named": true,
+     "note": "names the offset"
+    }
+   ]
+  },
+  {
+   "mission": "2024-11-04-13-07-13",
+   "window_s": [
+    130,
+    160
+   ],
+   "samples": 30,
+   "moving_fraction": 0.83,
+   "runs": [
+    {
+     "livox_shift_s": -0.1,
+     "offset_s": 0.0929,
+     "std_s": 0.0111,
+     "named": true,
+     "note": "names the offset"
+    },
+    {
+     "livox_shift_s": 0.0,
+     "offset_s": -0.0071,
+     "std_s": 0.0112,
+     "named": false,
+     "note": null
+    },
+    {
+     "livox_shift_s": 0.05,
+     "offset_s": -0.0572,
+     "std_s": 0.0111,
+     "named": true,
+     "note": "names the offset"
+    },
+    {
+     "livox_shift_s": 0.1,
+     "offset_s": -0.1074,
+     "std_s": 0.0147,
+     "named": true,
+     "note": "names the offset"
+    }
+   ]
+  },
+  {
+   "mission": "2024-11-04-13-07-13",
+   "window_s": [
+    165,
+    195
+   ],
+   "samples": 30,
+   "moving_fraction": 0.9,
+   "runs": [
+    {
+     "livox_shift_s": -0.1,
+     "offset_s": 0.0925,
+     "std_s": 0.0163,
+     "named": true,
+     "note": "names the offset"
+    },
+    {
+     "livox_shift_s": 0.0,
+     "offset_s": -0.0078,
+     "std_s": 0.0164,
+     "named": false,
+     "note": "A clock offset under about 50 ms would not show in this recording"
+    },
+    {
+     "livox_shift_s": 0.05,
+     "offset_s": -0.0577,
+     "std_s": 0.0162,
+     "named": true,
+     "note": "names the offset"
+    },
+    {
+     "livox_shift_s": 0.1,
+     "offset_s": -0.107,
+     "std_s": 0.0184,
+     "named": true,
+     "note": "names the offset"
+    }
+   ]
+  },
+  {
+   "mission": "2024-11-11-12-42-47",
+   "window_s": [
+    20,
+    80
+   ],
+   "samples": 60,
+   "moving_fraction": 0.95,
+   "runs": [
+    {
+     "livox_shift_s": -0.1,
+     "offset_s": 0.1073,
+     "std_s": 0.0074,
+     "named": true,
+     "note": "names the offset"
+    },
+    {
+     "livox_shift_s": 0.0,
+     "offset_s": 0.0073,
+     "std_s": 0.0073,
+     "named": false,
+     "note": null
+    },
+    {
+     "livox_shift_s": 0.05,
+     "offset_s": -0.0427,
+     "std_s": 0.0074,
+     "named": true,
+     "note": "names the offset"
+    },
+    {
+     "livox_shift_s": 0.1,
+     "offset_s": -0.0923,
+     "std_s": 0.0074,
+     "named": true,
+     "note": "names the offset"
+    }
+   ]
+  },
+  {
+   "mission": "2024-11-11-12-42-47",
+   "window_s": [
+    45,
+    75
+   ],
+   "samples": 30,
+   "moving_fraction": 0.9,
+   "runs": [
+    {
+     "livox_shift_s": -0.1,
+     "offset_s": 0.0946,
+     "std_s": 0.0129,
+     "named": true,
+     "note": "names the offset"
+    },
+    {
+     "livox_shift_s": 0.0,
+     "offset_s": -0.0055,
+     "std_s": 0.0127,
+     "named": false,
+     "note": null
+    },
+    {
+     "livox_shift_s": 0.05,
+     "offset_s": -0.0554,
+     "std_s": 0.0222,
+     "named": false,
+     "note": "A clock offset under about 70 ms would not show in this recording"
+    },
+    {
+     "livox_shift_s": 0.1,
+     "offset_s": -0.1063,
+     "std_s": 0.0175,
+     "named": true,
+     "note": "names the offset"
+    }
+   ]
+  },
+  {
+   "mission": "2024-11-11-12-42-47",
+   "window_s": [
+    130,
+    160
+   ],
+   "samples": 30,
+   "moving_fraction": 1.0,
+   "runs": [
+    {
+     "livox_shift_s": -0.1,
+     "offset_s": 0.1168,
+     "std_s": 0.0107,
+     "named": true,
+     "note": "names the offset"
+    },
+    {
+     "livox_shift_s": 0.0,
+     "offset_s": 0.0166,
+     "std_s": 0.0108,
+     "named": false,
+     "note": null
+    },
+    {
+     "livox_shift_s": 0.05,
+     "offset_s": -0.0332,
+     "std_s": 0.0129,
+     "named": false,
+     "note": null
+    },
+    {
+     "livox_shift_s": 0.1,
+     "offset_s": -0.0827,
+     "std_s": 0.0119,
+     "named": true,
+     "note": "names the offset"
+    }
+   ]
+  },
+  {
+   "mission": "2024-11-11-12-42-47",
+   "window_s": [
+    165,
+    195
+   ],
+   "samples": 30,
+   "moving_fraction": 1.0,
+   "runs": [
+    {
+     "livox_shift_s": -0.1,
+     "offset_s": 0.1272,
+     "std_s": 0.0647,
+     "named": false,
+     "note": "A clock offset under about 200 ms would not show in this recording"
+    },
+    {
+     "livox_shift_s": 0.0,
+     "offset_s": 0.0296,
+     "std_s": 0.0642,
+     "named": false,
+     "note": "A clock offset under about 200 ms would not show in this recording"
+    },
+    {
+     "livox_shift_s": 0.05,
+     "offset_s": -0.0201,
+     "std_s": 0.0684,
+     "named": false,
+     "note": "This recording cannot show even a 200 ms clock offset, so the clocks are unchecked"
+    },
+    {
+     "livox_shift_s": 0.1,
+     "offset_s": -0.071,
+     "std_s": 0.0703,
+     "named": false,
+     "note": "This recording cannot show even a 200 ms clock offset, so the clocks are unchecked"
+    }
+   ]
+  },
+  {
+   "mission": "2024-11-14-13-45-37",
+   "window_s": [
+    20,
+    80
+   ],
+   "samples": 60,
+   "moving_fraction": 0.92,
+   "runs": [
+    {
+     "livox_shift_s": -0.1,
+     "offset_s": 0.1124,
+     "std_s": 0.0054,
+     "named": true,
+     "note": "names the offset"
+    },
+    {
+     "livox_shift_s": 0.0,
+     "offset_s": 0.0124,
+     "std_s": 0.0054,
+     "named": false,
+     "note": null
+    },
+    {
+     "livox_shift_s": 0.05,
+     "offset_s": -0.0376,
+     "std_s": 0.0068,
+     "named": true,
+     "note": "names the offset"
+    },
+    {
+     "livox_shift_s": 0.1,
+     "offset_s": -0.0878,
+     "std_s": 0.0068,
+     "named": true,
+     "note": "names the offset"
+    }
+   ]
+  },
+  {
+   "mission": "2024-11-14-13-45-37",
+   "window_s": [
+    45,
+    75
+   ],
+   "samples": 30,
+   "moving_fraction": 0.83,
+   "runs": [
+    {
+     "livox_shift_s": -0.1,
+     "offset_s": 0.1083,
+     "std_s": 0.0036,
+     "named": true,
+     "note": "names the offset"
+    },
+    {
+     "livox_shift_s": 0.0,
+     "offset_s": 0.0082,
+     "std_s": 0.0034,
+     "named": false,
+     "note": null
+    },
+    {
+     "livox_shift_s": 0.05,
+     "offset_s": -0.0417,
+     "std_s": 0.0088,
+     "named": true,
+     "note": "names the offset"
+    },
+    {
+     "livox_shift_s": 0.1,
+     "offset_s": -0.0919,
+     "std_s": 0.0089,
+     "named": true,
+     "note": "names the offset"
+    }
+   ]
+  },
+  {
+   "mission": "2024-11-14-13-45-37",
+   "window_s": [
+    130,
+    160
+   ],
+   "samples": 30,
+   "moving_fraction": 0.97,
+   "runs": [
+    {
+     "livox_shift_s": -0.1,
+     "offset_s": 0.1082,
+     "std_s": 0.007,
+     "named": true,
+     "note": "names the offset"
+    },
+    {
+     "livox_shift_s": 0.0,
+     "offset_s": 0.0082,
+     "std_s": 0.007,
+     "named": false,
+     "note": null
+    },
+    {
+     "livox_shift_s": 0.05,
+     "offset_s": -0.0416,
+     "std_s": 0.0088,
+     "named": true,
+     "note": "names the offset"
+    },
+    {
+     "livox_shift_s": 0.1,
+     "offset_s": -0.0912,
+     "std_s": 0.009,
+     "named": true,
+     "note": "names the offset"
+    }
+   ]
+  },
+  {
+   "mission": "2024-11-14-13-45-37",
+   "window_s": [
+    165,
+    195
+   ],
+   "samples": 30,
+   "moving_fraction": 1.0,
+   "runs": [
+    {
+     "livox_shift_s": -0.1,
+     "offset_s": 0.1074,
+     "std_s": 0.0084,
+     "named": true,
+     "note": "names the offset"
+    },
+    {
+     "livox_shift_s": 0.0,
+     "offset_s": 0.0073,
+     "std_s": 0.0084,
+     "named": false,
+     "note": null
+    },
+    {
+     "livox_shift_s": 0.05,
+     "offset_s": -0.0429,
+     "std_s": 0.009,
+     "named": true,
+     "note": "names the offset"
+    },
+    {
+     "livox_shift_s": 0.1,
+     "offset_s": -0.093,
+     "std_s": 0.0125,
+     "named": true,
+     "note": "names the offset"
+    }
+   ]
+  }
+ ]
+}
