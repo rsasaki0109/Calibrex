@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- `check`'s lidar-wheel_odometry says when a recording cannot tell whether the clock offset lies
+  inside the search, or which way up the LiDAR is, instead of picking the better match. The offset
+  is then `unobservable`, and the axes it could move are left unjudged, so a short recording can
+  leave an axis unchecked that 0.7.1 judged. Without turns the wide scan is skipped.
+  - Post hoc on 1-minute NCLT windows with moved stamps: an offset inside the search is wrongly
+    reported as outside in 1 of 2148 runs (0.7.1: 120), and the LiDAR is upside wrong in 0 of 4296
+    (0.7.1: 90). About one run in eight cannot tell the offset.
+    ([Results](docs/benchmarks/lidar_wheel_odometry.md#post-hoc-short-recordings))
+  - New optional evidence fields: `yaw_scan_offset_margin` and `yaw_scan_up_margin`.
+
 ## 0.7.1 - 2026-12-23
 
 Highlights:
