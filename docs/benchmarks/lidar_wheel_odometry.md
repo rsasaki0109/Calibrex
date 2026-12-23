@@ -301,5 +301,33 @@ longer flags an offset from noise.
 
 [Records](../assets/nclt_lidar_wheel/post_hoc_clock_offset/short_recordings.json).
 
+## Post hoc: the pitch std of short windows is too small
+
+The halves of an hour differ by what their stds say (above). Short windows were not tested
+there. Here each window is compared with its own session's 30-minute estimate, so NCLT's
+calibration plays no part. The figure is the RMS difference in reported stds, where 1 is honest
+(six sessions, both wheel sources):
+
+| Window | Windows | roll | pitch | yaw |
+| --- | ---: | ---: | ---: | ---: |
+| 1 min | 155 | 0.98 | **1.69** | 0.86 |
+| 5 min | 72 | 1.09 | **1.68** | 0.80 |
+| 10 min | 36 | 0.99 | 1.38 | 0.80 |
+
+- **It is the std, not the reference.** 12 of the 155 1-minute pitches are more than 3 stds from
+  NCLT's calibration, and 13 are from their own session's estimate. Without 2012-05-11, the
+  session with the largest pitch error, the 5-minute figure is still 1.70.
+- **A likely cause: the direction of travel drifts slowly against the LiDAR.** Its median pitch
+  over 1 minute still varies by 1.6-2.6 deg (SD) between minutes. The std compares 10 s blocks as
+  if they were independent, and a 1-minute window has only four of them to fit. A Segway also
+  leans to balance and to speed up; this was not separated.
+- **No verdict changes.** `check` judges an axis only when its std is at most 0.1 deg. No pitch
+  here got there; the smallest was 0.15 deg.
+
+The calculation is unchanged: a factor fitted to one Segway would not be honest for a car. Read
+a pitch std from a few minutes of data as up to 1.7 times too small.
+
+[Records](../assets/nclt_lidar_wheel/post_hoc_pitch_std/results.json).
+
 The converter also resumes a cut-off transfer of the 15–19 GB Velodyne archives, with a
 Range request pinned by If-Match; a proxy tunnel dropped one after 4 GB.

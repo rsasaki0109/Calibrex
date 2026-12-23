@@ -1,0 +1,17 @@
+"""Do the reported stds of short windows cover the scatter within a session? No reference needed:
+each window is compared with its own session's 30 min estimate."""
+import json,glob,numpy as np
+full={(d["session"],r["wheel"]):r for d in map(json.load,map(open,sorted(glob.glob("res/*.json")))) for r in d["runs"] if r["kind"]=="full" and r["code"]=="fixed"}
+C={(r["session"],r["wheel"],r["k"],r["shift_s"]):r for f in glob.glob("clear_*_60.json") for r in json.load(open(f))}
+def sure(r): c=C[r["session"],r["wheel"],r["k"],r["shift_s"]]; return c["offset_margin"]>=2 and c["up_margin"]>=2 and abs(c["scan_s"])<=.3
+W={60:[r for f in sorted(glob.glob("fit60_*.json")) for r in json.load(open(f)) if "errors_deg" in r and r["shift_s"]==0 and sure(r)],
+300:[dict(r,session=d["session"]) for d in map(json.load,map(open,sorted(glob.glob("res/*.json")))) for r in d["runs"] if r["kind"].startswith("5min") and r["code"]=="fixed" and "errors_deg" in r and r["wheel"] in("ekf_100hz","raw_wheels")],
+600:[r for f in sorted(glob.glob("final_*.json")) for r in json.load(open(f)) if r["window_s"]==600 and r["shift_s"]==0]}
+S=[]
+for L,q in W.items():
+    for ax in("roll","pitch","yaw"):
+        for name,p in(("all",q),("without 2012-05-11",[r for r in q if r["session"]!="2012-05-11"])):
+            e=np.array([r["errors_deg"][ax] for r in p]); d=np.array([r["stds_deg"][ax] for r in p]); m=np.array([full[r["session"],r["wheel"]]["errors_deg"][ax] for r in p])
+            S.append(dict(window_s=L,axis=ax,sessions=name,windows=len(p),median_std_deg=round(float(np.median(d)),2),rms_difference_deg=round(float(np.sqrt(np.mean((e-m)**2))),2),rms_difference_in_stds=round(float(np.sqrt(np.mean(((e-m)/d)**2))),2),beyond_3_std=int(np.sum(abs(e-m)>3*d)),reference_beyond_3_std=int(np.sum(abs(e)>3*d)),std_small_enough_to_judge=int(np.sum(d<=.1)),reference_beyond_fail_bound=int(np.sum(abs(e)>2*np.maximum(3*d,.5)))))
+if __name__=="__main__":
+    for s in S: print(*s.values())
