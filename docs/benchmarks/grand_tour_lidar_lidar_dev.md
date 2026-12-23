@@ -171,10 +171,21 @@ it was then compared with the old one on four other windows per mission (30–60
 | ±100 ms | 40 | 26 → 32 | 11 → 8 ms |
 
 - Notes that were wrong by more than 30 ms: 5 before, none after.
-- The misses are silent: their std is too large to report an offset.
+- The misses have a std too large to report an offset.
 - Each run is in
   [`clock_probe_thinning.json`](../assets/grand_tour_lidar_lidar/post_hoc/clock_probe_thinning.json).
   The tables above this one show the probe before the fix.
+
+**Why 100 ms is missed.** The 8 misses fall in 4 of the 20 windows. In three of them the robot
+stands nearly still: 0, 13 and 20% of the samples move at over 0.1 m/s or 5 deg/s, against 62%
+or more in every other window. In the fourth it moves, but 6 of 30 samples carry 80% of the
+information on the offset. Moving a still scan in time changes nothing, so the data cannot show
+the shift. Splitting the jackknife by information instead of time found 33 of 40 at 100 ms, but
+at 50 ms 27 of 40 instead of 29 (from saved costs, both signs), so it was not adopted.
+
+`check` now says so in the report instead: "A clock offset under about 160 ms would not show in
+this recording". All 8 misses get this text; each run is in
+[`clock_probe_notes.json`](../assets/grand_tour_lidar_lidar/post_hoc/clock_probe_notes.json).
 
 Every run is in
 [`check_deskew.json`](../assets/grand_tour_lidar_lidar/post_hoc/check_deskew.json), and the ten

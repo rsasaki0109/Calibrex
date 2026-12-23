@@ -1725,7 +1725,11 @@ largest rotation and translation error over the judged axes):
   corrected mounting on one mission and could not tell the two apart on the other four.
 - The clock note was tested there too, on 30-60 s parts: it named a known 100 ms shift in 32
   of 40 runs and a 50 ms shift in 12 of 20, and it stayed silent in all 20 with the stamps as
-  recorded. No note is therefore not proof that the clocks agree.
+  recorded.
+- **When the recording cannot tell, the report says so:** "A clock offset under about 160 ms
+  would not show in this recording". A rig that stands still or barely turns gives the fit
+  nothing to go on, and more data of that kind does not help: record while the rig turns. All
+  8 missed 100 ms shifts above get this text.
 
 A 50 ms offset on 10 s of data is missed or underestimated (19 and 25 ms in two prototype
 runs). The probe adds roughly half to all of the

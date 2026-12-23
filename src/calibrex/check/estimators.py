@@ -827,6 +827,22 @@ estimated reached 18 ms, within two stds of zero, so none raised the warning.
 """
 
 
+def _unseen_clock_offset(std_s: float | None, probe: LidarLidarClockOffsetProbe) -> str:
+    """What a clock offset too uncertain to report leaves open, and how to settle it."""
+
+    advice = "record while the rig turns to check the clocks"
+    limit = math.inf if std_s is None else max(LIDAR_LIDAR_CLOCK_MIN_S, 3.0 * std_s)
+    searched = probe.search_half_width_s
+    if limit >= searched:
+        return (
+            f"This recording cannot show even a {searched * 1e3:g} ms clock offset, so the clocks "
+            f"are unchecked: {advice}"
+        )
+    # rounded up to 10 ms: the std is itself only an estimate
+    shown = math.ceil(limit * 1e2 - 1e-9) * 10
+    return f"A clock offset under about {shown} ms would not show in this recording: {advice}"
+
+
 def lidar_lidar_time_offset(
     probe: LidarLidarClockOffsetProbe, candidate: FloatArray, estimate: FloatArray
 ) -> CheckTimeOffset:
@@ -838,14 +854,17 @@ def lidar_lidar_time_offset(
 
     value, std = probe.value_s, probe.std_jackknife_s
     base = "reported only; not judged. "
-    if probe.at_search_edge:
-        status: Literal["estimated", "unobservable"] = "unobservable"
+    status: Literal["estimated", "unobservable"]
+    # with a flat cost (a rig standing still) the edge is as good as any other value
+    seen = std is not None and 3.0 * std < probe.search_half_width_s
+    if probe.at_search_edge and seen:
+        status = "unobservable"
         note = (
             f"{base}The fit stopped at the edge of its +/-{probe.search_half_width_s * 1e3:g} ms "
             "search, so the true offset may be larger: check the sensors' time synchronization"
         )
-    elif std is None or (std > LIDAR_LIDAR_CLOCK_STD_S and abs(value) < 3.0 * std):
-        status, note = "unobservable", "reported only; not judged"
+    elif std is None or not seen or (std > LIDAR_LIDAR_CLOCK_STD_S and abs(value) < 3.0 * std):
+        status, note = "unobservable", f"{base}{_unseen_clock_offset(std, probe)}"
     else:
         status, note = "estimated", "reported only; not judged"
         if abs(value) >= max(LIDAR_LIDAR_CLOCK_MIN_S, 3.0 * std):
