@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 0.7.1 - 2026-12-23
+
+Highlights:
+
+- **`check`'s lidar-wheel_odometry keeps the LiDAR the right way up.** With a large clock offset,
+  a robot that swings quickly from side to side could get a roll 180 deg off. On the 10-minute
+  NCLT windows tested this no longer happens; one minute of data can still be too short.
+- **Its clock offset is closer on real recordings.** It no longer sticks to a 2 ms scan step, and
+  an offset beyond the +/-300 ms search is reported as `unobservable`, with roll and pitch left
+  unjudged.
+- Update from 0.7.0 or earlier if you check a LiDAR against wheel odometry. No other pair changes.
+
+Upgrade note: 0.7.1 reads older result files. 0.7.0 cannot read a lidar-wheel evidence file that
+0.7.1 wrote, because of its new field `yaw_scan_time_offset_s`.
+
 - Fixed: on a real recording, `check`'s lidar-wheel_odometry clock offset stayed on the 2 ms scan
   that starts its fit, and its std could read as zero. Unix stamps cannot resolve the solver's
   difference step; the fit now runs in time since the first wheel sample. 0.6.5 and 0.7.0 are
