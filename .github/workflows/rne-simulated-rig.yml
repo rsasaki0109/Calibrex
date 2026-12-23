@@ -45,6 +45,11 @@ env:
   RIG_DURATION_S: "20"
   LEVER_ARM_DURATION_S: "90"
 
+# A new push to a pull request cancels its older run. Runs on main never cancel each other.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   simulated-rig:
     runs-on: ubuntu-latest

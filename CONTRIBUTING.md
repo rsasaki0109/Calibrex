@@ -18,6 +18,12 @@ Core rules:
 - Follow [license boundary policy](docs/concepts/license_boundaries.md) for
   external tools and public datasets.
 
+## When CI runs
+
+CI runs once per commit: on pull requests and on `main`. A branch without a pull
+request gets no run; start one by hand from the Actions tab if you need it. A new
+push to a pull request cancels the run of the older commit.
+
 ## Optional adapter CI coverage
 
 `tests/unit/test_optional_adapter_ci_coverage.py` checks registration of optional
