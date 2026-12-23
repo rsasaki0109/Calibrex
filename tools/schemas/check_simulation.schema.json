@@ -410,7 +410,7 @@
   },
   "properties": {
     "schema_version": {
-      "const": "slac.check_simulation/v0.6"
+      "const": "slac.check_simulation/v0.7"
     },
     "note": {
       "type": "string",
@@ -527,6 +527,13 @@
           "minimum": 0,
           "maximum": 0.1,
           "description": "lidar-lidar: how long one scan takes. 0 is a snapshot; otherwise every point has its capture time."
+        },
+        "deskew": {
+          "enum": [
+            "auto",
+            "both"
+          ],
+          "description": "lidar-lidar with sweeps: both also places every map and target point at its own capture time (calibrex check --lidar-lidar-deskew both)."
         }
       }
     },

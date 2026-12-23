@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The simulator can correct the sweeps in the lidar-lidar estimate ("Sweep correction", the
+  same as `check --lidar-lidar-deskew both`) and shows each axis's distance from the truth with
+  and without it, side by side. Browser requests take `lidar_lidar_deskew`.
 - `--lidar-lidar-deskew both` corrects scan sweeps in the lidar-lidar estimate itself: every
   map and target point is placed at its own capture time. It needs per-point times in both
   clouds. On simulated 0.1 s sweeps the largest translation error fell from 0.7-1.1 cm to

@@ -73,6 +73,8 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
 .scanner-switch h3 { margin-top: 0; }
 .scanner-switch .pair-switch { grid-template-columns: repeat(2, 1fr); }
 [hidden] { display: none !important; }
+.deskew-table { border-collapse: collapse; font-size: .85rem; margin: 8px 0; }
+.deskew-table th, .deskew-table td { text-align: left; padding: 3px 14px 3px 0; border-bottom: 1px solid var(--line); }
 .scene-wrap { position: relative; }
 .scene-canvas { width: 100%; height: 420px; display: block; border: 1px solid var(--line); border-radius: 10px; touch-action: none; cursor: grab; }
 .scene-canvas:active { cursor: grabbing; }
@@ -153,7 +155,13 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
         <div class="pair-switch" role="radiogroup" aria-label="One scan takes">
           <label><input type="radio" name="sweep_s" value="0" checked><span>No time (a snapshot)</span></label>
           <label><input type="radio" name="sweep_s" value="0.1"><span>0.1 s, with point times</span></label>
-        </div></div>
+        </div>
+        <div id="deskew-box" hidden>
+          <h3>Sweep correction</h3>
+          <div class="pair-switch" role="radiogroup" aria-label="Sweep correction">
+            <label><input type="radio" name="deskew" value="auto" checked><span>Odometry only</span></label>
+            <label><input type="radio" name="deskew" value="both"><span>Every point</span></label>
+          </div></div></div>
 
       <h3>Deployed calibration error</h3>
       <div class="control"><label for="roll_error_deg">Roll error</label><output for="roll_error_deg"></output>
@@ -320,6 +328,15 @@ const scanTime = () => Number(document.querySelector("input[name=sweep_s]:checke
 function setScanTime(value) {
   const next = SWEEPS_S.includes(Number(value)) ? Number(value) : 0;
   document.querySelector(`input[name=sweep_s][value="${next}"]`).checked = true;
+  $("deskew-box").hidden = !next;
+}
+// ... and whether the estimate itself is corrected for the sweeps (--lidar-lidar-deskew both).
+// A snapshot has no sweep to correct.
+const DESKEWS = ["auto", "both"];
+const deskew = () => scanTime() ? document.querySelector("input[name=deskew]:checked").value : "auto";
+function setDeskew(value) {
+  const next = DESKEWS.includes(value) ? value : "auto";
+  document.querySelector(`input[name=deskew][value="${next}"]`).checked = true;
 }
 const scanner2 = () => document.querySelector("input[name=scanner2]:checked").value;
 function setScanner(value) {
@@ -333,7 +350,7 @@ let pair = "radar-imu";
 function settings() {
   const out = { pair };
   for (const name of PAIRS[pair].fields) out[name] = Number($(name).value);
-  if (pair === "lidar-lidar") { out.scanner2 = scanner2(); out.place = place(); out.sweep_s = scanTime(); }
+  if (pair === "lidar-lidar") { out.scanner2 = scanner2(); out.place = place(); out.sweep_s = scanTime(); out.deskew = deskew(); }
   return out;
 }
 function show(name) {
@@ -375,7 +392,8 @@ function previewScene(force = false) {
 for (const name of ALL_FIELDS) $(name).addEventListener("input", () => apply(settings()));
 document.querySelectorAll("input[name=pair]").forEach((radio) => radio.addEventListener("change", () => { setPair(radio.value); apply({}); }));
 // Another second LiDAR is another recording: show the rig at rest with it until the next run.
-document.querySelectorAll("input[name=scanner2], input[name=place], input[name=sweep_s]").forEach((radio) => radio.addEventListener("change", () => { writeHash(); previewScene(true); }));
+document.querySelectorAll("input[name=scanner2], input[name=place], input[name=sweep_s]").forEach((radio) => radio.addEventListener("change", () => { setScanTime(scanTime()); writeHash(); previewScene(true); }));
+document.querySelectorAll("input[name=deskew]").forEach((radio) => radio.addEventListener("change", () => writeHash()));
 setPair();
 
 const scene = new CalibrexSimScene($("scene"));
@@ -543,6 +561,27 @@ function clockNote(payload, coverage) {
   return `<div class="not-judged${strict || lost || failed ? " unseen" : ""}"><b>The clocks are ${ms(truth)} ms apart</b>, and this pair's axes trust the stamps. ${effect}</div>` + measured;
 }
 
+// How far the estimate is from the truth (measured minus injected), axis by axis, with the sweeps
+// corrected and not. The other half comes from a run with the same settings, or from the button.
+function estimateErrors(payload) {
+  const injected = Object.fromEntries(truthCheck(payload).axes.map((a) => [a.name, a.value]));
+  return Object.fromEntries((pairOf(payload).axes || []).map((a) => [a.name, `${fmt(shown(a, a.candidate_error) - injected[a.name])}${unitOf(a)}`]));
+}
+function sweepNote(payload) {
+  const s = payload.simulation.settings;
+  if (!s.sweep_s) return "";
+  const key = (run) => JSON.stringify({ ...run.simulation.settings, deskew: "" });
+  const other = runs.findLast((run) => key(run) === key(payload) && run.simulation.settings.deskew !== s.deskew);
+  const by = { [s.deskew]: estimateErrors(payload), ...(other && { [other.simulation.settings.deskew]: estimateErrors(other) }) };
+  const cell = (mode, axis) => by[mode] ? by[mode][axis] || "not judged" : "–";
+  const rows = judgedByDesign("lidar-lidar").map((axis) => `<tr><td>${axis}</td><td>${cell("auto", axis)}</td><td>${cell("both", axis)}</td></tr>`).join("");
+  return `<div class="not-judged"><b>Sweep correction</b>: how far the estimate is from the truth on this recording.
+    <table class="deskew-table"><thead><tr><th>Axis</th><th>Odometry only</th><th>Every point</th></tr></thead><tbody>${rows}</tbody></table>
+    ${other ? "" : `<button type="button" id="deskew-other">Run the same recording with ${s.deskew === "both" ? "odometry only" : "every point corrected"}</button>`}
+    <p class="synthetic">The simulator knows every pose and point time. On <a href="../benchmarks/grand_tour_lidar_lidar_dev/#post-hoc-checks-sweep-correction-and-clock-note">five real recordings</a>
+    the gain was small, so correcting every point stays an option: <code>--lidar-lidar-deskew both</code>.</p></div>`;
+}
+
 function renderResult(payload) {
   const sim = payload.simulation, item = pairOf(payload), s = sim.settings;
   const injected = {
@@ -590,6 +629,7 @@ function renderResult(payload) {
     if (unseen) html += `<div class="not-judged unseen"><b>Not judged on this recording</b>: the verdict does not cover it${unseen}</div>`;
     if (byDesign) html += `<div class="not-judged"><b>Not judged by this pair</b> (by design, not an error)${byDesign}</div>`;
   }
+  html += sweepNote(payload);
   html += clockNote(payload, coverage);
   html += `<div class="downloads"><button type="button" id="dl-report">Download check report (HTML)</button>
     <button type="button" id="dl-json">Download result JSON</button>
@@ -603,6 +643,13 @@ function renderResult(payload) {
     const url = URL.createObjectURL(new Blob([text], { type }));
     const a = Object.assign(document.createElement("a"), { href: url, download: name });
     a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  if ($("deskew-other")) $("deskew-other").onclick = () => {
+    if (busy) return;
+    setPair(sim.pair); setScanner(s.scanner2); setPlace(s.place); setScanTime(s.sweep_s);
+    setDeskew(s.deskew === "both" ? "auto" : "both");
+    setSweepAxes(); apply(s);
+    $("run").click();
   };
   $("dl-report").onclick = () => save("check.html", payload.html || "", "text/html");
   $("dl-json").onclick = () => save("check_simulation.json", JSON.stringify({ simulation: sim, artifact: payload.artifact }, null, 2), "application/json");
@@ -878,6 +925,7 @@ function readHash(hash = location.hash.slice(1)) {
   setScanner(params.get("scanner2"));
   setPlace(params.get("place"));
   setScanTime(params.get("sweep_s"));
+  setDeskew(params.get("deskew"));
   const values = {};
   for (const name of PAIRS[pair].fields) if (number(name) !== null) values[name] = number(name);
   apply(values);  // range inputs clamp out-of-range values to their own limits
@@ -931,7 +979,7 @@ function renderHistory() {
   table.tBodies[0].innerHTML = runs.map((run, index) => {
     const sim = run.simulation, s = sim.settings, v = pairOf(run).verdict;
     const shift = sim.injected_error_m ? ` · ${fmt((s.x_error_m || 0) * 100, 1)} / ${fmt((s.y_error_m || 0) * 100, 1)} / ${fmt((s.z_error_m || 0) * 100, 1)} cm` : "";
-    const label = PAIRS[sim.pair].label + [s.scanner2 === "solid-state" && "solid-state", s.place === "corridor" && "corridor", s.sweep_s > 0 && "0.1 s sweeps"].filter(Boolean).map((w) => ` (${w})`).join("");
+    const label = PAIRS[sim.pair].label + [s.scanner2 === "solid-state" && "solid-state", s.place === "corridor" && "corridor", s.sweep_s > 0 && (s.deskew === "both" ? "0.1 s sweeps, corrected" : "0.1 s sweeps")].filter(Boolean).map((w) => ` (${w})`).join("");
     const clock = s.offset_s !== PAIRS[sim.pair].defaults.offset_s ? ` · clock ${fmt(s.offset_s * 1e3, 0)} ms` : "";
     return `<tr data-index="${index}"><td>${index + 1}</td><td>${esc(label + clock)}</td>
       <td>${fmt(s.roll_error_deg, 1)} / ${fmt(s.pitch_error_deg, 1)} / ${fmt(s.yaw_error_deg, 1)}°${shift}</td>
@@ -944,6 +992,7 @@ function renderHistory() {
     setScanner(run.simulation.settings.scanner2);
     setPlace(run.simulation.settings.place);
     setScanTime(run.simulation.settings.sweep_s);
+    setDeskew(run.simulation.settings.deskew);
     setSweepAxes();
     apply(run.simulation.settings);
     renderResult(run);
