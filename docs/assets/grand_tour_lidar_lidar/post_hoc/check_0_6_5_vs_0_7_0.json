@@ -1,0 +1,378 @@
+{
+  "title": "calibrex check lidar-lidar, 0.6.5 against the 0.7.0 candidate on the same recordings",
+  "status": "post hoc, on five spent GrandTour missions; no claim, no audit verdict changes",
+  "command": "calibrex check BAG --tf CANDIDATE --frame-map /hesai_points=hesai --frame-map /livox_points=livox --pairs lidar-lidar --max-duration-s 30 --no-cache --fail-on never",
+  "candidate": "each mission's own estimate from its first 200 s (made with the newer code), not ground truth: the runs compare two versions, not accuracy",
+  "units": "deg for roll, pitch, yaw; m for x, y, z",
+  "versions": {
+    "v0_6_5": "calibrex 0.6.5 from PyPI",
+    "v0_7_0_candidate": "commit e561745f0413353211bd4814f60eb608bbf9ac58"
+  },
+  "axes_judged_of_30": {
+    "v0_6_5": 27,
+    "v0_7_0_candidate": 23
+  },
+  "runs": [
+    {
+      "mission": "2024-11-02-17-43-10",
+      "v0_6_5": {
+        "verdict": "pass",
+        "axes": {
+          "roll": {
+            "abs_delta": 0.00806,
+            "tolerance": 0.5,
+            "status": "pass"
+          },
+          "pitch": {
+            "abs_delta": 0.0867,
+            "tolerance": 0.5,
+            "status": "pass"
+          },
+          "yaw": {
+            "abs_delta": 0.00488,
+            "tolerance": 0.5,
+            "status": "pass"
+          },
+          "x": {
+            "abs_delta": 0.00408,
+            "tolerance": 0.02,
+            "status": "pass"
+          },
+          "y": {
+            "abs_delta": 0.00828,
+            "tolerance": 0.02,
+            "status": "pass"
+          },
+          "z": {
+            "abs_delta": 0.00212,
+            "tolerance": 0.02,
+            "status": "pass"
+          }
+        },
+        "not_judged": [],
+        "check_artifact_sha256": "acebd1095b208c823d479185162beb2d534dd9664eec47bb22d53dae11c628f3",
+        "input_sha256": "3d39924e015721f735f1161b2dc840810a4f1b18a43abec1901b314971c93a61"
+      },
+      "v0_7_0_candidate": {
+        "verdict": "pass",
+        "axes": {
+          "roll": {
+            "abs_delta": 0.00806,
+            "tolerance": 0.5,
+            "status": "pass"
+          },
+          "pitch": {
+            "abs_delta": 0.0867,
+            "tolerance": 0.5,
+            "status": "pass"
+          },
+          "yaw": {
+            "abs_delta": 0.00488,
+            "tolerance": 0.5,
+            "status": "pass"
+          },
+          "x": {
+            "abs_delta": 0.00408,
+            "tolerance": 0.02,
+            "status": "pass"
+          },
+          "y": {
+            "abs_delta": 0.00828,
+            "tolerance": 0.02,
+            "status": "pass"
+          },
+          "z": {
+            "abs_delta": 0.00212,
+            "tolerance": 0.02,
+            "status": "pass"
+          }
+        },
+        "not_judged": [],
+        "check_artifact_sha256": "bd76e39c47ec0f35ae1cf7f54721ce9b05b14b01567380a0b2e223cb1f544720",
+        "input_sha256": "3d39924e015721f735f1161b2dc840810a4f1b18a43abec1901b314971c93a61"
+      }
+    },
+    {
+      "mission": "2024-11-03-07-52-45",
+      "v0_6_5": {
+        "verdict": "pass",
+        "axes": {
+          "roll": {
+            "abs_delta": 0.0582,
+            "tolerance": 0.5,
+            "status": "pass"
+          },
+          "pitch": {
+            "abs_delta": 0.0622,
+            "tolerance": 0.5,
+            "status": "pass"
+          },
+          "yaw": {
+            "abs_delta": 0.0344,
+            "tolerance": 0.5,
+            "status": "pass"
+          },
+          "x": {
+            "abs_delta": 0.000365,
+            "tolerance": 0.02,
+            "status": "pass"
+          },
+          "y": {
+            "abs_delta": 0.00764,
+            "tolerance": 0.02,
+            "status": "pass"
+          },
+          "z": {
+            "abs_delta": 0.0119,
+            "tolerance": 0.02,
+            "status": "pass"
+          }
+        },
+        "not_judged": [],
+        "check_artifact_sha256": "b93dfdbbfee508eaa42a3c6e3b55f02cf7e19077dd38b4d860f2df160708ff60",
+        "input_sha256": "bf4eff4e0c01767375af04f2b59f5d46782e4298631619e8156126e0ba713c9c"
+      },
+      "v0_7_0_candidate": {
+        "verdict": "pass",
+        "axes": {
+          "roll": {
+            "abs_delta": 0.0582,
+            "tolerance": 0.5,
+            "status": "pass"
+          },
+          "pitch": {
+            "abs_delta": 0.0622,
+            "tolerance": 0.5,
+            "status": "pass"
+          },
+          "yaw": {
+            "abs_delta": 0.0344,
+            "tolerance": 0.5,
+            "status": "pass"
+          },
+          "x": {
+            "abs_delta": 0.000365,
+            "tolerance": 0.02,
+            "status": "pass"
+          },
+          "y": {
+            "abs_delta": 0.00764,
+            "tolerance": 0.02,
+            "status": "pass"
+          },
+          "z": {
+            "abs_delta": 0.0119,
+            "tolerance": 0.0413,
+            "status": "pass"
+          }
+        },
+        "not_judged": [],
+        "check_artifact_sha256": "95a4589384d33f4d61b4444677a2d481a6050b0406263ba85071ebcb16be7ef0",
+        "input_sha256": "bf4eff4e0c01767375af04f2b59f5d46782e4298631619e8156126e0ba713c9c"
+      }
+    },
+    {
+      "mission": "2024-11-04-13-07-13",
+      "v0_6_5": {
+        "verdict": "pass",
+        "axes": {
+          "roll": {
+            "abs_delta": 0.203,
+            "tolerance": 0.5,
+            "status": "pass"
+          },
+          "pitch": {
+            "abs_delta": 0.019,
+            "tolerance": 0.5,
+            "status": "pass"
+          },
+          "yaw": {
+            "abs_delta": 0.315,
+            "tolerance": 0.5,
+            "status": "pass"
+          },
+          "x": {
+            "abs_delta": 0.00647,
+            "tolerance": 0.02,
+            "status": "pass"
+          },
+          "z": {
+            "abs_delta": 0.012,
+            "tolerance": 0.02,
+            "status": "pass"
+          }
+        },
+        "not_judged": [
+          "y"
+        ],
+        "check_artifact_sha256": "d73596efd6a0471f4c1313fcb714cd728902b0ebd53943ae94770b849f469014",
+        "input_sha256": "d9f8dbd7b8782b37d69f27a978cbf50d8d9d6a3ddeef523dcbe1c21cc527d935"
+      },
+      "v0_7_0_candidate": {
+        "verdict": "pass",
+        "axes": {
+          "roll": {
+            "abs_delta": 0.203,
+            "tolerance": 0.5,
+            "status": "pass"
+          },
+          "pitch": {
+            "abs_delta": 0.019,
+            "tolerance": 0.5,
+            "status": "pass"
+          },
+          "yaw": {
+            "abs_delta": 0.315,
+            "tolerance": 0.5,
+            "status": "pass"
+          },
+          "x": {
+            "abs_delta": 0.00647,
+            "tolerance": 0.02,
+            "status": "pass"
+          },
+          "z": {
+            "abs_delta": 0.012,
+            "tolerance": 0.02,
+            "status": "pass"
+          }
+        },
+        "not_judged": [
+          "y"
+        ],
+        "check_artifact_sha256": "b40236b147d66cb08564232c828ab502a6293ab72017635ab7fae06d969e8717",
+        "input_sha256": "d9f8dbd7b8782b37d69f27a978cbf50d8d9d6a3ddeef523dcbe1c21cc527d935"
+      }
+    },
+    {
+      "mission": "2024-11-11-12-42-47",
+      "v0_6_5": {
+        "verdict": "warn",
+        "axes": {
+          "pitch": {
+            "abs_delta": 0.253,
+            "tolerance": 0.5,
+            "status": "pass"
+          },
+          "yaw": {
+            "abs_delta": 0.00378,
+            "tolerance": 0.5,
+            "status": "pass"
+          },
+          "x": {
+            "abs_delta": 0.00477,
+            "tolerance": 0.02,
+            "status": "pass"
+          },
+          "y": {
+            "abs_delta": 0.0204,
+            "tolerance": 0.02,
+            "status": "warn"
+          },
+          "z": {
+            "abs_delta": 0.0265,
+            "tolerance": 0.02,
+            "status": "warn"
+          }
+        },
+        "not_judged": [
+          "roll"
+        ],
+        "check_artifact_sha256": "7160f5c686725ada04ca9a73d579b09197fc50bedcad46cdee49f138b53dd069",
+        "input_sha256": "2d6c197bcb07e29f2e847b984ce22b8dbfc1a8c2f2f946ae70021abbe1cdc986"
+      },
+      "v0_7_0_candidate": {
+        "verdict": "pass",
+        "axes": {
+          "yaw": {
+            "abs_delta": 0.00378,
+            "tolerance": 0.5,
+            "status": "pass"
+          },
+          "x": {
+            "abs_delta": 0.00477,
+            "tolerance": 0.0204,
+            "status": "pass"
+          }
+        },
+        "not_judged": [
+          "roll",
+          "pitch",
+          "y",
+          "z"
+        ],
+        "check_artifact_sha256": "51d04faae392e778a74fc747ca163165f8216fe66bf114eafb10935680799766",
+        "input_sha256": "2d6c197bcb07e29f2e847b984ce22b8dbfc1a8c2f2f946ae70021abbe1cdc986"
+      }
+    },
+    {
+      "mission": "2024-11-14-13-45-37",
+      "v0_6_5": {
+        "verdict": "pass",
+        "axes": {
+          "roll": {
+            "abs_delta": 0.0416,
+            "tolerance": 0.5,
+            "status": "pass"
+          },
+          "pitch": {
+            "abs_delta": 0.00852,
+            "tolerance": 0.5,
+            "status": "pass"
+          },
+          "yaw": {
+            "abs_delta": 0.0843,
+            "tolerance": 0.5,
+            "status": "pass"
+          },
+          "y": {
+            "abs_delta": 0.00759,
+            "tolerance": 0.02,
+            "status": "pass"
+          },
+          "z": {
+            "abs_delta": 0.00419,
+            "tolerance": 0.02,
+            "status": "pass"
+          }
+        },
+        "not_judged": [
+          "x"
+        ],
+        "check_artifact_sha256": "7d750452e03a70b6311af0f508c26d557dccfdf6db38180bd031ea6cfa359d15",
+        "input_sha256": "d5de107d7d3c30ea1070ecee2e1a851e3a12f3118a1268477d0644e758385b78"
+      },
+      "v0_7_0_candidate": {
+        "verdict": "pass",
+        "axes": {
+          "roll": {
+            "abs_delta": 0.0416,
+            "tolerance": 0.5,
+            "status": "pass"
+          },
+          "pitch": {
+            "abs_delta": 0.00852,
+            "tolerance": 0.5,
+            "status": "pass"
+          },
+          "y": {
+            "abs_delta": 0.00759,
+            "tolerance": 0.0287,
+            "status": "pass"
+          },
+          "z": {
+            "abs_delta": 0.00419,
+            "tolerance": 0.02,
+            "status": "pass"
+          }
+        },
+        "not_judged": [
+          "yaw",
+          "x"
+        ],
+        "check_artifact_sha256": "e061f56ac8264e968ea1df563d04244cfea31c880f17ecbeb700781e937c9397",
+        "input_sha256": "d5de107d7d3c30ea1070ecee2e1a851e3a12f3118a1268477d0644e758385b78"
+      }
+    }
+  ]
+}

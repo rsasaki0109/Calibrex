@@ -2,71 +2,45 @@
 
 ## Unreleased
 
-- The promo video is now **Calibrex in a minute** (56 s, English and Japanese captions): new scenes
-  show two LiDARs with a solid-state one, an empty corridor whose long axis is left unjudged, and
-  a 100 ms clock offset named as the cause of a yaw error.
-- `check`'s lidar-lidar pair says when a recording cannot show a clock offset, and how large one
-  could be there unseen, instead of only "reported only; not judged". On the five spent GrandTour
-  missions (post hoc) this covers all 8 of the 40 runs with a known 100 ms shift that the note
-  did not name: in most of them the robot stood nearly still. A rig standing still is no longer
-  told that its offset may lie beyond the search.
-- `check`'s lidar-wheel_odometry pair estimates its clock offset without the pull towards
-  points halfway between wheel samples: it compares each LiDAR motion with the wheels' mean over
-  the same interval. On simulated drives with noisy 10-100 Hz wheels the RMS error fell from
-  22 to 5 ms at car speed and from 23 to 13 ms at 1.2 m/s; rotation and speed scale are as
-  accurate as before. Not yet measured on real wheel data.
-  - A true 315 ms, beyond the +/-300 ms search, could stop short of the edge (293 ms) and read as
-    estimated. All 72 simulated runs at 315 and 330 ms now read `unobservable`. Within about
-    10 ms of the edge a noisy run can still read as estimated.
-  - `calibrex lidar-wheel` and the frozen benchmarks keep the old comparison.
-- The simulator can correct the sweeps in the lidar-lidar estimate ("Sweep correction", the
-  same as `check --lidar-lidar-deskew both`) and shows each axis's distance from the truth with
-  and without it, side by side. Browser requests take `lidar_lidar_deskew`.
-- `--lidar-lidar-deskew both` corrects scan sweeps in the lidar-lidar estimate itself: every
-  map and target point is placed at its own capture time. It needs per-point times in both
-  clouds. On simulated 0.1 s sweeps the largest translation error fell from 0.7-1.1 cm to
-  0.1-0.2 cm. Off by default: `auto` is unchanged.
-  - Post hoc on five spent GrandTour missions (Hesai and MID360): the held-out residual fell
-    on all five, but a map-free check preferred the corrected mounting on only one of them.
-- The simulator's Two LiDARs rig can record 0.1 s sweeps instead of snapshots ("One scan
-  takes"): each beam fires from where the rig then is, and the points carry their times.
-- `check`'s lidar-lidar pair reports the clock offset between the two LiDARs (`time_offset`,
-  +/-200 ms search). Its axes and verdict still trust the stamps, but when the offset is clear
-  the report says which axis it moves: on a simulated 10 s recording with a correct mounting
-  and a 100 ms offset, yaw warns at 0.70 deg, and the note gives 0.02 deg with the offset
-  corrected. A real 2 deg yaw error gets no such note.
-  - When both clouds have per-point times, the fit places every point at its own capture
-    time, so a scan's 0.1 s sweep is not taken for a clock offset. Simulated with matching
-    clocks: a solid-state second LiDAR read 37 ms early as rigid scans and 13 ms (no note)
-    with its point times. Without the times, the note says to check the stamping too.
-  - Post hoc on the same missions with the Livox stamps moved by 100 ms: the note appeared in
-    32 of 40 runs on 30-60 s. With the stamps as recorded it appeared in none of 20. An
-    earlier setting that thinned the points harder gave false alarms (33 ms on a 200 s run).
-  - The fit is in the pair's evidence as `clock_offset_probe` (optional schema field). The pair
-    takes up to about twice as long on 10-20 s recordings.
-- Fixed: `check` no longer reports a clock offset as estimated when the fit stopped at the edge
-  of its search. radar-imu, imu-lidar and camera-imu search +/-100 ms, ins-lidar and gnss-lidar
-  +/-200 ms, lidar-wheel_odometry +/-300 ms. A true 120 ms read "100.0 +- 1.9 ms (estimated)";
-  it is now `unobservable`, with a note that the true offset may be larger.
-  - ins-lidar also leaves x, y and z unjudged then, since the offset the search cannot reach
-    goes into them. On simulated motion with millimetre noise, a 210 ms offset moved the
-    estimator's x by 6.5 cm with a 5 mm std, over three times its 2 cm tolerance.
-  - lidar-wheel_odometry no longer crashes on an offset far beyond its search.
-- The simulator injects a clock offset between the two sensors (up to 200 ms) in every pair.
-  - radar-imu estimates the offset itself, within its +/-100 ms search, and still judges the
-    mounting.
-  - The axes of lidar-lidar and camera-lidar trust the stamps, and the page says so next to
-    the result. Simulated lidar-lidar, correct
-    mounting, 50-100 ms: on 5-10 s of data the offset can pass for a yaw error (100 ms on
-    10 s: 0.7 deg, warn); around 20 s the estimate fails its own held-out check
-    (inconclusive); from 30 s it raised no false alarm but mostly left axes unjudged, which can
-    hide a real error on them. camera-lidar loses axes from 10 ms and its verdict at 50 ms.
-- Fixed: on a phone the simulator page scrolled sideways; wide tables now scroll in their card.
-- The simulator's verdict says how many axes it covers when the recording left some
-  unjudged: "PASS · 5/6 axes", outlined instead of solid green, with the missing axes named.
-  The runs table and the sweeps show the same share.
-  - Fixed: camera-lidar's translation, which that pair never judges, was labelled "Not
-    judged on this recording". It is "by design" again.
+## 0.7.0 - 2026-12-23
+
+Highlights:
+
+- **A calibration simulator in the browser.** Set a mounting error and see whether the real
+  `calibrex check` catches it, in 3D, with nothing to install:
+  <https://rsasaki0109.github.io/Calibrex/sim/>. Camera-LiDAR, LiDAR-LiDAR and radar-IMU rigs,
+  error sweeps, a solid-state LiDAR and clock offsets. All data there are simulated.
+- **lidar-lidar no longer judges what the recording cannot show.** In a simulated empty
+  corridor it passed judgement on the axis along it; that axis is now left unchecked. Some
+  short recordings leave an axis unchecked that 0.6.5 judged.
+- **Clock offsets are named.** lidar-lidar reports the offset between the two LiDARs and which
+  axis it moves. No pair calls an offset estimated any more when it lies at the edge of the
+  search.
+- **An easier first run.** `check --plan` says how long the run will take, a failed check says
+  what to do next, `estimate --plan` lists the work without doing it, and
+  `calibrex demo kitti-check` tries it all on a real recording.
+- **Published audits, refuted ones included.** Camera-LiDAR on Argoverse 2 (v4 to v6), LiDAR-LiDAR
+  on GrandTour (v1, v2) and targetless intrinsics on TUM-VI were all refuted; each page says
+  which gates failed.
+
+Upgrading from 0.6.5:
+
+- No command, option or schema version was removed. The two versions read each other's
+  `calibration_check` files, unless the file uses an option or reason code new in 0.7.0,
+  which 0.6.5 does not know.
+- Verdicts can change on the same recording: lidar-lidar tolerances can grow and an axis can
+  become unchecked, and a clock offset at the edge of its search is `unobservable` (ins-lidar
+  then leaves x, y and z unjudged). `--fail-on partial` can fail where it passed before.
+  - Post hoc, both versions on 30 s of five spent GrandTour missions: every estimate 0.7.0
+    judges is the same, but it judges 23 of 30 axes instead of 27. Four overall verdicts are
+    unchanged. On 2024-11-11 a `warn` on y and z became a `pass` that covers yaw and x only,
+    so read which axes a pass covers, or use `--fail-on partial`
+    ([runs](docs/assets/grand_tour_lidar_lidar/post_hoc/check_0_6_5_vs_0_7_0.json)).
+- Python callers: `calibrex.check.estimators.time_offset_of` needs the search bound as a third
+  argument, and `CheckRunOptions`, `RunControls`, `EdgeAlignmentOptions` and `MapSample` gained
+  fields before existing ones, so pass their options by keyword.
+
+### Check and estimate
 
 - `calibrex check`'s lidar-lidar pair now also refits each estimate against the single
   nearest reference scan (map half window 0, where the reference odometry cancels). Each
@@ -91,162 +65,184 @@
     (window shift 0.15 deg, over the 0.1 deg observability bound; its bias was 0.05 deg).
     A 40 s recording judges it again and fails a 1.5 deg pitch error.
   - Cost: one more refit per run (about 10 % more time in the simulator).
-- The simulator's "Two LiDARs" rig can be recorded in an empty 80 m corridor as well as the
-  furnished room (`place=corridor`; the simulation block is now
-  `slac.check_simulation/v0.5`, adding `settings.place`). There the check leaves x unjudged.
-  With the solid-state second LiDAR facing the near wall, it sees too little to give a
-  verdict at all.
-  - When an injected error sits on an axis the check left unjudged, the page no longer
-    calls the pass "right": it says the pass does not cover that axis. An axis unchecked
-    because the recording cannot see it is labelled "Not judged on this recording", not
-    "by design".
+- `check`'s lidar-lidar pair reports the clock offset between the two LiDARs (`time_offset`,
+  +/-200 ms search). Its axes and verdict still trust the stamps, but when the offset is clear
+  the report says which axis it moves: on a simulated 10 s recording with a correct mounting
+  and a 100 ms offset, yaw warns at 0.70 deg, and the note gives 0.02 deg with the offset
+  corrected. A real 2 deg yaw error gets no such note.
+  - When both clouds have per-point times, the fit places every point at its own capture
+    time, so a scan's 0.1 s sweep is not taken for a clock offset. Simulated with matching
+    clocks: a solid-state second LiDAR read 37 ms early as rigid scans and 13 ms (no note)
+    with its point times. Without the times, the note says to check the stamping too.
+  - Post hoc on the same missions with the Livox stamps moved by 100 ms: the note appeared in
+    32 of 40 runs on 30-60 s. With the stamps as recorded it appeared in none of 20. An
+    earlier setting that thinned the points harder gave false alarms (33 ms on a 200 s run).
+  - The fit is in the pair's evidence as `clock_offset_probe` (optional schema field). The pair
+    takes up to about twice as long on 10-20 s recordings.
+- `check`'s lidar-lidar pair says when a recording cannot show a clock offset, and how large one
+  could be there unseen, instead of only "reported only; not judged". On the five spent GrandTour
+  missions (post hoc) this covers all 8 of the 40 runs with a known 100 ms shift that the note
+  did not name: in most of them the robot stood nearly still. A rig standing still is no longer
+  told that its offset may lie beyond the search.
+- `--lidar-lidar-deskew both` corrects scan sweeps in the lidar-lidar estimate itself: every
+  map and target point is placed at its own capture time. It needs per-point times in both
+  clouds. On simulated 0.1 s sweeps the largest translation error fell from 0.7-1.1 cm to
+  0.1-0.2 cm. Off by default: `auto` is unchanged.
+  - Post hoc on five spent GrandTour missions (Hesai and MID360): the held-out residual fell
+    on all five, but a map-free check preferred the corrected mounting on only one of them.
+- `check`'s lidar-wheel_odometry pair estimates its clock offset without the pull towards
+  points halfway between wheel samples: it compares each LiDAR motion with the wheels' mean over
+  the same interval. On simulated drives with noisy 10-100 Hz wheels the RMS error fell from
+  22 to 5 ms at car speed and from 23 to 13 ms at 1.2 m/s; rotation and speed scale are as
+  accurate as before. Not yet measured on real wheel data.
+  - A true 315 ms, beyond the +/-300 ms search, could stop short of the edge (293 ms) and read as
+    estimated. All 72 simulated runs at 315 and 330 ms now read `unobservable`. Within about
+    10 ms of the edge a noisy run can still read as estimated.
+  - `calibrex lidar-wheel` and the frozen benchmarks keep the old comparison.
+- Fixed: `check` no longer reports a clock offset as estimated when the fit stopped at the edge
+  of its search. radar-imu, imu-lidar and camera-imu search +/-100 ms, ins-lidar and gnss-lidar
+  +/-200 ms, lidar-wheel_odometry +/-300 ms. A true 120 ms read "100.0 +- 1.9 ms (estimated)";
+  it is now `unobservable`, with a note that the true offset may be larger.
+  - ins-lidar also leaves x, y and z unjudged then, since the offset the search cannot reach
+    goes into them. On simulated motion with millimetre noise, a 210 ms offset moved the
+    estimator's x by 6.5 cm with a 5 mm std, over three times its 2 cm tolerance.
+  - lidar-wheel_odometry no longer crashes on an offset far beyond its search.
+- `calibrex check` now opens its `next steps` with what to do about each pair that
+  warned or failed. First, check another recording of the same rig, because a real error
+  disagrees there too. If it does, estimate a new value with `calibrex estimate` and
+  confirm it on the other recording. The commands reuse the run's bag and `--tf` files.
+  A new user who saw `fail` on a public bag's own calibration could not tell what to do.
+- `calibrex check --plan` now shows roughly how long the first run will take, per
+  planned pair. It also says how to finish sooner: `--pairs` to leave out the slowest
+  pair, or `--max-duration-s 60` to analyse only the first minute.
+  - The figures were measured on a 4-core machine. imu-lidar takes about 5-13 s per
+    second of recording, camera-imu and camera-focal about 0.5-1 s per second, and
+    camera-lidar under a minute. Only the text report shows them; the artifact is
+    unchanged.
+  - The recording's length comes from rosbag2 `metadata.yaml`, the SQLite message
+    table or the ROS 1 index. If none has it, it is guessed from the LiDAR message
+    count at 10 Hz.
+  - A new user's first check of a 105 s bag ran 14 minutes with no warning.
+- Fixes from a second new-user walkthrough: a ROS 1 bag (Newer College `math-easy`), then
+  `calibrex estimate` and a confirming `calibrex check`.
+  - **Frame mapping.** A second IMU (or any second sensor of a role) is no longer mapped
+    onto the role's default frame when another sensor already holds that frame. Before,
+    after `--frame-map /alphasense_driver_ros/imu=imu`, the Ouster IMU was silently put
+    in the Alphasense IMU's frame. Topics of the same sensor (same header frame) still
+    share it.
+  - **Intrinsics.** `--intrinsics CAMCHAIN` without a topic now also matches a
+    camchain's raw `rostopic` to the bag's `/compressed` topic, as `--tf` camchains
+    already did. Before, `estimate` ignored it and reported `missing_intrinsics`.
+  - **Unreadable topics.** A sensor topic the check cannot read (for example lz4 chunks
+    without `calibrex[rosbag1-lz4]`) now opens the next steps with the reason and the
+    install command. Its pairs no longer say the bag lacks a topic.
+  - **Self-confirmation.** `calibrex check` warns when a `--tf` file was estimated from
+    the same recording: a pass there only shows that the estimate fits its own data.
+  - **`calibrex estimate --plan`.** It lists the pairs an estimate would run and how
+    long they would roughly take, without estimating. `--output` is then not needed. A
+    30 s estimate of the ROS 1 bag had run 36 minutes before saying the recording was
+    too short.
+- First-run fixes from a new-user walkthrough (pip install, README only):
+  - `calibrex public-datasets list` and `show` no longer crash outside a repository
+    checkout. The catalog now ships with the package.
+  - Below the overall verdict, `calibrex check` names the failing and warning pairs and
+    their axes (`fail: imu-lidar (roll)`).
+  - `calibrex doctor` says what a missing optional dependency means. `mcap` is not
+    needed to read `.mcap` bags.
+  - Wording and doc fixes:
+    - the closure note now reads "does not" or "do not" instead of "do(es) not";
+    - the getting-started page no longer says the demo needs a repository install;
+    - the README's "What it covers" table had a broken row;
+    - the README wrongly said `camera-lidar` is not cached;
+    - the public-datasets tutorial now says its download tool needs a clone.
+- `calibrex demo kitti-check` checks a real recording in about two minutes.
+  - It downloads KITTI raw 2011_09_26_0005 from KITTI's server, about 650 MB, pinned by
+    size and SHA-256.
+  - It converts the drive to a ROS 2 bag and runs `calibrex check --plan`.
+  - It then checks camera-lidar twice: KITTI's calibration passes, and the camera turned
+    3 deg fails on pitch (3.05/0.5 deg).
+  - Each step prints the command it runs, so the same commands work on the user's own
+    bag. It runs from a plain pip install.
+  - A first-run walkthrough found no public bag one command away from the README.
+- Tidier `calibrex estimate` output, and an estimate step in `calibrex demo check`. These
+  are the last items from the second walkthrough.
+  - Progress lines of `estimate` and `drift` now start with `estimate:` and `drift:`, not
+    `check:`.
+  - Pairs that `estimate` skips because the bag has no topic for them are named on one
+    line in the report and one line in the next steps. The ROS 1 bag of the walkthrough
+    had printed 11 of each.
+  - The deploy step says that on ROS 1, `joints.urdf.xml` is loaded with
+    `robot_state_publisher`. `static_transforms.sh` holds ROS 2 commands only.
+  - `calibrex demo check` ends with `calibrex estimate`, using the failing calibration as
+    a rough prior. It then says to confirm the new value on a different recording.
+- On a narrow terminal, `calibrex check` now wraps its `WARNING:` and `bag:` lines with a
+  hanging indent, as it already did its notes. Table rows stay whole. At 80 columns, the
+  only lines left wider are unbreakable file paths.
+- LiDAR nearest-neighbour queries of fewer than 2048 points run on one thread.
+  - scipy starts a Python thread per worker on every query. On a 30 s FAST-LIVO hku2
+    check, imu-lidar started about 170,000 threads.
+  - The imu-lidar check is about 4 % faster (170 to 164 s), with an identical pair
+    record. Most of the time is the deskew passes' repeated scan-to-scan odometry,
+    which this does not change.
+- `calibrex check` names disputed axes. With `--camera-lidar-edge-agreement-deg`, an axis
+  withheld because the two fits disagree gets the reason code `edge_disagreement`.
+  - The table shows it as `pass (partial: pitch only; roll disputed)` and
+    `roll (disputed)`, and a `WARNING` line says the candidate may be off there.
+  - The verdict is unchanged. Forcing `warn` was weighed and rejected on the v4 runs:
+    it would warn on about 23 of 136 correct calibrations to catch 64 of 900 turned
+    runs that read pass.
+  - `--fail-on partial` still exits 1 on such a pass.
+- `calibrex check --camera-lidar-lidar-agreement-deg DEG` now also requires the sizes to
+  agree: a camera-lidar axis that does not pass is kept only when the other LiDAR's fit
+  deviates by more than DEG in the same direction and reads within DEG of this fit
+  ([page](docs/benchmarks/camera_lidar_v6_candidates.md)). A screen of seven rules on the
+  spent v5 records (`tools/av2_lidar_agreement_rule_screen.py`; it reproduces all 1050
+  published judgements) chose it. It brings the worst judged turned-run axis from 3.85° to
+  1.50°, while 3° detection drops from 0.833 to 0.813. This is development evidence
+  only, with no claim. The v5 audit ran from its frozen commit and is unaffected.
+- `--camera-lidar-edge-agreement-deg` costs 1.2-1.5 times the default camera-lidar time
+  instead of about 2. The second fit reuses every frame's image edge response through a
+  call-local preparation cache sized to the recording, and the results are unchanged.
+  On three Argoverse 2 development runs the artifacts are byte-identical to the
+  published parity replays.
 
-- Fixed the simulator's "Two LiDARs" room: a beam now stops at the first wall, floor or
-  ceiling it reaches. Before, it stopped at the last of the three planes it crossed, so
-  about a third of each scan was lost, and the rest landed on those planes' extensions
-  outside the room. The geometry was still static, so the verdicts mostly held, but the
-  clouds were not the room's. A new test checks that the clouds lie inside the room.
-  The solid-state test's pitch error moves from 1.0° (the warn / fail boundary once the
-  geometry is right) to 1.5°.
+### Other commands
 
-- The simulator's "Two LiDARs" rig can now use a solid-state second LiDAR, besides a second
-  16-beam spinning one. It is Livox-like: a forward 70° cone with a non-repetitive rosette
-  scan that lands somewhere new each scan. Choose it with the "Second LiDAR" switch or a
-  `scanner2=solid-state` link. The 3D view shows its own housing and its field-of-view cone,
-  with the cone at the deployed extrinsic dashed in red.
-  - The simulation block is now `slac.check_simulation/v0.4`. It adds `settings.scanner2`
-    and the scene's `target_scanner`; other pairs refuse a solid-state second LiDAR.
-  - New tests check that the true mounting passes on all six axes with it, and that each
-    injected error fails its own axis and is measured within 0.1° / 5 mm.
+- `calibrex lidar-lidar ros2 --target-motion reference_trajectory` places every target point
+  at the reference trajectory, interpolated at the point's capture time. It also
+  accumulates `--target-accumulate-scans` target scans per sample. `--target-time-offset`
+  applies a clock offset, given in seconds or as `receive-time`. `--time-offset-search`
+  estimates that offset by a profile over train blocks only, and the new optional
+  `time_offset` field records the result. `--preset unitree-go2-l1` sets these for the
+  Go2's built-in L1. See the [Go2 tutorial](docs/tutorials/unitree_go2_lidar_lidar.md).
+  - On a synthetic Go2 scene, an inverted L1 at 300 points per scan came back within
+    0.1 deg and 1 cm.
+  - The 37 ms clock lag was recovered within 6 ms.
+  - No real Go2 recording has been scored yet.
+- `calibrex lidar-lidar ros2 --window-sensitivity HALF_WINDOW` refits on the same train
+  blocks with another map half window and adds each DoF's shift to its reported std (new
+  optional `std_systematic`). `--map-half-window-scans` sets the map window; 0 registers each
+  target scan to the nearest reference scan alone, so the reference odometry cancels.
+  `--preset unitree-go2-l1` turns `--window-sensitivity 0` on.
+  - Post hoc on the spent GrandTour missions: the ±5-scan map biased translation by up to
+    2 cm; window 0 passed on all five missions, with the z scatter down from 1.6 to 0.6 cm.
+  - The systematic term covers the translation scatter (worst z from 9.3 to 2.3 standard
+    errors) but not the ~0.1 deg rotation scatter.
+- `calibrex intrinsics rotate` accepts raw ROS 1 bag images and can select a bag interval
+  with `--start-seconds` and `--seconds`.
 
-- A Japanese-captioned promo video, `docs/assets/calibrex-promo-ja.mp4`, with the same real
-  runs (the simulator page itself stays in English). The docs home page links to it.
-  `tools/promo_video.py --lang ja` renders it with its own provenance and poster; it needs a
-  Japanese font (Noto Sans CJK JP, else IPA P Gothic).
+### Browser simulator
 
-- The promo video's title and end cards now sit on a wall of plain coloured tiles, with no
-  pass / warn / fail words. Those tiles were decorative, not verdicts, and the end card says
-  that every verdict shown came from a real check run.
-
-- The promo video's claims are tightened. Its pitch x yaw sweep now runs 0, 0.4, 0.8, 1.2
-  and 1.6°, every step at least 0.1° (over 3 sigma) away from the pass / warn / fail
-  boundaries at 0.5° and 1.0°.
-  - Before, it ran 0–2° in 0.5° steps, right on those boundaries. "25 of 25 right" then hung
-    on which side of a boundary an estimate landed, by about 0.001°.
-  - Now every axis's status also matches the band of its injected error, not only the
-    overall verdict. A new test checks both.
-  - The captions now say the calibration file is 4° off, not that the camera moved. They
-    define "right" (no error missed, no false alarm) and say the data are simulated and
-    nearly noise-free.
-
-- The promo video now opens with a cold open, cut from its own real shots with large
-  captions: the rig up close as the deployed camera tips 4° ("A 4° tilt."), a push in on the
-  verdict ("Caught."), and a pull back from the graded heatmap ("25 of 25 right."). The title
-  and end cards sit on an animated wall of verdict tiles (decorative, no real results). Still
-  40 s, now 4.7 MB.
-
-- A 40-second promo video, **Calibrex in 40 seconds**, on the docs home page and linked from
-  the README (`docs/assets/calibrex-promo.mp4`, 1920x1080 H.264, silent, 3.7 MB).
-  - It is recorded from the browser simulator: the rig in 3D, a 4° pitch error dragged in,
-    the real `calibrex check` catching it, the replay, and a 5 x 5 pitch x yaw sweep graded
-    25 of 25 right against the injected truth.
-  - `tools/promo_video.py` (with `tools/promo_video_capture.mjs`) rebuilds it from the
-    working tree and writes `docs/assets/calibrex-promo.json`: commit, version, generator
-    digests and the results shown. Waits are sped up; the captions give the real run times.
-
-- The browser simulator now says whether `calibrex check` got it right. A FAIL there usually
-  means the check caught the error the page injected, but it read like the page failing.
-  - **Result**: it opens with a grade against the injected truth:
-    - **✓ Caught it** (an error beyond tolerance was flagged);
-    - **✓ Right call** (one within tolerance passed);
-    - **✗ Missed**;
-    - **! Stricter than the truth** (noise near the boundary);
-    - **– No verdict** (inconclusive, never a pass).
-  - **Each axis**: it says whether its status matches what the injected error alone would give.
-  - **Sweeps and the heatmap**: they count the right verdicts ("✓ 7 of 9 right"), mark each
-    cell and step, and add a "vs truth" column.
-  - **Unjudged axes**: axes a pair leaves unjudged by design (camera + LiDAR translation) show
-    as a grey note, one line per reason, no longer as an orange "Why:" warning; that box is
-    kept for inconclusive verdicts.
-
-- Two-axis sweeps in the browser calibration simulator. "Sweep an error" takes a second axis
-  ("and"), with its own limit.
-  - **Runs**: one for every pair of values, 3 × 3 to 7 × 7, which the page counts.
-  - **Heatmap**: each cell takes the pair's verdict colour (pass, warn, fail, not judged) as
-    its run finishes. Hovering a cell shows both axes' injected and measured values; the table
-    lists every run.
-  - **Links**: they carry `sweep2` and `sweep2_max`.
-  - **Example**: on the camera + LiDAR rig, pitch × yaw from 0° to 10° shows that a 10° pitch
-    error leaves the edge search with nothing to judge, while a 10° yaw error is still measured.
-
-- The browser simulator's 3D view shows the rig from the first moment, before Python has
-  loaded. It shows the sensor models at real size on their true mounting, with a dashed red
-  ghost on the deployed mounting the sliders set, and the ghost follows the sliders live. Once
-  a run of that pair finishes, its recording replaces the preview. The page carries each
-  pair's true extrinsic and the rule its sliders apply (`RIGS`).
-  `tests/unit/test_check_simulate.py` checks both against Python's `true_extrinsic` and
-  `deployed_*` functions. In the browser, the preview's true and deployed rotations matched
-  the run's `simulation.truth` and `simulation.deployed` to 1e-12 for all three pairs.
-
-- The browser calibration simulator is one click from everywhere:
-  - The docs home page leads with a **Try the simulator** button.
-  - The README links it at the top.
-  - The README's simulator GIF opens it.
-  - The short URL `https://rsasaki0109.github.io/Calibrex/sim/` forwards to it and keeps a
-    shared link's `#settings`.
-  - Opened with no settings, the page runs a worked example once Python is ready (a camera +
-    LiDAR rig with a 4° pitch error, which fails), so the first view already has a result and
-    a 3D scene.
-  - Changing any setting before then runs that instead.
-
-- Fix the site header of the browser simulator (`app/simulate.html`) and the IMU
-  calibration page (`app/index.html`). `app.css` styles progress bars as `.bar` (10 px tall,
-  pale, clipped). The header's own `.bar` did not undo those properties, so its navigation
-  collapsed into a 10 px pill. Only the bag check page reset them. The header rule now resets
-  them for every page. Every app page links `app.css?v=<sha256[:12]>`, so browsers fetch the
-  fixed stylesheet. `tests/unit/test_app_pages_css.py` guards both.
-
-- Shareable links in the browser calibration simulator ([`app/simulate.html`](docs/app/simulate.html)).
-  The URL hash now holds the sweep (axis, limit, steps) while its box is open, next to the
-  pair and its settings. "Copy link" under Run check, and one in the sweep box, copy a URL
-  with `run=check` or `run=sweep`: opening it loads the settings and starts that run once
-  Python is ready, then drops `run` from the hash so a reload does not repeat it. Values that
-  are not numbers are ignored, range sliders clamp the rest, a sweep axis the pair lacks is
-  dropped, and editing the hash in the address bar applies it.
-
-- README GIF of the browser calibration simulator (`docs/assets/calibrex-simulator.gif`,
-  960 x 540, 16 s, 0.9 MB). It is captured from the page itself, with the wheel built from
-  the working tree running under Pyodide in headless Chromium, so every verdict and number
-  in it is a real `calibrex check` result on simulated data. Three acts:
-  - a camera + LiDAR rig with a 4° pitch error (the depth edges slide off the outlines; FAIL,
-    measured +4.00°);
-  - the rig orbiting at real size, with its true and deployed camera views;
-  - a pitch sweep from 0° to 10° (pass, fail from 1.67°, not judged at 10°).
-  `tools/simulator_gif.py` (with `tools/simulator_gif_capture.mjs`) regenerates it, and
-  `docs/assets/calibrex-simulator.json` records the provenance: commit, Calibrex version,
-  the generators' SHA-256 and the results shown.
-
-- Error sweeps in the browser calibration simulator ([`app/simulate.html`](docs/app/simulate.html)).
-  "Sweep an error" runs the check at 5 to 11 evenly spaced errors on one axis, from zero to a
-  chosen limit, with the other settings held. It plots the measured difference against the
-  injected error, with the truth line, the pass and warn bands and each step coloured by the
-  axis's status; steps where the axis is not judged are drawn as hollow rings. A summary names
-  the first warn, the first fail and the first step not judged, and a table lists every step.
-  The Python side keeps the last simulated recording per pair (`cached_rig`), so a sweep builds
-  it once and only the deployed value changes: a 7-step camera-lidar sweep takes about 13 s.
-  Tests check that the recording is reused, that a reused recording judges as a fresh one does,
-  and that the page's default limits lie inside its sliders and the Python bounds.
-
-- Detailed sensor models in the simulator's 3D view. The IMU is a MEMS package with
-  gull-wing leads on a breakout board, which carries its x/y axes in silkscreen and a pin-1
-  mark. The radar has transmit and receive patch antennas on its radome, a bezel, a finned
-  heat sink, a connector and cable, and mounting tabs. The LiDAR has a base flange, a ribbed
-  body, a dark window band, a top cap with an arrow along +x, a status LED and a cable gland.
-  The camera has a chamfered body with cooling fins, a C-mount, a lens with a knurled focus
-  ring and coated glass, a mounting plate, and a back panel with port and LED. The renderer
-  adds decals, seamless curved surfaces and a fill light. The follow view now starts closer to
-  the LiDAR and camera rigs.
-
+- Browser calibration simulator ([`app/simulate.html`](docs/app/simulate.html)). Choose a
+  roll, pitch or yaw error for the deployed mounting of `calibrex demo check`'s simulated
+  IMU + 4D radar rig, the recording length, the motion and the radar noise, and run the
+  real `calibrex check` on it under Pyodide; each axis shows the injected error next to
+  the measured difference and its tolerance, and short or still recordings show why they
+  are inconclusive. `calibrex.check.simulate.simulate_request_json` is the entry point;
+  its reply's `simulation` block (`slac.check_simulation/v0.1`,
+  `tools/schemas/check_simulation.schema.json`) records the truth, the deployed value,
+  every setting and provenance. `synthetic_rig` takes `excitation` (default 1, the demo's
+  unchanged bag). Simulated data: it shows how the verdicts respond, not accuracy.
 - Camera-LiDAR pair in the browser calibration simulator
   ([`app/simulate.html`](docs/app/simulate.html)). A pinhole camera (320 x 240) and a
   32-beam LiDAR on a hand-held rig walk the aisle of a 20 x 14 x 5 m hall with pillars and
@@ -267,7 +263,6 @@
   - Tests check that each injected axis fails alone and is measured within 0.2°, that an
     error inside the tolerance passes, and that the scan projected with the true extrinsic
     lands on the image pixels of its own surfaces, and with a wrong one does not.
-
 - LiDAR-LiDAR pair in the browser calibration simulator
   ([`app/simulate.html`](docs/app/simulate.html)). Two 16-beam spinning LiDARs on a
   hand-held rig are ray-cast analytically at 10 Hz in a furnished 12 x 8 x 4 m room
@@ -284,14 +279,101 @@
   - Tests check that each injected axis fails alone and is measured within 0.1° or 5 mm,
     that an error inside the tolerance passes, and that the scene's clouds lie on the room's
     surfaces with the true extrinsic and leave them with a wrong one.
-
-- Sensor models in the simulator's 3D view. An IMU chip and a 4D radar unit
-  (teal radome facing +x, where the simulated radar sees) sit on a mounting bar, with the
-  radar's field of view. A dashed red ghost of the radar and its field of view shows where
-  the deployed calibration puts it. The models are real-size boxes drawn enlarged about the
-  IMU (the factor is shown), shaded and depth-sorted on the canvas. "Follow the rig" (on
-  by default) keeps the camera on the sensors; turn it off for the whole path.
-
+- The simulator's "Two LiDARs" rig can now use a solid-state second LiDAR, besides a second
+  16-beam spinning one. It is Livox-like: a forward 70° cone with a non-repetitive rosette
+  scan that lands somewhere new each scan. Choose it with the "Second LiDAR" switch or a
+  `scanner2=solid-state` link. The 3D view shows its own housing and its field-of-view cone,
+  with the cone at the deployed extrinsic dashed in red.
+  - The simulation block is now `slac.check_simulation/v0.4`. It adds `settings.scanner2`
+    and the scene's `target_scanner`; other pairs refuse a solid-state second LiDAR.
+  - New tests check that the true mounting passes on all six axes with it, and that each
+    injected error fails its own axis and is measured within 0.1° / 5 mm.
+- The simulator's "Two LiDARs" rig can be recorded in an empty 80 m corridor as well as the
+  furnished room (`place=corridor`; the simulation block is now
+  `slac.check_simulation/v0.5`, adding `settings.place`). There the check leaves x unjudged.
+  With the solid-state second LiDAR facing the near wall, it sees too little to give a
+  verdict at all.
+  - When an injected error sits on an axis the check left unjudged, the page no longer
+    calls the pass "right": it says the pass does not cover that axis. An axis unchecked
+    because the recording cannot see it is labelled "Not judged on this recording", not
+    "by design".
+- The simulator injects a clock offset between the two sensors (up to 200 ms) in every pair.
+  - radar-imu estimates the offset itself, within its +/-100 ms search, and still judges the
+    mounting.
+  - The axes of lidar-lidar and camera-lidar trust the stamps, and the page says so next to
+    the result. Simulated lidar-lidar, correct
+    mounting, 50-100 ms: on 5-10 s of data the offset can pass for a yaw error (100 ms on
+    10 s: 0.7 deg, warn); around 20 s the estimate fails its own held-out check
+    (inconclusive); from 30 s it raised no false alarm but mostly left axes unjudged, which can
+    hide a real error on them. camera-lidar loses axes from 10 ms and its verdict at 50 ms.
+- The simulator's Two LiDARs rig can record 0.1 s sweeps instead of snapshots ("One scan
+  takes"): each beam fires from where the rig then is, and the points carry their times.
+- The simulator can correct the sweeps in the lidar-lidar estimate ("Sweep correction", the
+  same as `check --lidar-lidar-deskew both`) and shows each axis's distance from the truth with
+  and without it, side by side. Browser requests take `lidar_lidar_deskew`.
+- Error sweeps in the browser calibration simulator ([`app/simulate.html`](docs/app/simulate.html)).
+  "Sweep an error" runs the check at 5 to 11 evenly spaced errors on one axis, from zero to a
+  chosen limit, with the other settings held. It plots the measured difference against the
+  injected error, with the truth line, the pass and warn bands and each step coloured by the
+  axis's status; steps where the axis is not judged are drawn as hollow rings. A summary names
+  the first warn, the first fail and the first step not judged, and a table lists every step.
+  The Python side keeps the last simulated recording per pair (`cached_rig`), so a sweep builds
+  it once and only the deployed value changes: a 7-step camera-lidar sweep takes about 13 s.
+  Tests check that the recording is reused, that a reused recording judges as a fresh one does,
+  and that the page's default limits lie inside its sliders and the Python bounds.
+- Two-axis sweeps in the browser calibration simulator. "Sweep an error" takes a second axis
+  ("and"), with its own limit.
+  - **Runs**: one for every pair of values, 3 × 3 to 7 × 7, which the page counts.
+  - **Heatmap**: each cell takes the pair's verdict colour (pass, warn, fail, not judged) as
+    its run finishes. Hovering a cell shows both axes' injected and measured values; the table
+    lists every run.
+  - **Links**: they carry `sweep2` and `sweep2_max`.
+  - **Example**: on the camera + LiDAR rig, pitch × yaw from 0° to 10° shows that a 10° pitch
+    error leaves the edge search with nothing to judge, while a 10° yaw error is still measured.
+- The browser simulator now says whether `calibrex check` got it right. A FAIL there usually
+  means the check caught the error the page injected, but it read like the page failing.
+  - **Result**: it opens with a grade against the injected truth:
+    - **✓ Caught it** (an error beyond tolerance was flagged);
+    - **✓ Right call** (one within tolerance passed);
+    - **✗ Missed**;
+    - **! Stricter than the truth** (noise near the boundary);
+    - **– No verdict** (inconclusive, never a pass).
+  - **Each axis**: it says whether its status matches what the injected error alone would give.
+  - **Sweeps and the heatmap**: they count the right verdicts ("✓ 7 of 9 right"), mark each
+    cell and step, and add a "vs truth" column.
+  - **Unjudged axes**: axes a pair leaves unjudged by design (camera + LiDAR translation) show
+    as a grey note, one line per reason, no longer as an orange "Why:" warning; that box is
+    kept for inconclusive verdicts.
+- The simulator's verdict says how many axes it covers when the recording left some
+  unjudged: "PASS · 5/6 axes", outlined instead of solid green, with the missing axes named.
+  The runs table and the sweeps show the same share.
+  - Fixed: camera-lidar's translation, which that pair never judges, was labelled "Not
+    judged on this recording". It is "by design" again.
+- Shareable links in the browser calibration simulator ([`app/simulate.html`](docs/app/simulate.html)).
+  The URL hash now holds the sweep (axis, limit, steps) while its box is open, next to the
+  pair and its settings. "Copy link" under Run check, and one in the sweep box, copy a URL
+  with `run=check` or `run=sweep`: opening it loads the settings and starts that run once
+  Python is ready, then drops `run` from the hash so a reload does not repeat it. Values that
+  are not numbers are ignored, range sliders clamp the rest, a sweep axis the pair lacks is
+  dropped, and editing the hash in the address bar applies it.
+- The browser calibration simulator is one click from everywhere:
+  - The docs home page leads with a **Try the simulator** button.
+  - The README links it at the top.
+  - The README's simulator GIF opens it.
+  - The short URL `https://rsasaki0109.github.io/Calibrex/sim/` forwards to it and keeps a
+    shared link's `#settings`.
+  - Opened with no settings, the page runs a worked example once Python is ready (a camera +
+    LiDAR rig with a 4° pitch error, which fails), so the first view already has a result and
+    a 3D scene.
+  - Changing any setting before then runs that instead.
+- The browser simulator's 3D view shows the rig from the first moment, before Python has
+  loaded. It shows the sensor models at real size on their true mounting, with a dashed red
+  ghost on the deployed mounting the sliders set, and the ghost follows the sliders live. Once
+  a run of that pair finishes, its recording replaces the preview. The page carries each
+  pair's true extrinsic and the rule its sliders apply (`RIGS`).
+  `tests/unit/test_check_simulate.py` checks both against Python's `true_extrinsic` and
+  `deployed_*` functions. In the browser, the preview's true and deployed rotations matched
+  the run's `simulation.truth` and `simulation.deployed` to 1e-12 for all three pairs.
 - 3D view in the browser calibration simulator ([`app/simulate.html`](docs/app/simulate.html)).
   The simulated rig moves along its path with its IMU axes and the radar's true (solid) and
   deployed (dashed) axes. Two arrows show the same radar velocity measurement turned into
@@ -301,17 +383,37 @@
   `simulation.scene` (strided to at most 600 radar scans) carries the IMU pose and the
   measured radar velocity per scan; a test checks that, turned with the true mounting, it
   matches the derivative of the radar's simulated world position.
+- Sensor models in the simulator's 3D view. An IMU chip and a 4D radar unit
+  (teal radome facing +x, where the simulated radar sees) sit on a mounting bar, with the
+  radar's field of view. A dashed red ghost of the radar and its field of view shows where
+  the deployed calibration puts it. The models are real-size boxes drawn enlarged about the
+  IMU (the factor is shown), shaded and depth-sorted on the canvas. "Follow the rig" (on
+  by default) keeps the camera on the sensors; turn it off for the whole path.
+- Detailed sensor models in the simulator's 3D view. The IMU is a MEMS package with
+  gull-wing leads on a breakout board, which carries its x/y axes in silkscreen and a pin-1
+  mark. The radar has transmit and receive patch antennas on its radome, a bezel, a finned
+  heat sink, a connector and cable, and mounting tabs. The LiDAR has a base flange, a ribbed
+  body, a dark window band, a top cap with an arrow along +x, a status LED and a cable gland.
+  The camera has a chamfered body with cooling fins, a C-mount, a lens with a knurled focus
+  ring and coated glass, a mounting plate, and a back panel with port and LED. The renderer
+  adds decals, seamless curved surfaces and a fill light. The follow view now starts closer to
+  the LiDAR and camera rigs.
+- Fixed the simulator's "Two LiDARs" room: a beam now stops at the first wall, floor or
+  ceiling it reaches. Before, it stopped at the last of the three planes it crossed, so
+  about a third of each scan was lost, and the rest landed on those planes' extensions
+  outside the room. The geometry was still static, so the verdicts mostly held, but the
+  clouds were not the room's. A new test checks that the clouds lie inside the room.
+  The solid-state test's pitch error moves from 1.0° (the warn / fail boundary once the
+  geometry is right) to 1.5°.
+- Fix the site header of the browser simulator (`app/simulate.html`) and the IMU
+  calibration page (`app/index.html`). `app.css` styles progress bars as `.bar` (10 px tall,
+  pale, clipped). The header's own `.bar` did not undo those properties, so its navigation
+  collapsed into a 10 px pill. Only the bag check page reset them. The header rule now resets
+  them for every page. Every app page links `app.css?v=<sha256[:12]>`, so browsers fetch the
+  fixed stylesheet. `tests/unit/test_app_pages_css.py` guards both.
+- Fixed: on a phone the simulator page scrolled sideways; wide tables now scroll in their card.
 
-- Browser calibration simulator ([`app/simulate.html`](docs/app/simulate.html)). Choose a
-  roll, pitch or yaw error for the deployed mounting of `calibrex demo check`'s simulated
-  IMU + 4D radar rig, the recording length, the motion and the radar noise, and run the
-  real `calibrex check` on it under Pyodide; each axis shows the injected error next to
-  the measured difference and its tolerance, and short or still recordings show why they
-  are inconclusive. `calibrex.check.simulate.simulate_request_json` is the entry point;
-  its reply's `simulation` block (`slac.check_simulation/v0.1`,
-  `tools/schemas/check_simulation.schema.json`) records the truth, the deployed value,
-  every setting and provenance. `synthetic_rig` takes `excitation` (default 1, the demo's
-  unchanged bag). Simulated data: it shows how the verdicts respond, not accuracy.
+### Audits and development evidence
 
 - Argoverse 2 camera-LiDAR check audit v6: refuted, 7 of 9 gates
   ([result](docs/benchmarks/camera_lidar_v6_candidates.md#result-refuted-7-of-9-gates)).
@@ -322,7 +424,6 @@
   turned run flagged roll with a reading 4.15° from the truth (gate 2.5°), and one 3° yaw
   turn was judged right because the fit did not follow the turn. The 120 logs are now
   spent.
-
 - Camera-lidar v6 pre-registration
   ([page](docs/benchmarks/camera_lidar_v6_candidates.md#pre-registration-2026-12-02)).
   It tests the size-agreement rule on the first 120 of the 700 unread Argoverse 2 train
@@ -335,16 +436,6 @@
     `tools/build_av2_camera_lidar_v6_audit.py`, and `tools/av2_camera_lidar_v6_parity.py`.
     The parity tool shows that the harness judges the 210 development runs as the screen
     replays them.
-
-- `calibrex check --camera-lidar-lidar-agreement-deg DEG` now also requires the sizes to
-  agree: a camera-lidar axis that does not pass is kept only when the other LiDAR's fit
-  deviates by more than DEG in the same direction and reads within DEG of this fit
-  ([page](docs/benchmarks/camera_lidar_v6_candidates.md)). A screen of seven rules on the
-  spent v5 records (`tools/av2_lidar_agreement_rule_screen.py`; it reproduces all 1050
-  published judgements) chose it. It brings the worst judged turned-run axis from 3.85° to
-  1.50°, while 3° detection drops from 0.833 to 0.813. This is development evidence
-  only, with no claim. The v5 audit ran from its frozen commit and is unaffected.
-
 - Argoverse 2 camera-LiDAR check audit v5: refuted, 7 of 9 gates
   ([result](docs/benchmarks/camera_lidar_v5_candidates.md#result-refuted-7-of-9-gates)).
   All 120 pre-registered logs ran once from `main`, each on its first attempt. The
@@ -353,7 +444,6 @@
   LiDARs agreeing (gate 0.75°), and a turned run of bbd19ca1 judges yaw 3.85° off
   (gate 2°). The runs, scores and audit are published, and the 120 logs are now spent.
   The handoff's leaderboard command now lists the GrandTour audits too.
-
 - Camera-lidar v5 pre-registration
   ([page](docs/benchmarks/camera_lidar_v5_candidates.md#pre-registration-2026-12-01)).
   - `calibrex check --camera-lidar-lidar-agreement-deg DEG` (experimental, opt-in). For a
@@ -368,114 +458,12 @@
     `tools/score_av2_camera_lidar_v5.py` and `tools/build_av2_camera_lidar_v5_audit.py`.
     Their run on the 30 development logs matches the screen on all 210 runs and sets the
     gates.
-
 - Camera-lidar v5 development screen: down-LiDAR agreement
   (`docs/benchmarks/camera_lidar_v5_candidates.md`). On the 30 Argoverse 2 development
   logs, the up-LiDAR v4 fit is checked against a full fit to the down LiDAR. Both rules
   met all six criteria. They removed both wrong vendor-baseline judgements and kept 3°
   detection at 0.87 to 0.88, against 0.89 for v4. `flag_confirmation` is preferred.
   This is development evidence only: there is no claim and no estimator change.
-
-- Tidier `calibrex estimate` output, and an estimate step in `calibrex demo check`. These
-  are the last items from the second walkthrough.
-  - Progress lines of `estimate` and `drift` now start with `estimate:` and `drift:`, not
-    `check:`.
-  - Pairs that `estimate` skips because the bag has no topic for them are named on one
-    line in the report and one line in the next steps. The ROS 1 bag of the walkthrough
-    had printed 11 of each.
-  - The deploy step says that on ROS 1, `joints.urdf.xml` is loaded with
-    `robot_state_publisher`. `static_transforms.sh` holds ROS 2 commands only.
-  - `calibrex demo check` ends with `calibrex estimate`, using the failing calibration as
-    a rough prior. It then says to confirm the new value on a different recording.
-- Fixes from a second new-user walkthrough: a ROS 1 bag (Newer College `math-easy`), then
-  `calibrex estimate` and a confirming `calibrex check`.
-  - **Frame mapping.** A second IMU (or any second sensor of a role) is no longer mapped
-    onto the role's default frame when another sensor already holds that frame. Before,
-    after `--frame-map /alphasense_driver_ros/imu=imu`, the Ouster IMU was silently put
-    in the Alphasense IMU's frame. Topics of the same sensor (same header frame) still
-    share it.
-  - **Intrinsics.** `--intrinsics CAMCHAIN` without a topic now also matches a
-    camchain's raw `rostopic` to the bag's `/compressed` topic, as `--tf` camchains
-    already did. Before, `estimate` ignored it and reported `missing_intrinsics`.
-  - **Unreadable topics.** A sensor topic the check cannot read (for example lz4 chunks
-    without `calibrex[rosbag1-lz4]`) now opens the next steps with the reason and the
-    install command. Its pairs no longer say the bag lacks a topic.
-  - **Self-confirmation.** `calibrex check` warns when a `--tf` file was estimated from
-    the same recording: a pass there only shows that the estimate fits its own data.
-  - **`calibrex estimate --plan`.** It lists the pairs an estimate would run and how
-    long they would roughly take, without estimating. `--output` is then not needed. A
-    30 s estimate of the ROS 1 bag had run 36 minutes before saying the recording was
-    too short.
-- CI is green again. The GrandTour zarr replay test failed on every PR because CI did
-  not install zarr.
-  - A new `grandtour` extra installs zarr 2 (`pip install 'calibrex[grandtour]'`). zarr 2
-    is the version the published GrandTour runs used.
-  - A new `grandtour-adapter` CI job installs the extra and runs the GrandTour tests.
-    `test_optional_adapter_ci_coverage` makes sure the job keeps selecting them.
-  - Without zarr, the test now skips, as other optional-dependency tests do.
-  - The test also passes arrays rather than lists, which zarr 3 requires.
-  - `uv.lock` is refreshed. It now has the extras it was missing (`av2`,
-    `grandtour`), and no locked package version changed.
-- `calibrex check --plan` now shows roughly how long the first run will take, per
-  planned pair. It also says how to finish sooner: `--pairs` to leave out the slowest
-  pair, or `--max-duration-s 60` to analyse only the first minute.
-  - The figures were measured on a 4-core machine. imu-lidar takes about 5-13 s per
-    second of recording, camera-imu and camera-focal about 0.5-1 s per second, and
-    camera-lidar under a minute. Only the text report shows them; the artifact is
-    unchanged.
-  - The recording's length comes from rosbag2 `metadata.yaml`, the SQLite message
-    table or the ROS 1 index. If none has it, it is guessed from the LiDAR message
-    count at 10 Hz.
-  - A new user's first check of a 105 s bag ran 14 minutes with no warning.
-- LiDAR nearest-neighbour queries of fewer than 2048 points run on one thread.
-  - scipy starts a Python thread per worker on every query. On a 30 s FAST-LIVO hku2
-    check, imu-lidar started about 170,000 threads.
-  - The imu-lidar check is about 4 % faster (170 to 164 s), with an identical pair
-    record. Most of the time is the deskew passes' repeated scan-to-scan odometry,
-    which this does not change.
-- `calibrex check` now opens its `next steps` with what to do about each pair that
-  warned or failed. First, check another recording of the same rig, because a real error
-  disagrees there too. If it does, estimate a new value with `calibrex estimate` and
-  confirm it on the other recording. The commands reuse the run's bag and `--tf` files.
-  A new user who saw `fail` on a public bag's own calibration could not tell what to do.
-- `calibrex demo kitti-check` checks a real recording in about two minutes.
-  - It downloads KITTI raw 2011_09_26_0005 from KITTI's server, about 650 MB, pinned by
-    size and SHA-256.
-  - It converts the drive to a ROS 2 bag and runs `calibrex check --plan`.
-  - It then checks camera-lidar twice: KITTI's calibration passes, and the camera turned
-    3 deg fails on pitch (3.05/0.5 deg).
-  - Each step prints the command it runs, so the same commands work on the user's own
-    bag. It runs from a plain pip install.
-  - A first-run walkthrough found no public bag one command away from the README.
-- First-run fixes from a new-user walkthrough (pip install, README only):
-  - `calibrex public-datasets list` and `show` no longer crash outside a repository
-    checkout. The catalog now ships with the package.
-  - Below the overall verdict, `calibrex check` names the failing and warning pairs and
-    their axes (`fail: imu-lidar (roll)`).
-  - `calibrex doctor` says what a missing optional dependency means. `mcap` is not
-    needed to read `.mcap` bags.
-  - Wording and doc fixes:
-    - the closure note now reads "does not" or "do not" instead of "do(es) not";
-    - the getting-started page no longer says the demo needs a repository install;
-    - the README's "What it covers" table had a broken row;
-    - the README wrongly said `camera-lidar` is not cached;
-    - the public-datasets tutorial now says its download tool needs a clone.
-- On a narrow terminal, `calibrex check` now wraps its `WARNING:` and `bag:` lines with a
-  hanging indent, as it already did its notes. Table rows stay whole. At 80 columns, the
-  only lines left wider are unbreakable file paths.
-- `--camera-lidar-edge-agreement-deg` costs 1.2-1.5 times the default camera-lidar time
-  instead of about 2. The second fit reuses every frame's image edge response through a
-  call-local preparation cache sized to the recording, and the results are unchanged.
-  On three Argoverse 2 development runs the artifacts are byte-identical to the
-  published parity replays.
-- `calibrex check` names disputed axes. With `--camera-lidar-edge-agreement-deg`, an axis
-  withheld because the two fits disagree gets the reason code `edge_disagreement`.
-  - The table shows it as `pass (partial: pitch only; roll disputed)` and
-    `roll (disputed)`, and a `WARNING` line says the candidate may be off there.
-  - The verdict is unchanged. Forcing `warn` was weighed and rejected on the v4 runs:
-    it would warn on about 23 of 136 correct calibrations to catch 64 of 900 turned
-    runs that read pass.
-  - `--fail-on partial` still exits 1 on such a pass.
 - **Argoverse 2 camera-LiDAR check audit v4: refuted, 7 of 9 gates.** 150 unseen test
   logs, `calibrex check --camera-lidar-edge-agreement-deg 0.5`, every log on its first
   attempt.
@@ -504,22 +492,7 @@
     logs it reproduces the screen exactly.
   - Development only, no claim
     ([page](docs/benchmarks/camera_lidar_v4_candidates.md#third-development-batch-and-cross-beam-edges-2026-11-28)).
-- `calibrex intrinsics rotate` accepts raw ROS 1 bag images and can select a bag interval
-  with `--start-seconds` and `--seconds`.
-- The preregistered TUM-VI rotation-intrinsics audit passed 0 of 10 evaluation cases.
-  Both focal lengths were high in every case, by 11.70% to 46.14% against Kalibr.
-
 - **GrandTour LiDAR-LiDAR audit v2 — refuted, 4/5 gates.** Four previously unread missions. [Frozen audit and results](docs/benchmarks/grand_tour_lidar_lidar_v2.md).
-
-- `calibrex lidar-lidar ros2 --window-sensitivity HALF_WINDOW` refits on the same train
-  blocks with another map half window and adds each DoF's shift to its reported std (new
-  optional `std_systematic`). `--map-half-window-scans` sets the map window; 0 registers each
-  target scan to the nearest reference scan alone, so the reference odometry cancels.
-  `--preset unitree-go2-l1` turns `--window-sensitivity 0` on.
-  - Post hoc on the spent GrandTour missions: the ±5-scan map biased translation by up to
-    2 cm; window 0 passed on all five missions, with the z scatter down from 1.6 to 0.6 cm.
-  - The systematic term covers the translation scatter (worst z from 9.3 to 2.3 standard
-    errors) but not the ~0.1 deg rotation scatter.
 - **GrandTour lidar-lidar audit v1: refuted, 2 of 6 gates.** Pre-registered, four unseen
   missions, Hesai XT-32 → MID360 on ANYmal. See the
   [audit page](docs/benchmarks/grand_tour_lidar_lidar.md).
@@ -533,17 +506,6 @@
     converter.
   - The development grid on the dev mission found that accumulating L1-like scans lowers the
     held-out residual but does not move the estimate closer to the dense one.
-- `calibrex lidar-lidar ros2 --target-motion reference_trajectory` places every target point
-  at the reference trajectory, interpolated at the point's capture time. It also
-  accumulates `--target-accumulate-scans` target scans per sample. `--target-time-offset`
-  applies a clock offset, given in seconds or as `receive-time`. `--time-offset-search`
-  estimates that offset by a profile over train blocks only, and the new optional
-  `time_offset` field records the result. `--preset unitree-go2-l1` sets these for the
-  Go2's built-in L1. See the [Go2 tutorial](docs/tutorials/unitree_go2_lidar_lidar.md).
-  - On a synthetic Go2 scene, an inverted L1 at 300 points per scan came back within
-    0.1 deg and 1 cm.
-  - The 37 ms clock lag was recovered within 6 ms.
-  - No real Go2 recording has been scored yet.
 - First real-data lidar-lidar development on GrandTour (ANYmal + Boxi, MIT license), mission
   2024-11-02-17-43-10: Hesai XT-32 → MID360 and Hesai → VLP-16 pass in both target modes.
   - The MID360 clock offset is −7 ± 12 ms.
@@ -553,8 +515,43 @@
     `tools/grand_tour_zarr_to_rosbag2.py` and `tools/grand_tour_same_time_alignment.py`.
   - Estimating the clock offset now builds one candidate offset's samples at a time; on
     the full mission, building all of them at once exhausted memory.
+- The preregistered TUM-VI rotation-intrinsics audit passed 0 of 10 evaluation cases.
+  Both focal lengths were high in every case, by 11.70% to 46.14% against Kalibr.
+
+### Documentation and tooling
+
+- A one-minute promo video, **Calibrex in a minute**, on the docs home page and linked from the
+  README, in English and with Japanese captions (`docs/assets/calibrex-promo[-ja].mp4`,
+  1920x1080 H.264, silent, 56 s).
+  - It is recorded from the browser simulator: a 4° pitch error caught, a 5 x 5 pitch x yaw
+    sweep graded 25 of 25 right against the injected truth, a solid-state LiDAR, an empty
+    corridor whose long axis is left unjudged, and a 100 ms clock offset named as the cause of
+    a yaw error. The data are simulated and nearly noise-free, and the captions say so.
+  - `tools/promo_video.py` rebuilds it from the working tree (`--lang ja` for Japanese) and
+    writes its provenance next to it: commit, version, generator digests and results shown.
+- README GIF of the browser calibration simulator (`docs/assets/calibrex-simulator.gif`,
+  960 x 540, 16 s, 0.9 MB). It is captured from the page itself, with the wheel built from
+  the working tree running under Pyodide in headless Chromium, so every verdict and number
+  in it is a real `calibrex check` result on simulated data. Three acts:
+  - a camera + LiDAR rig with a 4° pitch error (the depth edges slide off the outlines; FAIL,
+    measured +4.00°);
+  - the rig orbiting at real size, with its true and deployed camera views;
+  - a pitch sweep from 0° to 10° (pass, fail from 1.67°, not judged at 10°).
+  `tools/simulator_gif.py` (with `tools/simulator_gif_capture.mjs`) regenerates it, and
+  `docs/assets/calibrex-simulator.json` records the provenance: commit, Calibrex version,
+  the generators' SHA-256 and the results shown.
 - README and docs install with `pip install calibrex` (published on PyPI since 0.6.5); the
   release wheel stays available on the GitHub Release.
+- CI is green again. The GrandTour zarr replay test failed on every PR because CI did
+  not install zarr.
+  - A new `grandtour` extra installs zarr 2 (`pip install 'calibrex[grandtour]'`). zarr 2
+    is the version the published GrandTour runs used.
+  - A new `grandtour-adapter` CI job installs the extra and runs the GrandTour tests.
+    `test_optional_adapter_ci_coverage` makes sure the job keeps selecting them.
+  - Without zarr, the test now skips, as other optional-dependency tests do.
+  - The test also passes arrays rather than lists, which zarr 3 requires.
+  - `uv.lock` is refreshed. It now has the extras it was missing (`av2`,
+    `grandtour`), and no locked package version changed.
 
 ## 0.6.5 - 2026-11-24
 
