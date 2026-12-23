@@ -20,8 +20,8 @@ import math
 import struct
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from functools import lru_cache
-from typing import Literal, TypeAlias
+from functools import cached_property, lru_cache
+from typing import ClassVar, Literal, TypeAlias
 
 import numpy as np
 from numpy.typing import NDArray
@@ -53,6 +53,44 @@ class WheelOdometry:
             np.interp(times_s, self.times_s, self.yaw_rate_rps),
         )
 
+    def mean_over(self, start_s: FloatArray, end_s: FloatArray) -> tuple[FloatArray, FloatArray]:
+        """Mean speed and yaw rate over each interval ``[start_s, end_s]`` (``end_s > start_s``).
+
+        This is the exact mean of the linearly interpolated signals, which hold their first
+        and last values outside the recording.
+        """
+
+        duration = end_s - start_s
+        speed, yaw_rate = self._integrals
+        return (
+            (
+                self._integral(end_s, self.speed_mps, speed)
+                - self._integral(start_s, self.speed_mps, speed)
+            )
+            / duration,
+            (
+                self._integral(end_s, self.yaw_rate_rps, yaw_rate)
+                - self._integral(start_s, self.yaw_rate_rps, yaw_rate)
+            )
+            / duration,
+        )
+
+    @cached_property
+    def _integrals(self) -> tuple[FloatArray, FloatArray]:
+        steps = np.diff(self.times_s)
+        speed, yaw_rate = (
+            np.concatenate([[0.0], np.cumsum(0.5 * (values[1:] + values[:-1]) * steps)])
+            for values in (self.speed_mps, self.yaw_rate_rps)
+        )
+        return speed, yaw_rate
+
+    def _integral(self, times_s: FloatArray, values: FloatArray, total: FloatArray) -> FloatArray:
+        inside = np.clip(times_s, self.times_s[0], self.times_s[-1])
+        index = np.maximum(np.searchsorted(self.times_s, inside, side="right") - 1, 0)
+        value = np.interp(inside, self.times_s, values)
+        within = total[index] + 0.5 * (values[index] + value) * (inside - self.times_s[index])
+        return np.asarray(within + value * (times_s - inside), dtype=np.float64)
+
 
 CHECK_MIN_SPEED_MPS = 0.5
 """The speed gate of ``calibrex check``: ten times ``velocity_sigma_mps``, so the forward
@@ -72,6 +110,22 @@ class LidarWheelOptions:
     rate_sigma_rps: float = 0.01
     time_offset_bound_s: float = 0.3
     huber_threshold: float = 1.5
+    wheel_interval_mean: ClassVar[bool] = False
+    """Whether motions are compared with the wheels' mean over their interval; see
+    :class:`IntervalMeanWheelOptions`. Not a field: the frozen benchmarks pin the fields."""
+
+
+@dataclass(frozen=True)
+class IntervalMeanWheelOptions(LidarWheelOptions):
+    """Compare each LiDAR motion with the wheels' mean over the same interval.
+
+    ``LidarWheelOptions`` uses their interpolated value at its middle. Interpolating halfway
+    between two samples averages their noise, so that cost is lowest there and the clock
+    offset is drawn to those points, by half a wheel sample or more. ``calibrex check`` uses
+    the mean; the base class keeps what the frozen benchmarks ran with.
+    """
+
+    wheel_interval_mean: ClassVar[bool] = True
 
 
 @dataclass(frozen=True)
@@ -93,6 +147,20 @@ def _moving(motions: Sequence[VehicleMotion], opts: LidarWheelOptions) -> list[V
     ]
 
 
+def _wheel_signals(
+    wheel: WheelOdometry,
+    start_s: FloatArray,
+    end_s: FloatArray,
+    offset_s: float,
+    opts: LidarWheelOptions,
+) -> tuple[FloatArray, FloatArray]:
+    """The wheels' speed and yaw rate to compare with motions over ``[start_s, end_s]``."""
+
+    if opts.wheel_interval_mean:
+        return wheel.mean_over(start_s + offset_s, end_s + offset_s)
+    return wheel.at(0.5 * (start_s + end_s) + offset_s)
+
+
 def lidar_wheel_residuals(
     motions: Sequence[VehicleMotion],
     wheel: WheelOdometry,
@@ -109,8 +177,9 @@ def lidar_wheel_residuals(
     rotation = Rotation.from_rotvec(params[:3]).as_matrix() @ base
     velocity = np.array([item.velocity_mps for item in moving]) @ rotation.T
     rates = np.array([item.angular_rate_rps for item in moving]) @ rotation.T
-    middle = np.array([0.5 * (item.start_s + item.end_s) for item in moving])
-    speed, yaw_rate = wheel.at(middle + params[5])
+    start = np.array([item.start_s for item in moving])
+    end = np.array([item.end_s for item in moving])
+    speed, yaw_rate = _wheel_signals(wheel, start, end, float(params[5]), opts)
     sigma = opts.velocity_sigma_mps + opts.velocity_sigma_fraction * np.abs(speed)
     return _residual_rows(velocity, rates, speed, yaw_rate, sigma, params, opts)
 
@@ -144,10 +213,11 @@ def _make_residual_evaluator(
         return lambda params: lidar_wheel_residuals(moving, wheel, params, base, opts)
     velocity = np.array([item.velocity_mps for item in moving])
     rates = np.array([item.angular_rate_rps for item in moving])
-    middle = np.array([0.5 * (item.start_s + item.end_s) for item in moving])
+    start = np.array([item.start_s for item in moving])
+    end = np.array([item.end_s for item in moving])
 
     def interpolate(offset: float) -> tuple[FloatArray, FloatArray, FloatArray]:
-        speed, yaw_rate = wheel.at(middle + offset)
+        speed, yaw_rate = _wheel_signals(wheel, start, end, offset, opts)
         sigma = opts.velocity_sigma_mps + opts.velocity_sigma_fraction * np.abs(speed)
         return speed, yaw_rate, sigma
 
@@ -266,12 +336,14 @@ def _yaw_rate_offset_scan(
     """
 
     rates = np.array([item.angular_rate_rps for item in moving]) @ base.T
-    middle = np.array([0.5 * (item.start_s + item.end_s) for item in moving])
+    start = np.array([item.start_s for item in moving])
+    end = np.array([item.end_s for item in moving])
     bound = opts.time_offset_bound_s
     # arange can step past the bound, and the fit refuses a start outside it
     candidates = np.clip(np.arange(-bound, bound + step_s, step_s), -bound, bound)
     costs = [
-        float(np.sum((rates[:, 2] - wheel.at(middle + offset)[1]) ** 2)) for offset in candidates
+        float(np.sum((rates[:, 2] - _wheel_signals(wheel, start, end, offset, opts)[1]) ** 2))
+        for offset in candidates
     ]
     return float(candidates[int(np.argmin(costs))])
 

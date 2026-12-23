@@ -788,6 +788,10 @@ when not given).
   share one odometry pass per run. A silence of more than 1 s in the stream
   starts an independent segment: odometry is not chained across it, motions and
   blocks never span it. This is how several recordings in one bag are pooled.
+* **`lidar-wheel_odometry` compares means over the same interval.** Each LiDAR
+  motion is set against the wheels' mean speed and yaw rate over that interval,
+  not their interpolated value at its middle. Wheel noise is smallest halfway
+  between two samples, which drew the clock offset there.
 * **`imu-vehicle` does not use the raw IMU.** A gyro and accelerometer carry no
   velocity; the estimator needs the INS's body-frame velocity and rate. It reads
   them from the `ins` topic's twist (Odometry twist is in `child_frame_id`), and
@@ -963,7 +967,9 @@ yaw rate. Rotation differences: 0.031 deg (0005), 0.021 (0009), 0.009 (0022),
 0.028 (0014), 0.024 (pooled), and 0.84 deg on 0015 where roll is unobservable
 (std 2.9 deg) and so moves with any input change. With the text path run on
 the body-frame proxy (`tools/compare_check_kitti_text.py --body-frame-wheel`) the
-difference is exactly 0 on 0005, 0022 and 0015.
+difference is exactly 0 on 0005, 0022 and 0015. These differences predate two
+`check`-only settings, the 0.5 m/s speed gate and the interval mean of the
+wheels, so `lidar-wheel` no longer reproduces the text path exactly.
 
 **Verdicts** (tolerances 0.50 deg unless noted):
 

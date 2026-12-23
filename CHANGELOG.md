@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- `check`'s lidar-wheel_odometry pair estimates its clock offset without the pull towards
+  points halfway between wheel samples: it compares each LiDAR motion with the wheels' mean over
+  the same interval. On simulated drives with noisy 10-100 Hz wheels the RMS error fell from
+  22 to 5 ms at car speed and from 23 to 13 ms at 1.2 m/s; rotation and speed scale are as
+  accurate as before. Not yet measured on real wheel data.
+  - A true 315 ms, beyond the +/-300 ms search, could stop short of the edge (293 ms) and read as
+    estimated. All 72 simulated runs at 315 and 330 ms now read `unobservable`. Within about
+    10 ms of the edge a noisy run can still read as estimated.
+  - `calibrex lidar-wheel` and the frozen benchmarks keep the old comparison.
 - The simulator can correct the sweeps in the lidar-lidar estimate ("Sweep correction", the
   same as `check --lidar-lidar-deskew both`) and shows each axis's distance from the truth with
   and without it, side by side. Browser requests take `lidar_lidar_deskew`.

@@ -206,6 +206,8 @@ def build_artifact(
             "detection_delta_chi2": options.detection_delta_chi2,
             "observable": dict(options.observable),
             "time_offset_bound_s": options.solver.time_offset_bound_s,
+            # recorded only when set, so artifacts of the frozen runs stay byte-identical
+            **({"wheel_interval_mean": True} if options.solver.wheel_interval_mean else {}),
         },
         limitations=list(limitations),
         provenance=provenance,
