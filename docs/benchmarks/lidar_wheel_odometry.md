@@ -211,5 +211,38 @@ calibration checked against one recording of a robot like this one can differ by
 [Records](../assets/nclt_lidar_wheel/development_halves/halves.json) (per-session capture
 and fit JSONs; the scripts as text).
 
+## Post hoc: the clock offset, before and after two fixes
+
+This runs on the first 30 minutes of the six spent sessions. No audit verdict changes. Three
+versions of `check`'s estimator are compared:
+
+- **0.6.5** (the audit's code): each LiDAR motion against the wheel value at its middle.
+- **0.7.0**: against the wheels' mean over the motion.
+- **Fixed** (after 0.7.0): the same, solved in time since the first wheel sample. NCLT's
+  stamps are Unix times, which a 64-bit float resolves to about 0.2 µs. The solver's
+  difference step is 0.015 µs, so the offset never left the 2 ms scan that starts the fit.
+  Simulated stamps start near zero and hid this.
+
+| NCLT's 100 Hz odometry | 0.6.5 | 0.7.0 | Fixed |
+| --- | ---: | ---: | ---: |
+| Offset against the FOG's, RMS over six sessions | 16.0 ms | 2.4 ms | 1.5 ms |
+| Error on wheel stamps moved by a known amount, RMS | 11.0 ms | 0.9 ms | 0.0 ms |
+| 5-minute windows over 50 ms from their session's median | 3/36 | 1/36 | 0/36 |
+| 5-minute windows with a reported std under 0.1 ms | 5/36 | 1/36 | 0/36 |
+
+- The FOG's offset fits the LiDAR's yaw to the KVH fibre-optic gyro's heading. NCLT's
+  odometry takes its heading from this gyro, so the two should agree; the gyro is not an
+  independent check of the wheels.
+- **Raw wheel speeds** (`wheels.csv`, 38-55 Hz on average) run 26-32 ms behind the FOG on every
+  session with the fix. The spread between sessions falls from 3.4 (0.6.5) to 1.8 ms (fixed). Nothing here
+  says what the true wheel delay is.
+- **Rotation hardly moves** between 0.7.0 and the fix: at most 0.33 deg, a pitch whose std is
+  0.41-0.44 deg. Roll and pitch stay as uncertain as the audit found.
+- **Not solved:** with the stamps moved so that the offset lies beyond the ±300 ms search, 2 of 12
+  runs on the 100 Hz odometry still read a wrong offset inside the search as `estimated`
+  (1 of 12 in 0.6.5 and 0.7.0). On the raw wheels none of 12 did. Simulated runs had not shown this.
+
+[Records and scripts](../assets/nclt_lidar_wheel/post_hoc_clock_offset/results.json).
+
 The converter also resumes a cut-off transfer of the 15–19 GB Velodyne archives, with a
 Range request pinned by If-Match; a proxy tunnel dropped one after 4 GB.
