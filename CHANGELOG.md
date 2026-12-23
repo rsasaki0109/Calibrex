@@ -9,9 +9,17 @@
   - Post hoc on 30 minutes of six spent NCLT sessions, the offset is within 1.5 ms RMS of a
     fibre-optic gyro's (0.7.0: 2.4 ms, 0.6.5: 16.0 ms). One 5-minute window of 36 that read
     300 ms in 0.7.0 now reads 85 ms, near its session's others.
-  - Not solved: with an offset beyond the +/-300 ms search, 2 of 12 of those runs still read a
-    wrong offset as estimated.
     ([Results](docs/benchmarks/lidar_wheel_odometry.md#post-hoc-the-clock-offset-before-and-after-two-fixes))
+- Fixed: `check`'s lidar-wheel_odometry could turn the LiDAR upside down (180 deg) when the clock
+  offset was large, even inside the search, on a robot that swings quickly from side to side. A
+  +/-1 s yaw-rate scan now picks the offset and the way up together.
+  - The same scan catches offsets beyond the +/-300 ms search: the offset is then `unobservable`,
+    with the scan's value in its note (optional evidence field `yaw_scan_time_offset_s`), and
+    roll and pitch are left unjudged.
+  - Post hoc on 10-minute NCLT windows with moved stamps, no wrong offset is called estimated
+    (0 of 216; the fit alone 28) and the LiDAR is upright in all 360 (19 wrong before). One minute
+    of data can still mislead the scan.
+    ([Results](docs/benchmarks/lidar_wheel_odometry.md#post-hoc-clock-offsets-beyond-the-search))
 
 ## 0.7.0 - 2026-12-23
 

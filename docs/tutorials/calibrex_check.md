@@ -792,6 +792,9 @@ when not given).
   motion is set against the wheels' mean speed and yaw rate over that interval,
   not their interpolated value at its middle. Wheel noise is smallest halfway
   between two samples, which drew the clock offset there.
+  The offset is searched within ±300 ms. A coarse ±1 s scan of the yaw rate looks
+  further: when the best match lies outside the search, or the offset stops at its
+  edge, the offset is `unobservable` and roll and pitch are left unjudged.
 * **`imu-vehicle` does not use the raw IMU.** A gyro and accelerometer carry no
   velocity; the estimator needs the INS's body-frame velocity and rate. It reads
   them from the `ins` topic's twist (Odometry twist is in `child_frame_id`), and
