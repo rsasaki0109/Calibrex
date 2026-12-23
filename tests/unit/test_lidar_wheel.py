@@ -12,12 +12,14 @@ from calibrex.core.lidar_wheel_odometry import load_lidar_wheel_odometry
 from calibrex.core.validation import validate_file
 from calibrex.solvers.lidar_wheel_solver import (
     CHECK_MIN_SPEED_MPS,
+    YAW_SCAN_MIN_MARGIN,
     IntervalMeanWheelOptions,
     LidarWheelOptions,
     WheelOdometry,
     parse_wheel_csv,
     solve_lidar_wheel,
     wheel_std,
+    yaw_rate_scan,
     yaw_rate_time_offset,
 )
 from calibrex.solvers.vehicle_frame_solver import motions_from_poses
@@ -203,6 +205,31 @@ def test_the_wide_yaw_scan_finds_offsets_the_fit_cannot_reach(offset_s: float) -
         found = yaw_rate_time_offset(motions, noisy_wheels(offset_s, 50.0, seed))
         assert found == pytest.approx(offset_s, abs=0.03)
     assert yaw_rate_time_offset(motions[:5], noisy_wheels(offset_s, 50.0, 0)) is None
+
+
+def test_the_yaw_scan_says_how_sure_it_is(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A regular swing repeats every 0.8 s, so another offset fits as well; real turns tell."""
+
+    times, poses, _ = drive()
+    clear = yaw_rate_scan(motions_from_poses(times, poses), noisy_wheels(0.1, 50.0, 0))
+    assert clear is not None
+    assert min(clear.offset_margin, clear.up_margin) > 5.0
+
+    def swing(time: np.ndarray) -> np.ndarray:
+        return 0.3 * np.sin(2.0 * np.pi * time / 0.8)
+
+    monkeypatch.setattr(sys.modules[__name__], "yaw_rate", swing)
+    times, poses, _ = drive()
+    unclear = yaw_rate_scan(motions_from_poses(times, poses), noisy_wheels(0.1, 50.0, 0))
+    assert unclear is not None
+    assert max(unclear.offset_margin, unclear.up_margin) < YAW_SCAN_MIN_MARGIN
+
+    # without turns there is nothing to compare: no scan, and no false alarm from noise
+    monkeypatch.setattr(sys.modules[__name__], "yaw_rate", np.zeros_like)
+    times, poses, _ = drive()
+    wheel_times = np.arange(-1.0, 121.0, 0.02)
+    straight = WheelOdometry(wheel_times, speed(wheel_times), np.zeros_like(wheel_times))
+    assert yaw_rate_scan(motions_from_poses(times, poses), straight) is None
 
 
 def swinging_yaw_rate(time: np.ndarray) -> np.ndarray:

@@ -176,6 +176,48 @@ def test_a_wheel_clock_offset_beyond_the_search_leaves_roll_and_pitch_unjudged(
     assert "+550 ms, outside the +/-300 ms search" in beyond.time_offset.note
 
 
+@pytest.mark.parametrize(
+    ("offset_margin", "up_margin", "unjudged"),
+    [
+        (1.0, 9.0, {"roll", "pitch"}),
+        (9.0, 1.0, {"roll", "pitch", "yaw"}),
+        (0.0, 0.0, {"roll", "pitch", "yaw"}),
+    ],
+)
+def test_a_recording_that_cannot_tell_leaves_axes_unjudged(
+    tmp_path: Path,
+    simulation: vf.Simulation,
+    odometry_calls: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+    offset_margin: float,
+    up_margin: float,
+    unjudged: set[str],
+) -> None:
+    """An unsure yaw-rate scan must neither judge the mounting nor report a far clock offset."""
+
+    from calibrex.solvers import lidar_wheel_solver as solver
+
+    monkeypatch.setattr(
+        solver,
+        "yaw_rate_scan",
+        lambda *_a, **_k: solver.YawRateScan(0.6, offset_margin, up_margin),
+    )
+    bag = vf.write_vehicle_bag(tmp_path / "bag", simulation)
+    name = "lidar-wheel_odometry"
+    # the second run reads the cached evidence, which must say the same
+    for run in ("first", "cached"):
+        artifact = run_check(bag, tmp_path / run, pairs=(name,), cache=tmp_path / "cache")
+        record = pair(artifact, name)
+        assert not {a.name for a in record.axes} & unjudged
+        assert unjudged <= {a.name for a in record.unchecked_axes}
+        assert record.status != "fail"
+        assert record.time_offset is not None and record.time_offset.status == "unobservable"
+        note = record.time_offset.note
+        assert ("+600 ms, outside" in note) == (offset_margin > 2.0)
+        assert ("do not tell this offset" in note) == (offset_margin < 2.0)
+    assert len(odometry_calls) == 1
+
+
 def test_estimates_are_in_the_documented_conventions(good_artifact: Any) -> None:
     artifact, _root = good_artifact
     # vehicle pairs report the sensor's pose in the vehicle frame

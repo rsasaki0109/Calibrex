@@ -411,6 +411,18 @@
       "title": "Train Motions",
       "type": "integer"
     },
+    "yaw_scan_offset_margin": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Yaw Scan Offset Margin"
+    },
     "yaw_scan_time_offset_s": {
       "anyOf": [
         {
@@ -422,6 +434,18 @@
       ],
       "default": null,
       "title": "Yaw Scan Time Offset S"
+    },
+    "yaw_scan_up_margin": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Yaw Scan Up Margin"
     }
   },
   "required": [

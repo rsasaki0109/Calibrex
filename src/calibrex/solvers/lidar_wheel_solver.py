@@ -267,7 +267,7 @@ def solve_lidar_wheel(
     base = initial if initial is not None else initial_vehicle_rotation(moving)
     if initial is None:
         if opts.wheel_interval_mean:
-            base = _scan_up_and_offset(moving, wheel, base)[0]
+            base = _scan_up_and_offset(moving, wheel, base, opts)[0]
         else:
             base = _orient_up(moving, wheel, base)
     bound = opts.time_offset_bound_s
@@ -359,7 +359,43 @@ def _yaw_rate_offset_scan(
 
 
 YAW_SCAN_BOUND_S = 1.0
-"""How far :func:`yaw_rate_time_offset` looks, well past the fit's ``time_offset_bound_s``."""
+"""How far :func:`yaw_rate_scan` looks, well past the fit's ``time_offset_bound_s``."""
+YAW_SCAN_MIN_MARGIN = 2.0
+"""Below this margin (in sigmas) the scan cannot tell the two answers apart."""
+
+
+@dataclass(frozen=True)
+class YawRateScan:
+    """What the coarse yaw-rate scan found, and how sure it is.
+
+    A margin is how much better the chosen answer fits than the best one of the other kind,
+    over the scatter of that difference between 5 s blocks. ``offset_margin`` compares offsets
+    inside and outside the fit's search, ``up_margin`` the two ways up of the LiDAR.
+    """
+
+    time_offset_s: float
+    offset_margin: float
+    up_margin: float
+
+
+def yaw_rate_scan(
+    motions: Sequence[VehicleMotion],
+    wheel: WheelOdometry,
+    options: LidarWheelOptions | None = None,
+) -> YawRateScan | None:
+    """The clock offset within ``+/- YAW_SCAN_BOUND_S`` at which the yaw rates agree best.
+
+    The fit searches a narrower range. With the true offset outside it, the fit usually
+    stops at the edge, but on real drives it can also settle on a wrong offset inside. This
+    coarse scan needs no other parameter and shows whether a better match lies outside.
+    ``None`` when too few motions are moving or turning for it to say anything.
+    """
+
+    opts = options or LidarWheelOptions()
+    moving = _moving(motions, opts)
+    if len(moving) < 10:
+        return None
+    return _scan_up_and_offset(moving, wheel, initial_vehicle_rotation(moving), opts)[1]
 
 
 def yaw_rate_time_offset(
@@ -367,27 +403,21 @@ def yaw_rate_time_offset(
     wheel: WheelOdometry,
     options: LidarWheelOptions | None = None,
 ) -> float | None:
-    """The clock offset within ``+/- YAW_SCAN_BOUND_S`` at which the yaw rates agree best.
+    """The offset of :func:`yaw_rate_scan`, without its margins."""
 
-    The fit searches a narrower range. With the true offset outside it, the fit usually
-    stops at the edge, but on real drives it can also settle on a wrong offset inside. This
-    coarse scan needs no other parameter and shows whether a better match lies outside.
-    ``None`` when too few motions are moving.
-    """
-
-    moving = _moving(motions, options or LidarWheelOptions())
-    if len(moving) < 10:
-        return None
-    return _scan_up_and_offset(moving, wheel, initial_vehicle_rotation(moving))[1]
+    scan = yaw_rate_scan(motions, wheel, options)
+    return None if scan is None else scan.time_offset_s
 
 
 def _scan_up_and_offset(
     moving: Sequence[VehicleMotion],
     wheel: WheelOdometry,
     base: FloatArray,
+    opts: LidarWheelOptions,
     step_s: float = 0.01,
     max_error_rps: float = 0.1,
-) -> tuple[FloatArray, float]:
+    block_s: float = 5.0,
+) -> tuple[FloatArray, YawRateScan | None]:
     """``base`` turned the right way up, and the coarse clock offset, chosen together.
 
     :func:`_orient_up` compares signs at a zero offset. A robot that swings quickly from
@@ -399,20 +429,43 @@ def _scan_up_and_offset(
     yaw_rate = np.array([item.angular_rate_rps for item in moving]) @ base[2]
     start = np.array([item.start_s for item in moving])
     end = np.array([item.end_s for item in moving])
+    _, block = np.unique(np.floor((start - start.min()) / block_s), return_inverse=True)
     count = round(YAW_SCAN_BOUND_S / step_s)
     offsets = np.arange(-count, count + 1) * step_s
-    costs = np.empty((2, len(offsets)))
+    costs = np.empty((2, len(offsets), int(block.max()) + 1))
     turning = 0
     for index, offset in enumerate(offsets):
         _speed, wheels = wheel.mean_over(start + offset, end + offset)
         turning = max(turning, int(np.count_nonzero(np.abs(wheels) >= MIN_TURN_RATE_RPS)))
         for row, sign in enumerate((1.0, -1.0)):
             error = np.minimum(np.abs(sign * yaw_rate - wheels), max_error_rps)
-            costs[row, index] = float(np.sum(error**2))
-    # without turns to tell, take the sensor to be upright, as _orient_up does
-    row = int(np.argmin(costs.min(axis=1))) if turning >= 10 else int(base[2, 2] < 0.0)
-    up = np.diag([1.0, -1.0, -1.0]) @ base if row else base
-    return up, float(offsets[int(np.argmin(costs[row]))])
+            costs[row, index] = np.bincount(block, error**2, minlength=costs.shape[2])
+    flipped = np.diag([1.0, -1.0, -1.0]) @ base
+    if turning < 10:  # no turns to tell: take the sensor to be upright, as _orient_up does
+        return (flipped if base[2, 2] < 0.0 else base), None
+    totals = costs.sum(axis=2)
+    row = int(np.argmin(totals.min(axis=1)))
+    best = int(np.argmin(totals[row]))
+    inside = np.abs(offsets) <= opts.time_offset_bound_s + 1e-6
+    others = np.flatnonzero(inside != inside[best])
+    rival = int(others[np.argmin(totals[row, others])])
+    upside = int(np.argmin(totals[1 - row]))
+    scan = YawRateScan(
+        time_offset_s=float(offsets[best]),
+        offset_margin=_block_margin(costs[row, best], costs[row, rival]),
+        up_margin=_block_margin(costs[row, best], costs[1 - row, upside]),
+    )
+    return (flipped if row else base), scan
+
+
+def _block_margin(chosen: FloatArray, other: FloatArray) -> float:
+    """How surely ``chosen`` costs less than ``other``, in sigmas over the blocks."""
+
+    difference = other - chosen
+    if len(difference) < 3:
+        return 0.0
+    sigma = float(np.std(difference, ddof=1)) * math.sqrt(len(difference))
+    return float(np.sum(difference)) / max(sigma, 1e-12)
 
 
 def wheel_std(result: LidarWheelResult) -> FloatArray:
