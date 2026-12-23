@@ -408,7 +408,7 @@ for (let i = 0; i < 110; i++) {
 const words = async (b, wide, narrow) => {
   for (let i = 0; i < 24; i++) {
     const w = wide + (narrow - wide) * ease(i / 23);
-    cam = { x: b.x + b.w / 2 - w / 2, y: b.y - 22, w };
+    cam = { x: b.x + b.w / 2 - w / 2, y: b.y - 12, w };
     await shot();
   }
 };

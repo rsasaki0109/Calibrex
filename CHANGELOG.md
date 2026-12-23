@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The promo video is now **Calibrex in a minute** (56 s, English and Japanese captions): new scenes
+  show two LiDARs with a solid-state one, an empty corridor whose long axis is left unjudged, and
+  a 100 ms clock offset named as the cause of a yaw error.
 - `check`'s lidar-lidar pair says when a recording cannot show a clock offset, and how large one
   could be there unseen, instead of only "reported only; not judged". On the five spent GrandTour
   missions (post hoc) this covers all 8 of the 40 runs with a known 100 ms shift that the note

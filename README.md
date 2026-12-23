@@ -19,7 +19,7 @@
   fail in seconds with no dataset: <a href="#try-it-in-one-minute"><b>try it in one minute</b></a>.<br>
   No install at all: <a href="https://rsasaki0109.github.io/Calibrex/sim/"><b>break a calibration in the browser simulator</b></a>
   and watch <code>calibrex check</code> catch it
-  (<a href="https://rsasaki0109.github.io/Calibrex/#calibrex-in-40-seconds">40-second video</a>).
+  (<a href="https://rsasaki0109.github.io/Calibrex/#calibrex-in-a-minute">one-minute video</a>).
 </p>
 
 <p align="center">

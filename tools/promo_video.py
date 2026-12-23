@@ -259,7 +259,7 @@ def provenance(captured: dict[str, Any], output: Path, lang: str = "en") -> dict
             "the page's own Pyodide worker in headless Chromium, with the wheel built from the "
             "working tree at git_commit"
         ),
-        "data": "simulated (calibrex.check.camera_rig); not accuracy evidence",
+        "data": "simulated (calibrex.check.camera_rig, lidar_rig); not accuracy evidence",
         "video_format": {"codec": "h264", "width": WIDTH, "height": HEIGHT, "fps": FPS, "crf": CRF},
         "frames_captured": len(captured["frames"]),
         "duration_s": round(duration, 2),
