@@ -94,6 +94,10 @@ class LidarWheelOdometryArtifact(StrictModel):
     yaw_scan_time_offset_s: float | None = None
     """Where the yaw rates agree best in a coarse scan wider than the fit's search
     (``calibrex check`` only). Outside that search, the fitted offset is not the true one."""
+    yaw_scan_offset_margin: float | None = None
+    """How surely (in sigmas) the scan tells an offset inside the search from one outside."""
+    yaw_scan_up_margin: float | None = None
+    """How surely (in sigmas) the scan tells which way up the LiDAR is."""
     parameters: list[LidarWheelRecord]
     references: list[LidarWheelReference] = Field(default_factory=list)
     motions: int = Field(ge=0)

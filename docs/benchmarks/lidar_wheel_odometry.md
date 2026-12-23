@@ -268,9 +268,38 @@ offset lies inside the ±300 ms search or up to 0.9 s away. Two changes to `chec
 
 The 5-minute misses are in two windows of 2012-11-04. On 1-minute windows with the offset
 inside, the scan flags 125 of 2208 runs wrongly and gets the upside wrong in 44 (before: 211),
-so a short recording can still mislead it.
+so a short recording could still mislead it; the next section handles this.
 
 [Records](../assets/nclt_lidar_wheel/post_hoc_clock_offset/beyond_search.json).
+
+## Post hoc: short recordings
+
+The scan above always answers. Now it also says how sure it is: over 5 s blocks, how much better
+its answer fits than the best one of the other kind (an offset on the other side of the search
+edge, or the LiDAR the other way up), in sigmas of the block-to-block scatter. Below 2 sigmas
+`check` says that the motions do not tell:
+
+- inside or outside the search unclear: the offset is `unobservable`, roll and pitch unjudged;
+- way up unclear: roll, pitch and yaw unjudged. An upside-down answer also moved yaw, by up to
+  7 deg.
+
+The same sessions and both wheel sources, with the stamps moved by 12 known amounts:
+
+| Window | Offset inside, wrongly flagged | Offset outside, missed | LiDAR upside wrong | Offset unclear | Way up unclear |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 5 min, 0.7.1 | 5/432 | 3/432 | 4/864 | - | - |
+| 5 min, now | 1/432 | 0/432 | 0/864 | 42/864 | 40/864 |
+| 1 min, 0.7.1 | 120/2148 | 42/2148 | 90/4296 | - | - |
+| 1 min, now | 1/2148 | 1/2148 | 0/4296 | 552/4296 | 437/4296 |
+| 30 s, 0.7.1 | 409/4236 | 165/4236 | 254/8472 | - | - |
+| 30 s, now | 35/4236 | 3/4236 | 1/8472 | 1706/8472 | 1354/8472 |
+
+The price is the last two columns: about one 1-minute recording in eight cannot tell the offset.
+2 sigmas is a conventional limit, but it was tried on these sessions, so other robots may
+differ. A drive without turns gives the scan nothing to compare; it is then skipped, and no
+longer flags an offset from noise.
+
+[Records](../assets/nclt_lidar_wheel/post_hoc_clock_offset/short_recordings.json).
 
 The converter also resumes a cut-off transfer of the 15–19 GB Velodyne archives, with a
 Range request pinned by If-Match; a proxy tunnel dropped one after 4 GB.

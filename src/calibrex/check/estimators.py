@@ -371,16 +371,26 @@ def time_offset_of(
     note: str | None = None,
     *,
     beyond_s: float | None = None,
+    unclear: bool = False,
 ) -> CheckTimeOffset | None:
     """The clock-offset record of a rotation artifact (``note`` replaces the default note).
 
     An offset at the edge of the estimator's ``+/- bound_s`` search is ``unobservable``
     whatever its std: the std is the spread around the edge, not around the true offset.
-    So is any offset when a wider scan found a better one outside the search (``beyond_s``).
+    So is any offset when a wider scan found a better one outside the search (``beyond_s``),
+    or could not tell whether the best one lies inside (``unclear``).
     """
 
     for record in records:
         if record.name == "time_offset":
+            if unclear:
+                return CheckTimeOffset(
+                    estimate_s=float(estimate_s),
+                    std_s=float(record.std_reported),
+                    status="unobservable",
+                    note="reported only; not judged. The motions do not tell this offset from one "
+                    f"outside the +/-{bound_s * 1e3:g} ms search: record longer, with more turns",
+                )
             if beyond_s is not None:
                 return CheckTimeOffset(
                     estimate_s=float(estimate_s),
@@ -2200,6 +2210,12 @@ def run_ins_lidar(ctx: PairContext) -> EstimatorRun:
     )
 
 
+def _below(margin: float | None, limit: float) -> bool:
+    """Whether a margin was recorded and is too small to decide on."""
+
+    return margin is not None and margin < limit
+
+
 def run_lidar_wheel(ctx: PairContext) -> EstimatorRun:
     """``R_wheel_lidar`` from LiDAR odometry against wheel speed and yaw rate."""
 
@@ -2218,9 +2234,10 @@ def run_lidar_wheel(ctx: PairContext) -> EstimatorRun:
     )
     from calibrex.solvers.lidar_wheel_solver import (
         CHECK_MIN_SPEED_MPS,
+        YAW_SCAN_MIN_MARGIN,
         IntervalMeanWheelOptions,
         WheelOdometry,
-        yaw_rate_time_offset,
+        yaw_rate_scan,
     )
 
     lidar_topic = _require_lidar_topic(ctx, ctx.sensor_topics.get("lidar", ()))
@@ -2269,7 +2286,7 @@ def run_lidar_wheel(ctx: PairContext) -> EstimatorRun:
                 dataset_license=DATASET_LICENSE,
             ),
             limitations=[*LIMITATIONS, _RIGID_SWEEP_NOTE + ".", *_segment_note(track)],
-            yaw_scan_time_offset_s=yaw_rate_time_offset(motions, wheel, options.solver),
+            yaw_scan=yaw_rate_scan(motions, wheel, options.solver),
         )
 
     artifact, cached = cached_artifact(
@@ -2289,25 +2306,46 @@ def run_lidar_wheel(ctx: PairContext) -> EstimatorRun:
     )
     bound_s = options.solver.time_offset_bound_s
     scan_s = artifact.yaw_scan_time_offset_s
-    beyond_s = scan_s if scan_s is not None and abs(scan_s) > bound_s + 1e-6 else None
+    unclear = _below(artifact.yaw_scan_offset_margin, YAW_SCAN_MIN_MARGIN)
+    beyond_s = (
+        scan_s if scan_s is not None and abs(scan_s) > bound_s + 1e-6 and not unclear else None
+    )
     estimates = _rotation_estimates_of(
         artifact.parameters, artifact.rotation_quat_xyzw, candidate[:3, :3]
     )
-    if beyond_s is not None or time_offset_at_bound(artifact.time_offset_s or 0.0, bound_s):
+    unjudged: dict[str, str] = {}
+    if (
+        unclear
+        or beyond_s is not None
+        or time_offset_at_bound(artifact.time_offset_s or 0.0, bound_s)
+    ):
         # An offset the search cannot reach turns the speed changes into roll and pitch (up to
         # 2 deg on NCLT); yaw moved by 0.04 deg at most.
-        estimates = [
-            replace(
-                item,
-                estimated=False,
-                unchecked_reason="the clock offset lies outside its "
-                f"+/-{bound_s * 1e3:g} ms search, or at its edge, which can tilt this axis",
-                unchecked_code="unobservable",
-            )
-            if item.name in ("roll", "pitch") and item.estimated
-            else item
-            for item in estimates
-        ]
+        reason = (
+            "the motions do not tell whether the clock offset lies inside its "
+            f"+/-{bound_s * 1e3:g} ms search; one outside can tilt this axis"
+            if unclear
+            else "the clock offset lies outside its "
+            f"+/-{bound_s * 1e3:g} ms search, or at its edge, which can tilt this axis"
+        )
+        unjudged = {"roll": reason, "pitch": reason}
+    if _below(artifact.yaw_scan_up_margin, YAW_SCAN_MIN_MARGIN):
+        # The wrong way up is 180 deg of roll, and moved yaw by up to 7 deg on NCLT.
+        unjudged = dict.fromkeys(
+            ("roll", "pitch", "yaw"),
+            "the motions do not tell which way up the LiDAR is: record longer, with more turns",
+        )
+    estimates = [
+        replace(
+            item,
+            estimated=False,
+            unchecked_reason=unjudged[item.name],
+            unchecked_code="unobservable",
+        )
+        if item.name in unjudged and item.estimated
+        else item
+        for item in estimates
+    ]
     return _vehicle_run(
         artifact,
         estimator="lidar_wheel_odometry",
@@ -2317,7 +2355,11 @@ def run_lidar_wheel(ctx: PairContext) -> EstimatorRun:
         compared=candidate,
         solved=artifact.rotation_quat_xyzw is not None,
         time_offset=time_offset_of(
-            artifact.parameters, artifact.time_offset_s or 0.0, bound_s, beyond_s=beyond_s
+            artifact.parameters,
+            artifact.time_offset_s or 0.0,
+            bound_s,
+            beyond_s=beyond_s,
+            unclear=unclear,
         ),
         notes=(
             f"wheel speed (linear.x) and yaw rate (angular.z) from {wheel_topic} ({wheel_type}); "

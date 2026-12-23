@@ -39,6 +39,7 @@ from calibrex.solvers.lidar_wheel_solver import (
     LidarWheelOptions,
     LidarWheelResult,
     WheelOdometry,
+    YawRateScan,
     lidar_wheel_residuals,
     parse_wheel_csv,
     solve_lidar_wheel,
@@ -170,7 +171,7 @@ def build_artifact(
     references: list[LidarWheelReference],
     provenance: LidarWheelProvenance,
     limitations: Sequence[str],
-    yaw_scan_time_offset_s: float | None = None,
+    yaw_scan: YawRateScan | None = None,
 ) -> LidarWheelOdometryArtifact:
     """Assemble the schema-valid artifact."""
 
@@ -188,7 +189,9 @@ def build_artifact(
         lever_m=result.lever_m,
         speed_scale=result.speed_scale,
         time_offset_s=result.time_offset_s,
-        yaw_scan_time_offset_s=yaw_scan_time_offset_s,
+        yaw_scan_time_offset_s=None if yaw_scan is None else yaw_scan.time_offset_s,
+        yaw_scan_offset_margin=None if yaw_scan is None else yaw_scan.offset_margin,
+        yaw_scan_up_margin=None if yaw_scan is None else yaw_scan.up_margin,
         parameters=list(evaluation.records),
         references=references,
         motions=motions,
