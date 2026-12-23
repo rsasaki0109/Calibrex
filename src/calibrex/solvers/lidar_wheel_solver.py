@@ -266,7 +266,10 @@ def solve_lidar_wheel(
         return LidarWheelResult("insufficient_motions", None, None, None, None, None, len(moving))
     base = initial if initial is not None else initial_vehicle_rotation(moving)
     if initial is None:
-        base = _orient_up(moving, wheel, base)
+        if opts.wheel_interval_mean:
+            base = _scan_up_and_offset(moving, wheel, base)[0]
+        else:
+            base = _orient_up(moving, wheel, base)
     bound = opts.time_offset_bound_s
     lower = np.array([-np.inf] * 4 + [0.5, -bound])
     upper = np.array([np.inf] * 4 + [1.5, bound])
@@ -353,6 +356,63 @@ def _yaw_rate_offset_scan(
         for offset in candidates
     ]
     return float(candidates[int(np.argmin(costs))])
+
+
+YAW_SCAN_BOUND_S = 1.0
+"""How far :func:`yaw_rate_time_offset` looks, well past the fit's ``time_offset_bound_s``."""
+
+
+def yaw_rate_time_offset(
+    motions: Sequence[VehicleMotion],
+    wheel: WheelOdometry,
+    options: LidarWheelOptions | None = None,
+) -> float | None:
+    """The clock offset within ``+/- YAW_SCAN_BOUND_S`` at which the yaw rates agree best.
+
+    The fit searches a narrower range. With the true offset outside it, the fit usually
+    stops at the edge, but on real drives it can also settle on a wrong offset inside. This
+    coarse scan needs no other parameter and shows whether a better match lies outside.
+    ``None`` when too few motions are moving.
+    """
+
+    moving = _moving(motions, options or LidarWheelOptions())
+    if len(moving) < 10:
+        return None
+    return _scan_up_and_offset(moving, wheel, initial_vehicle_rotation(moving))[1]
+
+
+def _scan_up_and_offset(
+    moving: Sequence[VehicleMotion],
+    wheel: WheelOdometry,
+    base: FloatArray,
+    step_s: float = 0.01,
+    max_error_rps: float = 0.1,
+) -> tuple[FloatArray, float]:
+    """``base`` turned the right way up, and the coarse clock offset, chosen together.
+
+    :func:`_orient_up` compares signs at a zero offset. A robot that swings quickly from
+    side to side can then agree better upside down: on NCLT a 230 ms offset turned the
+    answer by 180 deg. Here both ways up are scanned, and the better match over the scan
+    decides. Yaw-rate errors count at most ``max_error_rps``, so a few bad motions do not.
+    """
+
+    yaw_rate = np.array([item.angular_rate_rps for item in moving]) @ base[2]
+    start = np.array([item.start_s for item in moving])
+    end = np.array([item.end_s for item in moving])
+    count = round(YAW_SCAN_BOUND_S / step_s)
+    offsets = np.arange(-count, count + 1) * step_s
+    costs = np.empty((2, len(offsets)))
+    turning = 0
+    for index, offset in enumerate(offsets):
+        _speed, wheels = wheel.mean_over(start + offset, end + offset)
+        turning = max(turning, int(np.count_nonzero(np.abs(wheels) >= MIN_TURN_RATE_RPS)))
+        for row, sign in enumerate((1.0, -1.0)):
+            error = np.minimum(np.abs(sign * yaw_rate - wheels), max_error_rps)
+            costs[row, index] = float(np.sum(error**2))
+    # without turns to tell, take the sensor to be upright, as _orient_up does
+    row = int(np.argmin(costs.min(axis=1))) if turning >= 10 else int(base[2, 2] < 0.0)
+    up = np.diag([1.0, -1.0, -1.0]) @ base if row else base
+    return up, float(offsets[int(np.argmin(costs[row]))])
 
 
 def wheel_std(result: LidarWheelResult) -> FloatArray:

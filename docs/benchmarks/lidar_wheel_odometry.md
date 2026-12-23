@@ -238,11 +238,39 @@ versions of `check`'s estimator are compared:
   says what the true wheel delay is.
 - **Rotation hardly moves** between 0.7.0 and the fix: at most 0.33 deg, a pitch whose std is
   0.41-0.44 deg. Roll and pitch stay as uncertain as the audit found.
-- **Not solved:** with the stamps moved so that the offset lies beyond the ±300 ms search, 2 of 12
-  runs on the 100 Hz odometry still read a wrong offset inside the search as `estimated`
+- **Left open here, handled in the next section:** with the stamps moved so
+  that the offset lies beyond the ±300 ms search, 2 of 12 runs on the 100 Hz odometry still read a wrong offset inside the search as `estimated`
   (1 of 12 in 0.6.5 and 0.7.0). On the raw wheels none of 12 did. Simulated runs had not shown this.
 
 [Records and scripts](../assets/nclt_lidar_wheel/post_hoc_clock_offset/results.json).
+
+## Post hoc: clock offsets beyond the search
+
+The same tracks, cut into windows, with the wheel stamps moved by known amounts so that the
+offset lies inside the ±300 ms search or up to 0.9 s away. Two changes to `check`:
+
+- **A coarse ±1 s scan of the yaw rate.** When the best match lies outside the search, the
+  offset is `unobservable`, its note gives the scan's value, and roll and pitch are left
+  unjudged. An offset the search cannot reach moved them by up to 2.0 and 1.7 deg; yaw moved
+  by at most 0.04 deg.
+- **Which way up the LiDAR is** comes from the same scan. 0.7.0 decided it at a zero offset. The
+  Segway swings quickly from side to side, so on 2012-05-11 an offset of about 230 ms, inside the
+  search, turned the answer by 180 deg. No session did this with its stamps as recorded.
+
+| Both wheel sources | 10 min windows | 5 min windows |
+| --- | ---: | ---: |
+| Offset outside: wrongly called estimated, fit alone | 28/216 | not run |
+| Offset outside: wrongly called estimated, with the scan | 0/216 | not run |
+| Offset outside: not flagged by the scan | 0/216 | 3/432 |
+| Offset inside: wrongly flagged | 0/144 | 4/288 |
+| LiDAR upside wrong, before | 19/360 | 50/720 |
+| LiDAR upside wrong, now | 0/360 | 4/720 |
+
+The 5-minute misses are in two windows of 2012-11-04. On 1-minute windows with the offset
+inside, the scan flags 125 of 2208 runs wrongly and gets the upside wrong in 44 (before: 211),
+so a short recording can still mislead it.
+
+[Records](../assets/nclt_lidar_wheel/post_hoc_clock_offset/beyond_search.json).
 
 The converter also resumes a cut-off transfer of the 15–19 GB Velodyne archives, with a
 Range request pinned by If-Match; a proxy tunnel dropped one after 4 GB.

@@ -18,6 +18,7 @@ from calibrex.solvers.lidar_wheel_solver import (
     parse_wheel_csv,
     solve_lidar_wheel,
     wheel_std,
+    yaw_rate_time_offset,
 )
 from calibrex.solvers.vehicle_frame_solver import motions_from_poses
 
@@ -192,6 +193,40 @@ def test_an_offset_just_beyond_the_search_reaches_its_edge() -> None:
             motions_from_poses(times, poses), noisy_wheels(0.33, 50.0, seed), options
         )
         assert result.time_offset_s == pytest.approx(options.time_offset_bound_s, abs=1e-6)
+
+
+@pytest.mark.parametrize("offset_s", [-0.7, -0.4, 0.0, 0.25, 0.4, 0.7])
+def test_the_wide_yaw_scan_finds_offsets_the_fit_cannot_reach(offset_s: float) -> None:
+    times, poses, _ = drive()
+    motions = motions_from_poses(times, poses)
+    for seed in range(2):
+        found = yaw_rate_time_offset(motions, noisy_wheels(offset_s, 50.0, seed))
+        assert found == pytest.approx(offset_s, abs=0.03)
+    assert yaw_rate_time_offset(motions[:5], noisy_wheels(offset_s, 50.0, 0)) is None
+
+
+def swinging_yaw_rate(time: np.ndarray) -> np.ndarray:
+    return 0.3 * np.sin(2.0 * np.pi * time / 0.9) + 0.1 * np.sin(1.1 * time)
+
+
+def test_a_clock_offset_does_not_turn_the_lidar_upside_down(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """NCLT's Segway swings quickly: at 230 ms the wheels agreed better with a flipped LiDAR."""
+
+    monkeypatch.setattr(sys.modules[__name__], "yaw_rate", swinging_yaw_rate)
+    monkeypatch.setattr(sys.modules[__name__], "OFFSET", 0.28)
+    times, poses, wheel = drive()
+    motions = motions_from_poses(times, poses)
+
+    flipped = solve_lidar_wheel(motions, wheel, LidarWheelOptions()).rotation
+    assert flipped is not None  # the frozen benchmarks keep the old choice
+    assert np.degrees(Rotation.from_matrix(flipped @ TRUE_R_VS.T).magnitude()) > 170.0
+
+    result = solve_lidar_wheel(motions, wheel, IntervalMeanWheelOptions())
+    assert result.rotation is not None
+    assert np.degrees(Rotation.from_matrix(result.rotation @ TRUE_R_VS.T).magnitude()) < 0.5
+    assert result.time_offset_s == pytest.approx(0.28, abs=0.01)
 
 
 def test_parse_wheel_csv_accepts_headers_and_sorts() -> None:

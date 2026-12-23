@@ -410,6 +410,18 @@
       "minimum": 0,
       "title": "Train Motions",
       "type": "integer"
+    },
+    "yaw_scan_time_offset_s": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Yaw Scan Time Offset S"
     }
   },
   "required": [
