@@ -34,7 +34,7 @@ from calibrex import __version__
 from calibrex.check import estimators
 from calibrex.check.estimators import EstimatorRun, invert_transform, transform_matrix
 from calibrex.check.frame_tree import StaticEdge, StaticFrameTree, normalize_frame_id
-from calibrex.check.hints import excitation_hints, pair_hint
+from calibrex.check.hints import acceleration_unit_hints, excitation_hints, pair_hint
 from calibrex.check.intrinsics_override import IntrinsicsOverride, match_intrinsics
 from calibrex.check.planner import PAIR_SLOTS, plan_pairs, slot_of
 from calibrex.check.progress import CheckProgress, as_progress
@@ -1040,10 +1040,15 @@ def next_steps(
             "rough prior with --tf FILE to fill the unobserved axes (they are then marked "
             "NOT MEASURED in the YAML)"
         )
+    wrong_unit = acceleration_unit_hints(pairs)
+    for text in wrong_unit.values():
+        add(text)
     absent: list[str] = []
     for pair in pairs:
         if pair.reason_code in {"method_not_wired", "not_selected"}:
             continue
+        if pair.reason_code == "estimator_failed" and pair.pair in wrong_unit:
+            continue  # the unit is the cause, not the motion
         if _plainly_absent(pair):
             absent.append(pair.pair)
             continue

@@ -3586,7 +3586,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--acceleration-unit",
         choices=["mps2", "g"],
         default="mps2",
-        help="accelerometer unit of the IMU (only the IMU-LiDAR lever arm uses it)",
+        help="accelerometer unit of the IMU (used by the imu-lidar lever arm and radar-imu)",
     )
     check.add_argument(
         "--cache-dir",

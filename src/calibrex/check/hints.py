@@ -9,7 +9,7 @@ artifact carries (``unchecked_axes[].excitation``) and the hint only renders.
 from __future__ import annotations
 
 import importlib.util
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any, get_args
 
@@ -200,6 +200,29 @@ def excitation_hints(pair: str, axes: Sequence[Any]) -> list[str]:
     return hints
 
 
+def acceleration_unit_hints(pairs: Iterable[Any]) -> dict[str, str]:
+    """Per pair that could not use the accelerometer in the stated unit, the run to make next.
+
+    ``pairs`` are check or estimate pair records; the reason of the pair or of an unjudged
+    axis carries the option (see :mod:`calibrex.data.acceleration_unit`).
+    """
+
+    hints: dict[str, str] = {}
+    for pair in pairs:
+        axes = (*getattr(pair, "axes", ()), *getattr(pair, "unchecked_axes", ()))
+        for item in (pair, *axes):
+            _, marker, unit = (getattr(item, "reason", None) or "").partition(
+                "run again with --acceleration-unit "
+            )
+            if marker:
+                hints[pair.pair] = (
+                    f"{pair.pair}: the IMU's acceleration is in the other unit; run again with "
+                    f"--acceleration-unit {unit.split()[0]}"
+                )
+                break
+    return hints
+
+
 def _example_map(artifact: CalibrationCheckArtifact) -> str:
     for topic in artifact.topics:
         if topic.header_frame_id and topic.role not in {"tf_static", None}:
@@ -296,8 +319,13 @@ def collect_next_steps(artifact: CalibrationCheckArtifact) -> list[str]:
                 "(topics map to them by header frame_id), or map a topic explicitly "
                 f"with --frame-map TOPIC=FRAME (for example {_example_map(artifact)})"
             )
+    wrong_unit = acceleration_unit_hints(artifact.pairs)
+    for text in wrong_unit.values():
+        add(text)
     stuck: dict[str, list[str]] = {}  # pairs that ran and produced no estimate, by cause
     for pair in artifact.pairs:
+        if pair.reason_code == "estimator_failed" and pair.pair in wrong_unit:
+            continue  # the unit is the cause, not the motion
         if pair.status == "inconclusive" and pair.reason_code in NO_ESTIMATE_CODES:
             names = stuck.setdefault(pair.reason_code, [])
             if pair.pair not in names:

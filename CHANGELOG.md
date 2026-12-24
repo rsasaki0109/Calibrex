@@ -4,7 +4,11 @@
 
 - Docs: `check`'s verdict on the imu-lidar lever arm on real recordings with moved IMU stamps (post
   hoc). Judged axes move by at most 3.3 mm; a result close to a limit can change side. The page
-  also says that a wrong `--acceleration-unit` goes unnoticed.
+  also says that 0.7.3 does not notice a wrong `--acceleration-unit`.
+- `check` and `estimate` now notice an IMU whose acceleration is in the other unit (g or m/s²) than
+  `--acceleration-unit` says. `imu-lidar` then leaves x, y and z unjudged and still judges the
+  rotation, `radar-imu` is `inconclusive`, and `next steps` names the option to pass. Before, the
+  lever arm was computed from wrongly scaled accelerations without a word.
 
 ## 0.7.3 - 2026-12-24
 
