@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Docs: 0.7.2's clock-offset scan for camera-imu, post hoc on real images (TUM-VI, moved stamps).
+  No offset outside the search is reported as estimated in 504 runs, and none of 189 inside is
+  wrongly flagged. ([Results](docs/benchmarks/clock_offset_search.md#real-images-tum-vi))
+
 ## 0.7.2 - 2026-12-24
 
 Highlights:

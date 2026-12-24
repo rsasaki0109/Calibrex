@@ -1,0 +1,17 @@
+"""Track both TUM-VI cameras of one calibrated bag as calibrex check does; keep the rotations and the gyro."""
+import sys,time,numpy as np,yaml
+sys.path[:0]=["/home/user/Calibrex/src"]
+from concurrent.futures import ProcessPoolExecutor
+from calibrex.evaluation.camera_imu_rotation import load_ros2_imu
+from calibrex.evaluation.camera_imu_rotation import iter_gray_images,camera_frame_interval_s,tracking_stride
+from calibrex.evaluation.visual_rotation import CameraModel,VisualRotationOptions,track_camera_rotations
+def main(bag,out):
+    chain=yaml.safe_load(open("/home/user/Calibrex/docs/assets/tumvi_camera_focal/camchain.yaml")); t0=time.time()
+    imu=load_ros2_imu(bag,"/imu0"); d=dict(imu_t=imu.times_s,gyro=imu.gyro_rps)
+    for c in("cam0","cam1"):
+        topic=f"/{c}/image_raw"; n=tracking_stride(camera_frame_interval_s(bag,topic))
+        k=track_camera_rotations(iter_gray_images(bag,topic,stride=n,max_seconds=None),CameraModel.from_kalibr(chain[c]),VisualRotationOptions())
+        d|={c+"_t":k.times_s,c+"_R":k.orientations,c+"_seg":k.segment,c+"_ref":np.array(chain[c]["T_cam_imu"])[:3,:3],c+"_shift":chain[c].get("timeshift_cam_imu",float("nan"))}
+        print(bag,c,"stride",n,k.stats,round(time.time()-t0),"s",flush=True)
+    np.savez(out,**d)
+main(*sys.argv[1:])

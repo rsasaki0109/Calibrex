@@ -1,6 +1,6 @@
 # Clock offsets beyond the search
 
-*Post hoc*, on simulations and on spent NCLT sessions. No audit verdict changes.
+*Post hoc*, on simulations and on spent NCLT and TUM-VI recordings. No audit verdict changes.
 
 The rotation estimators search the clock offset within ±100 ms (`imu-lidar`, `camera-imu`) or
 ±200 ms (`ins-lidar`, `gnss-lidar`). This page asks what happens when the true offset lies
@@ -27,8 +27,27 @@ NCLT's 100 Hz odometry pose, a stand-in for an INS, on two 5-minute windows per 
   (1 min). NCLT's own offset is 73-99 ms here, so three of the six sessions as stamped are
   such a case.
 - The LiDAR odometry is not motion-corrected, and there is no reference for the true offset: it
-  is the unshifted fit plus the known shift. For `camera-imu`, which shares `imu-lidar`'s solver
-  and scan, nothing was tested on real images.
+  is the unshifted fit plus the known shift.
+
+## Real images: TUM-VI
+
+`camera-imu` with 0.7.2, on five spent room sequences and one corridor (room2-room6, corridor4;
+96-144 s each), both fisheye cameras of the hand-held rig. The images are tracked as `check` does
+it, and the gyro stamps are moved by up to 0.8 s either way. The unshifted offsets are 0.0-0.5 ms.
+
+| Recording used | Offset outside, reported as estimated: before | Now | Offset inside, wrongly called outside | Offset inside, cannot tell |
+| --- | ---: | ---: | ---: | ---: |
+| whole sequence | 5/96 | 0/96 | 0/36 | 0/36 |
+| 60 s | 0/160 | 0/160 | 0/60 | 0/60 |
+| 30 s | 1/248 | 0/248 | 0/93 | 8/93 |
+
+- Whenever the scan gave an answer, it was within 10 ms, its step, of the true offset.
+- **The mounting gains more than the offset.** With the stamps 150 ms off, the fit stopped at the
+  edge. On whole sequences in four of the five rooms this left the mounting 2.0-4.9 deg off (16
+  runs), with at least one axis's std inside the 0.3 deg limit. 0.7.1 did not leave rotation
+  axes unjudged there; now they are.
+- The 30 s runs that cannot tell come from one window of corridor4 and one of room5.
+- Not covered: offsets within 40 ms of the edge, and the held-out checks of a full `check` run.
 
 ## Simulations
 
@@ -51,4 +70,5 @@ One minute each of five motions, three seeds each, true offsets up to 1.2 s.
   of 0.1 m, for an offset 0.15 s beyond it. No axis was judged there, but `check` now leaves
   x, y and z unjudged at the edge whatever their std.
 
-[Records](../assets/clock_offset_search/results.json); the scripts are beside them.
+Records: [NCLT and simulations](../assets/clock_offset_search/results.json),
+[TUM-VI](../assets/clock_offset_search/tumvi_camera_imu.json); the scripts are beside them.
