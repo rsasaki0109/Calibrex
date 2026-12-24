@@ -1,0 +1,32 @@
+### job.sh
+# job.sh <rec> <shift_ms> <pair> <py> <tag> tf...   one check run; the bag is shared
+E=/tmp/claude-0/s/405852309679/scratchpad/e2e; rec=$1; ms=$2; pair=$3; py=$4; tag=$5; shift 5
+o=$E/res/${rec}_${ms}_${pair}_$tag; b=$E/$rec.b/b$ms; [ $ms = 0 ] && b=$E/$rec
+a=(); for t in "$@"; do a+=(--tf $t); done
+s=$(date +%s); $py -m calibrex.cli.main check $b "${a[@]}" --pairs $pair --output $o.json --fail-on never > $o.log 2>&1; echo "$rec $ms $pair $tag rc $? $(( $(date +%s)-s ))s"
+
+### task.sh
+# task.sh <rec> <ms> <pair> <new|old>
+P=/tmp/claude-0/s/405852309679/scratchpad; cd $P/e2e; export OMP_NUM_THREADS=1
+if [ $4 = old ]; then export XDG_CACHE_HOME=$PWD/cache_old; py=$P/rel072/v/bin/python; t=old; else export XDG_CACHE_HOME=$PWD/cache; py=$P/lci/v12/bin/python; t=; [ $3 = camera-imu ] && py=$P/cam/v/bin/python; fi
+for c in A B C; do case $3 in
+ camera-imu) f="$PWD/$1_cam$c.yaml $PWD/camera_pinhole.yaml"; [ $c = A ] && f="$PWD/avia.yaml $PWD/camera_pinhole.yaml";;
+ imu-lidar) f=$PWD/$1_$c.yaml; [ $c = A ] && f=$PWD/avia.yaml;;
+ ins-lidar) f=$PWD/$1_$c.yaml; [ $c = A ] && f=;; esac
+ bash job.sh $1 $2 $3 $py $c$t $f; done
+
+### unit.sh
+# unit.sh <rec> <ms> <topic> <old?> pairs...
+P=/tmp/claude-0/s/405852309679/scratchpad; cd $P/e2e; r=$1; m=$2; t=$3; old=$4; shift 4
+[ $m = 0 ] || $P/lci/v12/bin/python /home/user/Calibrex/tools/shift_stamps_in_bag.py $r $P/e2e/$r.b/b$m --topic $t --shift-ms $m > res/shift_${r}_$m.log 2>&1 || echo shiftfail $r $m
+for p in "$@"; do bash task.sh $r $m $p new; [ $old = 1 ] && [ $p != camera-imu ] && bash task.sh $r $m $p old; done
+[ $m = 0 ] || rm -rf $P/e2e/$r.b/b$m
+
+### all.sh
+P=/tmp/claude-0/s/405852309679/scratchpad; cd $P/e2e; export OMP_NUM_THREADS=1
+until [ -f res/hku1_0_imu-lidar_A.json ] && [ -f res/hku2_0_imu-lidar_A.json ] && [ -f res/hku1_0_imu-lidar_old.json ] && [ -f res/hku2_0_imu-lidar_old.json ]; do sleep 5; done
+XDG_CACHE_HOME=$PWD/cache bash job.sh k0028 0 ins-lidar $P/lci/v12/bin/python A & XDG_CACHE_HOME=$PWD/cache bash job.sh k0027 0 ins-lidar $P/lci/v12/bin/python A & wait
+$P/lci/v12/bin/python cand.py || exit 1
+{ for m in 0 90 -300 800 1500; do echo hku2 $m /livox/imu $([ $m = 90 -o $m = -300 ] && echo 1 || echo 0) camera-imu imu-lidar; echo hku1 $m /livox/imu 0 camera-imu imu-lidar; done
+for r in k0028 k0027; do for m in 0 190 -300 600 1500; do echo $r $m /oxts/odometry 1 ins-lidar; done; done; } > units.txt
+xargs -P4 -L1 bash unit.sh < units.txt; echo ALLDONE
