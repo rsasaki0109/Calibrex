@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## 0.7.2 - 2026-12-24
+
+Highlights:
+
+- **`check` no longer trusts a clock offset it could not reach.** For imu-lidar, camera-imu and
+  ins-lidar, a true offset beyond the search could end in a wrong one reported as estimated, with
+  the mounting up to 180 deg off. The offset is now `unobservable`, and the axes it moves are left
+  unjudged.
+- **lidar-wheel_odometry says when a recording is too short to tell** the clock offset or which
+  way up the LiDAR is, instead of picking the better match.
+- **gnss-lidar no longer crashes** when its clock offset stops at the edge of its search.
+- Update if your sensors may not share a clock. Some axes that 0.7.1 judged can now be unchecked,
+  most often on short recordings or with an offset close to the edge of the search.
+
+Upgrade note: 0.7.2 reads older result files. 0.7.1 and older cannot read rotation evidence
+files from 0.7.2's `check` that hold a new field: `offset_scan`, `yaw_scan_offset_margin` or
+`yaw_scan_up_margin`.
+
 - `check`'s imu-lidar, camera-imu and ins-lidar notice a clock offset beyond their +/-100 or
   +/-200 ms search. The fit could settle on a wrong offset inside it, reported as estimated, with
   the mounting up to 180 deg off. A +/-1 s scan of the angular rates now finds this: the offset is

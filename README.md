@@ -651,7 +651,7 @@ Run the same evidence gates on every calibration change:
 
 ```yaml
 - uses: actions/checkout@v5
-- uses: rsasaki0109/Calibrex@v0.7.1
+- uses: rsasaki0109/Calibrex@v0.7.2
   with:
     candidate: calibration/candidate.yaml
     baseline: calibration/baseline.yaml
@@ -916,11 +916,11 @@ python -m pip install calibrex
 ```
 
 Each release also attaches the same wheel and sdist to its
-[GitHub Release](https://github.com/rsasaki0109/Calibrex/releases/tag/v0.7.1), and the
+[GitHub Release](https://github.com/rsasaki0109/Calibrex/releases/tag/v0.7.2), and the
 repository head can be installed for changes that are not released yet:
 
 ```bash
-python -m pip install "https://github.com/rsasaki0109/Calibrex/releases/download/v0.7.1/calibrex-0.7.1-py3-none-any.whl"
+python -m pip install "https://github.com/rsasaki0109/Calibrex/releases/download/v0.7.2/calibrex-0.7.2-py3-none-any.whl"
 python -m pip install "git+https://github.com/rsasaki0109/Calibrex.git"
 ```
 
