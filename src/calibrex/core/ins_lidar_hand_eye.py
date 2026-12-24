@@ -16,6 +16,7 @@ from typing import Any, Literal
 
 from pydantic import Field, model_validator
 
+from calibrex.core.clock_offset_scan import ClockOffsetScanRecord
 from calibrex.core.io import read_mapping, write_mapping
 from calibrex.core.result import StrictModel
 
@@ -115,6 +116,10 @@ class InsLidarHandEyeArtifact(StrictModel):
     calibrated_dofs: list[InsLidarDofName]
     transform: InsLidarTransform | None = None
     time_offset_s: float
+    offset_scan: ClockOffsetScanRecord | None = Field(
+        default=None,
+        description="A coarse scan for clock offsets beyond the search (calibrex check only).",
+    )
     reference_scale: float
     dofs: list[InsLidarDofRecord]
     options: dict[str, Any]

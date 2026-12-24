@@ -1,0 +1,50 @@
+import sys,json,numpy as np,math
+sys.path[:0]=["/home/user/Calibrex/src"]
+from scipy.spatial.transform import Rotation as Ro, Slerp
+from calibrex.solvers.imu_lidar_rotation_solver import *
+from calibrex.solvers import imu_lidar_rotation_solver as IL
+from calibrex.solvers.gnss_lever_arm_solver import GnssTrackModel,OdometryWindow,GnssLeverArmSolver,LeverArmOptions
+from calibrex.solvers.trajectory_hand_eye_solver import ReferenceTrajectory,SensorMotion,TrajectoryHandEyeSolver,TrajectoryHandEyeOptions
+T=60.; H=.005; g=np.arange(-3,T+3,H)
+def rates(kind,rng):
+    w=np.zeros((len(g),3))
+    def add(ax,f,a): w[:,ax]+=a*np.sin(2*np.pi*f*g+rng.uniform(0,6.28))
+    if kind=="handheld":
+        for ax in range(3):
+            for f in rng.uniform(.15,1.5,6): add(ax,f,.25)
+    if kind=="robot":   # quick swing plus turns
+        add(2,1/.9,.35); add(2,.05,.15); add(2,.11,.1); add(0,1.3,.05); add(1,1.7,.08)
+    if kind=="car":
+        add(2,.03,.12); add(2,.08,.08); add(0,.9,.02); add(1,1.2,.02); add(0,.3,.01); add(1,.4,.01)
+    if kind=="walk":    # steps at 1.8 Hz dominate, slow turns
+        add(2,.9,.25); add(1,1.8,.35); add(0,.9,.3); add(2,.06,.2); add(0,.13,.03); add(1,.17,.03)
+    if kind=="periodic": 
+        add(2,1/.9,.4); add(0,1/.9,.3); add(1,2/.9,.3)
+    return w
+def traj(kind,rng):
+    w=rates(kind,rng); s=Ro.from_rotvec(w*H); q=[Ro.identity()]
+    for i in range(len(g)-1): q.append(q[-1]*s[i])
+    q=Ro.concatenate(q); sp={"handheld":.6,"robot":1.2,"car":10.,"walk":1.2,"periodic":1.}[kind]
+    v=sp*(1+.3*np.sin(2*np.pi*.07*g)+.1*np.sin(2*np.pi*.9*g)); d=q.apply(np.c_[v,0*v,0*v]); p=np.cumsum(d,0)*H
+    return w,q,p
+def run(kind,seed):
+    rng=np.random.default_rng(seed); w,q,p=traj(kind,rng); sl=Slerp(g,q); pos=lambda t:np.c_[[np.interp(t,g,p[:,i]) for i in range(3)]].T
+    X=np.eye(4); X[:3,:3]=Ro.from_euler("zyx",[rng.uniform(-3,3),rng.uniform(-.4,.4),rng.choice([0,np.pi])+rng.uniform(-.2,.2)]).as_matrix(); X[:3,3]=[.4,-.2,.3]   # T_body_lidar
+    ts=np.arange(0,T,.1); R=sl(ts).as_matrix(); P=np.tile(np.eye(4),(len(ts),1,1)); P[:,:3,:3]=R@X[:3,:3]; P[:,:3,3]=pos(ts)+R@X[:3,3]
+    N=np.tile(np.eye(4),(len(ts),1,1)); N[:,:3,:3]=Ro.from_rotvec(rng.normal(0,math.radians(.05),(len(ts),3))).as_matrix(); N[:,:3,3]=rng.normal(0,.005,(len(ts),3)); P=P@N
+    win=[OdometryWindow(str(k),k,ts[k*100:k*100+100],P[k*100:k*100+100]) for k in range(6)]
+    gy=w+rng.normal(0,.005,w.shape)+[.01,-.005,.003]
+    mot=[SensorMotion(str(i),i//100,ts[i],ts[i+5],np.linalg.inv(P[i])@P[i+5]) for i in range(0,len(ts)-5,2)]
+    rt=np.arange(-2.5,T+2.5,.02); RP=np.tile(np.eye(4),(len(rt),1,1)); RP[:,:3,:3]=(sl(rt)*Ro.from_rotvec(rng.normal(0,2e-4,(len(rt),3)))).as_matrix(); RP[:,:3,3]=pos(rt)+rng.normal(0,.003,(len(rt),3))
+    gt=np.arange(-2.5,T+2.5,.2); ant=np.array([-.3,.1,.8]); GP=pos(gt)+sl(gt).apply(ant)+rng.normal(0,.01,(len(gt),3)); la=X[:3,:3].T@(ant-X[:3,3])
+    out=[]
+    for d in(-1.2,-.8,-.5,-.35,-.25,-.15,-.12,-.09,-.05,0.,.05,.09,.12,.15,.25,.35,.5,.8,1.2):
+        # t_other = t_lidar + d
+        o=RotationOptions(); r=ImuLidarRotationSolver().solve(GyroSeries(g+d,gy),(lambda s,o:rate_intervals(win,s,o))(GyroSeries(g+d,gy),o),o)
+        e=math.degrees(Ro.from_matrix(r.rotation@X[:3,:3]).magnitude()); out.append(["imu-lidar",.1,d,r.time_offset_s,r.dof("time_offset").status,e,[(x.name,round(math.degrees(x.std),3)) for x in r.dofs[:3]]])
+        o=TrajectoryHandEyeOptions(); r=TrajectoryHandEyeSolver().solve(ReferenceTrajectory(rt+d,RP),mot,o)
+        e=math.degrees(Ro.from_matrix(r.transform[:3,:3].T@X[:3,:3]).magnitude()); out.append(["ins-lidar",.2,d,r.time_offset_s,r.dof("time_offset").status,e,[(x.name,round(math.degrees(x.std_total),3)) for x in r.dofs[:3]]+[(n,round(float(r.transform[i,3]-X[i,3]),3),r.dof(n).status) for i,n in enumerate("xyz")]])
+        o=LeverArmOptions(); r=GnssLeverArmSolver().solve(GnssTrackModel(gt+d,GP,np.full(len(gt),.01)),win,o)
+        if r.lever_arm_m is not None: out.append(["gnss-lidar",.2,d,r.time_offset_s,r.dof("time_offset").status,float(np.linalg.norm(r.lever_arm_m-la)),[(x.name,round(x.std,4),x.status) for x in r.dofs[:3]]])
+    return [dict(kind=kind,seed=seed,pair=a,bound=b,true=d,got=x,status=s,err=e,std=q) for a,b,d,x,s,e,q in out]
+if __name__=="__main__": json.dump(run(sys.argv[1],int(sys.argv[2])),open(f"{sys.argv[1]}_{sys.argv[2]}.json","w"),default=float)

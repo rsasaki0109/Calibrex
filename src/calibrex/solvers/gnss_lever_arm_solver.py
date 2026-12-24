@@ -583,9 +583,17 @@ def _observability(
     for index in range(active):
         delta = np.zeros(4)
         delta[index] = steps[index]
-        forward = evaluate(*_unpack(params + delta, opts))
-        backward = evaluate(*_unpack(params - delta, opts))
-        columns.append((forward - backward) / (2.0 * steps[index]))
+        above, below = params + delta, params - delta
+        # The windows cover the offset search and no more, so a step past its edge has no
+        # odometry to look up. Inside it nothing is clipped.
+        above[3] = min(above[3], opts.time_offset_bound_s)
+        below[3] = max(below[3], -opts.time_offset_bound_s)
+        forward = evaluate(*_unpack(above, opts))
+        backward = evaluate(*_unpack(below, opts))
+        width = 2.0 * steps[index]
+        if index == 3 and (above[3] < params[3] + delta[3] or below[3] > params[3] - delta[3]):
+            width = above[3] - below[3]
+        columns.append((forward - backward) / width)
     jacobian = np.column_stack(columns) * (np.sqrt(weights)[:, None] / math.sqrt(variance))
     information = jacobian.T @ jacobian + np.eye(active) / opts.anchor_sigma**2
     std = np.sqrt(np.diag(np.linalg.inv(information)))

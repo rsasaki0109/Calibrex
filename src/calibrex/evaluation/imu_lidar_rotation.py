@@ -23,6 +23,7 @@ from numpy.typing import NDArray
 from scipy.spatial.transform import Rotation
 
 from calibrex import __version__
+from calibrex.core.clock_offset_scan import ClockOffsetScanRecord
 from calibrex.core.imu_lidar_rotation import (
     ImuLidarKnownBadControl,
     ImuLidarPolicyStatus,
@@ -43,6 +44,7 @@ from calibrex.data.livox_ros2 import (
     load_livox_imu,
     resolve_profile,
 )
+from calibrex.evaluation.clock_offset_scan import scan_gyro_offset
 from calibrex.evaluation.odometry_windows import (
     OdometrySegmenter,
     WindowingOptions,
@@ -112,6 +114,8 @@ class ImuLidarRunOptions:
     deskew: Literal["gyro", "none"] = "gyro"
     windowing: WindowingOptions = field(default_factory=WindowingOptions)
     solver: RotationOptions = field(default_factory=RotationOptions)
+    # Look for a clock offset beyond the solver's search, and record it (calibrex check).
+    scan_clock_offset: bool = False
 
 
 @dataclass(frozen=True)
@@ -287,6 +291,8 @@ def run_livox_imu_lidar_rotation(
     evaluation = evaluate_imu_lidar_rotation(
         gyro, segmenter.windows, opts, reference_rotation=reference_rotation
     )
+    # the first pass is deskewed without the estimate, which a far clock offset spoils
+    first_windows = segmenter.windows
     passes = [_pass_record("rigid_none" if rigid else "lidar_constant_velocity", evaluation)]
     last_change: FloatArray | None = None
     for _ in range(0 if rigid else opts.gyro_deskew_passes):
@@ -379,6 +385,9 @@ def run_livox_imu_lidar_rotation(
             "odometry_options": asdict(opts.windowing.odometry),
             "odometry_execution": execution_reports,
         },
+        offset_scan=scan_gyro_offset(gyro, first_windows, opts.solver, evaluation.result.rotation)
+        if opts.scan_clock_offset
+        else None,
     )
 
 
@@ -394,6 +403,7 @@ def rotation_artifact_from_evaluation(
     limitations: list[str] | None = None,
     sensor_modality: Literal["lidar", "camera", "trajectory"] = "lidar",
     extra_options: dict[str, Any] | None = None,
+    offset_scan: ClockOffsetScanRecord | None = None,
 ) -> ImuLidarRotationArtifact:
     """Assemble a schema-valid rotation artifact from an evaluation."""
 
@@ -409,6 +419,7 @@ def rotation_artifact_from_evaluation(
         if result.rotation is None
         else [float(value) for value in Rotation.from_matrix(result.rotation).as_quat()],
         time_offset_s=result.time_offset_s,
+        offset_scan=offset_scan,
         gyro_bias_rps=[float(value) for value in result.gyro_bias_rps],
         dofs=list(evaluation.records),
         options={

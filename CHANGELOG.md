@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- `check`'s imu-lidar, camera-imu and ins-lidar notice a clock offset beyond their +/-100 or
+  +/-200 ms search. The fit could settle on a wrong offset inside it, reported as estimated, with
+  the mounting up to 180 deg off. A +/-1 s scan of the angular rates now finds this: the offset is
+  then `unobservable`, and the axes it moves are left unjudged. Estimates do not change.
+  - Post hoc on 5-minute NCLT windows with moved stamps, an imu-lidar offset outside the search is
+    reported as estimated in 0 of 306 runs (before: 102). None of 54 inside is wrongly flagged.
+    Within about 10 ms of the edge the scan often cannot tell.
+    ([Results](docs/benchmarks/clock_offset_search.md))
+  - gnss-imu and camera-focal, which reuse these estimates, are skipped in that case.
+  - New optional evidence field: `offset_scan`. Older versions cannot read evidence files with it.
+- `check`'s gnss-lidar leaves x, y and z unjudged when its clock offset stops at the edge of the
+  search, as ins-lidar already did.
+- Fixed: gnss-lidar could crash with "Interpolation times must be within the range" when its clock
+  offset stopped at the edge of the search.
 - `check`'s lidar-wheel_odometry says when a recording cannot tell whether the clock offset lies
   inside the search, or which way up the LiDAR is, instead of picking the better match. The offset
   is then `unobservable`, and the axes it could move are left unjudged, so a short recording can

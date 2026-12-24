@@ -1,5 +1,61 @@
 {
   "$defs": {
+    "ClockOffsetScanRecord": {
+      "additionalProperties": false,
+      "description": "Where two sensors' angular rates agree best, over more than the estimator searches.\n\nThe estimator looks only within ``search_bound_s``. When the scan's best offset lies\noutside it, or when it cannot tell the two sides apart, the estimator's own clock offset\nis not to be trusted, and neither is a mounting rotation that depends on it.",
+      "properties": {
+        "estimate_rotation_deg": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Angle between the scan's mounting rotation and the estimate.",
+          "title": "Estimate Rotation Deg"
+        },
+        "margin": {
+          "description": "How surely (in sigmas over 5 s blocks) that offset fits better than the best one on the other side of the estimator's search edge.",
+          "title": "Margin",
+          "type": "number"
+        },
+        "rival_offset_s": {
+          "description": "That best offset on the other side.",
+          "title": "Rival Offset S",
+          "type": "number"
+        },
+        "rival_rotation_deg": {
+          "description": "Angle between the mounting rotations at the two offsets.",
+          "minimum": 0.0,
+          "title": "Rival Rotation Deg",
+          "type": "number"
+        },
+        "search_bound_s": {
+          "description": "How far the estimator itself looks.",
+          "exclusiveMinimum": 0.0,
+          "title": "Search Bound S",
+          "type": "number"
+        },
+        "time_offset_s": {
+          "description": "The offset at which the angular rates agree best.",
+          "title": "Time Offset S",
+          "type": "number"
+        }
+      },
+      "required": [
+        "time_offset_s",
+        "margin",
+        "rival_offset_s",
+        "rival_rotation_deg",
+        "search_bound_s"
+      ],
+      "title": "ClockOffsetScanRecord",
+      "type": "object"
+    },
     "ImuLidarKnownBadControl": {
       "additionalProperties": false,
       "description": "Held-out chi-square increase after shifting one quantity.",
@@ -360,6 +416,18 @@
       ],
       "title": "Method",
       "type": "string"
+    },
+    "offset_scan": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ClockOffsetScanRecord"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "A coarse scan for clock offsets beyond the search (calibrex check only)."
     },
     "options": {
       "additionalProperties": true,
