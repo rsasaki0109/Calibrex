@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+## 0.7.3 - 2026-12-24
+
+Highlights:
+
+- **`check` judges the mounting even when the sensors' clocks are up to 1 s apart.** For imu-lidar,
+  camera-imu and ins-lidar, 0.7.2 noticed such an offset but left the axes it moves unjudged.
+  Now the offset is estimated, the axes are judged, and a note asks to check the time
+  synchronization.
+- **Offsets near +/-100 or +/-200 ms no longer leave most short recordings unjudged.** On 1-minute
+  NCLT recordings with such an offset, 3 of 180 imu-lidar runs cannot tell, against 116 with 0.7.2
+  (post hoc).
+- **A wrong mounting is less likely to pass for lack of a judged axis.** On one KITTI recording
+  with stamps moved by -300 ms, 0.7.2 passed a mounting turned 3 deg, with that axis unchecked. It
+  now fails.
+- Update if your sensors may not share a clock. Axes that 0.7.2 left unchecked can now pass or
+  fail, so a CI gate can change its verdict.
+
+Upgrade note: 0.7.3 reads older result files. 0.7.2 and older cannot read rotation evidence files
+from 0.7.3's `check` that hold `explained_share` or `search_centre_s`.
+
 - `check`'s imu-lidar, camera-imu and ins-lidar now estimate a clock offset of up to +/-1 s and
   judge the mounting there. Before, one beyond +/-100 or +/-200 ms was only noticed, and one near
   that edge often could not be told. The fit now searches around the offset that the wide scan
@@ -9,12 +29,12 @@
   result no longer depends on the offset (post hoc). A recording whose best offset lies beyond
   +/-1 s, or explains too little of the motion, stays unjudged. Axes that were unchecked can now
   pass or fail. ([Results](docs/benchmarks/clock_offset_search.md))
+- Evidence: `offset_scan` gains `explained_share` and `search_centre_s`, and its rival is now the
+  best offset a search width away. 0.7.2 and older cannot read rotation evidence with these.
 - Docs: whole `check` runs on two FAST-LIVO and two KITTI recordings with moved stamps, post hoc.
   Within +/-1 s the verdict and every axis status stay those of the unmoved recording (57 runs);
   at 1.5 s nothing is judged (19 runs).
   ([Results](docs/benchmarks/clock_offset_search.md#whole-check-runs-on-moved-recordings))
-- Evidence: `offset_scan` gains `explained_share` and `search_centre_s`, and its rival is now the
-  best offset a search width away. 0.7.2 and older cannot read rotation evidence with these.
 - Docs: 0.7.2's clock-offset scan for camera-imu, post hoc on real images (TUM-VI, moved stamps).
   No offset outside the search is reported as estimated in 504 runs, and none of 189 inside is
   wrongly flagged. ([Results](docs/benchmarks/clock_offset_search.md#real-images-tum-vi))
