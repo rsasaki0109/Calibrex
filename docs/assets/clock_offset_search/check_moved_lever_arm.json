@@ -1,0 +1,431 @@
+{
+ "kind": "post hoc on spent recordings; no audit verdict changes",
+ "dataset": "RTK-SLAM construction_seq1 and stadtgarten_seq2, first 240 s (Hugging Face Willyzw/rtk-slam-dataset, CC BY 4.0); Hilti SLAM Challenge 2022 exp21_outside_building, first 40 s; FAST-LIVO hku2 (Hugging Face DapengFeng/MCAP, CC BY-NC 4.0)",
+ "sources": {
+  "construction_seq1": {
+   "url": "https://huggingface.co/datasets/Willyzw/rtk-slam-dataset/resolve/main/ros1/construction_seq1.bag",
+   "ranges": [
+    [
+     6001843302,
+     6021356367
+    ],
+    [
+     6057909912,
+     6124797940
+    ],
+    [
+     6124797940,
+     6191474900
+    ],
+    [
+     6191474900,
+     6258151860
+    ],
+    [
+     6258151860,
+     6324828820
+    ],
+    [
+     6324828820,
+     6391505780
+    ],
+    [
+     6391505780,
+     6458182740
+    ],
+    [
+     6458182740,
+     6524859700
+    ],
+    [
+     6524859700,
+     6591536660
+    ],
+    [
+     6591536660,
+     6658213620
+    ],
+    [
+     6658213620,
+     6724890580
+    ],
+    [
+     6724890580,
+     6791567540
+    ],
+    [
+     6791567540,
+     6858244500
+    ],
+    [
+     6858244500,
+     6924921460
+    ],
+    [
+     6924921460,
+     6991598420
+    ],
+    [
+     6991598420,
+     7058275380
+    ],
+    [
+     7058275380,
+     7124952340
+    ],
+    [
+     7124952340,
+     7191629300
+    ],
+    [
+     7191629300,
+     7258306260
+    ],
+    [
+     7258306260,
+     7324983220
+    ],
+    [
+     7324983220,
+     7391660180
+    ],
+    [
+     7391660180,
+     7458337140
+    ],
+    [
+     7458337140,
+     7525014100
+    ],
+    [
+     7525014100,
+     7591691060
+    ],
+    [
+     7591691060,
+     7658368020
+    ],
+    [
+     7658368020,
+     7725044980
+    ],
+    [
+     7725044980,
+     7791721940
+    ],
+    [
+     7791721940,
+     7858398900
+    ],
+    [
+     7858398900,
+     7925075860
+    ],
+    [
+     7925075860,
+     7991752820
+    ],
+    [
+     7991752820,
+     8058429780
+    ],
+    [
+     8058429780,
+     8125106740
+    ],
+    [
+     8125106740,
+     8191783700
+    ],
+    [
+     8191783700,
+     8258460660
+    ],
+    [
+     8258460660,
+     8317517396
+    ]
+   ],
+   "sha256_of_ranges": "40dab099fcc348184c4bce7b97082595b079e72e6cb72759c0a0bcf0a69e9a29"
+  },
+  "exp21": {
+   "url": "https://huggingface.co/datasets/Hilti-Research/hilti-slam-challenge-2022/resolve/main/rosbags/exp21_outside_building.bag",
+   "bytes": [
+    0,
+    3398006389
+   ],
+   "sha256": "b71cb79f25a7989648ab033a3d12445c732d08f11515e52f1f04d15872519691"
+  },
+  "stadtgarten_seq2": {
+   "url": "https://huggingface.co/datasets/Willyzw/rtk-slam-dataset/resolve/main/ros1/stadtgarten_seq2.bag",
+   "ranges": [
+    [
+     8276595716,
+     8296117644
+    ],
+    [
+     8343231102,
+     8410021348
+    ],
+    [
+     8410021348,
+     8476698308
+    ],
+    [
+     8476698308,
+     8543375268
+    ],
+    [
+     8543375268,
+     8610052228
+    ],
+    [
+     8610052228,
+     8676729188
+    ],
+    [
+     8676729188,
+     8743406148
+    ],
+    [
+     8743406148,
+     8810083108
+    ],
+    [
+     8810083108,
+     8876760068
+    ],
+    [
+     8876760068,
+     8943437028
+    ],
+    [
+     8943437028,
+     9010113988
+    ],
+    [
+     9010113988,
+     9076790948
+    ],
+    [
+     9076790948,
+     9143467908
+    ],
+    [
+     9143467908,
+     9210144868
+    ],
+    [
+     9210144868,
+     9276821828
+    ],
+    [
+     9276821828,
+     9343498788
+    ],
+    [
+     9343498788,
+     9410175748
+    ],
+    [
+     9410175748,
+     9476852708
+    ],
+    [
+     9476852708,
+     9543529668
+    ],
+    [
+     9543529668,
+     9610206628
+    ],
+    [
+     9610206628,
+     9676883588
+    ],
+    [
+     9676883588,
+     9743560548
+    ],
+    [
+     9743560548,
+     9810237508
+    ],
+    [
+     9810237508,
+     9876914468
+    ],
+    [
+     9876914468,
+     9943591428
+    ],
+    [
+     9943591428,
+     10010268388
+    ],
+    [
+     10010268388,
+     10076945348
+    ],
+    [
+     10076945348,
+     10143622308
+    ],
+    [
+     10143622308,
+     10210299268
+    ],
+    [
+     10210299268,
+     10276976228
+    ],
+    [
+     10276976228,
+     10343653188
+    ],
+    [
+     10343653188,
+     10410330148
+    ],
+    [
+     10410330148,
+     10477007108
+    ],
+    [
+     10477007108,
+     10543684068
+    ],
+    [
+     10543684068,
+     10604645860
+    ]
+   ],
+   "sha256_of_ranges": "3544614672498af2dbbb8de82bc2168d02cde9939964f4c64b039c23ab584740"
+  }
+ },
+ "calibrex_version": "0.7.3",
+ "method": "whole `calibrex check --pairs imu-lidar` runs; tools/shift_stamps_in_bag.py moves the IMU stamps; lever arms are T_lidar_imu",
+ "candidates": {
+  "A": "the given calibration (MID360 design value; Hilti's calibration)",
+  "B": "the mounting measured on the unshifted recording, so it passes there by construction",
+  "D": "B moved 10 cm: y on construction_seq1 and exp21, x on stadtgarten_seq2",
+  "Ag": "hku2 only, not moved: the dataset's calibration, with --acceleration-unit g"
+ },
+ "summary": {
+  "A": {
+   "runs": 8,
+   "same_verdict": 7,
+   "same_verdict_and_axis_statuses": 6,
+   "differences": [
+    "exp21 +800 ms: pass {'roll': 'pass'} -> pass {'roll': 'pass', 'x': 'pass', 'y': 'pass'}",
+    "stadtgarten_seq2 -300 ms: pass {'roll': 'pass', 'pitch': 'pass', 'yaw': 'pass', 'x': 'pass', 'y': 'pass'} -> warn {'roll': 'pass', 'pitch': 'pass', 'yaw': 'pass', 'x': 'warn', 'y': 'pass'}"
+   ]
+  },
+  "B": {
+   "runs": 8,
+   "same_verdict": 8,
+   "same_verdict_and_axis_statuses": 7,
+   "differences": [
+    "exp21 +800 ms: pass {'roll': 'pass'} -> pass {'roll': 'pass', 'x': 'pass', 'y': 'pass'}"
+   ]
+  },
+  "D": {
+   "runs": 8,
+   "same_verdict": 7,
+   "same_verdict_and_axis_statuses": 7,
+   "differences": [
+    "exp21 +800 ms: pass {'roll': 'pass'} -> fail {'roll': 'pass', 'x': 'pass', 'y': 'fail'}"
+   ]
+  }
+ },
+ "lever_arm_change_mm_against_unshifted": {
+  "construction_seq1": {
+   "x": {
+    "-300": 0.0,
+    "90": -1.0,
+    "800": -1.3
+   },
+   "y": {
+    "-300": -0.8,
+    "90": 1.3,
+    "800": 0.6
+   },
+   "z": {
+    "-300": 0.3,
+    "90": -1.0,
+    "800": 0.4
+   }
+  },
+  "exp21": {
+   "x": {
+    "-300": -0.4,
+    "90": -0.4,
+    "800": 0.5
+   },
+   "y": {
+    "-300": -1.1,
+    "90": -6.4,
+    "800": -0.3
+   },
+   "z": {
+    "-300": 3.3,
+    "90": -4.6,
+    "800": 2.8
+   }
+  },
+  "stadtgarten_seq2": {
+   "x": {
+    "-300": 1.6,
+    "800": -1.8
+   },
+   "y": {
+    "-300": 3.3,
+    "800": -2.3
+   },
+   "z": {
+    "-300": 6.3,
+    "800": 5.9
+   }
+  }
+ },
+ "runs_columns": ["recording", "shift_ms", "candidate", "overall_verdict", "axes", "unchecked", "lever_arm_mm", "gravity_norm_mps2", "time_offset_status", "time_offset_ms"],
+ "runs": [
+  ["construction_seq1", -300, "A", "pass", {"roll": ["pass", 0.1631, 0.5], "pitch": ["pass", -0.0669, 0.5], "yaw": ["pass", 0.2131, 0.5], "y": ["pass", 0.0078, 0.02]}, {"x": "unobservable", "z": "control_not_detected"}, {"x": [41.5, 16.4], "y": [15.5, 6.0], "z": [-39.7, 2.9]}, 9.68, "estimated", -289.83],
+  ["construction_seq1", 0, "A", "pass", {"roll": ["pass", 0.1824, 0.5], "pitch": ["pass", -0.0694, 0.5], "yaw": ["pass", 0.2047, 0.5], "y": ["pass", 0.007, 0.0203]}, {"x": "unobservable", "z": "control_not_detected"}, {"x": [41.5, 15.0], "y": [16.3, 6.8], "z": [-40.0, 3.0]}, 9.64, "estimated", 10.16],
+  ["construction_seq1", 90, "A", "pass", {"roll": ["pass", 0.1903, 0.5], "pitch": ["pass", -0.068, 0.5], "yaw": ["pass", 0.2198, 0.5], "y": ["pass", 0.0057, 0.0224]}, {"x": "unobservable", "z": "control_not_detected"}, {"x": [40.5, 15.5], "y": [17.6, 7.5], "z": [-41.0, 3.3]}, 9.73, "estimated", 100.16],
+  ["construction_seq1", 800, "A", "pass", {"roll": ["pass", 0.1847, 0.5], "pitch": ["pass", -0.0825, 0.5], "yaw": ["pass", 0.2206, 0.5], "y": ["pass", 0.0064, 0.0217]}, {"x": "unobservable", "z": "control_not_detected"}, {"x": [40.2, 14.0], "y": [16.9, 7.2], "z": [-39.6, 3.2]}, 9.68, "estimated", 810.14],
+  ["construction_seq1", -300, "B", "pass", {"roll": ["pass", -0.0193, 0.5], "pitch": ["pass", 0.0025, 0.5], "yaw": ["pass", 0.0083, 0.5], "y": ["pass", 0.0007, 0.02]}, {"x": "unobservable", "z": "control_not_detected"}, {"x": [41.5, 16.4], "y": [15.5, 6.0], "z": [-39.7, 2.9]}, 9.68, "estimated", -289.83],
+  ["construction_seq1", 0, "B", "pass", {"roll": ["pass", 0.0, 0.5], "pitch": ["pass", 0.0, 0.5], "yaw": ["pass", 0.0, 0.5], "y": ["pass", 0.0, 0.0203]}, {"x": "unobservable", "z": "control_not_detected"}, {"x": [41.5, 15.0], "y": [16.3, 6.8], "z": [-40.0, 3.0]}, 9.64, "estimated", 10.16],
+  ["construction_seq1", 90, "B", "pass", {"roll": ["pass", 0.008, 0.5], "pitch": ["pass", 0.0014, 0.5], "yaw": ["pass", 0.0151, 0.5], "y": ["pass", -0.0013, 0.0224]}, {"x": "unobservable", "z": "control_not_detected"}, {"x": [40.5, 15.5], "y": [17.6, 7.5], "z": [-41.0, 3.3]}, 9.73, "estimated", 100.16],
+  ["construction_seq1", 800, "B", "pass", {"roll": ["pass", 0.0023, 0.5], "pitch": ["pass", -0.0131, 0.5], "yaw": ["pass", 0.0158, 0.5], "y": ["pass", -0.0006, 0.0217]}, {"x": "unobservable", "z": "control_not_detected"}, {"x": [40.2, 14.0], "y": [16.9, 7.2], "z": [-39.6, 3.2]}, 9.68, "estimated", 810.14],
+  ["construction_seq1", -300, "D", "fail", {"roll": ["pass", -0.0193, 0.5], "pitch": ["pass", 0.0025, 0.5], "yaw": ["pass", 0.0083, 0.5], "y": ["fail", 0.1007, 0.02]}, {"x": "unobservable", "z": "control_not_detected"}, {"x": [41.5, 16.4], "y": [15.5, 6.0], "z": [-39.7, 2.9]}, 9.68, "estimated", -289.83],
+  ["construction_seq1", 0, "D", "fail", {"roll": ["pass", 0.0, 0.5], "pitch": ["pass", 0.0, 0.5], "yaw": ["pass", 0.0, 0.5], "y": ["fail", 0.1, 0.0203]}, {"x": "unobservable", "z": "control_not_detected"}, {"x": [41.5, 15.0], "y": [16.3, 6.8], "z": [-40.0, 3.0]}, 9.64, "estimated", 10.16],
+  ["construction_seq1", 90, "D", "fail", {"roll": ["pass", 0.008, 0.5], "pitch": ["pass", 0.0014, 0.5], "yaw": ["pass", 0.0151, 0.5], "y": ["fail", 0.0987, 0.0224]}, {"x": "unobservable", "z": "control_not_detected"}, {"x": [40.5, 15.5], "y": [17.6, 7.5], "z": [-41.0, 3.3]}, 9.73, "estimated", 100.16],
+  ["construction_seq1", 800, "D", "fail", {"roll": ["pass", 0.0023, 0.5], "pitch": ["pass", -0.0131, 0.5], "yaw": ["pass", 0.0158, 0.5], "y": ["fail", 0.0994, 0.0217]}, {"x": "unobservable", "z": "control_not_detected"}, {"x": [40.2, 14.0], "y": [16.9, 7.2], "z": [-39.6, 3.2]}, 9.68, "estimated", 810.14],
+  ["exp21", -300, "A", "pass", {"roll": ["pass", -0.129, 0.5]}, {"pitch": "unobservable", "yaw": "unobservable", "x": "unobservable", "y": "unobservable", "z": "control_not_detected"}, {"x": [-18.7, 10.6], "y": [15.3, 12.0], "z": [58.8, 5.3]}, 9.86, "estimated", -298.2],
+  ["exp21", 0, "A", "pass", {"roll": ["pass", -0.1147, 0.5]}, {"pitch": "unobservable", "yaw": "unobservable", "x": "unobservable", "y": "unobservable", "z": "control_not_detected"}, {"x": [-18.3, 11.1], "y": [16.4, 11.5], "z": [55.5, 5.2]}, 9.87, "estimated", 1.81],
+  ["exp21", 90, "A", "pass", {"roll": ["pass", -0.1331, 0.5]}, {"pitch": "unobservable", "yaw": "unobservable", "x": "unobservable", "y": "unobservable", "z": "control_not_detected"}, {"x": [-18.7, 11.3], "y": [10.0, 14.9], "z": [50.9, 8.1]}, 9.83, "estimated", 91.81],
+  ["exp21", 800, "A", "pass", {"roll": ["pass", -0.1082, 0.5], "x": ["pass", 0.0092, 0.0283], "y": ["pass", -0.0171, 0.0288]}, {"pitch": "unobservable", "yaw": "unobservable", "z": "control_not_detected"}, {"x": [-17.8, 9.4], "y": [16.1, 9.6], "z": [58.3, 3.6]}, 9.89, "estimated", 801.83],
+  ["exp21", 1500, "A", "inconclusive", {}, {"roll": "unobservable", "pitch": "unobservable", "yaw": "unobservable", "x": "no_estimate", "y": "no_estimate", "z": "no_estimate"}, {"x": [235.7, 92.4], "y": [-104.9, 117.3], "z": [73.8, 29.0]}, 7.66, "unobservable", -99.63],
+  ["exp21", -300, "B", "pass", {"roll": ["pass", -0.0143, 0.5]}, {"pitch": "unobservable", "yaw": "unobservable", "x": "unobservable", "y": "unobservable", "z": "control_not_detected"}, {"x": [-18.7, 10.6], "y": [15.3, 12.0], "z": [58.8, 5.3]}, 9.86, "estimated", -298.2],
+  ["exp21", 0, "B", "pass", {"roll": ["pass", 0.0, 0.5]}, {"pitch": "unobservable", "yaw": "unobservable", "x": "unobservable", "y": "unobservable", "z": "control_not_detected"}, {"x": [-18.3, 11.1], "y": [16.4, 11.5], "z": [55.5, 5.2]}, 9.87, "estimated", 1.81],
+  ["exp21", 90, "B", "pass", {"roll": ["pass", -0.0185, 0.5]}, {"pitch": "unobservable", "yaw": "unobservable", "x": "unobservable", "y": "unobservable", "z": "control_not_detected"}, {"x": [-18.7, 11.3], "y": [10.0, 14.9], "z": [50.9, 8.1]}, 9.83, "estimated", 91.81],
+  ["exp21", 800, "B", "pass", {"roll": ["pass", 0.0065, 0.5], "x": ["pass", -0.0005, 0.0283], "y": ["pass", 0.0003, 0.0288]}, {"pitch": "unobservable", "yaw": "unobservable", "z": "control_not_detected"}, {"x": [-17.8, 9.4], "y": [16.1, 9.6], "z": [58.3, 3.6]}, 9.89, "estimated", 801.83],
+  ["exp21", 1500, "B", "inconclusive", {}, {"roll": "unobservable", "pitch": "unobservable", "yaw": "unobservable", "x": "no_estimate", "y": "no_estimate", "z": "no_estimate"}, {"x": [235.7, 92.4], "y": [-104.9, 117.3], "z": [73.8, 29.0]}, 7.66, "unobservable", -99.63],
+  ["exp21", -300, "D", "pass", {"roll": ["pass", -0.0143, 0.5]}, {"pitch": "unobservable", "yaw": "unobservable", "x": "unobservable", "y": "unobservable", "z": "control_not_detected"}, {"x": [-18.7, 10.6], "y": [15.3, 12.0], "z": [58.8, 5.3]}, 9.86, "estimated", -298.2],
+  ["exp21", 0, "D", "pass", {"roll": ["pass", 0.0, 0.5]}, {"pitch": "unobservable", "yaw": "unobservable", "x": "unobservable", "y": "unobservable", "z": "control_not_detected"}, {"x": [-18.3, 11.1], "y": [16.4, 11.5], "z": [55.5, 5.2]}, 9.87, "estimated", 1.81],
+  ["exp21", 90, "D", "pass", {"roll": ["pass", -0.0185, 0.5]}, {"pitch": "unobservable", "yaw": "unobservable", "x": "unobservable", "y": "unobservable", "z": "control_not_detected"}, {"x": [-18.7, 11.3], "y": [10.0, 14.9], "z": [50.9, 8.1]}, 9.83, "estimated", 91.81],
+  ["exp21", 800, "D", "fail", {"roll": ["pass", 0.0065, 0.5], "x": ["pass", -0.0005, 0.0283], "y": ["fail", 0.1003, 0.0288]}, {"pitch": "unobservable", "yaw": "unobservable", "z": "control_not_detected"}, {"x": [-17.8, 9.4], "y": [16.1, 9.6], "z": [58.3, 3.6]}, 9.89, "estimated", 801.83],
+  ["exp21", 1500, "D", "inconclusive", {}, {"roll": "unobservable", "pitch": "unobservable", "yaw": "unobservable", "x": "no_estimate", "y": "no_estimate", "z": "no_estimate"}, {"x": [235.7, 92.4], "y": [-104.9, 117.3], "z": [73.8, 29.0]}, 7.66, "unobservable", -99.63],
+  ["hku2", 0, "Ag", "fail", {"roll": ["fail", -1.0557, 0.5], "pitch": ["warn", -0.9961, 0.5], "yaw": ["pass", 0.2142, 0.5]}, {"x": "unobservable", "y": "unobservable", "z": "unobservable"}, {"x": [-32.9, 27.2], "y": [-18.0, 13.3], "z": [11.3, 24.9]}, 9.88, "estimated", 7.13],
+  ["stadtgarten_seq2", -300, "A", "warn", {"roll": ["pass", 0.121, 0.5], "pitch": ["pass", -0.1065, 0.5], "yaw": ["pass", 0.1979, 0.5], "x": ["warn", -0.0233, 0.0212], "y": ["pass", 0.0044, 0.02]}, {"z": "unobservable"}, {"x": [34.3, 7.1], "y": [18.9, 4.3], "z": [-41.6, 11.1]}, 9.84, "estimated", -290.13],
+  ["stadtgarten_seq2", 0, "A", "pass", {"roll": ["pass", 0.1243, 0.5], "pitch": ["pass", -0.0983, 0.5], "yaw": ["pass", 0.1766, 0.5], "x": ["pass", -0.0217, 0.0222], "y": ["pass", 0.0077, 0.0255]}, {"z": "control_not_detected"}, {"x": [32.7, 7.4], "y": [15.6, 8.5], "z": [-47.9, 8.3]}, 9.92, "estimated", 9.79],
+  ["stadtgarten_seq2", 800, "A", "pass", {"roll": ["pass", 0.123, 0.5], "pitch": ["pass", -0.1133, 0.5], "yaw": ["pass", 0.1836, 0.5], "x": ["pass", -0.0199, 0.02], "y": ["pass", 0.01, 0.02]}, {"z": "unobservable"}, {"x": [30.9, 6.6], "y": [13.3, 6.0], "z": [-42.0, 11.1]}, 9.82, "estimated", 809.84],
+  ["stadtgarten_seq2", -300, "B", "pass", {"roll": ["pass", -0.0033, 0.5], "pitch": ["pass", -0.0082, 0.5], "yaw": ["pass", 0.0213, 0.5], "x": ["pass", -0.0016, 0.0212], "y": ["pass", -0.0033, 0.02]}, {"z": "unobservable"}, {"x": [34.3, 7.1], "y": [18.9, 4.3], "z": [-41.6, 11.1]}, 9.84, "estimated", -290.13],
+  ["stadtgarten_seq2", 0, "B", "pass", {"roll": ["pass", 0.0, 0.5], "pitch": ["pass", 0.0, 0.5], "yaw": ["pass", 0.0, 0.5], "x": ["pass", 0.0, 0.0222], "y": ["pass", 0.0, 0.0255]}, {"z": "control_not_detected"}, {"x": [32.7, 7.4], "y": [15.6, 8.5], "z": [-47.9, 8.3]}, 9.92, "estimated", 9.79],
+  ["stadtgarten_seq2", 800, "B", "pass", {"roll": ["pass", -0.0013, 0.5], "pitch": ["pass", -0.015, 0.5], "yaw": ["pass", 0.007, 0.5], "x": ["pass", 0.0018, 0.02], "y": ["pass", 0.0023, 0.02]}, {"z": "unobservable"}, {"x": [30.9, 6.6], "y": [13.3, 6.0], "z": [-42.0, 11.1]}, 9.82, "estimated", 809.84],
+  ["stadtgarten_seq2", -300, "D", "fail", {"roll": ["pass", -0.0033, 0.5], "pitch": ["pass", -0.0082, 0.5], "yaw": ["pass", 0.0213, 0.5], "x": ["fail", 0.0984, 0.0212], "y": ["pass", -0.0033, 0.02]}, {"z": "unobservable"}, {"x": [34.3, 7.1], "y": [18.9, 4.3], "z": [-41.6, 11.1]}, 9.84, "estimated", -290.13],
+  ["stadtgarten_seq2", 0, "D", "fail", {"roll": ["pass", 0.0, 0.5], "pitch": ["pass", 0.0, 0.5], "yaw": ["pass", 0.0, 0.5], "x": ["fail", 0.1, 0.0222], "y": ["pass", 0.0, 0.0255]}, {"z": "control_not_detected"}, {"x": [32.7, 7.4], "y": [15.6, 8.5], "z": [-47.9, 8.3]}, 9.92, "estimated", 9.79],
+  ["stadtgarten_seq2", 800, "D", "fail", {"roll": ["pass", -0.0013, 0.5], "pitch": ["pass", -0.015, 0.5], "yaw": ["pass", 0.007, 0.5], "x": ["fail", 0.1018, 0.02], "y": ["pass", 0.0023, 0.02]}, {"z": "unobservable"}, {"x": [30.9, 6.6], "y": [13.3, 6.0], "z": [-42.0, 11.1]}, 9.82, "estimated", 809.84]
+ ]
+}

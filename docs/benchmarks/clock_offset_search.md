@@ -72,8 +72,41 @@ that mounting turned 3 deg.
 
 The runs with different mountings share one estimate, so there are only six estimates per pair
 within ±1 s. The measured mounting passes the unmoved recording by construction. No x, y or z was
-judged on these recordings, so the verdict on a lever arm is not covered; unit tests cover that on
-simulated far offsets.
+judged on these recordings; the next section covers them.
+
+### The lever arm on moved recordings
+
+`calibrex check --pairs imu-lidar` with 0.7.3, whole runs again, on three spent recordings where the
+lever arm (x, y, z) can be measured at least in part: RTK-SLAM construction_seq1 and
+stadtgarten_seq2 (first 240 s) and Hilti 2022 exp21 (first 40 s). The IMU stamps are moved by -300
+and +800 ms, on two of them also by +90 ms. Each runs with the given calibration, with the mounting
+measured on the unmoved recording, and with that mounting moved 10 cm along x or y.
+
+| Mounting | Same verdict as unmoved | Same verdict and axis statuses |
+| --- | ---: | ---: |
+| given calibration | 7/8 | 6/8 |
+| measured | 8/8 | 7/8 |
+| measured, moved 10 cm | 7/8 | 7/8 |
+
+- **Judged axes move by at most 3.3 mm**, less than their std (4-10 mm). With the unjudged axes it
+  is 6.4 mm.
+- **The mounting moved 10 cm fails whenever that axis is judged**, and the measured one passes.
+- **A result close to a limit can change side.** Both cases behind the table are of this kind:
+    - stadtgarten_seq2, given calibration, -300 ms: x is 23.3 mm off against a tolerance of
+      21.2 mm, a `warn`. Unmoved it is 21.7 against 22.2 mm, a `pass`.
+    - exp21, +800 ms: x and y are judged, with a std of 9.4 and 9.6 mm. Unmoved it is 11.1 and
+      11.5 mm, over the 10 mm limit, so they stay unjudged.
+- On exp21 unmoved, the mounting moved 10 cm along y passes, with y listed as unchecked. A `pass`
+  covers the judged axes only.
+- exp21 moved by 1.5 s: no axis is judged.
+
+These are eight moved estimates from three recordings, and z was never judged.
+
+**The acceleration unit.** `check` reads the IMU's accelerations as m/s² unless told
+`--acceleration-unit g`, and does not notice a wrong unit. FAST-LIVO's IMU records g, and the runs
+of the previous section did not say so, which made their x, y and z meaningless; none was judged.
+hku2 run again with the unit gives the same rotation and offset, and x, y and z are still
+unobservable (std 13-27 mm). The three recordings here are in m/s².
 
 ## 0.7.2: the scan as an alarm
 
@@ -145,4 +178,5 @@ One minute each of five motions, three seeds each, true offsets up to 1.2 s.
 Records: [NCLT and simulations](../assets/clock_offset_search/results.json),
 [TUM-VI](../assets/clock_offset_search/tumvi_camera_imu.json),
 [after 0.7.2](../assets/clock_offset_search/centred_results.json),
-[whole `check` runs](../assets/clock_offset_search/check_moved_recordings.json); the scripts are beside them.
+[whole `check` runs](../assets/clock_offset_search/check_moved_recordings.json),
+[the lever arm](../assets/clock_offset_search/check_moved_lever_arm.json); the scripts are beside them.

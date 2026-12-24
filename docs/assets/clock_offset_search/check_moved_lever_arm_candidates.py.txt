@@ -1,0 +1,18 @@
+"""Write per recording: B = measured on the unmoved recording; D = B with one judged axis moved 10 cm."""
+import glob, yaml, numpy as np
+from scipy.spatial.transform import Rotation as R
+AXIS={"construction_seq1":1,"stadtgarten_seq2":0,"exp21":1}
+for r,k in AXIS.items():
+    ro=yaml.safe_load(open(glob.glob(f"res/{r}_0_A_evidence/*rotation.yaml")[0]))
+    tr=yaml.safe_load(open(glob.glob(f"res/{r}_0_A_evidence/*translation.yaml")[0]))
+    q=R.from_quat(ro["rotation_quat_xyzw"]); t0=np.array(tr["translation_m"])
+    base=yaml.safe_load(open("lidar_calibration.yaml" if r=="exp21" else "calib_design.yaml"))
+    for c,off in (("B",0.0),("D",0.10)):
+        t=t0.copy(); t[k]+=off
+        qi=q.inv(); ti=-qi.apply(t)   # lidar in imu
+        print(r,c,"T_lidar_imu t",t.round(4),"-> T_imu_lidar",ti.round(4),qi.as_quat().round(5))
+        if r=="exp21":
+            base["sensors"]["PandarXT-32"]["extrinsics"]={"quaternion":qi.as_quat().tolist(),"translation":ti.tolist()}
+        else:
+            base["frames"][0].update(translation_m=ti.tolist(),rotation_quat_xyzw=qi.as_quat().tolist())
+        open(f"{r}_{c}.yaml","w").write(yaml.safe_dump(base,sort_keys=False))

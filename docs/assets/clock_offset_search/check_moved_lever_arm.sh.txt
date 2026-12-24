@@ -1,0 +1,40 @@
+### unit.sh
+# unit.sh <rec> <ms> <cands...>   makes the shifted bag, checks each candidate, deletes it
+P=/tmp/claude-0/s/405852309679/scratchpad; cd $P/lever; export OMP_NUM_THREADS=1 XDG_CACHE_HOME=$PWD/cache; r=$1; m=$2; shift 2
+case $r in exp21) t=/alphasense/imu; a=lidar_calibration.yaml;; *) t=/livox/imu; a=calib_design.yaml;; esac
+b=$r; [ $m = 0 ] || { b=sh/${r}_$m; $P/lci/v12/bin/python /home/user/Calibrex/tools/shift_stamps_in_bag.py $r $b --topic $t --shift-ms $m > res/shift_${r}_$m.log 2>&1 || echo shiftfail $r $m; }
+for c in "$@"; do f=${r}_$c.yaml; [ $c = A ] && f=$a; s=$(date +%s)
+ $P/lci/v12/bin/python -m calibrex.cli.main check $b --tf $f --pairs imu-lidar --output res/${r}_${m}_$c.json --fail-on never > res/${r}_${m}_$c.log 2>&1; echo $r $m $c rc $? $(( $(date +%s)-s ))s; done
+[ $m = 0 ] || rm -rf $b
+
+### units.txt
+construction_seq1 0 A
+stadtgarten_seq2 0 A
+exp21 0 A
+exp21 -300 A
+exp21 800 A
+construction_seq1 -300 A
+stadtgarten_seq2 -300 A
+exp21 90 A
+construction_seq1 800 A
+stadtgarten_seq2 800 A
+construction_seq1 90 A
+exp21 1500 A
+
+### units2.txt
+exp21 -300 B D
+exp21 90 B D
+exp21 800 B D
+construction_seq1 -300 B D
+construction_seq1 800 B D
+stadtgarten_seq2 -300 B D
+
+### units3.txt
+construction_seq1 90 B D
+stadtgarten_seq2 800 B D
+exp21 1500 B D
+
+### hku.sh
+P=/tmp/claude-0/s/405852309679/scratchpad; cd $P/lever; export OMP_NUM_THREADS=1 XDG_CACHE_HOME=$PWD/cache
+while [ $(pgrep -fc "^bash unit.sh") -ge 4 ]; do sleep 10; done
+s=$(date +%s); $P/lci/v12/bin/python -m calibrex.cli.main check hku2 --tf $P/e2e/avia.yaml --acceleration-unit g --pairs imu-lidar --output res/hku2_0_Ag.json --fail-on never > res/hku2_0_Ag.log 2>&1; echo hku2 g rc $? $(( $(date +%s)-s ))s

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Docs: `check`'s verdict on the imu-lidar lever arm on real recordings with moved IMU stamps (post
+  hoc). Judged axes move by at most 3.3 mm; a result close to a limit can change side. The page
+  also says that a wrong `--acceleration-unit` goes unnoticed.
+
 ## 0.7.3 - 2026-12-24
 
 Highlights:
