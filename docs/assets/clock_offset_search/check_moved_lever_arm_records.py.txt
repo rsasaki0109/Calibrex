@@ -1,0 +1,46 @@
+"""Write check_moved_lever_arm.json from the runs in res/."""
+import glob, json, re, shutil
+from pathlib import Path
+import yaml
+E = Path(__file__).parent; O = Path("/home/user/Calibrex/docs/assets/clock_offset_search")
+rows = []
+for f in Path(E / "res").glob("*.json"):
+    r, m, c = re.match(r"(\w+?)_(-?\d+)_(\w+)$", f.stem).groups()
+    d = json.loads(f.read_text()); q = next(x for x in d["pairs"] if x["pair"] == "imu-lidar" and x["status"] != "skipped")
+    t = yaml.safe_load(open(glob.glob(f"{E}/res/{f.stem}_evidence/*translation.yaml")[0])) if glob.glob(f"{E}/res/{f.stem}_evidence/*translation.yaml") else {}
+    ax = {a["name"]: a for a in t.get("axes", [])}
+    rows.append(dict(recording=r, shift_ms=int(m), candidate=c, overall_verdict=d["overall_verdict"],
+        axes={a["name"]: [a["status"], round(a["candidate_error"], 4), round(a["tolerance"], 4)] for a in q["axes"]},
+        unchecked={u["name"]: u["reason_code"] for u in q["unchecked_axes"]},
+        lever_arm_mm={k: [round(1e3 * v["value"], 1), round(1e3 * v["std_reported"], 1)] for k, v in ax.items()},
+        gravity_norm_mps2=t.get("gravity_norm_median_mps2") and round(t["gravity_norm_median_mps2"], 2),
+        time_offset_status=q["time_offset"]["status"], time_offset_ms=round(1e3 * q["time_offset"]["estimate_s"], 2)))
+rows.sort(key=lambda x: (x["recording"], x["candidate"], x["shift_ms"]))
+base = {(x["recording"], x["candidate"]): x for x in rows if x["shift_ms"] == 0}
+S = {}
+for x in rows:
+    if x["shift_ms"] in (0, 1500): continue
+    b = base[(x["recording"], x["candidate"])]; s = S.setdefault(x["candidate"], dict(runs=0, same_verdict=0, same_verdict_and_axis_statuses=0, differences=[]))
+    st = lambda y: {k: v[0] for k, v in y["axes"].items()}
+    s["runs"] += 1; s["same_verdict"] += x["overall_verdict"] == b["overall_verdict"]; same = x["overall_verdict"] == b["overall_verdict"] and st(x) == st(b)
+    s["same_verdict_and_axis_statuses"] += same
+    if not same: s["differences"].append(f"{x['recording']} {x['shift_ms']:+d} ms: {b['overall_verdict']} {st(b)} -> {x['overall_verdict']} {st(x)}")
+ch = {}
+for x in rows:
+    if x["candidate"] != "A" or x["shift_ms"] in (0, 1500): continue
+    b = base[(x["recording"], "A")]
+    for k, v in x["lever_arm_mm"].items():
+        ch.setdefault(x["recording"], {}).setdefault(k, {})[str(x["shift_ms"])] = round(v[0] - b["lever_arm_mm"][k][0], 1)
+src = {p.name[:-12]: json.loads(p.read_text()) for p in sorted(E.glob("*_source.json"))}
+doc = dict(kind="post hoc on spent recordings; no audit verdict changes",
+  dataset="RTK-SLAM construction_seq1 and stadtgarten_seq2, first 240 s (Hugging Face Willyzw/rtk-slam-dataset, CC BY 4.0); Hilti SLAM Challenge 2022 exp21_outside_building, first 40 s; FAST-LIVO hku2 (Hugging Face DapengFeng/MCAP, CC BY-NC 4.0)",
+  sources=src, calibrex_version="0.7.3",
+  method="whole `calibrex check --pairs imu-lidar` runs; tools/shift_stamps_in_bag.py moves the IMU stamps; lever arms are T_lidar_imu",
+  candidates=dict(A="the given calibration (MID360 design value; Hilti's calibration)", B="the mounting measured on the unshifted recording, so it passes there by construction", D="B moved 10 cm: y on construction_seq1 and exp21, x on stadtgarten_seq2", Ag="hku2 only, not moved: the dataset's calibration, with --acceleration-unit g"),
+  summary=S, lever_arm_change_mm_against_unshifted=ch)
+t = json.dumps(doc, indent=1)[:-2]; cols = list(rows[0])
+t += f',\n "runs_columns": {json.dumps(cols)},\n "runs": [\n' + ",\n".join("  " + json.dumps([x[c] for c in cols]) for x in rows) + "\n ]\n}\n"
+json.loads(t); (O / "check_moved_lever_arm.json").write_text(t)
+(O / "check_moved_lever_arm.sh.txt").write_text("\n".join(f"### {n}\n" + (E / n).read_text() for n in ("unit.sh", "units.txt", "units2.txt", "units3.txt", "hku.sh")))
+for a, b in (("cands.py", "candidates"), ("conv.py", "bags"), ("records.py", "records")): shutil.copy(E / a, O / f"check_moved_lever_arm_{b}.py.txt")
+print(json.dumps(S, indent=1), json.dumps(ch, indent=1)); print(len(rows))

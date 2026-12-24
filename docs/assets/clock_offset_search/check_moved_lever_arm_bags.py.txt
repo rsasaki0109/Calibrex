@@ -1,0 +1,34 @@
+"""conv.py NAME SECONDS LIDAR_TOPIC IMU_TOPIC [local ros1 head]: the first SECONDS of the LiDAR and IMU topics as a rosbag2."""
+import sys,struct,json,hashlib
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+sys.path[:0]=["/home/user/Calibrex/src"]
+from calibrex.data.rosbag1 import iter_messages
+from rosbags.rosbag2 import Writer,StoragePlugin
+from rosbags.typesys import Stores,get_typestore,get_types_from_msg
+n,sec,L,I=sys.argv[1],float(sys.argv[2]),sys.argv[3],sys.argv[4]; info={}
+if len(sys.argv)>5: src=Path(sys.argv[5]); info=json.loads(src.with_suffix(".json").read_text())
+else:
+    import idx
+    u,ip,con,ch=idx.index(n); nxt=[c[0] for c in ch[1:]]+[ip]; T0=min(c[1] for c in ch); want={k for k,t in con.items() if t in(L,I)}
+    sel=[(c[0],e) for c,e in zip(ch,nxt) if want&set(c[3]) and c[1]<T0+sec+1]
+    R=[]
+    for a,b in sel:
+        if R and a-R[-1][1]<(1<<20) and b-R[-1][0]<(64<<20): R[-1][1]=b
+        else: R.append([a,b])
+    src=Path(f"dl/{n}.bag"); g=hashlib.sha256()
+    with ThreadPoolExecutor(10) as p,src.open("wb") as f:
+        f.write(b"#ROSBAG V2.0\n")
+        for i in range(0,len(R),10):
+            for d in p.map(lambda r:idx.h.fetch(u,r[0],r[1]-1),R[i:i+10]): f.write(d); g.update(d)
+    info=dict(url=u,ranges=R,sha256_of_ranges=g.hexdigest())
+ts1=get_typestore(Stores.ROS1_NOETIC); ts2=get_typestore(Stores.ROS2_HUMBLE); cs={}; t0=None; M=[]
+with Writer(Path(n),version=8,storage_plugin=StoragePlugin.SQLITE3) as w:
+    for c,t,d in iter_messages(src,topics={L,I}):
+        t0=t if t0 is None else t0
+        if t>t0+sec*1e9 : continue
+        ty=c.message_type if "/msg/" in c.message_type else c.message_type.replace("/","/msg/")
+        if c.topic not in cs: cs[c.topic]=[w.add_connection(c.topic,ty,typestore=ts2),0]
+        w.write(cs[c.topic][0],t,ts2.ros1_to_cdr(d,ty)); cs[c.topic][1]+=1
+print(n,{k:v[1] for k,v in cs.items()}); Path(f"{n}_source.json").write_text(json.dumps(info)); 
+if "dl/" in str(src): src.unlink()
