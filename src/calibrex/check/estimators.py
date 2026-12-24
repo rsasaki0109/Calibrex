@@ -3668,11 +3668,12 @@ def run_radar_imu(ctx: PairContext) -> EstimatorRun:
         raise CheckSkipError("missing_topic", "the pair needs a radar topic and an IMU topic")
     radar_topic, imu_topic = radar_topics[0], imu_topics[0]
     ctx.controls.progress(f"radar-imu: {radar_topic} + {imu_topic}")
-    unit_problem = acceleration_unit_problem(
-        load_ros2_imu(ctx.bag, imu_topic, acceleration_unit=ctx.controls.acceleration_unit),
-        ctx.controls.acceleration_unit,
-        imu_topic,
-    )
+    unit = ctx.controls.acceleration_unit
+    try:
+        imu = load_ros2_imu(ctx.bag, imu_topic, acceleration_unit=unit)
+    except ValueError as exc:
+        raise CheckInconclusiveError("estimator_failed", str(exc)) from exc
+    unit_problem = acceleration_unit_problem(imu, unit, imu_topic)
     if unit_problem is not None:
         raise CheckInconclusiveError("estimator_failed", unit_problem)
     candidate = ctx.candidate  # T_radar_imu
