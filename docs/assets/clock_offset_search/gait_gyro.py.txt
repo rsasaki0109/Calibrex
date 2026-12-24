@@ -1,0 +1,10 @@
+import sys,numpy as np,zarr
+from pathlib import Path
+R=Path(__file__).parent
+for d in sorted((R/"raw").iterdir()):
+    for s in ("livox_imu","stim320_imu"):
+        z=zarr.open(str(d/s),mode="r"); t=np.asarray(z["timestamp"][:],float); w=np.asarray(z["ang_vel"][:],float)
+        if t[0]>1e12: t=t*1e-9
+        k=np.argsort(t,kind="stable"); t,w=t[k],w[k]; k=np.r_[True,np.diff(t)>0]; t,w=t[k],w[k]
+        np.savez(R/"trk"/f"{d.name}_{s}.npz",t=t,w=w)
+        print(d.name,s,len(t),round(t[-1]-t[0]),"s",round(1/np.median(np.diff(t))),"Hz maxgap",round(np.diff(t).max(),3),"rms",np.sqrt((w**2).mean(0)).round(3),z["timestamp"].dtype)

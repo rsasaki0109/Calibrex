@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Docs: the two checks behind `check`'s far clock offsets, tested on a walking robot (post hoc). No
+  wrong offset was taken in 1896 runs; with LiDAR odometry 73 of 252 moved runs stay unjudged.
 - Docs: `check`'s verdict on the imu-lidar lever arm on real recordings with moved IMU stamps (post
   hoc). Judged axes move by at most 3.3 mm; a result close to a limit can change side. The page
   also says that 0.7.3 does not notice a wrong `--acceleration-unit`.

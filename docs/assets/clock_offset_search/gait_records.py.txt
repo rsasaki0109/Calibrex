@@ -1,0 +1,22 @@
+"""Write gait_results.json from res/ and copy the scripts."""
+import json,glob,shutil
+from pathlib import Path
+E=Path(__file__).parent; O=Path("/home/user/Calibrex/docs/assets/clock_offset_search"); C=["k","shift","true","found","margin","share","sure","rot_err","near"]; runs=[]; tot={}
+for f in sorted(glob.glob(str(E/"res/*.json"))):
+    d=json.load(open(f)); runs.append(dict(mission=d["mission"],sensor={"hesai":"Hesai odometry","livox":"Livox gyro, integrated"}[d["source"]],seconds="whole" if d["seconds"]==9999 else d["seconds"],unshifted_offset_s=round(d["base_s"],4),rows=[[x.get(c) for c in C] for x in d["rows"]]))
+    t=tot.setdefault(runs[-1]["sensor"],dict(beyond_1s=0,beyond_1s_taken=0,beyond_1s_taken_by_1s_scan_without_limits=0,beyond_1s_taken_without_5s_scan=0,beyond_1s_taken_without_share=0,within_1s=0,within_1s_judged=0,within_1s_judged_at_wrong_offset=0,within_1s_right_offset_stopped_by_share_only=0,largest_share_of_wrong_offset=0.))
+    for x in d["rows"]:
+        if x.get("found") is None: continue
+        o,m,s=x["near"]; ok=abs(x["found"]-x["true"])<.05
+        if abs(x["true"])>1:
+            w=m>=2 and abs(o)<1-1e-6; t["beyond_1s"]+=1; t["beyond_1s_taken"]+=x["sure"]; t["beyond_1s_taken_by_1s_scan_without_limits"]+=w; t["beyond_1s_taken_without_5s_scan"]+=w and (s>=.5 or abs(o)<=.05); t["beyond_1s_taken_without_share"]+=x["margin"]>=2 and abs(x["found"])<1-1e-6
+            if w: t["largest_share_of_wrong_offset"]=max(t["largest_share_of_wrong_offset"],s)
+        elif abs(x["shift"])>.05:
+            t["within_1s"]+=1; t["within_1s_judged"]+=x["sure"]; t["within_1s_judged_at_wrong_offset"]+=x["sure"] and not ok; t["within_1s_right_offset_stopped_by_share_only"]+=ok and not x["sure"] and x["margin"]>=2
+doc=dict(kind="post hoc on spent recordings; no audit verdict changes",dataset="GrandTour (Hugging Face leggedrobotics/grand_tour_dataset, revision af6b6dd6f91696f8ec8c98134e195514834911b2): hesai_points, livox_imu and stim320_imu of five spent missions, a walking ANYmal",
+ git_commit="4a4b4319369e7d9ea0dfb69fe943420b6f1bfd54",method="the scan of calibrex check (scan_gyro_offset, scan_is_sure) between a sensor's rotation and the STIM320 gyro, whose stamps and coverage are moved; Hesai odometry uses constant-velocity sweep correction, as check's first pass; the Livox gyro is integrated to 10 Hz poses with 0.05 deg noise",
+ imu_archives_sha256={b.strip():a for a,b in (l.split("  ") for l in open(E/"sums"))},hesai_archives="docs/benchmarks/grand_tour_lidar_lidar_preregistration.yaml and docs/assets/grand_tour_lidar_lidar/input_sha256.txt",
+ row_columns=C,row_notes="true = unshifted_offset_s + shift; found = the scan's offset; near = [offset, margin, share] of the +/-1 s scan alone; null = too short",summary=tot)
+t=json.dumps(doc,indent=1)[:-2]+',\n "runs": [\n'+",\n".join("  "+json.dumps(r,separators=(",",":")) for r in runs)+"\n ]\n}\n"; json.loads(t); (O/"gait_results.json").write_text(t)
+for a in ("odo","gyro","scan","records"): shutil.copy(E/f"{a}.py",O/f"gait_{a}.py.txt")
+print(json.dumps(tot,indent=1),len(t))

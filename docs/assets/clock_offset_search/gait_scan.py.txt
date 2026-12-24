@@ -1,0 +1,41 @@
+"""One recording and window length: the scan of check on moved stamps. argv: mission source(livox gyro as sensor | hesai) seconds"""
+import sys,json,math,numpy as np
+from pathlib import Path
+from scipy.spatial.transform import Rotation as Ro
+from calibrex.evaluation import clock_offset_scan as CS
+from calibrex.solvers import rate_offset_scan as RS
+from calibrex.solvers.gnss_lever_arm_solver import OdometryWindow
+from calibrex.solvers.imu_lidar_rotation_solver import GyroSeries,ImuLidarRotationSolver,RotationOptions,rate_intervals
+R=Path(__file__).parent; m,src,L=sys.argv[1],sys.argv[2],int(sys.argv[3]); o=RotationOptions(); keep=[]
+orig=RS.scan_rate_offset
+def spy(*a,**k):
+    r=orig(*a,**k); keep.append((k["scan_bound_s"],r)); return r
+CS.scan_rate_offset=spy
+ref="stim320_imu"; g=np.load(R/"trk"/f"{m}_{ref}.npz"); T0=g["t"][0]; t,w=g["t"]-T0,g["w"]
+if src=="hesai":
+    z=np.load(R/"trk"/f"{m}.npz"); W=[OdometryWindow(str(i),int(b),z["times"][z["window"]==i]-T0,z["poses"][z["window"]==i]) for i,b in enumerate(z["block"])]
+else:
+    l=np.load(R/"trk"/f"{m}_livox_imu.npz"); lt,lw=l["t"]-T0,l["w"]; rng=np.random.default_rng(1)
+    q=Ro.identity(); d=np.diff(lt)[:,None]; steps=Ro.from_rotvec(.5*(lw[1:]+lw[:-1])*d).as_matrix(); A=np.empty((len(lt),3,3)); A[0]=np.eye(3)
+    for i in range(len(steps)): A[i+1]=A[i]@steps[i]
+    from scipy.spatial.transform import Slerp
+    s=np.arange(max(lt[0],t[0])+.1,min(lt[-1],t[-1])-.1,.1); P=np.tile(np.eye(4),(len(s),1,1)); P[:,:3,:3]=Slerp(lt,Ro.from_matrix(A))(s).as_matrix()@Ro.from_rotvec(rng.normal(0,math.radians(.05),(len(s),3))).as_matrix()
+    W=[OdometryWindow(str(j),j,s[j*100:j*100+100],P[j*100:j*100+100]) for j in range(len(s)//100)]
+G=GyroSeries(t,w); full=ImuLidarRotationSolver().solve(G,rate_intervals(W,G,o),o); base=full.time_offset_s; rows=[]
+ends=W[-1].times_s[-1]
+for k in range(max(1,int(ends//L))):
+    ws=[x for x in W if x.times_s[0]>=k*L-.5 and x.times_s[-1]<=(k+1)*L+.5]
+    if len(ws)<3: continue
+    for d in (0.,.09,-.3,.5,-.8,1.1,-1.3,1.6,-2.,2.5,-3.2,4.,-4.7,5.5,-6.,7.,-9.,12.,-15.,20.):
+        # the gyro of a recording of this length covers no more than its span
+        a=(t>=k*L-.5)&(t<=(k+1)*L+.5); G=GyroSeries(t[a]+d,w[a]); keep.clear()
+        near=[x for x in ws if x.times_s[-1]>t[a][0]+d and x.times_s[0]<t[a][-1]+d]
+        try: c=CS.scan_gyro_offset(G,near,o)
+        except ValueError: continue
+        if c is None: rows.append(dict(k=k,shift=d,scan=None)); continue
+        r=c.record; rot=math.degrees(Ro.from_matrix(c.rotation@full.rotation.T).magnitude())
+        rows.append(dict(k=k,shift=d,true=round(base+d,3),found=round(r.time_offset_s,3),margin=round(r.margin,2),share=round(r.explained_share,3),sure=CS.scan_is_sure(r),centre=r.search_centre_s,rot_err=round(rot,1),near=[round(float(v),3) for v in (keep[0][1].time_offset_s,keep[0][1].margin,keep[0][1].explained)],far_scan=any(b>1.5 and x is not None for b,x in keep)))
+json.dump(dict(mission=m,source=src,seconds=L,base_s=base,rotation_wxyz=None,rows=rows),open(R/"res"/f"{m}_{src}_{L}.json","w"))
+b=[x for x in rows if x["scan"]==0] if 0 else [x for x in rows if x.get("found") is not None]
+wrong=[x for x in b if x["sure"] and abs(x["found"]-x["true"])>.1]
+print(m,src,L,"base",round(base*1e3,1),"ms runs",len(b),"none",len(rows)-len(b),"wrong&sure",len(wrong),"share",sorted((x["share"] for x in wrong),reverse=True)[:5],"true share",min((x["share"] for x in b if abs(x["found"]-x["true"])<.1),default=None),flush=True)
