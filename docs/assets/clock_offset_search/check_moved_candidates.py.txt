@@ -1,0 +1,27 @@
+"""cand.py: candidates from the unshifted runs: B = the measured mounting, C = B turned 3 deg about the sensor's x axis."""
+import json,sys,yaml,numpy as np
+from pathlib import Path
+from scipy.spatial.transform import Rotation as Ro
+E=Path(__file__).parent
+T=Ro.from_euler("x",3,degrees=True).as_matrix()
+def art(stem,role):
+    for f in sorted((E/"res"/(stem+"_evidence")).rglob("*")):
+        if f.suffix in(".yaml",".json"):
+            d=yaml.load(f.read_text(),yaml.CSafeLoader)
+            if isinstance(d,dict) and role in str(d.get("schema_version")): return d
+    raise SystemExit(f"no {role} in {stem}")
+for r in("hku1","hku2"):
+    q=art(r+"_0_imu-lidar_A","imu_lidar_rotation"); R=Ro.from_quat(q["rotation_quat_xyzw"]).as_matrix()  # R_lidar_imu
+    base=yaml.safe_load((E/"avia.yaml").read_text())
+    for n,X in(("B",R.T),("C",R.T@T)):
+        d=json.loads(json.dumps(base)); d["mapping"]["extrinsic_R"]=[float(v) for v in X.ravel()]; (E/f"{r}_{n}.yaml").write_text(yaml.safe_dump(d,sort_keys=False))
+    # camera-imu: the camera against the IMU, through the camera's own unshifted estimate
+    q=art(r+"_0_camera-imu_A","imu_lidar_rotation"); K=Ro.from_quat(q["rotation_quat_xyzw"]).as_matrix()  # R_camera_imu
+    Rcl=np.array(base["camera"]["Rcl"]).reshape(3,3)
+    for n,X in(("camB",K),("camC",T@K)):
+        d=json.loads(json.dumps(base)); d["mapping"]["extrinsic_R"]=[float(v) for v in (X.T@Rcl).ravel()]; (E/f"{r}_{n}.yaml").write_text(yaml.safe_dump(d,sort_keys=False))
+for d in("k0028","k0027"):
+    q=art(d+"_0_ins-lidar_A","ins_lidar_hand_eye")["transform"]; R=Ro.from_quat(q["rotation_quat_xyzw"]).as_matrix()  # T_ins_lidar
+    for n,X in(("B",R),("C",R@T)):
+        (E/f"{d}_{n}.yaml").write_text(yaml.safe_dump({"schema_version":"slac.check_frames/v0.1","frames":[{"name":"velo_link","parent":"imu_link","translation_m":q["translation_m"],"rotation_quat_xyzw":[float(v) for v in Ro.from_matrix(X).as_quat()]}]}))
+print("ok")

@@ -1,6 +1,6 @@
 # Clock offsets beyond the search
 
-*Post hoc*, on simulations and on spent NCLT and TUM-VI recordings. No audit verdict changes.
+*Post hoc*, on simulations and on spent NCLT, TUM-VI, FAST-LIVO and KITTI recordings. No audit verdict changes.
 
 The rotation estimators search the clock offset within ±100 ms (`imu-lidar`, `camera-imu`) or
 ±200 ms (`ins-lidar`, `gnss-lidar`) of zero. This page asks what happens when the true offset
@@ -45,8 +45,35 @@ With both, no shift of 1.15-9 s on NCLT or TUM-VI was taken for another offset. 
 (1.05-4 s, five motions) one run of 210 was: a motion that only repeats, 3 s off. Walking 9 s off
 is still missed too, for its steps repeat.
 
-Not covered: full `check` runs on moved recordings. Unit tests run the odometry, the deskew and
-the held-out checks on simulated far offsets.
+### Whole `check` runs on moved recordings
+
+The rows above fit the offset and the mounting alone. Here `calibrex check` runs from the bag to
+the verdict, with the IMU or INS stamps moved in the bag, on four spent recordings: FAST-LIVO hku1
+and hku2 (hand-held), and the first 600 scans of KITTI 2011_09_30_0028 and 2011_10_03_0027. Each
+runs with the dataset's calibration, with the mounting measured on the unmoved recording, and with
+that mounting turned 3 deg.
+
+| Pair | Shifts | Verdict and axis statuses as unmoved, now | 0.7.2 | Largest change of an axis, now |
+| --- | --- | ---: | ---: | ---: |
+| `camera-imu` | +90, -300, +800 ms | 18/18 | - | 0.0004 deg |
+| `imu-lidar` | +90, -300, +800 ms | 18/18 | 3/6 | 0.04 deg |
+| `ins-lidar` | +190, -300, +600 ms | 21/21 | 6/19 | 0.0000 deg |
+
+- **The measured mounting passes and the turned one fails** at every shift within ±1 s, on the
+  axes that are judged. On KITTI 0028 roll is not observable, so a mounting turned about it
+  passes with roll unchecked, moved or not; turned about pitch it fails.
+- On KITTI 0027 moved by -300 ms, 0.7.2 left roll unchecked and passed the mounting turned 3 deg
+  about it. It now fails.
+- **Moved by 1.5 s**, no axis is judged in any of the 19 runs. The note gives the offset where the
+  motions agree best, 1.50-1.52 s, and asks to check the time synchronization.
+- The best offset explained 83-99.5% of the motion, well over the limit of half, which was not set
+  on these recordings. No wrong offset came up here, so this does not test the limit from below.
+- The offset is within 0.2 ms of the unmoved one plus the shift.
+
+The runs with different mountings share one estimate, so there are only six estimates per pair
+within ±1 s. The measured mounting passes the unmoved recording by construction. No x, y or z was
+judged on these recordings, so the verdict on a lever arm is not covered; unit tests cover that on
+simulated far offsets.
 
 ## 0.7.2: the scan as an alarm
 
@@ -117,4 +144,5 @@ One minute each of five motions, three seeds each, true offsets up to 1.2 s.
 
 Records: [NCLT and simulations](../assets/clock_offset_search/results.json),
 [TUM-VI](../assets/clock_offset_search/tumvi_camera_imu.json),
-[after 0.7.2](../assets/clock_offset_search/centred_results.json); the scripts are beside them.
+[after 0.7.2](../assets/clock_offset_search/centred_results.json),
+[whole `check` runs](../assets/clock_offset_search/check_moved_recordings.json); the scripts are beside them.

@@ -9,6 +9,10 @@
   result no longer depends on the offset (post hoc). A recording whose best offset lies beyond
   +/-1 s, or explains too little of the motion, stays unjudged. Axes that were unchecked can now
   pass or fail. ([Results](docs/benchmarks/clock_offset_search.md))
+- Docs: whole `check` runs on two FAST-LIVO and two KITTI recordings with moved stamps, post hoc.
+  Within +/-1 s the verdict and every axis status stay those of the unmoved recording (57 runs);
+  at 1.5 s nothing is judged (19 runs).
+  ([Results](docs/benchmarks/clock_offset_search.md#whole-check-runs-on-moved-recordings))
 - Evidence: `offset_scan` gains `explained_share` and `search_centre_s`, and its rival is now the
   best offset a search width away. 0.7.2 and older cannot read rotation evidence with these.
 - Docs: 0.7.2's clock-offset scan for camera-imu, post hoc on real images (TUM-VI, moved stamps).

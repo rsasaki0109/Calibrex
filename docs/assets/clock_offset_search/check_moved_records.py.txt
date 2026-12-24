@@ -1,0 +1,47 @@
+import json,re,shutil,subprocess,sys
+from pathlib import Path
+import yaml
+sys.path.insert(0,str(Path(__file__).parent))
+E=Path(__file__).parent; O=Path("/home/user/Calibrex/docs/assets/clock_offset_search")
+def find(d):
+    if isinstance(d,dict) and d.get("offset_scan"): return d["offset_scan"]
+    for v in (d.values() if isinstance(d,dict) else d if isinstance(d,list) else ()):
+        r=find(v)
+        if r: return r
+rows=[]
+for f in sorted((E/"res").glob("*.json")):
+    r,m,p,t=re.match(r"(\w+?)_(-?\d+)_([\w-]+?)_(\w+)$",f.stem).groups()
+    old=t.endswith("old"); c=t[:-3] if old else t; c=c or "A"
+    d=json.loads(f.read_text()); q=next(x for x in d["pairs"] if x["pair"]==p and x["status"]!="skipped"); o=q["time_offset"]
+    s=None
+    for g in sorted((E/"res"/(f.stem+"_evidence")).rglob("*")):
+        if g.suffix in(".json",".yaml") and s is None: s=find(yaml.load(g.read_text(),yaml.CSafeLoader))
+    s=s or {}
+    rows.append(dict(recording=r,pair=p,shift_ms=int(m),version="0.7.2" if old else "after 0.7.2",candidate=c,overall_verdict=d["overall_verdict"],
+      axes={a["name"]:[a["status"],round(a["candidate_error"],4)] for a in q["axes"]},unchecked=[u["name"] for u in q["unchecked_axes"]],
+      time_offset_status=o["status"],time_offset_ms=round(1e3*o["estimate_s"],2),scan_offset_ms=None if s.get("time_offset_s") is None else round(1e3*s["time_offset_s"]),scan_margin=s.get("margin") and round(s["margin"],2),explained_share=s.get("explained_share") and round(s["explained_share"],3)))
+base={(x["recording"],x["pair"],x["version"],x["candidate"]):x for x in rows if x["shift_ms"]==0}
+summary={}
+for x in rows:
+    if x["shift_ms"]==0: continue
+    b=base.get((x["recording"],x["pair"],x["version"],x["candidate"])) or base[(x["recording"],x["pair"],"after 0.7.2",x["candidate"])]
+    z="1500 ms" if x["shift_ms"]==1500 else "within 1 s"
+    c=summary.setdefault(x["version"],{}).setdefault(z,{}).setdefault(x["pair"],dict(runs=0,same_verdict_and_axis_statuses=0,nothing_judged=0,max_offset_error_ms=0.,max_axis_change_deg=0.))
+    c["runs"]+=1; c["same_verdict_and_axis_statuses"]+=x["overall_verdict"]==b["overall_verdict"] and {k:v[0] for k,v in x["axes"].items()}=={k:v[0] for k,v in b["axes"].items()}
+    c["nothing_judged"]+=not x["axes"]
+    if x["time_offset_status"]=="estimated": c["max_offset_error_ms"]=max(c["max_offset_error_ms"],round(abs(x["time_offset_ms"]-b["time_offset_ms"]-x["shift_ms"]),2))
+    for k,v in x["axes"].items():
+        if k in b["axes"]: c["max_axis_change_deg"]=max(c["max_axis_change_deg"],round(abs(v[1]-b["axes"][k][1]),4))
+doc=dict(kind="post hoc on spent recordings; no audit verdict changes",
+ dataset="FAST-LIVO hku1, hku2 (Hugging Face DapengFeng/MCAP, CC BY-NC 4.0); KITTI raw 2011_09_30_drive_0028 (k0028) and 2011_10_03_drive_0027 (k0027), first 600 scans (CC BY-NC-SA 3.0)",
+ input_sha256=dict(hku1="a4e11fb6b0c63656e97b670e6f50d66119d35311e98acb4ef914d3313e3db66c",hku2="e8f806354de94c01c3d8e20bc18865a80b03b3c573d076537d73b3b640a14944"),
+ git_commit="b08c14a938c3ababe322c6ec5f56ef423f96ec7c",method="whole `calibrex check` runs; tools/shift_stamps_in_bag.py moves the IMU stamps (FAST-LIVO) or the OXTS odometry stamps (KITTI)",
+ candidates=dict(A="the dataset's calibration",B="the mounting measured on the unshifted recording, so it passes there by construction",C="B turned 3 deg about the sensor's x axis",D="k0028 only: B turned 3 deg about the sensor's y axis, as roll is not observable there"),
+ summary=summary)
+t=json.dumps(doc,indent=1)[:-2]; cols=list(rows[0])
+t+=f',\n "runs_columns": {json.dumps(cols)},\n "runs": [\n'+",\n".join("  "+json.dumps([x[c] for c in cols]) for x in rows)+"\n ]\n}\n"
+json.loads(t); (O/"check_moved_recordings.json").write_text(t)
+(O/"check_moved_recordings.sh.txt").write_text("\n".join(f"### {n}\n"+(E/n).read_text() for n in("job.sh","task.sh","unit.sh","all.sh")))
+shutil.copy(E/"cand.py",O/"check_moved_candidates.py.txt"); shutil.copy(__file__,O/"check_moved_records.py.txt")
+print(json.dumps(summary,indent=1),len(rows))
+sh=[x["explained_share"] for x in rows if x["explained_share"]]; print(min(sh),max(sh))
