@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 0.7.4 - 2026-12-24
+
+Highlights:
+
+- **`check` and `estimate` notice an IMU that records acceleration in the other unit.** Some drivers,
+  Livox's among them, write g instead of m/s². Without `--acceleration-unit g`, 0.7.3 computed the
+  imu-lidar lever arm (x, y, z) from wrongly scaled accelerations and said nothing. Now those axes
+  stay unjudged and `next steps` names the option to pass; the rotation is still judged.
+- `radar-imu` uses the accelerometer too. With the wrong unit it is now `inconclusive` for that
+  reason, where 0.7.3 gave another one.
+- Update if you check a LiDAR or radar against an IMU. With the wrong unit, x, y and z that 0.7.3
+  judged are now unchecked, so a CI gate with `--fail-on partial` can change its verdict.
+
+Result files are unchanged: 0.7.3 and 0.7.4 read each other's.
+
 - Docs: the two checks behind `check`'s far clock offsets, tested on a walking robot (post hoc). No
   wrong offset was taken in 1896 runs; with LiDAR odometry 73 of 252 moved runs stay unjudged.
 - Docs: `check`'s verdict on the imu-lidar lever arm on real recordings with moved IMU stamps (post
