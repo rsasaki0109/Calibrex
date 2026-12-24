@@ -1197,12 +1197,14 @@ seconds of each sensor stream (images, scans, IMU samples within that window;
 the IMU is still read in full but only the covered span is used);
 `--scan-memory-mb MB` bounds the memory that keeps decoded LiDAR scans across
 the estimator's passes (default 2048; `0` re-reads the bag every pass);
-`--acceleration-unit` states the IMU unit (`g` for Livox `livox_ros_driver2`
-recordings). Only the `imu-lidar` lever arm and `radar-imu` use it. When the gravity in
-the samples shows the other unit, `imu-lidar` leaves x, y and z unjudged (the rotation
-comes from the gyro and is still judged), `radar-imu` is `inconclusive`, and `next steps`
-names the option to pass. It applies to every IMU of the run: check IMUs in different
-units in separate runs. Progress is printed to stderr.
+`--acceleration-unit` is `auto` by default: whether an IMU records m/s² or g (Livox
+`livox_ros_driver2` writes g) is told from the gravity in its samples, for each IMU, and a
+pair that converted g says so. An IMU that shows 1 g in neither unit is read as m/s², and
+the pair says that this is assumed. Only the `imu-lidar` lever arm and `radar-imu`
+use the unit. `mps2` or `g` states it for every IMU of the run. When the gravity then shows
+the other unit, `imu-lidar` leaves x, y and z unjudged (the rotation comes from the gyro and
+is still judged), `radar-imu` is `inconclusive`, and `next steps` names the option to pass.
+Progress is printed to stderr.
 
 LiDAR support: `PointCloud2` with a per-point time field. The field (`offset_time`,
 `t`, `time`, `timestamp`, ...) and its meaning (offset in seconds, absolute

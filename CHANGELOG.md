@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `check` and `estimate` tell whether an IMU records acceleration in m/s² or g from the gravity in
+  its samples, so an IMU in g needs no option. The pair says when it converted g. Before, x, y and z
+  of `imu-lidar` stayed unjudged and `radar-imu` was `inconclusive` until the run was repeated with
+  `--acceleration-unit g`. The new default is `--acceleration-unit auto`; a unit you state is still
+  used as stated, and still reported when gravity contradicts it.
+
 ## 0.7.4 - 2026-12-24
 
 Highlights:

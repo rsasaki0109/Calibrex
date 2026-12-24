@@ -50,7 +50,12 @@ from calibrex.core.calibration_check import (
     CheckTopicRecord,
 )
 from calibrex.core.progress import emit_stage, following_passes
-from calibrex.data.acceleration_unit import acceleration_unit_problem
+from calibrex.data.acceleration_unit import (
+    AccelerationUnitOption,
+    acceleration_unit_problem,
+    assumed_acceleration_unit,
+    detected_acceleration_unit,
+)
 from calibrex.data.external_camera import (
     ExternalCameraSource,
     iter_external_gray,
@@ -174,7 +179,8 @@ class RunControls:
     """Seconds analysed by the GNSS pairs (more than imu-lidar needs); ``None``: max_duration_s."""
     camera: str | None = None
     imu_lidar_translation: bool = True
-    acceleration_unit: Literal["mps2", "g"] = "mps2"
+    acceleration_unit: AccelerationUnitOption = "auto"
+    """auto = told from the gravity in each IMU's samples, m/s^2 where it shows in neither unit."""
     imu_lidar_deskew: Literal["auto", "gyro", "none"] = "auto"
     rigid_scan_rotation_floor_deg: float = RIGID_SCAN_ROTATION_FLOOR_DEG
     lidar_lidar_deskew: Literal["auto", "constant_velocity", "none", "both"] = "auto"
@@ -718,7 +724,7 @@ def _require_gyro_rate(ctx: PairContext, imu_topic: str) -> ImuSamples:
         imu_topic=imu_topic,
         point_time_field=None,
         point_time_encoding="offset_s",
-        acceleration_unit=ctx.controls.acceleration_unit,
+        acceleration_unit=assumed_acceleration_unit(ctx.controls.acceleration_unit),
     )
     store = ctx.controls.scan_store
     samples = store.imu(ctx.bag, profile) if store is not None else load_livox_imu(ctx.bag, profile)
@@ -758,9 +764,14 @@ def run_imu_lidar(ctx: PairContext) -> EstimatorRun:
     if not imu_topics:
         raise CheckSkipError("missing_topic", "no IMU topic for the pair")
     imu_topic = imu_topics[0]
-    unit_problem = acceleration_unit_problem(
-        _require_gyro_rate(ctx, imu_topic), ctx.controls.acceleration_unit, imu_topic
-    )
+    imu_samples = _require_gyro_rate(ctx, imu_topic)
+    unit_problem: str | None = None
+    unit_note: str | None = None
+    if ctx.controls.acceleration_unit == "auto":
+        unit, unit_note = detected_acceleration_unit(imu_samples, imu_topic)
+    else:
+        unit = ctx.controls.acceleration_unit
+        unit_problem = acceleration_unit_problem(imu_samples, unit, imu_topic)
     lever_arm = ctx.controls.imu_lidar_translation and unit_problem is None
     deskew, point_time = select_imu_lidar_deskew(
         ctx.bag, lidar_topic, ctx.controls.imu_lidar_deskew
@@ -775,7 +786,7 @@ def run_imu_lidar(ctx: PairContext) -> EstimatorRun:
         imu_topic=imu_topic,
         point_time_field=field_name,
         point_time_encoding=encoding,
-        acceleration_unit=ctx.controls.acceleration_unit,
+        acceleration_unit=unit,
     )
     rigid = deskew == "none"
     candidate = invert_transform(ctx.candidate)  # T_lidar_imu
@@ -822,6 +833,8 @@ def run_imu_lidar(ctx: PairContext) -> EstimatorRun:
         ]
     else:
         notes = [f"per-point time: field '{field_name}' read as {encoding}"]
+    if ctx.controls.imu_lidar_translation and unit_note is not None:
+        notes.append(unit_note)
     cache_flag = rotation_cached if ctx.controls.cache is not None else None
     artifacts = [
         EvidenceArtifact("rotation", rotation, rotation.policy_status, cache_flag),
@@ -1514,7 +1527,7 @@ def run_camera_imu(ctx: PairContext) -> EstimatorRun:
                 camera=model,
                 dataset_family=DATASET_FAMILY,
                 dataset_license=DATASET_LICENSE,
-                acceleration_unit=ctx.controls.acceleration_unit,
+                acceleration_unit=assumed_acceleration_unit(ctx.controls.acceleration_unit),
                 reference_rotation=candidate[:3, :3],
                 reference="deployed candidate calibration (T_cam_imu)",
                 options=run_options,
@@ -1528,7 +1541,7 @@ def run_camera_imu(ctx: PairContext) -> EstimatorRun:
                 camera=model,
                 dataset_family=DATASET_FAMILY,
                 dataset_license=DATASET_LICENSE,
-                acceleration_unit=ctx.controls.acceleration_unit,
+                acceleration_unit=assumed_acceleration_unit(ctx.controls.acceleration_unit),
                 reference_rotation=candidate[:3, :3],
                 reference="deployed candidate calibration (T_cam_imu)",
                 options=run_options,
@@ -1548,7 +1561,7 @@ def run_camera_imu(ctx: PairContext) -> EstimatorRun:
             "image_topic": image_topic,
             "imu_topic": imu_topics[0],
             "camera": model,
-            "acceleration_unit": ctx.controls.acceleration_unit,
+            "acceleration_unit": assumed_acceleration_unit(ctx.controls.acceleration_unit),
             "options": run_options,
             **image_decoder_key(ctx, image_topic),
             **external_camera_key(external),
@@ -2628,7 +2641,7 @@ def run_gnss_lidar(ctx: PairContext) -> EstimatorRun:
         imu_topic="",
         point_time_field=field_name,
         point_time_encoding=encoding,
-        acceleration_unit=ctx.controls.acceleration_unit,
+        acceleration_unit=assumed_acceleration_unit(ctx.controls.acceleration_unit),
     )
     lever_candidate = invert_transform(ctx.candidate)[:3, 3]  # antenna in the LiDAR frame
     track_options = NavSatFixTrackOptions()
@@ -3668,14 +3681,18 @@ def run_radar_imu(ctx: PairContext) -> EstimatorRun:
         raise CheckSkipError("missing_topic", "the pair needs a radar topic and an IMU topic")
     radar_topic, imu_topic = radar_topics[0], imu_topics[0]
     ctx.controls.progress(f"radar-imu: {radar_topic} + {imu_topic}")
-    unit = ctx.controls.acceleration_unit
+    unit = assumed_acceleration_unit(ctx.controls.acceleration_unit)
     try:
         imu = load_ros2_imu(ctx.bag, imu_topic, acceleration_unit=unit)
     except ValueError as exc:
         raise CheckInconclusiveError("estimator_failed", str(exc)) from exc
-    unit_problem = acceleration_unit_problem(imu, unit, imu_topic)
-    if unit_problem is not None:
-        raise CheckInconclusiveError("estimator_failed", unit_problem)
+    unit_note: str | None = None
+    if ctx.controls.acceleration_unit == "auto":
+        unit, unit_note = detected_acceleration_unit(imu, imu_topic)
+    else:
+        unit_problem = acceleration_unit_problem(imu, unit, imu_topic)
+        if unit_problem is not None:
+            raise CheckInconclusiveError("estimator_failed", unit_problem)
     candidate = ctx.candidate  # T_radar_imu
     options = RadarImuOptions()
     command = ["calibrex", "check", str(ctx.bag), "radar-imu", radar_topic, imu_topic]
@@ -3688,7 +3705,7 @@ def run_radar_imu(ctx: PairContext) -> EstimatorRun:
                 imu_topic=imu_topic,
                 dataset_family=DATASET_FAMILY,
                 dataset_license=DATASET_LICENSE,
-                acceleration_unit=ctx.controls.acceleration_unit,
+                acceleration_unit=unit,
                 reference_rotation=candidate[:3, :3],
                 reference="deployed candidate calibration (T_radar_imu)",
                 options=options,
@@ -3705,7 +3722,7 @@ def run_radar_imu(ctx: PairContext) -> EstimatorRun:
         {
             "radar_topic": radar_topic,
             "imu_topic": imu_topic,
-            "acceleration_unit": ctx.controls.acceleration_unit,
+            "acceleration_unit": unit,
             "max_seconds": ctx.controls.max_duration_s,
             "options": options,
         },
@@ -3725,6 +3742,8 @@ def run_radar_imu(ctx: PairContext) -> EstimatorRun:
         ]
     lever = artifact.options.get("lever_arm_m")
     notes = [f"Doppler field: {artifact.options.get('doppler_field')}"]
+    if unit_note is not None:
+        notes.append(unit_note)
     if lever is not None:
         notes.append(
             "lever arm fitted as a nuisance (not judged): "

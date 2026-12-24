@@ -332,7 +332,11 @@ class CheckOptions(StrictModel):
     pairs: list[str] | None = None
     camera: str | None = None
     imu_lidar_translation: bool = True
-    acceleration_unit: Literal["mps2", "g"] = "mps2"
+    acceleration_unit: Literal["mps2", "g"] = Field(
+        default="mps2",
+        description="unit stated with --acceleration-unit; also mps2 when none was stated: the "
+        "unit is then told from each IMU's gravity, and a pair's notes name one that is not m/s^2",
+    )
     imu_lidar_deskew: Literal["auto", "gyro", "none"] | None = Field(
         default=None,
         description="imu-lidar deskew selection: auto uses the per-point time field when the "

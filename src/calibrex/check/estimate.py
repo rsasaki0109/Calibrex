@@ -82,6 +82,7 @@ from calibrex.core.calibration_check import (
 from calibrex.core.exceptions import FrameGraphError
 from calibrex.core.geometry import SE3
 from calibrex.core.provenance import git_commit
+from calibrex.data.acceleration_unit import UNIT_NOTE, assumed_acceleration_unit
 from calibrex.data.rosbag2 import list_rosbag2_connections
 
 PLACEHOLDER_ROOT = "__estimate_placeholder__"
@@ -1259,7 +1260,7 @@ def build_bag_estimate(
             pairs=list(run.pairs) if run.pairs is not None else None,
             camera=run.camera,
             imu_lidar_translation=run.imu_lidar_translation,
-            acceleration_unit=run.acceleration_unit,
+            acceleration_unit=assumed_acceleration_unit(run.acceleration_unit),
             imu_lidar_deskew=run.imu_lidar_deskew,
             lidar_lidar_deskew=run.lidar_lidar_deskew,
             gnss_lidar_deskew=run.gnss_lidar_deskew,
@@ -1353,6 +1354,7 @@ def format_estimate_text(artifact: BagEstimateArtifact, output_dir: Path) -> str
                 f"  time offset {pair.time_offset.estimate_s * 1e3:+.2f}{std} ms "
                 f"({pair.time_offset.status})"
             )
+        lines.extend(f"  {note}" for note in pair.notes if note.startswith(UNIT_NOTE))
         if pair.deskew == "none":
             lines.append(
                 "  scans treated as rigid (no per-point time): the time offset includes "

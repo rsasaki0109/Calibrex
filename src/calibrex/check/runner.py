@@ -99,6 +99,11 @@ from calibrex.core.exceptions import DatasetError
 from calibrex.core.progress import progress_sink
 from calibrex.core.provenance import git_commit
 from calibrex.core.query_threads import query_threads
+from calibrex.data.acceleration_unit import (
+    UNIT_NOTE,
+    AccelerationUnitOption,
+    assumed_acceleration_unit,
+)
 from calibrex.data.external_camera import IMAGE_TYPE as EXTERNAL_IMAGE_TYPE
 from calibrex.data.external_camera import ExternalCameraSource, external_sources_by_topic
 from calibrex.data.livox_ros2 import ScanStore
@@ -213,7 +218,8 @@ class CheckRunOptions:
     """Seconds analysed by gnss-lidar (so by gnss-imu's GNSS input); ``None``: max_duration_s."""
     camera: str | None = None
     imu_lidar_translation: bool = True
-    acceleration_unit: Literal["mps2", "g"] = "mps2"
+    acceleration_unit: AccelerationUnitOption = "auto"
+    """auto = told from each IMU's gravity; the pair's notes name a unit other than m/s^2."""
     imu_lidar_deskew: Literal["auto", "gyro", "none"] = "auto"
     """imu-lidar deskew: auto = per-point time when the cloud has it, rigid scans otherwise."""
     rigid_scan_rotation_floor_deg: float = RIGID_SCAN_ROTATION_FLOOR_DEG
@@ -426,7 +432,7 @@ def build_calibration_check(
             pairs=list(run.pairs) if run.pairs is not None else None,
             camera=run.camera,
             imu_lidar_translation=run.imu_lidar_translation,
-            acceleration_unit=run.acceleration_unit,
+            acceleration_unit=assumed_acceleration_unit(run.acceleration_unit),
             imu_lidar_deskew=run.imu_lidar_deskew,
             rigid_scan_rotation_floor_deg=run.rigid_scan_rotation_floor_deg,
             lidar_lidar_deskew=run.lidar_lidar_deskew,
@@ -1362,6 +1368,8 @@ def _verdict_lines(
         for note in pair.notes:
             if note.startswith(("external camera", "camera clock + ")):
                 lines.append(f"  {pair.pair} ({pair.sensors[0]}): {note}")
+            elif note.startswith(UNIT_NOTE):
+                lines.append(f"  {label}: {note}")
         if pair.time_offset is not None:
             offset = pair.time_offset
             std = f" +- {offset.std_s * 1e3:.2f}" if offset.std_s is not None else ""
