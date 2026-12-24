@@ -261,7 +261,7 @@ def test_rigid_mode_relaxes_only_the_rotation_observability_threshold() -> None:
         imu_lidar_run_options,
     )
 
-    # check adds only the wide clock-offset scan, which does not change the estimate
+    # check adds only the wide clock-offset scan, which says where to search
     default = ImuLidarRunOptions(scan_clock_offset=True)
     assert imu_lidar_run_options("gyro") == default
     rigid = imu_lidar_run_options("none")

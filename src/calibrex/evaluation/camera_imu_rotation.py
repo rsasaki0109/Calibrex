@@ -235,11 +235,17 @@ def _camera_imu_artifact(
     if len(windows) < 3:
         raise ValueError(f"camera tracking produced {len(windows)} windows; at least 3 are needed")
     gyro = GyroSeries(imu.times_s, imu.gyro_rps)
+    scan = (
+        scan_gyro_offset(gyro, windows, opts.evaluation.solver)
+        if opts.evaluation.scan_clock_offset
+        else None
+    )
     evaluation = evaluate_imu_lidar_rotation(
         gyro,
         windows,
         opts.evaluation,
         reference_rotation=reference_rotation,
+        search_centre_s=0.0 if scan is None else scan.centre_s,
     )
     frames = sum(len(track.times_s) for track in tracks)
     return rotation_artifact_from_evaluation(
@@ -290,11 +296,7 @@ def _camera_imu_artifact(
         },
         limitations=list(CAMERA_LIMITATIONS),
         sensor_modality="camera",
-        offset_scan=scan_gyro_offset(
-            gyro, windows, opts.evaluation.solver, evaluation.result.rotation
-        )
-        if opts.evaluation.scan_clock_offset
-        else None,
+        offset_scan=None if scan is None else scan.against(evaluation.result.rotation),
     )
 
 

@@ -2,7 +2,7 @@
   "$defs": {
     "ClockOffsetScanRecord": {
       "additionalProperties": false,
-      "description": "Where two sensors' angular rates agree best, over more than the estimator searches.\n\nThe estimator looks only within ``search_bound_s``. When the scan's best offset lies\noutside it, or when it cannot tell the two sides apart, the estimator's own clock offset\nis not to be trusted, and neither is a mounting rotation that depends on it.",
+      "description": "Where two sensors' angular rates agree best, over more than the estimator searches.\n\nThe estimator looks within ``search_bound_s`` of zero, or of ``search_centre_s`` when the\nscan found the offset further out. When the scan cannot tell its best offset from another\none, the estimator's own clock offset is not to be trusted, and neither is a mounting\nrotation that depends on it.",
       "properties": {
         "estimate_rotation_deg": {
           "anyOf": [
@@ -18,13 +18,27 @@
           "description": "Angle between the scan's mounting rotation and the estimate.",
           "title": "Estimate Rotation Deg"
         },
+        "explained_share": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Share of the squared angular rates that agrees at that offset: near 1 at the true one, less where the motion only resembles itself.",
+          "title": "Explained Share"
+        },
         "margin": {
-          "description": "How surely (in sigmas over 5 s blocks) that offset fits better than the best one on the other side of the estimator's search edge.",
+          "description": "How surely (in sigmas over 5 s blocks) that offset fits better than the rival one. Before 0.7.3 the rival was the best offset on the other side of the edge of the estimator's search around zero.",
           "title": "Margin",
           "type": "number"
         },
         "rival_offset_s": {
-          "description": "That best offset on the other side.",
+          "description": "The best offset at least search_bound_s away from it.",
           "title": "Rival Offset S",
           "type": "number"
         },
@@ -39,6 +53,19 @@
           "exclusiveMinimum": 0.0,
           "title": "Search Bound S",
           "type": "number"
+        },
+        "search_centre_s": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The offset the estimator searched around, when not zero.",
+          "title": "Search Centre S"
         },
         "time_offset_s": {
           "description": "The offset at which the angular rates agree best.",

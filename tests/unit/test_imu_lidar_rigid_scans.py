@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -105,8 +106,10 @@ def run(
     options: ImuLidarRunOptions,
     *,
     time_field: str | None = "t",
+    late_s: float = 0.0,
 ) -> ImuLidarRotationArtifact:
     scans, imu = recording(speed)
+    imu = replace(imu, times_s=imu.times_s + late_s)
     seen_fields: list[str | None] = []
 
     def iter_scans(
@@ -183,3 +186,24 @@ def test_default_gyro_mode_keeps_its_artifact_shape(
     assert not any("rigid" in text for text in artifact.limitations)
     # With a true per-point time the half-sweep stamp offset does not appear.
     assert artifact.time_offset_s == pytest.approx(TRUE_DT, abs=0.015)
+
+
+def test_a_far_clock_offset_gives_the_same_mounting_through_the_gyro_deskew(
+    monkeypatch: pytest.MonkeyPatch, bag_dir: Path
+) -> None:
+    """With gyro stamps 0.4 s late, the deskew passes and the fit use the scan's offset."""
+
+    options = ImuLidarRunOptions(
+        gyro_deskew_passes=1,
+        feedback_check_deg=0.0,
+        windowing=WINDOWING,
+        scan_clock_offset=True,
+    )
+    near, far = (run(monkeypatch, bag_dir, 1.0, options, late_s=late_s) for late_s in (0.0, 0.4))
+    assert near.offset_scan is not None and near.offset_scan.search_centre_s is None
+    assert far.offset_scan is not None and far.offset_scan.search_centre_s is not None
+    assert far.time_offset_s == pytest.approx(0.4 + TRUE_DT, abs=0.005)
+    assert max(axis_errors(far).values()) < max(axis_errors(near).values()) + 0.1
+    assert [p["deskew"] for p in far.deskew_passes] == [p["deskew"] for p in near.deskew_passes]
+    assert far.policy_status == near.policy_status
+    assert ImuLidarRotationArtifact.model_validate(far.model_dump(mode="json")) == far

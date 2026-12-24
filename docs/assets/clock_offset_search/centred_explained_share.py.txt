@@ -1,0 +1,43 @@
+import sys,json,io,tarfile,math
+sys.path[:0]=["/home/user/Calibrex/src"]
+import numpy as np
+from pathlib import Path
+from scipy.spatial.transform import Rotation as Ro,Slerp
+from calibrex.solvers import rate_offset_scan as RS
+from calibrex.evaluation import clock_offset_scan as CS
+from calibrex.solvers.gnss_lever_arm_solver import OdometryWindow
+from calibrex.solvers.imu_lidar_rotation_solver import GyroSeries,RotationOptions
+kind,name=sys.argv[1:3]; S=Path(__file__).parent.parent; keep=[]
+orig=RS.scan_rate_offset
+def spy(*a,**k):
+    r=orig(*a,**k); keep.append(r); return r
+CS.scan_rate_offset=spy
+o=RotationOptions()
+if kind=="sim":
+    src=(S/"far/sim.py").read_text().split("def run(")[0].replace("T=60.;","T=60.;").replace("np.arange(-3,T+3,H)","np.arange(-15,T+15,H)"); exec(src); sets=[]
+    for seed in range(3):
+        rng=np.random.default_rng(seed); w,q,p=traj(name,rng); sl=Slerp(g,q); X=Ro.from_euler("zyx",[1,.2,3]).as_matrix(); ts=np.arange(0,T,.1); P=np.tile(np.eye(4),(len(ts),1,1)); P[:,:3,:3]=sl(ts).as_matrix()@X@Ro.from_rotvec(rng.normal(0,math.radians(.05),(len(ts),3))).as_matrix()
+        sets.append((60,seed,g,w+rng.normal(0,.005,w.shape),[OdometryWindow(str(j),j,ts[j*100:j*100+100],P[j*100:j*100+100]) for j in range(6)],0.))
+elif kind=="nclt":
+    q=name; z=np.load(S/"nclt/tracks"/f"{q}.npz"); t0=float(z["times"][0]); base={"2012-01-08":95.,"2012-08-04":99.19,"2012-02-02":90.55,"2012-05-11":80.55,"2012-11-04":88.64,"2013-02-23":73.18}[q]/1e3
+    with tarfile.open(S/f"nclt/{q}_sen.tar.gz") as a: r=np.loadtxt(io.TextIOWrapper(a.extractfile(f"{q}/ms25.csv")),delimiter=",")
+    r=r[np.argsort(r[:,0],kind="stable")]; t=r[:,0]*1e-6; k=np.r_[True,np.diff(t)>0]&(t>t0-15)&(t<t0+1830); t,w=t[k]-t0,r[k][:,7:10]; W=[]
+    for a,b in z["segments"]:
+        T,P=z["times"][a:b]-t0,z["poses"][a:b]
+        for n in range(int(T[-1]//10)+1):
+            i=np.flatnonzero((T>=n*10)&(T<n*10+10))
+            if len(i)>5: W.append(OdometryWindow(f"{a}-{n}",a*1000+n,T[i],P[i]))
+    sets=[(L,k,t,w,[x for x in W if x.times_s[0]>=k*L-.5 and x.times_s[-1]<=(k+1)*L+.5],base) for L,st in((300,2),(60,4)) for k in range(0,1800//L,st)]
+else:
+    from calibrex.evaluation.visual_rotation import CameraRotationTrack
+    q,cam=name.split("/"); z=np.load(S/f"cam/{q}.npz"); t0=float(z["imu_t"][0]); t,w=z["imu_t"]-t0,z["gyro"]; k=np.r_[True,np.diff(t)>0]; t,w=t[k],w[k]
+    W=CameraRotationTrack(z[cam+"_t"]-t0,z[cam+"_R"],z[cam+"_seg"]).windows(); T=max(x.times_s[-1] for x in W)
+    sets=[(L,k,t,w,[x for x in W if x.times_s[0]>=k*L-.5 and x.times_s[-1]<=(k+1)*L+.5],0.) for L in(9999,60,30) for k in range(max(1,int(T//L)))]
+out=[]
+for L,k,t,w,ws,base in sets:
+    if len(ws)<3: continue
+    for d in(0.,.5,-.8,1.15,-1.3,1.6,-2.5,4.,-9.):
+        keep.clear(); f=CS.scan_gyro_offset(GyroSeries(t+d,w),ws,o)
+        if f is None: continue
+        out.append([kind,name,L,k,round(base+d,4),f.record.time_offset_s,round(f.record.margin,2),CS.scan_is_sure(f.record),round(f.record.explained_share,4)])
+json.dump(out,open(f"expl_{kind}_{name.replace('/','_')}.json","w"))

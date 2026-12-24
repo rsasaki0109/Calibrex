@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- `check`'s imu-lidar, camera-imu and ins-lidar now estimate a clock offset of up to +/-1 s and
+  judge the mounting there. Before, one beyond +/-100 or +/-200 ms was only noticed, and one near
+  that edge often could not be told. The fit now searches around the offset that the wide scan
+  finds; a note asks to check the time synchronization. On NCLT and TUM-VI with moved stamps the
+  result no longer depends on the offset (post hoc). A recording whose best offset lies beyond
+  +/-1 s, or explains too little of the motion, stays unjudged. Axes that were unchecked can now
+  pass or fail. ([Results](docs/benchmarks/clock_offset_search.md))
+- Evidence: `offset_scan` gains `explained_share` and `search_centre_s`, and its rival is now the
+  best offset a search width away. 0.7.2 and older cannot read rotation evidence with these.
 - Docs: 0.7.2's clock-offset scan for camera-imu, post hoc on real images (TUM-VI, moved stamps).
   No offset outside the search is reported as estimated in 504 runs, and none of 189 inside is
   wrongly flagged. ([Results](docs/benchmarks/clock_offset_search.md#real-images-tum-vi))

@@ -81,7 +81,12 @@ def _rates(
     time_offset_s: float,
     gyro_bias_rps: FloatArray,
 ) -> tuple[FloatArray, FloatArray, NDArray[np.int64]]:
-    intervals = rate_intervals(windows, gyro, RotationOptions())
+    options = RotationOptions()
+    if abs(time_offset_s) > options.time_offset_bound_s:
+        # intervals are kept where the gyro covers the usual search: move it to the offset
+        gyro = GyroSeries(gyro.times_s - time_offset_s, gyro.gyro_rps)
+        time_offset_s = 0.0
+    intervals = rate_intervals(windows, gyro, options)
     start = intervals.start_s + time_offset_s
     end = intervals.end_s + time_offset_s
     gyro_rate = (gyro.integral_at(end) - gyro.integral_at(start)) / (end - start)[:, None]

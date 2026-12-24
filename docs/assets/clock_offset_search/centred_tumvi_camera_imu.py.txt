@@ -1,0 +1,31 @@
+"""Post hoc on spent TUM-VI sequences: tracked camera rotations against the gyro, gyro stamps moved by known amounts."""
+import json,sys,math,time
+from pathlib import Path
+import numpy as np
+from dataclasses import replace
+sys.path[:0]=["/home/user/Calibrex/src"]
+from scipy.spatial.transform import Rotation as Ro
+from calibrex.evaluation.camera_imu_rotation import default_camera_evaluation_options
+from calibrex.evaluation.clock_offset_scan import scan_gyro_offset,scan_is_sure
+from calibrex.evaluation.visual_rotation import CameraRotationTrack
+from calibrex.solvers.imu_lidar_rotation_solver import GyroSeries,ImuLidarRotationSolver,rate_intervals
+q,cam=sys.argv[1:3]; S=Path(__file__).parent; z=np.load(S/f"{q}.npz"); t0=float(z["imu_t"][0])
+t,w=z["imu_t"]-t0,z["gyro"]; k=np.r_[True,np.diff(t)>0]; t,w=t[k],w[k]
+W=CameraRotationTrack(z[cam+"_t"]-t0,z[cam+"_R"],z[cam+"_seg"]).windows()
+o=default_camera_evaluation_options().solver; deg=lambda R:math.degrees(Ro.from_matrix(R).magnitude())
+def fit(d,ws):
+    G=GyroSeries(t+d,w); iv=rate_intervals(ws,G,o)
+    return G,ImuLidarRotationSolver().solve(G,iv,o) if len(iv)>=20 else None
+full=fit(0.,W)[1]; base=full.time_offset_s; ref=z[cam+"_ref"]; T=max(x.times_s[-1] for x in W)
+print(q,cam,"offset ms",round(base*1e3,2),"Kalibr",round(float(z[cam+"_shift"])*1e3,2),"off Kalibr deg",round(deg(full.rotation@ref.T),2),"length s",round(T),"windows",len(W),flush=True)
+rows=[]
+for L in(9999,60,30):
+    for k in range(max(1,int(T//L))):
+        ws=[x for x in W if x.times_s[0]>=k*L-.5 and x.times_s[-1]<=(k+1)*L+.5]
+        if len(ws)<3: continue
+        for d in(0.,-.8,-.5,-.3,-.15,-.095,-.06,.06,.105,.15,.3,.5,.8):
+            c=scan_gyro_offset(GyroSeries(t+d,w),ws,o); m=0. if c is None else c.centre_s; G,f=fit(d-m,ws)
+            if f is None or f.rotation is None: continue
+            f=replace(f,time_offset_s=f.time_offset_s+m); c=c and c.against(f.rotation)
+            rows.append(dict(session=q,camera=cam,window_s="all" if L==9999 else L,k=k,true_s=round(base+d,4),offset_s=round(f.time_offset_s,4),status=f.dof("time_offset").status,rotation_error_deg=round(deg(f.rotation@full.rotation.T),3),rotation_std_deg=[round(math.degrees(x.std),3) for x in f.dofs[:3]],sure=c is not None and scan_is_sure(c),scan=None if c is None else {a:round(v,3) for a,v in c.model_dump().items() if v is not None}))
+json.dump(rows,open(S/f"now_cam_{q}_{cam}.json","w"))

@@ -1,0 +1,44 @@
+import sys,json,numpy as np,math
+sys.path[:0]=["/home/user/Calibrex/src"]
+from scipy.spatial.transform import Rotation as Ro, Slerp
+from calibrex.solvers.imu_lidar_rotation_solver import *
+from calibrex.solvers import imu_lidar_rotation_solver as IL
+from calibrex.solvers.gnss_lever_arm_solver import GnssTrackModel,OdometryWindow,GnssLeverArmSolver,LeverArmOptions
+from calibrex.solvers.trajectory_hand_eye_solver import ReferenceTrajectory,SensorMotion,TrajectoryHandEyeSolver,TrajectoryHandEyeOptions
+T=60.; H=.005; g=np.arange(-7,T+7,H)
+def rates(kind,rng):
+    w=np.zeros((len(g),3))
+    def add(ax,f,a): w[:,ax]+=a*np.sin(2*np.pi*f*g+rng.uniform(0,6.28))
+    if kind=="handheld":
+        for ax in range(3):
+            for f in rng.uniform(.15,1.5,6): add(ax,f,.25)
+    if kind=="robot":   # quick swing plus turns
+        add(2,1/.9,.35); add(2,.05,.15); add(2,.11,.1); add(0,1.3,.05); add(1,1.7,.08)
+    if kind=="car":
+        add(2,.03,.12); add(2,.08,.08); add(0,.9,.02); add(1,1.2,.02); add(0,.3,.01); add(1,.4,.01)
+    if kind=="walk":    # steps at 1.8 Hz dominate, slow turns
+        add(2,.9,.25); add(1,1.8,.35); add(0,.9,.3); add(2,.06,.2); add(0,.13,.03); add(1,.17,.03)
+    if kind=="periodic": 
+        add(2,1/.9,.4); add(0,1/.9,.3); add(1,2/.9,.3)
+    return w
+def traj(kind,rng):
+    w=rates(kind,rng); s=Ro.from_rotvec(w*H); q=[Ro.identity()]
+    for i in range(len(g)-1): q.append(q[-1]*s[i])
+    q=Ro.concatenate(q); sp={"handheld":.6,"robot":1.2,"car":10.,"walk":1.2,"periodic":1.}[kind]
+    v=sp*(1+.3*np.sin(2*np.pi*.07*g)+.1*np.sin(2*np.pi*.9*g)); d=q.apply(np.c_[v,0*v,0*v]); p=np.cumsum(d,0)*H
+    return w,q,p
+from dataclasses import replace
+from calibrex.evaluation.clock_offset_scan import scan_gyro_offset,scan_is_sure,scan_trajectory_offset
+kind,seed=sys.argv[1],int(sys.argv[2]); rng=np.random.default_rng(seed); w,q,p=traj(kind,rng); sl=Slerp(g,q); pos=lambda t:np.c_[[np.interp(t,g,p[:,i]) for i in range(3)]].T
+X=np.eye(4); X[:3,:3]=Ro.from_euler("zyx",[rng.uniform(-3,3),rng.uniform(-.4,.4),rng.choice([0,np.pi])+rng.uniform(-.2,.2)]).as_matrix(); X[:3,3]=[.4,-.2,.3]
+ts=np.arange(0,T,.1); R=sl(ts).as_matrix(); P=np.tile(np.eye(4),(len(ts),1,1)); P[:,:3,:3]=R@X[:3,:3]; P[:,:3,3]=pos(ts)+R@X[:3,3]
+N=np.tile(np.eye(4),(len(ts),1,1)); N[:,:3,:3]=Ro.from_rotvec(rng.normal(0,math.radians(.05),(len(ts),3))).as_matrix(); N[:,:3,3]=rng.normal(0,.005,(len(ts),3)); P=P@N
+win=[OdometryWindow(str(k),k,ts[k*100:k*100+100],P[k*100:k*100+100]) for k in range(6)]
+gy=w+rng.normal(0,.005,w.shape)+[.01,-.005,.003]; mot=[SensorMotion(str(i),i//100,ts[i],ts[i+5],np.linalg.inv(P[i])@P[i+5]) for i in range(0,len(ts)-5,2)]
+rt=np.arange(-6.5,T+6.5,.02); RP=np.tile(np.eye(4),(len(rt),1,1)); RP[:,:3,:3]=(sl(rt)*Ro.from_rotvec(rng.normal(0,2e-4,(len(rt),3)))).as_matrix(); RP[:,:3,3]=pos(rt)+rng.normal(0,.003,(len(rt),3)); out=[]
+for d in(-4.,-2.,-1.2,-.8,-.5,-.25,-.15,-.09,0.,.05,.12,.21,.35,.8,1.05,1.2,1.6,3.):
+    o=RotationOptions(); c=scan_gyro_offset(GyroSeries(g+d,gy),win,o); G=GyroSeries(g+d-c.centre_s,gy); f=ImuLidarRotationSolver().solve(G,rate_intervals(win,G,o),o)
+    out.append(dict(kind=kind,seed=seed,pair="imu-lidar",true_s=d,offset_s=round(f.time_offset_s+c.centre_s,4),status=f.dof("time_offset").status,sure=scan_is_sure(c.record),scan_offset_s=round(c.record.time_offset_s,2),margin=round(c.record.margin,2),explained=round(c.record.explained_share,3),rotation_error_deg=round(math.degrees(Ro.from_matrix(f.rotation@X[:3,:3]).magnitude()),3),rotation_std_deg=[round(math.degrees(x.std),3) for x in f.dofs[:3]]))
+    o=TrajectoryHandEyeOptions(); ref=ReferenceTrajectory(rt+d,RP); c=scan_trajectory_offset(ref,mot,.2); f=TrajectoryHandEyeSolver().solve(ref.rebased(c.centre_s),mot,o)
+    out.append(dict(kind=kind,seed=seed,pair="ins-lidar",true_s=d,offset_s=round(f.time_offset_s+c.centre_s,4),status=f.dof("time_offset").status,sure=scan_is_sure(c.record),scan_offset_s=round(c.record.time_offset_s,2),margin=round(c.record.margin,2),explained=round(c.record.explained_share,3),rotation_error_deg=round(math.degrees(Ro.from_matrix(f.transform[:3,:3].T@X[:3,:3]).magnitude()),3),rotation_std_deg=[round(math.degrees(x.std_total),3) for x in f.dofs[:3]],translation_error_m=[round(float(v),3) for v in f.transform[:3,3]-X[:3,3]],translation_status=[f.dof(n).status for n in "xyz"]))
+json.dump(out,open(f"now_{kind}_{seed}.json","w"))
