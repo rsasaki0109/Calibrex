@@ -24,7 +24,8 @@ NCLT's 100 Hz odometry pose, a stand-in for an INS, on two 5-minute windows per 
 - The four remaining misses are 11 ms beyond the edge, in one session.
 - **Close to the edge the scan often cannot tell.** Runs with a true offset within 10 ms of the
   edge are not in the table. For `imu-lidar` they were unclear in 14 of 36 (5 min) and 116 of 180
-  (1 min). NCLT's own offset is 80-99 ms here, so its recordings as stamped are such a case.
+  (1 min). NCLT's own offset is 73-99 ms here, so three of the six sessions as stamped are
+  such a case.
 - The LiDAR odometry is not motion-corrected, and there is no reference for the true offset: it
   is the unshifted fit plus the known shift. For `camera-imu`, which shares `imu-lidar`'s solver
   and scan, nothing was tested on real images.
