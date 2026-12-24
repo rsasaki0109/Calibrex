@@ -4,8 +4,8 @@ The rotation estimators search the clock offset within a narrow range, by descen
 zero. With the true offset outside that range, or a motion that repeats, they can settle on
 a wrong offset inside it, and on a mounting that is up to 180 deg off. This scan needs only
 the angular rates: at every offset the best mounting rotation has a closed form, so it can
-look much further, and compare its answer with the best one on the other side of the
-estimator's search range.
+look much further. It says where the estimator should search, and compares its answer with the
+best one a search width or more away.
 """
 
 from __future__ import annotations
@@ -30,10 +30,12 @@ RATE_SCAN_MIN_MARGIN = 2.0
 class RateOffsetScan:
     """Where the angular rates agree best, and how sure that is.
 
-    ``margin`` is how much better that offset fits than ``rival_offset_s``, the best one on
-    the other side of the estimator's search edge, over the scatter of the difference between
+    ``margin`` is how much better that offset fits than ``rival_offset_s``, the best one a
+    search width or more away, over the scatter of the difference between
     blocks. ``rival_rotation_deg`` is how far apart the two mountings are, and ``rotation``
     the mounting at the best offset (it turns the other sensor's rates into this one's).
+    ``explained`` is the share of the squared rates that agrees there (capped as the costs are):
+    near 1 at the true offset, less where a motion only resembles itself.
     """
 
     time_offset_s: float
@@ -41,6 +43,7 @@ class RateOffsetScan:
     rival_offset_s: float
     rival_rotation_deg: float
     rotation: FloatArray
+    explained: float
 
 
 def scan_rate_offset(
@@ -67,7 +70,9 @@ def scan_rate_offset(
     if len(start_s) < 20 or blocks < 3:
         return None
     rates = rates_rps - rates_rps.mean(axis=0)
-    cap = float(np.mean(np.sum(rates**2, axis=1)))
+    squares = np.sum(rates**2, axis=1)
+    cap = float(np.mean(squares))
+    silent = float(np.sum(np.minimum(squares, cap)))
     count = round(scan_bound_s / step_s)
     offsets = np.arange(-count, count + 1) * step_s
     costs = np.empty((len(offsets), blocks))
@@ -82,8 +87,7 @@ def scan_rate_offset(
         costs[index] = np.bincount(block, np.minimum(error, cap), minlength=blocks)
     totals = costs.sum(axis=1)
     best = int(np.argmin(totals))
-    inside = np.abs(offsets) <= search_bound_s + 1e-6
-    others = np.flatnonzero(inside != inside[best])
+    others = np.flatnonzero(np.abs(offsets - offsets[best]) >= search_bound_s - 1e-6)
     rival = int(others[np.argmin(totals[others])])
     cosine = 0.5 * (float(np.trace(rotations[best].T @ rotations[rival])) - 1.0)
     return RateOffsetScan(
@@ -92,6 +96,7 @@ def scan_rate_offset(
         rival_offset_s=float(offsets[rival]),
         rival_rotation_deg=math.degrees(math.acos(min(1.0, max(-1.0, cosine)))),
         rotation=rotations[best],
+        explained=1.0 - float(totals[best]) / max(silent, 1e-12),
     )
 
 

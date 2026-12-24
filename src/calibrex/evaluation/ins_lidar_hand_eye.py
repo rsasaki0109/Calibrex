@@ -181,16 +181,53 @@ def build_sensor_motions(
     return motions
 
 
+def _with_later_clock(evaluation: InsLidarEvaluation, shift_s: float) -> InsLidarEvaluation:
+    """The evaluation on reference stamps moved by ``-shift_s``, on the real stamps again."""
+
+    result = evaluation.result
+    if result.transform is None:
+        return evaluation
+    return replace(
+        evaluation,
+        result=replace(
+            result,
+            time_offset_s=result.time_offset_s + shift_s,
+            dofs=tuple(
+                replace(item, value=item.value + shift_s) if item.name == "time_offset" else item
+                for item in result.dofs
+            ),
+        ),
+        records=tuple(
+            item.model_copy(update={"value": item.value + shift_s})
+            if item.name == "time_offset"
+            else item
+            for item in evaluation.records
+        ),
+    )
+
+
 def evaluate_ins_lidar_hand_eye(
     reference: ReferenceTrajectory,
     motions: Sequence[SensorMotion],
     options: InsLidarRunOptions | None = None,
     *,
     reference_transform: FloatArray | None = None,
+    search_centre_s: float = 0.0,
 ) -> InsLidarEvaluation:
-    """Fit on train blocks and collect jackknife, control, and holdout evidence."""
+    """Fit on train blocks and collect jackknife, control, and holdout evidence.
+
+    The clock offset is searched within the solver's bound of ``search_centre_s``.
+    """
 
     opts = options or InsLidarRunOptions()
+    if search_centre_s != 0.0:
+        found = evaluate_ins_lidar_hand_eye(
+            reference.rebased(search_centre_s),
+            motions,
+            opts,
+            reference_transform=reference_transform,
+        )
+        return _with_later_clock(found, search_centre_s)
     blocks = sorted({item.block for item in motions})
     holdout_blocks = tuple(
         block

@@ -245,6 +245,10 @@ def run_livox_imu_lidar_translation(
         max_scans=max_scans,
         max_seconds=max_seconds,
         scan_store=scan_store,
+        # a clock offset beyond the usual search moves where the IMU must have samples
+        search_centre_s=time_offset
+        if abs(time_offset) > run_options.solver.time_offset_bound_s
+        else 0.0,
     )
     emit_stage("lever-arm estimation")
     imu = ImuPreintegrator(samples.times_s, samples.gyro_rps, samples.accel_mps2, gyro_bias)

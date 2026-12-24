@@ -15,12 +15,15 @@ from calibrex.check.estimators import (
     CheckSkipError,
     _camera_imu_dependency,
     _without_edge_translations,
-    beyond_search_s,
+    offset_scan_problem,
     scan_is_unclear,
+    time_offset_of,
     with_offset_scan,
 )
 from calibrex.core.clock_offset_scan import ClockOffsetScanRecord
 from calibrex.evaluation.clock_offset_scan import scan_gyro_offset, scan_trajectory_offset
+from calibrex.evaluation.imu_lidar_rotation import ImuLidarRunOptions, evaluate_imu_lidar_rotation
+from calibrex.evaluation.ins_lidar_hand_eye import InsLidarRunOptions, evaluate_ins_lidar_hand_eye
 from calibrex.solvers.gnss_lever_arm_solver import (
     GnssLeverArmSolver,
     GnssTrackModel,
@@ -36,7 +39,7 @@ from calibrex.solvers.trajectory_hand_eye_solver import ReferenceTrajectory, Sen
 
 UNIX_S = 1.7e9
 STEP_S = 0.005
-TIMES = np.arange(-3.0, 63.0, STEP_S)
+TIMES = np.arange(-7.0, 67.0, STEP_S)
 MOUNT = Rotation.from_euler("zyx", [1.0, 0.2, 3.0]).as_matrix()  # R_body_lidar, upside down
 
 
@@ -82,16 +85,39 @@ def gyro_scan(offset_s: float, kind: str = "robot") -> tuple[ClockOffsetScanReco
     gyro = GyroSeries(TIMES + UNIX_S + offset_s, body)
     options = RotationOptions()
     fit = ImuLidarRotationSolver().solve(gyro, rate_intervals(windows, gyro, options), options)
-    scan = scan_gyro_offset(gyro, windows, options, fit.rotation)
+    scan = scan_gyro_offset(gyro, windows, options)
     assert scan is not None
-    return scan, fit.time_offset_s, fit.dof("time_offset").status
+    return scan.against(fit.rotation), fit.time_offset_s, fit.dof("time_offset").status
 
 
 @pytest.mark.parametrize("offset_s", [-0.8, -0.5, 0.25, 0.8])
 def test_the_scan_finds_an_offset_the_gyro_fit_cannot_reach(offset_s: float) -> None:
     scan, _, _ = gyro_scan(offset_s)
     assert scan.time_offset_s == pytest.approx(offset_s, abs=0.011)
-    assert beyond_search_s(scan) == scan.time_offset_s
+    assert scan.search_centre_s == scan.time_offset_s
+
+
+@pytest.mark.parametrize("offset_s", [-0.8, -0.13, -0.1, 0.1, 0.8])
+def test_the_fit_around_the_scan_gives_the_offset_and_the_mounting(offset_s: float) -> None:
+    body, _, windows = recording()
+    gyro = GyroSeries(TIMES + UNIX_S + offset_s, body)
+    options = ImuLidarRunOptions(solver=RotationOptions(observable_rotation_std_deg=1.0))
+    scan = scan_gyro_offset(gyro, windows, options.solver)
+    assert scan is not None
+    found = evaluate_imu_lidar_rotation(gyro, windows, options, search_centre_s=scan.centre_s)
+    near = evaluate_imu_lidar_rotation(GyroSeries(TIMES + UNIX_S, body), windows, options)
+    shift_s = found.result.time_offset_s - near.result.time_offset_s
+    assert shift_s == pytest.approx(offset_s, abs=1e-4)
+    assert near.result.time_offset_s == pytest.approx(0.0, abs=0.003)
+    assert found.policy_status == near.policy_status
+    for records in (found.records, found.result.dofs):
+        offset = next(item for item in records if item.name == "time_offset")
+        assert offset.value == found.result.time_offset_s and offset.status == "estimated"
+    assert found.result.rotation is not None and near.result.rotation is not None
+    turn = Rotation.from_matrix(found.result.rotation.T @ near.result.rotation).magnitude()
+    assert math.degrees(turn) < 0.05
+    for ours, theirs in zip(found.records, near.records, strict=True):
+        assert ours.std_reported == pytest.approx(theirs.std_reported, rel=0.2)
 
 
 def test_the_fit_alone_calls_a_far_offset_estimated() -> None:
@@ -106,18 +132,29 @@ def test_the_fit_alone_calls_a_far_offset_estimated() -> None:
 def test_an_offset_inside_the_search_raises_no_alarm(offset_s: float) -> None:
     scan, fitted, _ = gyro_scan(offset_s)
     assert fitted == pytest.approx(offset_s, abs=0.003)
-    assert beyond_search_s(scan) is None and not scan_is_unclear(scan)
+    assert not scan_is_unclear(scan)
+    assert (scan.search_centre_s is None) == (abs(offset_s) <= 0.05)
     assert scan.estimate_rotation_deg is not None and scan.estimate_rotation_deg < 1.0
 
 
 def test_a_motion_that_only_repeats_is_unclear() -> None:
-    assert scan_is_unclear(gyro_scan(0.0, "periodic")[0])
+    scan, _, _ = gyro_scan(0.0, "periodic")
+    assert scan_is_unclear(scan) and scan.search_centre_s is None
+
+
+@pytest.mark.parametrize("offset_s", [-1.3, 1.05, 1.2, 2.0])
+def test_an_offset_beyond_the_scan_is_not_taken_for_another(offset_s: float) -> None:
+    """Regression: within +/-1 s alone the motion looks like itself at another offset."""
+
+    scan, _, _ = gyro_scan(offset_s)
+    assert scan_is_unclear(scan) and scan.search_centre_s is None
+    assert scan.time_offset_s == pytest.approx(offset_s, abs=0.021)
 
 
 @pytest.mark.parametrize("offset_s", [-0.6, 0.1, 0.4])
 def test_the_scan_against_a_reference_trajectory(offset_s: float) -> None:
     _, slerp, windows = recording()
-    times = np.arange(-2.5, 62.5, 0.02)
+    times = np.arange(-6.5, 66.5, 0.02)
     poses = np.tile(np.eye(4), (len(times), 1, 1))
     poses[:, :3, :3] = slerp(times).as_matrix()
     motions = [
@@ -133,11 +170,23 @@ def test_the_scan_against_a_reference_trajectory(offset_s: float) -> None:
         for i in range(0, 80, step)
     ]
     reference = ReferenceTrajectory(times + UNIX_S + offset_s, poses)
-    scan = scan_trajectory_offset(reference, motions, 0.2, MOUNT)
+    scan = scan_trajectory_offset(reference, motions, 0.2)
     assert scan is not None
-    assert scan.time_offset_s == pytest.approx(offset_s, abs=0.021)
-    assert (beyond_search_s(scan) is not None) == (abs(offset_s) > 0.2)
-    assert scan.estimate_rotation_deg is not None and scan.estimate_rotation_deg < 1.0
+    assert scan.record.time_offset_s == pytest.approx(offset_s, abs=0.021)
+    assert (scan.record.search_centre_s is not None) == (abs(offset_s) > 0.1)
+    found = evaluate_ins_lidar_hand_eye(
+        reference, motions, InsLidarRunOptions(), search_centre_s=scan.centre_s
+    )
+    assert found.result.transform is not None
+    assert found.result.time_offset_s == pytest.approx(offset_s, abs=0.003)
+    near = evaluate_ins_lidar_hand_eye(
+        ReferenceTrajectory(times + UNIX_S, poses), motions, InsLidarRunOptions()
+    )
+    assert near.result.transform is not None
+    assert found.policy_status == near.policy_status
+    np.testing.assert_allclose(found.result.transform, near.result.transform, atol=1e-3)
+    angle = scan.against(found.result.transform[:3, :3]).estimate_rotation_deg
+    assert angle is not None and angle < 2.0
 
 
 def record(**changes: float) -> ClockOffsetScanRecord:
@@ -157,10 +206,12 @@ def record(**changes: float) -> ClockOffsetScanRecord:
     [
         (None, {"yaw", "x"}),
         (record(time_offset_s=0.02), {"yaw", "x"}),
-        (record(), set()),
-        (record(estimate_rotation_deg=0.2), {"yaw"}),
+        (record(), {"yaw", "x"}),
+        (record(time_offset_s=1.0), set()),
+        (record(explained_share=0.3), set()),
+        (record(time_offset_s=0.02, explained_share=0.3), {"yaw", "x"}),
         (record(margin=1.0), set()),
-        (record(margin=1.0, rival_rotation_deg=0.2), {"yaw"}),
+        (record(margin=1.0, rival_rotation_deg=0.2, estimate_rotation_deg=0.2), {"yaw"}),
     ],
 )
 def test_only_axes_the_offset_moves_are_left_unjudged(
@@ -177,6 +228,25 @@ def test_only_axes_the_offset_moves_are_left_unjudged(
     out = with_offset_scan(axes, scan)
     assert {item.name for item in out if item.estimated} == judged
     assert all(item.unchecked_code == "unobservable" for item in out if not item.estimated)
+
+
+@pytest.mark.parametrize(
+    ("scan", "estimate_s", "status", "says"),
+    [
+        (record(search_centre_s=0.5), 0.503, "estimated", "check the sensors' time sync"),
+        (record(search_centre_s=0.5), 0.6, "unobservable", "search around +500 ms"),
+        (record(time_offset_s=0.02), 0.021, "estimated", "a note of the pair"),
+        (record(margin=1.0), 0.02, "unobservable", "from one of about +100 ms"),
+        (record(time_offset_s=-1.0), 0.02, "unobservable", "further than the"),
+        (record(explained_share=0.3), 0.02, "unobservable", "unexplained"),
+    ],
+)
+def test_the_clock_offset_says_what_the_scan_found(
+    scan: ClockOffsetScanRecord, estimate_s: float, status: str, says: str
+) -> None:
+    dof = SimpleNamespace(name="time_offset", std_reported=0.001, status="estimated")
+    found = time_offset_of([dof], estimate_s, 0.1, "a note of the pair", scan=scan)
+    assert found is not None and found.status == status and says in found.note
 
 
 def test_a_gnss_offset_at_the_edge_of_the_search_does_not_crash() -> None:
@@ -201,7 +271,9 @@ def test_a_gnss_offset_at_the_edge_of_the_search_does_not_crash() -> None:
 
 
 def test_a_pair_built_on_an_untrusted_offset_is_skipped() -> None:
-    artifact = SimpleNamespace(rotation_quat_xyzw=[0.0, 0.0, 0.0, 1.0], offset_scan=record())
+    artifact = SimpleNamespace(
+        rotation_quat_xyzw=[0.0, 0.0, 0.0, 1.0], offset_scan=record(margin=1.0)
+    )
     run = SimpleNamespace(
         artifacts=[SimpleNamespace(role="rotation", artifact=artifact)],
         solved=True,
@@ -212,10 +284,11 @@ def test_a_pair_built_on_an_untrusted_offset_is_skipped() -> None:
     ctx = SimpleNamespace(
         controls=SimpleNamespace(memo=memo), pair=SimpleNamespace(frames=["cam", "imu"])
     )
-    with pytest.raises(CheckSkipError, match="clock offset lies outside the search"):
+    with pytest.raises(CheckSkipError, match="the motions do not tell its clock offset"):
         _camera_imu_dependency(ctx)
-    artifact.offset_scan = record(time_offset_s=0.02)
+    artifact.offset_scan = record()
     assert _camera_imu_dependency(ctx)[1] is artifact
+    assert offset_scan_problem(None) is None
 
 
 def test_translations_at_the_edge_of_the_offset_search_are_unjudged() -> None:

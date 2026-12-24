@@ -57,8 +57,13 @@ from calibrex.data.external_camera import (
 from calibrex.data.external_camera import frame_interval_s as external_frame_interval_s
 from calibrex.data.ros_cdr import AUTOWARE_VELOCITY_REPORT_TYPES
 from calibrex.data.rosbag2 import require_cdr_connection
+from calibrex.evaluation.clock_offset_scan import (
+    scan_explains_little,
+    scan_is_sure,
+    scan_out_of_reach,
+)
 from calibrex.evaluation.edge_preparation_cache import EdgePreparationCache
-from calibrex.solvers.rate_offset_scan import RATE_SCAN_MIN_MARGIN
+from calibrex.solvers.rate_offset_scan import RATE_SCAN_BOUND_S
 
 if TYPE_CHECKING:
     from calibrex.core.camera_lidar_edge import CameraLidarEdgeArtifact
@@ -370,50 +375,38 @@ RIVAL_ROTATION_LIMIT_DEG = 1.0
 """Mounting rotations further apart than this make the axes depend on the clock offset."""
 
 
-def beyond_search_s(scan: ClockOffsetScanRecord | None) -> float | None:
-    """The scan's offset when it surely lies outside the estimator's search, else ``None``."""
-
-    if scan is None or scan_is_unclear(scan):
-        return None
-    return scan.time_offset_s if abs(scan.time_offset_s) > scan.search_bound_s + 1e-6 else None
-
-
 def scan_is_unclear(scan: ClockOffsetScanRecord | None) -> bool:
-    """Whether the scan cannot tell an offset inside the search from one outside."""
+    """Whether the scan cannot tell its best offset from another, or from one out of reach."""
 
-    return scan is not None and scan.margin < RATE_SCAN_MIN_MARGIN
+    return scan is not None and not scan_is_sure(scan)
 
 
 def offset_scan_problem(scan: ClockOffsetScanRecord | None) -> str | None:
     """Why a pair built on this estimate cannot use it, or ``None`` when it can."""
 
-    if beyond_search_s(scan) is not None:
-        return "its clock offset lies outside the search"
     if scan_is_unclear(scan):
-        return "the motions do not tell whether its clock offset lies inside the search"
+        return "the motions do not tell its clock offset"
     return None
 
 
 def with_offset_scan(
     estimates: Sequence[AxisEstimate], scan: ClockOffsetScanRecord | None
 ) -> list[AxisEstimate]:
-    """Leave unjudged the axes that a clock offset beyond the search would move.
+    """Leave unjudged the axes that another clock offset the motions allow would move.
 
     Translations follow the offset (speed x time). Rotations are kept when the mounting is
-    the same at the scan's other offset: a wrong offset does not always turn the estimate.
+    the same at the scan's two best offsets: a wrong offset does not always turn the estimate.
     """
 
-    beyond, unclear = beyond_search_s(scan), scan_is_unclear(scan)
-    if scan is None or not (unclear or beyond is not None):
+    if scan is None or scan_is_sure(scan):
         return list(estimates)
-    angle = scan.rival_rotation_deg if unclear else (scan.estimate_rotation_deg or 0.0)
+    angle = max(scan.rival_rotation_deg, scan.estimate_rotation_deg or 0.0)
     units = {"m", "deg"} if angle > RIVAL_ROTATION_LIMIT_DEG else {"m"}
-    bound = f"+/-{scan.search_bound_s * 1e3:g} ms search"
     reason = (
-        f"the motions do not tell whether the clock offset lies inside its {bound}, and one "
-        "outside would move this axis"
-        if unclear
-        else f"the clock offset lies outside its {bound}, which moves this axis"
+        "the clock offset may lie beyond what check scans, and that would move this axis"
+        if scan_out_of_reach(scan)
+        else "the motions do not tell the clock offset, and another one they allow would move "
+        "this axis"
     )
     return [
         replace(item, estimated=False, unchecked_reason=reason, unchecked_code="unobservable")
@@ -456,17 +449,41 @@ def time_offset_of(
     *,
     beyond_s: float | None = None,
     unclear: bool = False,
+    scan: ClockOffsetScanRecord | None = None,
 ) -> CheckTimeOffset | None:
     """The clock-offset record of a rotation artifact (``note`` replaces the default note).
 
     An offset at the edge of the estimator's ``+/- bound_s`` search is ``unobservable``
     whatever its std: the std is the spread around the edge, not around the true offset.
     So is any offset when a wider scan found a better one outside the search (``beyond_s``),
-    or could not tell whether the best one lies inside (``unclear``).
+    or could not tell whether the best one lies inside (``unclear``). With ``scan`` the
+    estimator searched around the offset the scan found, so an offset beyond ``bound_s`` is
+    an estimate like any other, with a note that the clocks are far apart.
     """
 
+    centre_s = 0.0 if scan is None else scan.search_centre_s or 0.0
     for record in records:
         if record.name == "time_offset":
+            if scan is not None and not scan_is_sure(scan):
+                told = (
+                    f"The motions agree best at {scan.time_offset_s * 1e3:+.0f} ms, "
+                    f"further than the +/-{RATE_SCAN_BOUND_S * 1e3:g} ms that check can use: check "
+                    "the sensors' time synchronization"
+                    if scan_out_of_reach(scan)
+                    else f"Even the best offset, about {scan.time_offset_s * 1e3:+.0f} ms, leaves "
+                    "most of the motion unexplained, so the true one may lie elsewhere: check "
+                    "the sensors' time synchronization, and that both record the same motion"
+                    if scan_explains_little(scan)
+                    else f"The motions do not tell an offset of about "
+                    f"{scan.time_offset_s * 1e3:+.0f} ms from one of about "
+                    f"{scan.rival_offset_s * 1e3:+.0f} ms: record longer, with more turns"
+                )
+                return CheckTimeOffset(
+                    estimate_s=float(estimate_s),
+                    std_s=float(record.std_reported),
+                    status="unobservable",
+                    note=f"reported only; not judged. {told}",
+                )
             if unclear:
                 return CheckTimeOffset(
                     estimate_s=float(estimate_s),
@@ -485,20 +502,32 @@ def time_offset_of(
                     "so the estimate is not the true offset: check the sensors' time "
                     "synchronization",
                 )
-            if time_offset_at_bound(estimate_s, bound_s):
+            if time_offset_at_bound(estimate_s - centre_s, bound_s):
                 return CheckTimeOffset(
                     estimate_s=float(estimate_s),
                     std_s=float(record.std_reported),
                     status="unobservable",
                     note="reported only; not judged. The fit stopped at the edge of its "
-                    f"+/-{bound_s * 1e3:g} ms search, so the true offset may be larger: "
+                    f"+/-{bound_s * 1e3:g} ms search"
+                    + (f" around {centre_s * 1e3:+.0f} ms" if centre_s else "")
+                    + ", so the true offset may be larger: "
                     "check the sensors' time synchronization",
                 )
             return CheckTimeOffset(
                 estimate_s=float(estimate_s),
                 std_s=float(record.std_reported),
                 status="estimated" if record.status == "estimated" else "unobservable",
-                **({"note": note} if note is not None else {}),
+                **(
+                    {
+                        "note": "reported only; not judged. It is beyond the usual "
+                        f"+/-{bound_s * 1e3:g} ms, and the mounting is estimated at this offset: "
+                        "check the sensors' time synchronization"
+                    }
+                    if abs(estimate_s) > bound_s
+                    else {"note": note}
+                    if note is not None
+                    else {}
+                ),
             )
     return None
 
@@ -873,8 +902,7 @@ def run_imu_lidar(ctx: PairContext) -> EstimatorRun:
             rotation.time_offset_s,
             imu_lidar_run_options(deskew).solver.time_offset_bound_s,
             IMU_LIDAR_TIME_OFFSET_NOTE if deskew == "gyro" else None,
-            beyond_s=beyond_search_s(rotation.offset_scan),
-            unclear=scan_is_unclear(rotation.offset_scan),
+            scan=rotation.offset_scan,
         ),
         notes=tuple(notes),
         deskew=deskew,
@@ -1546,8 +1574,7 @@ def run_camera_imu(ctx: PairContext) -> EstimatorRun:
             artifact.dofs,
             artifact.time_offset_s,
             run_options.evaluation.solver.time_offset_bound_s,
-            beyond_s=beyond_search_s(artifact.offset_scan),
-            unclear=scan_is_unclear(artifact.offset_scan),
+            scan=artifact.offset_scan,
         ),
         notes=(
             f"intrinsics: {intrinsics_source}",
@@ -2219,7 +2246,13 @@ def run_ins_lidar(ctx: PairContext) -> EstimatorRun:
                 id_prefix=f"segment{position}/",
             )
         reference = ReferenceTrajectory(ins.times_s, ins.poses)
-        evaluation = evaluate_ins_lidar_hand_eye(reference, motions, options)
+        scan = scan_trajectory_offset(reference, motions, options.solver.time_offset_bound_s)
+        evaluation = evaluate_ins_lidar_hand_eye(
+            reference,
+            motions,
+            options,
+            search_centre_s=0.0 if scan is None else scan.centre_s,
+        )
         return build_ins_lidar_artifact(
             evaluation,
             options,
@@ -2243,13 +2276,10 @@ def run_ins_lidar(ctx: PairContext) -> EstimatorRun:
                 "rotation axis cannot be observed without a prior.",
                 *_segment_note(track),
             ],
-            offset_scan=scan_trajectory_offset(
-                reference,
-                motions,
-                options.solver.time_offset_bound_s,
-                None
-                if evaluation.result.transform is None
-                else evaluation.result.transform[:3, :3],
+            offset_scan=None
+            if scan is None
+            else scan.against(
+                None if evaluation.result.transform is None else evaluation.result.transform[:3, :3]
             ),
         )
 
@@ -2280,7 +2310,12 @@ def run_ins_lidar(ctx: PairContext) -> EstimatorRun:
             candidate[:3, 3],
             transform.translation_m,
         )
-        estimates = _without_edge_translations(estimates, artifact.time_offset_s or 0.0, bound_s)
+        centre_s = (
+            0.0 if artifact.offset_scan is None else artifact.offset_scan.search_centre_s or 0.0
+        )
+        estimates = _without_edge_translations(
+            estimates, (artifact.time_offset_s or 0.0) - centre_s, bound_s
+        )
         estimates = with_offset_scan(estimates, artifact.offset_scan)
     else:
         estimates = [
@@ -2299,8 +2334,7 @@ def run_ins_lidar(ctx: PairContext) -> EstimatorRun:
             artifact.dofs,
             artifact.time_offset_s or 0.0,
             bound_s,
-            beyond_s=beyond_search_s(artifact.offset_scan),
-            unclear=scan_is_unclear(artifact.offset_scan),
+            scan=artifact.offset_scan,
         ),
         notes=(
             f"INS pose from {ins_topic}, LiDAR odometry on {lidar_topic} ({_RIGID_SWEEP_NOTE})",

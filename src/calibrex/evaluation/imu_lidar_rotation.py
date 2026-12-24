@@ -135,6 +135,31 @@ class ImuLidarEvaluation:
     static_windows_excluded: int = 0
 
 
+def _with_later_clock(evaluation: ImuLidarEvaluation, shift_s: float) -> ImuLidarEvaluation:
+    """The evaluation on gyro stamps moved by ``-shift_s``, with its offset on the real ones."""
+
+    result = evaluation.result
+    if result.rotation is None:
+        return evaluation
+    return replace(
+        evaluation,
+        result=replace(
+            result,
+            time_offset_s=result.time_offset_s + shift_s,
+            dofs=tuple(
+                replace(item, value=item.value + shift_s) if item.name == "time_offset" else item
+                for item in result.dofs
+            ),
+        ),
+        records=tuple(
+            item.model_copy(update={"value": item.value + shift_s})
+            if item.name == "time_offset"
+            else item
+            for item in evaluation.records
+        ),
+    )
+
+
 def window_rotation_deg(window: OdometryWindow) -> float:
     """Return the accumulated rotation of a window: the sum of per-step angles."""
 
@@ -151,10 +176,22 @@ def evaluate_imu_lidar_rotation(
     options: ImuLidarRunOptions | None = None,
     *,
     reference_rotation: FloatArray | None = None,
+    search_centre_s: float = 0.0,
 ) -> ImuLidarEvaluation:
-    """Fit on train windows; collect jackknife, control, and holdout evidence."""
+    """Fit on train windows; collect jackknife, control, and holdout evidence.
+
+    The clock offset is searched within the solver's bound of ``search_centre_s``.
+    """
 
     opts = options or ImuLidarRunOptions()
+    if search_centre_s != 0.0:
+        found = evaluate_imu_lidar_rotation(
+            GyroSeries(gyro.times_s - search_centre_s, gyro.gyro_rps),
+            windows,
+            opts,
+            reference_rotation=reference_rotation,
+        )
+        return _with_later_clock(found, search_centre_s)
     excluded = 0
     if opts.min_window_rotation_deg > 0.0:
         kept = [w for w in windows if window_rotation_deg(w) >= opts.min_window_rotation_deg]
@@ -250,8 +287,10 @@ def run_livox_imu_lidar_rotation(
     passes_started = 0
     execution_reports: list[dict[str, object]] = []
 
+    centre_s = 0.0
+
     def covers(time_s: float) -> bool:
-        return gyro.covers(time_s - margin, time_s + margin)
+        return gyro.covers(time_s + centre_s - margin, time_s + centre_s + margin)
 
     def collect(model: RotationModel | None) -> OdometrySegmenter:
         nonlocal passes_started
@@ -288,11 +327,18 @@ def run_livox_imu_lidar_rotation(
     # fixes fast hand-held rotation but feeds the extrinsic into the odometry.
     segmenter = collect(None)
     emit_stage("rotation estimation")
-    evaluation = evaluate_imu_lidar_rotation(
-        gyro, segmenter.windows, opts, reference_rotation=reference_rotation
+    # the first pass is deskewed without an estimate, which a far clock offset would spoil
+    scan = (
+        scan_gyro_offset(gyro, segmenter.windows, opts.solver) if opts.scan_clock_offset else None
     )
-    # the first pass is deskewed without the estimate, which a far clock offset spoils
-    first_windows = segmenter.windows
+    centre_s = 0.0 if scan is None else scan.centre_s
+    evaluation = evaluate_imu_lidar_rotation(
+        gyro,
+        segmenter.windows,
+        opts,
+        reference_rotation=reference_rotation,
+        search_centre_s=centre_s,
+    )
     passes = [_pass_record("rigid_none" if rigid else "lidar_constant_velocity", evaluation)]
     last_change: FloatArray | None = None
     for _ in range(0 if rigid else opts.gyro_deskew_passes):
@@ -305,7 +351,11 @@ def run_livox_imu_lidar_rotation(
             )
         )
         evaluation = evaluate_imu_lidar_rotation(
-            gyro, segmenter.windows, opts, reference_rotation=reference_rotation
+            gyro,
+            segmenter.windows,
+            opts,
+            reference_rotation=reference_rotation,
+            search_centre_s=centre_s,
         )
         passes.append(_pass_record("gyro", evaluation))
         last_change = _rotation_change_deg(previous, evaluation.result)
@@ -333,6 +383,7 @@ def run_livox_imu_lidar_rotation(
                 gyro_rotation_model(gyro, perturbed, final.gyro_bias_rps, final.time_offset_s)
             ).windows,
             opts,
+            search_centre_s=centre_s,
         )
         passes.append(_pass_record("gyro_feedback_check", check))
         if check.result.rotation is not None:
@@ -385,9 +436,7 @@ def run_livox_imu_lidar_rotation(
             "odometry_options": asdict(opts.windowing.odometry),
             "odometry_execution": execution_reports,
         },
-        offset_scan=scan_gyro_offset(gyro, first_windows, opts.solver, evaluation.result.rotation)
-        if opts.scan_clock_offset
-        else None,
+        offset_scan=None if scan is None else scan.against(evaluation.result.rotation),
     )
 
 
@@ -854,21 +903,25 @@ def collect_livox_windows(
     max_seconds: float | None = None,
     scan_store: ScanStore | None = None,
     execution_reports: list[dict[str, object]] | None = None,
+    search_centre_s: float = 0.0,
     _odometry_factory: _OdometryFactory | None = None,
 ) -> tuple[GyroSeries, list[OdometryWindow]]:
-    """Load the gyro and the odometry windows of Livox bags (one rig)."""
+    """Load the gyro and the odometry windows of Livox bags (one rig).
+
+    Scans need gyro samples around their own time plus ``search_centre_s``.
+    """
 
     opts = options or ImuLidarRunOptions()
     stream = resolve_profile(profile)
     imu = _concatenate([_load_imu(bag, stream, scan_store) for bag in bags])
     gyro = GyroSeries(imu.times_s, imu.gyro_rps)
-    margin = opts.coverage_margin_s
+    early, late = search_centre_s - opts.coverage_margin_s, search_centre_s + opts.coverage_margin_s
     segmenter: OdometrySegmenter | None = None
     for bag in bags:
         segmenter = collect_odometry_windows(
             _iter_scans(bag, stream, max_seconds, scan_store),
             opts.windowing,
-            covers=lambda time_s: gyro.covers(time_s - margin, time_s + margin),
+            covers=lambda time_s: gyro.covers(time_s + early, time_s + late),
             prefix=f"{Path(bag).name}/",
             max_scans=max_scans,
             into=segmenter,
