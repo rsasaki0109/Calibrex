@@ -1,0 +1,12 @@
+"""GNSS lever arm with offsets moved beyond the +/-0.2 s search (simulated)."""
+import sys,json
+src=open(__file__.replace("gnss.py","sim.py")).read().split("def run(")[0]; exec(src)
+k,seed=sys.argv[1],int(sys.argv[2]); rng=np.random.default_rng(seed); w,q,p=traj(k,rng); sl=Slerp(g,q); pos=lambda t:np.c_[[np.interp(t,g,p[:,i]) for i in range(3)]].T
+ts=np.arange(0,T,.1); P=np.tile(np.eye(4),(len(ts),1,1)); P[:,:3,:3]=(sl(ts)*Ro.from_rotvec(rng.normal(0,math.radians(.05),(len(ts),3)))).as_matrix(); P[:,:3,3]=pos(ts)+rng.normal(0,.005,(len(ts),3))
+win=[OdometryWindow(str(j),j,ts[j*100:j*100+100],P[j*100:j*100+100]) for j in range(6)]
+gt=np.arange(-2.5,T+2.5,.2); ant=np.array([-.3,.1,.8]); GP=pos(gt)+sl(gt).apply(ant)+rng.normal(0,.01,(len(gt),3)); out=[]
+for d in(-1.2,-.8,-.5,-.35,-.25,-.15,-.05,0.,.05,.15,.25,.35,.5,.8,1.2):
+    r=GnssLeverArmSolver().solve(GnssTrackModel(gt+d,GP,np.full(len(gt),.01)),win,LeverArmOptions())
+    if r.lever_arm_m is None: continue
+    out.append(dict(kind=k,seed=seed,true_s=d,offset_s=round(r.time_offset_s,4),status=r.dof("time_offset").status,lever_error_m=[round(float(v),3) for v in r.lever_arm_m-ant],lever_std_m=[round(float(x.std),4) for x in r.dofs[:3]],lever_status=[x.status for x in r.dofs[:3]]))
+json.dump(out,open(f"gnss_{k}_{seed}.json","w"))

@@ -14,6 +14,7 @@ from typing import Any, Literal
 
 from pydantic import Field, model_validator
 
+from calibrex.core.clock_offset_scan import ClockOffsetScanRecord
 from calibrex.core.io import read_mapping, write_mapping
 from calibrex.core.result import StrictModel
 
@@ -107,6 +108,10 @@ class ImuLidarRotationArtifact(StrictModel):
     calibrated_dofs: list[ImuLidarRotationDofName]
     rotation_quat_xyzw: list[float] | None = Field(default=None, min_length=4, max_length=4)
     time_offset_s: float
+    offset_scan: ClockOffsetScanRecord | None = Field(
+        default=None,
+        description="A coarse scan for clock offsets beyond the search (calibrex check only).",
+    )
     gyro_bias_rps: list[float] = Field(min_length=3, max_length=3)
     dofs: list[ImuLidarRotationDofRecord]
     options: dict[str, Any]

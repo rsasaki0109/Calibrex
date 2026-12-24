@@ -1,0 +1,44 @@
+import json,glob,collections as C,shutil,subprocess
+from pathlib import Path
+S=Path("/tmp/claude-0/s/405852309679/scratchpad"); O=Path("/home/user/Calibrex/docs/assets/clock_offset_search"); O.mkdir(parents=True,exist_ok=True)
+load=lambda p:[r for f in sorted(glob.glob(str(S/p))) for r in json.load(open(f))]
+def verdict(m,o,b): return "unclear" if m<2 else "outside" if abs(o)>b+1e-6 else "inside"
+def table(rows,b,near):
+    t={}
+    for r in rows:
+        x=abs(r["true_s"]); z="near_edge" if near and abs(x-b)<.01 else "inside" if x<b else "outside"
+        c=t.setdefault(z,dict(runs=0,fit_alone_estimated=0,reported_estimated=0,scan_inside=0,scan_outside=0,scan_unclear=0))
+        s=r["scan"]; v=verdict(s["margin"],s["time_offset_s"],b); e=r["status"]=="estimated"; edge=abs(r["offset_s"])>=.9999*b
+        c["runs"]+=1; c["fit_alone_estimated"]+=e and not edge; c["reported_estimated"]+=e and not edge and v=="inside"; c["scan_"+v]+=1
+    return t
+imu=load("nclt/imu_2*.json"); ins=load("nclt/ins_2*.json")
+sc=lambda r:[r["session"],r["window_s"],r["k"],r["true_s"],r["offset_s"],r["status"],r["rotation_error_deg"],r["rotation_std_deg"],*[r["scan"].get(k) for k in("time_offset_s","margin","rival_offset_s","rival_rotation_deg","estimate_rotation_deg")]]
+sim=load("far/after_*_?.json"); g=load("far/gnss_*_?.json"); fits=[r for k in("robot","handheld","walk","car","periodic") for r in load(f"far/{k}_?.json")]
+def simt(pair,b):
+    t={}
+    for r in sim:
+        if r["pair"]!=pair: continue
+        x=abs(r["true_s"]); z="beyond_1s" if x>1 else "outside" if x>b else "inside"
+        c=t.setdefault(r["kind"],{}).setdefault(z,C.Counter()); c["runs"]+=1; c["scan_"+r["verdict"].replace("beyond","outside")]+=1
+    name={"gyro":"imu-lidar","trajectory":"ins-lidar"}[pair]
+    for r in fits:   # the fits alone (sim_motions), an offset at the edge of the search not counted
+        if r["pair"]!=name: continue
+        x=abs(r["true"]); z="beyond_1s" if x>1 else "outside" if x>b else "inside"
+        c=t[r["kind"]][z]; c["fit_runs"]+=1; c["fit_alone_estimated"]+=r["status"]=="estimated" and abs(r["got"])<.9999*b
+    return t
+gt={}
+for r in g:
+    c=gt.setdefault("outside" if abs(r["true_s"])>.2 else "inside",C.Counter()); e=r["status"]=="estimated"; edge=abs(r["offset_s"])>=.1999
+    c["runs"]+=1; c["fit_alone_estimated"]+=e and not edge; c["reported_estimated"]+=e and not edge
+    c["axes_estimated_and_5cm_off"]+=sum(a=="estimated" and abs(b)>.05 for a,b in zip(r["lever_status"],r["lever_error_m"]))
+doc=dict(kind="post hoc on spent sessions and simulations; no audit verdict changes",dataset="NCLT (Open Database License): LiDAR odometry tracks of docs/assets/nclt_lidar_wheel/post_hoc_clock_offset/capture.py.txt, first 30 min of six sessions",
+ git_commit=subprocess.check_output(["git","-C","/home/user/Calibrex","rev-parse","HEAD"],text=True).strip()+" plus the change this record describes",
+ true_s="the unshifted estimate of the same data (imu: 30 min of the session; ins: the same window) plus the known shift of the stamps",
+ fit_alone_estimated="the fit calls the offset estimated and did not stop at the edge of its search: what check reported before the scan",near_edge="true offset within 10 ms of the search edge",
+ summary=dict(nclt_imu_lidar={str(L):table([r for r in imu if r["window_s"]==L and r["scan"]],.1,True) for L in(300,60)},nclt_ins_lidar=table([r for r in ins if r["scan"]],.2,True),simulated_gyro=simt("gyro",.1),simulated_trajectory=simt("trajectory",.2),simulated_gnss_lidar=gt),
+ columns=["session","window_s","k","true_s","offset_s","fit_status","rotation_error_deg","rotation_std_deg","scan_offset_s","margin","rival_offset_s","rival_rotation_deg","estimate_rotation_deg"])
+text=json.dumps(doc,indent=1)[:-2]
+for n,R in(("nclt_imu_lidar",imu),("nclt_ins_lidar",ins)): text+=',\n "%s": [\n'%n+",\n".join("  "+json.dumps(sc(r)) for r in R if r["scan"])+"\n ]"
+(O/"results.json").write_text(text+"\n}\n"); json.loads(text+"}")
+for a,b in(("nclt/imu.py","nclt_imu_lidar"),("nclt/ins.py","nclt_ins_lidar"),("far/sim.py","sim_motions"),("far/after.py","sim_scan"),("far/gnss.py","sim_gnss"),("far/radar2.py","sim_radar"),("far/records.py","records")): shutil.copy(S/a,O/(b+".py.txt"))
+print(json.dumps(doc["summary"],indent=0).replace("\n"," ")); print(sum(r["scan"] is None for r in imu),"imu without scan",(O/"results.json").stat().st_size)

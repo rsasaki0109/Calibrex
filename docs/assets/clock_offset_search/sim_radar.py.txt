@@ -1,0 +1,25 @@
+import sys,math,numpy as np
+from concurrent.futures import ProcessPoolExecutor
+sys.path[:0]=["/home/user/Calibrex/src"]
+from scipy.spatial.transform import Rotation as Ro
+import calibrex.check.demo as D
+from calibrex.evaluation.radar_imu_rotation import *
+W=2*np.pi
+def att(kind):
+    def f(t,e):
+        if kind=="walk": return Ro.from_euler("zyx",np.c_[.6*np.sin(W*.06*t)+.05*np.sin(W*.9*t),.04*np.sin(W*1.8*t+.4)+.05*np.sin(W*.17*t),.04*np.sin(W*.9*t+1)+.04*np.sin(W*.13*t)])
+        return Ro.from_euler("zyx",np.c_[.5*np.sin(W*.35*t)+.2*np.sin(W*1.1*t),.35*np.sin(W*.5*t+1)+.1*np.sin(W*1.5*t),.35*np.sin(W*.43*t+2)+.1*np.sin(W*1.3*t)])
+    return f
+def pos(kind):
+    def f(t,e):
+        if kind=="walk": return np.c_[1.2*t+.03*np.sin(W*1.8*t),.03*np.sin(W*.9*t)+.4*np.sin(W*.07*t),.025*np.cos(W*1.8*t)]
+        return np.c_[.5*np.sin(W*.3*t)+.08*np.sin(W*1.2*t),.5*np.sin(W*.23*t+1)+.08*np.sin(W*1.0*t),.3*np.sin(W*.4*t+2)+.06*np.sin(W*1.4*t)]
+    return f
+def one(a):
+    k,d=a; D._attitude=att(k); D._position=pos(k); r=D.synthetic_rig(duration_s=90.)
+    v=RadarVelocities(r.radar_times_s-d,r.radar_velocities,len(r.radar_times_s))
+    e=evaluate_radar_imu_rotation(v,r.imu,gyro_bias=r.gyro_bias)
+    return k,round(r.offset_s+d,3),round(e.offset_s,4),e.records[3].status,round(math.degrees(Ro.from_matrix(e.rotation@r.radar_to_imu.T).magnitude()),2),[round(x.std_reported,2) for x in e.records[:3]],[x.status[:3] for x in e.records[:3]],e.policy_status
+if __name__=="__main__":
+    with ProcessPoolExecutor(2) as p:
+        for x in p.map(one,[(k,d) for k in("walk","fast") for d in(-.8,-.5,-.25,-.05,.05,.25,.5,.8)]): print(x,flush=True)

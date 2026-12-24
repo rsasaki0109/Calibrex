@@ -773,6 +773,32 @@ and `lidar-wheel_odometry` are skipped with `no_vehicle_frame` unless you pass
 skipped with `frame_not_in_tree`. The artifact records `vehicle_frame` (absent
 when not given).
 
+## Clock offsets beyond the search
+
+The rotation estimators fit the clock offset within a narrow range: ±100 ms for `imu-lidar`
+and `camera-imu`, ±200 ms for `ins-lidar`. When the true offset lies further out, the fit can
+settle on a wrong value inside the range, with a small std and a mounting up to 180 deg off.
+
+`check` therefore also compares the two sensors' angular rates at every offset within ±1 s
+(`offset_scan` in the evidence). This never changes the estimate, only what is judged:
+
+| The scan's best offset | `time_offset` | Axes |
+| --- | --- | --- |
+| inside the range | as fitted | judged as before |
+| outside | `unobservable`, its note gives the scan's value | x, y, z unjudged; roll, pitch, yaw too when the mounting differs by over 1 deg from the scan's |
+| cannot tell | `unobservable`, the note says so | x, y, z unjudged; roll, pitch, yaw too when the two candidate offsets give mountings over 1 deg apart |
+
+- `gnss-imu` and `camera-focal` reuse these estimates, so they are skipped in the last two cases.
+- "Cannot tell" means that the best offsets inside and outside differ by under 2 sigmas over
+  5 s blocks. Record longer, with more turns that do not repeat. An offset within about 10 ms of
+  the range's edge often ends here too.
+- **Limit:** an offset beyond ±1 s can still be missed when the motion repeats, such as steady
+  walking. `gnss-lidar` and `radar-imu` have no such scan; in simulation neither reported a
+  far offset as estimated. When `gnss-lidar`'s offset stops at the edge of its ±200 ms search,
+  x, y and z are left unjudged.
+
+[How often it is right, simulated and on NCLT](../benchmarks/clock_offset_search.md).
+
 ## Phase C1: vehicle pairs
 
 | Pair | Needs in the bag | Estimator | Compared transform | Judged axes |

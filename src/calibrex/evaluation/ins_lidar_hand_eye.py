@@ -28,6 +28,7 @@ from numpy.typing import NDArray
 from scipy.spatial.transform import Rotation
 
 from calibrex import __version__
+from calibrex.core.clock_offset_scan import ClockOffsetScanRecord
 from calibrex.core.ins_lidar_hand_eye import (
     InsLidarDofRecord,
     InsLidarHandEyeArtifact,
@@ -89,6 +90,7 @@ KITTI_LIMITATIONS: tuple[str, ...] = (
 )
 
 _ROTATION_AXES: tuple[str, str, str] = ("roll", "pitch", "yaw")
+
 
 @dataclass(frozen=True)
 class InsLidarRunOptions:
@@ -285,7 +287,8 @@ def run_kitti_ins_lidar_hand_eye(
             id_prefix=f"{drive.drive_dir.name}/",
             registration_valid=(
                 [item.converged for item in odometry.registrations]
-                if opts.exclude_failed_registrations else None
+                if opts.exclude_failed_registrations
+                else None
             ),
         )
         registrations += list(odometry.registrations)
@@ -326,6 +329,7 @@ def build_ins_lidar_artifact(
     provenance: InsLidarHandEyeProvenance,
     reference_calibration: str | None,
     limitations: Sequence[str],
+    offset_scan: ClockOffsetScanRecord | None = None,
 ) -> InsLidarHandEyeArtifact:
     """Assemble the schema-valid artifact from an evaluation."""
 
@@ -348,6 +352,7 @@ def build_ins_lidar_artifact(
         calibrated_dofs=[item.name for item in evaluation.records if item.status != "unobservable"],
         transform=transform,
         time_offset_s=result.time_offset_s,
+        offset_scan=offset_scan,
         reference_scale=result.reference_scale,
         dofs=list(evaluation.records),
         options={

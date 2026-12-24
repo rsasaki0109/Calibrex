@@ -58,9 +58,11 @@ from calibrex.data.external_camera import frame_interval_s as external_frame_int
 from calibrex.data.ros_cdr import AUTOWARE_VELOCITY_REPORT_TYPES
 from calibrex.data.rosbag2 import require_cdr_connection
 from calibrex.evaluation.edge_preparation_cache import EdgePreparationCache
+from calibrex.solvers.rate_offset_scan import RATE_SCAN_MIN_MARGIN
 
 if TYPE_CHECKING:
     from calibrex.core.camera_lidar_edge import CameraLidarEdgeArtifact
+    from calibrex.core.clock_offset_scan import ClockOffsetScanRecord
     from calibrex.core.lidar_lidar_extrinsic import LidarLidarClockOffsetProbe
     from calibrex.data.livox_ros2 import ScanStore
     from calibrex.evaluation.imu_lidar_rotation import ImuLidarRunOptions
@@ -364,6 +366,88 @@ def time_offset_at_bound(estimate_s: float, bound_s: float) -> bool:
     return abs(estimate_s) >= bound_s - 1e-6
 
 
+RIVAL_ROTATION_LIMIT_DEG = 1.0
+"""Mounting rotations further apart than this make the axes depend on the clock offset."""
+
+
+def beyond_search_s(scan: ClockOffsetScanRecord | None) -> float | None:
+    """The scan's offset when it surely lies outside the estimator's search, else ``None``."""
+
+    if scan is None or scan_is_unclear(scan):
+        return None
+    return scan.time_offset_s if abs(scan.time_offset_s) > scan.search_bound_s + 1e-6 else None
+
+
+def scan_is_unclear(scan: ClockOffsetScanRecord | None) -> bool:
+    """Whether the scan cannot tell an offset inside the search from one outside."""
+
+    return scan is not None and scan.margin < RATE_SCAN_MIN_MARGIN
+
+
+def offset_scan_problem(scan: ClockOffsetScanRecord | None) -> str | None:
+    """Why a pair built on this estimate cannot use it, or ``None`` when it can."""
+
+    if beyond_search_s(scan) is not None:
+        return "its clock offset lies outside the search"
+    if scan_is_unclear(scan):
+        return "the motions do not tell whether its clock offset lies inside the search"
+    return None
+
+
+def with_offset_scan(
+    estimates: Sequence[AxisEstimate], scan: ClockOffsetScanRecord | None
+) -> list[AxisEstimate]:
+    """Leave unjudged the axes that a clock offset beyond the search would move.
+
+    Translations follow the offset (speed x time). Rotations are kept when the mounting is
+    the same at the scan's other offset: a wrong offset does not always turn the estimate.
+    """
+
+    beyond, unclear = beyond_search_s(scan), scan_is_unclear(scan)
+    if scan is None or not (unclear or beyond is not None):
+        return list(estimates)
+    angle = scan.rival_rotation_deg if unclear else (scan.estimate_rotation_deg or 0.0)
+    units = {"m", "deg"} if angle > RIVAL_ROTATION_LIMIT_DEG else {"m"}
+    bound = f"+/-{scan.search_bound_s * 1e3:g} ms search"
+    reason = (
+        f"the motions do not tell whether the clock offset lies inside its {bound}, and one "
+        "outside would move this axis"
+        if unclear
+        else f"the clock offset lies outside its {bound}, which moves this axis"
+    )
+    return [
+        replace(item, estimated=False, unchecked_reason=reason, unchecked_code="unobservable")
+        if item.unit in units and item.estimated
+        else item
+        for item in estimates
+    ]
+
+
+def _without_edge_translations(
+    estimates: Sequence[AxisEstimate], offset_s: float, bound_s: float
+) -> list[AxisEstimate]:
+    """Leave translations unjudged when the clock offset stopped at the edge of its search.
+
+    On a moving vehicle the offset the search could not reach goes into the translation
+    (speed x time), and its std need not cover that.
+    """
+
+    if not time_offset_at_bound(offset_s, bound_s):
+        return list(estimates)
+    return [
+        replace(
+            item,
+            estimated=False,
+            unchecked_reason="the clock offset stopped at the edge of its "
+            f"+/-{bound_s * 1e3:g} ms search; an offset beyond it shifts this axis",
+            unchecked_code="unobservable",
+        )
+        if item.unit == "m" and item.estimated
+        else item
+        for item in estimates
+    ]
+
+
 def time_offset_of(
     records: Sequence[Any],
     estimate_s: float,
@@ -512,8 +596,9 @@ def imu_lidar_run_options(deskew: Literal["gyro", "none"]) -> ImuLidarRunOptions
     from calibrex.solvers.imu_lidar_rotation_solver import RotationOptions
 
     if deskew == "gyro":
-        return ImuLidarRunOptions()
+        return ImuLidarRunOptions(scan_clock_offset=True)
     return ImuLidarRunOptions(
+        scan_clock_offset=True,
         deskew="none",
         rotation_control_deg=RIGID_SCAN_CONTROL_DEG,
         solver=RotationOptions(observable_rotation_std_deg=RIGID_SCAN_OBSERVABLE_ROTATION_STD_DEG),
@@ -781,13 +866,15 @@ def run_imu_lidar(ctx: PairContext) -> EstimatorRun:
         solved=solved,
         policy_status=policy,
         policy_reasons=tuple(reasons),
-        estimates=tuple(estimates),
+        estimates=tuple(with_offset_scan(estimates, rotation.offset_scan)),
         compared=candidate,
         time_offset=time_offset_of(
             rotation.dofs,
             rotation.time_offset_s,
             imu_lidar_run_options(deskew).solver.time_offset_bound_s,
             IMU_LIDAR_TIME_OFFSET_NOTE if deskew == "gyro" else None,
+            beyond_s=beyond_search_s(rotation.offset_scan),
+            unclear=scan_is_unclear(rotation.offset_scan),
         ),
         notes=tuple(notes),
         deskew=deskew,
@@ -1372,6 +1459,9 @@ def run_camera_imu(ctx: PairContext) -> EstimatorRun:
     )
     candidate = ctx.candidate  # T_cam_imu
     run_options = CameraImuRunOptions(frame_stride=stride, max_seconds=ctx.controls.max_duration_s)
+    run_options = replace(
+        run_options, evaluation=replace(run_options.evaluation, scan_clock_offset=True)
+    )
     external = ctx.controls.external_cameras.get(image_topic)
     command = ["calibrex", "check", str(ctx.bag), "camera-imu", image_topic, imu_topics[0]]
 
@@ -1450,10 +1540,14 @@ def run_camera_imu(ctx: PairContext) -> EstimatorRun:
         solved=solved,
         policy_status=artifact.policy_status,
         policy_reasons=tuple(artifact.policy_reasons),
-        estimates=tuple(estimates),
+        estimates=tuple(with_offset_scan(estimates, artifact.offset_scan)),
         compared=candidate,
         time_offset=time_offset_of(
-            artifact.dofs, artifact.time_offset_s, run_options.evaluation.solver.time_offset_bound_s
+            artifact.dofs,
+            artifact.time_offset_s,
+            run_options.evaluation.solver.time_offset_bound_s,
+            beyond_s=beyond_search_s(artifact.offset_scan),
+            unclear=scan_is_unclear(artifact.offset_scan),
         ),
         notes=(
             f"intrinsics: {intrinsics_source}",
@@ -1534,6 +1628,9 @@ def _camera_imu_dependency(ctx: PairContext) -> tuple[EstimatorRun, Any]:
         problems.append("camera-imu produced no rotation estimate")
     if run.policy_status == "fail":
         problems.append("camera-imu failed its own held-out check")
+    offset_problem = offset_scan_problem(getattr(rotation, "offset_scan", None))
+    if offset_problem is not None:
+        problems.append(f"camera-imu cannot be used: {offset_problem}")
     loose = [
         f"{item.name} ({item.std:.2f} deg)"
         for item in run.estimates
@@ -2080,6 +2177,7 @@ def run_ins_lidar(ctx: PairContext) -> EstimatorRun:
         load_ins_lidar_hand_eye,
     )
     from calibrex.core.provenance import git_commit
+    from calibrex.evaluation.clock_offset_scan import scan_trajectory_offset
     from calibrex.evaluation.ins_lidar_hand_eye import (
         InsLidarRunOptions,
         _odometry_summary,
@@ -2145,6 +2243,14 @@ def run_ins_lidar(ctx: PairContext) -> EstimatorRun:
                 "rotation axis cannot be observed without a prior.",
                 *_segment_note(track),
             ],
+            offset_scan=scan_trajectory_offset(
+                reference,
+                motions,
+                options.solver.time_offset_bound_s,
+                None
+                if evaluation.result.transform is None
+                else evaluation.result.transform[:3, :3],
+            ),
         )
 
     artifact, cached = cached_artifact(
@@ -2174,21 +2280,8 @@ def run_ins_lidar(ctx: PairContext) -> EstimatorRun:
             candidate[:3, 3],
             transform.translation_m,
         )
-        if time_offset_at_bound(artifact.time_offset_s or 0.0, bound_s):
-            # On a moving vehicle the offset the search could not reach goes into the
-            # translation (speed x time), and its std need not cover that.
-            estimates = [
-                replace(
-                    item,
-                    estimated=False,
-                    unchecked_reason="the clock offset stopped at the edge of its "
-                    f"+/-{bound_s * 1e3:g} ms search; an offset beyond it shifts this axis",
-                    unchecked_code="unobservable",
-                )
-                if item.unit == "m" and item.estimated
-                else item
-                for item in estimates
-            ]
+        estimates = _without_edge_translations(estimates, artifact.time_offset_s or 0.0, bound_s)
+        estimates = with_offset_scan(estimates, artifact.offset_scan)
     else:
         estimates = [
             _unestimated(item)
@@ -2202,7 +2295,13 @@ def run_ins_lidar(ctx: PairContext) -> EstimatorRun:
         estimates=estimates,
         compared=candidate,
         solved=solved,
-        time_offset=time_offset_of(artifact.dofs, artifact.time_offset_s or 0.0, bound_s),
+        time_offset=time_offset_of(
+            artifact.dofs,
+            artifact.time_offset_s or 0.0,
+            bound_s,
+            beyond_s=beyond_search_s(artifact.offset_scan),
+            unclear=scan_is_unclear(artifact.offset_scan),
+        ),
         notes=(
             f"INS pose from {ins_topic}, LiDAR odometry on {lidar_topic} ({_RIGID_SWEEP_NOTE})",
             "an axis constrained only by a prior or by nothing is listed as unchecked",
@@ -2591,6 +2690,9 @@ def run_gnss_lidar(ctx: PairContext) -> EstimatorRun:
                 else replace(item, floor=GNSS_LIDAR_RIGID_TRANSLATION_FLOOR_M)
                 for item in estimates
             ]
+        estimates = _without_edge_translations(
+            estimates, artifact.time_offset_s, run_options.solver.time_offset_bound_s
+        )
     segments = artifact.segments
     return EstimatorRun(
         estimator=artifact.method,
@@ -2685,6 +2787,9 @@ def run_gnss_imu(ctx: PairContext) -> EstimatorRun:
         or imu_run.policy_status == "fail"
     ):
         problems.append("imu-lidar has no usable rotation")
+    offset_problem = offset_scan_problem(getattr(rotation, "offset_scan", None))
+    if offset_problem is not None:
+        problems.append(f"imu-lidar cannot be used: {offset_problem}")
     if (
         translation is None
         or getattr(translation, "translation_m", None) is None

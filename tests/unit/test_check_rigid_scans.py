@@ -261,15 +261,19 @@ def test_rigid_mode_relaxes_only_the_rotation_observability_threshold() -> None:
         imu_lidar_run_options,
     )
 
-    assert imu_lidar_run_options("gyro") == ImuLidarRunOptions()  # default path untouched
+    # check adds only the wide clock-offset scan, which does not change the estimate
+    default = ImuLidarRunOptions(scan_clock_offset=True)
+    assert imu_lidar_run_options("gyro") == default
     rigid = imu_lidar_run_options("none")
-    default = ImuLidarRunOptions()
     assert rigid.deskew == "none"
     assert rigid.rotation_control_deg == RIGID_SCAN_ROTATION_FLOOR_DEG
     assert rigid.solver.observable_rotation_std_deg == RIGID_SCAN_OBSERVABLE_ROTATION_STD_DEG
-    assert pytest.approx(
-        default.solver.observable_rotation_std_deg * RIGID_SCAN_ROTATION_FLOOR_DEG / 0.5
-    ) == RIGID_SCAN_OBSERVABLE_ROTATION_STD_DEG
+    assert (
+        pytest.approx(
+            default.solver.observable_rotation_std_deg * RIGID_SCAN_ROTATION_FLOOR_DEG / 0.5
+        )
+        == RIGID_SCAN_OBSERVABLE_ROTATION_STD_DEG
+    )
     same = dataclasses.replace(
         rigid,
         deskew="gyro",

@@ -42,6 +42,7 @@ from calibrex.evaluation.clock_alignment import (
     ClockAlignmentOptions,
     align_camera_clock,
 )
+from calibrex.evaluation.clock_offset_scan import scan_gyro_offset
 from calibrex.evaluation.imu_lidar_rotation import (
     ImuLidarRunOptions,
     evaluate_imu_lidar_rotation,
@@ -233,8 +234,9 @@ def _camera_imu_artifact(
     opts = options
     if len(windows) < 3:
         raise ValueError(f"camera tracking produced {len(windows)} windows; at least 3 are needed")
+    gyro = GyroSeries(imu.times_s, imu.gyro_rps)
     evaluation = evaluate_imu_lidar_rotation(
-        GyroSeries(imu.times_s, imu.gyro_rps),
+        gyro,
         windows,
         opts.evaluation,
         reference_rotation=reference_rotation,
@@ -288,6 +290,11 @@ def _camera_imu_artifact(
         },
         limitations=list(CAMERA_LIMITATIONS),
         sensor_modality="camera",
+        offset_scan=scan_gyro_offset(
+            gyro, windows, opts.evaluation.solver, evaluation.result.rotation
+        )
+        if opts.evaluation.scan_clock_offset
+        else None,
     )
 
 

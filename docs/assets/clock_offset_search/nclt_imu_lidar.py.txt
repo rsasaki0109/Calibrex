@@ -1,0 +1,31 @@
+"""Post hoc on spent NCLT sessions: LiDAR odometry against the MS25 gyro, gyro stamps moved by known amounts."""
+import json,sys,tarfile,io,math
+from pathlib import Path
+import numpy as np
+R=Path("/home/user/Calibrex"); sys.path[:0]=[str(R/"src")]
+from scipy.spatial.transform import Rotation as Ro
+from calibrex.evaluation.clock_offset_scan import scan_gyro_offset,scan_trajectory_offset
+from calibrex.solvers.gnss_lever_arm_solver import OdometryWindow
+from calibrex.solvers.imu_lidar_rotation_solver import GyroSeries,ImuLidarRotationSolver,RotationOptions,rate_intervals
+from calibrex.solvers.trajectory_hand_eye_solver import ReferenceTrajectory,SensorMotion,TrajectoryHandEyeSolver,TrajectoryHandEyeOptions
+s=sys.argv[1]; S=Path(__file__).parent; z=np.load(S/"tracks"/f"{s}.npz"); t0=float(z["times"][0])
+with tarfile.open(S/f"{s}_sen.tar.gz") as a: r=np.loadtxt(io.TextIOWrapper(a.extractfile(f"{s}/ms25.csv")),delimiter=",")
+r=r[np.argsort(r[:,0],kind="stable")]; t=r[:,0]*1e-6; k=np.r_[True,np.diff(t)>0]&(t>t0-5)&(t<t0+1830); t,w=t[k]-t0,r[k][:,7:10]
+W=[]
+for a,b in z["segments"]:
+    T,P=z["times"][a:b]-t0,z["poses"][a:b]
+    for q in range(int(T[-1]//10)+1):
+        i=np.flatnonzero((T>=q*10)&(T<q*10+10))
+        if len(i)>5: W.append(OdometryWindow(f"{a}-{q}",a*1000+q,T[i],P[i]))
+o=RotationOptions(observable_rotation_std_deg=.3); rows=[]; full=ImuLidarRotationSolver().solve(GyroSeries(t,w),rate_intervals(W,GyroSeries(t,w),o),o); base=full.time_offset_s
+print(s,"full offset ms",round(base*1e3,1),"rpy",np.round(Ro.from_matrix(full.rotation).as_euler("xyz",degrees=True),2),flush=True)
+for L in(300,60):
+    for k in range(1800//L):
+        ws=[x for x in W if x.times_s[0]>=k*L-.5 and x.times_s[-1]<=(k+1)*L+.5]
+        if len(ws)<3: continue
+        for d in(0.,-.8,-.5,-.3,-.2,-.06,.04,.2,.3,.5,.8):
+            G=GyroSeries(t+d,w); iv=rate_intervals(ws,G,o)
+            if len(iv)<20: continue
+            f=ImuLidarRotationSolver().solve(G,iv,o); c=scan_gyro_offset(G,ws,o,f.rotation)
+            rows.append(dict(session=s,window_s=L,k=k,true_s=round(base+d,4),offset_s=round(f.time_offset_s,4),status=f.dof("time_offset").status,rotation_error_deg=round(math.degrees(Ro.from_matrix(f.rotation@full.rotation.T).magnitude()),3),rotation_std_deg=[round(math.degrees(x.std),3) for x in f.dofs[:3]],scan=None if c is None else {q:round(v,3) for q,v in c.model_dump().items() if v is not None}))
+json.dump(rows,open(S/f"imu_{s}.json","w"))

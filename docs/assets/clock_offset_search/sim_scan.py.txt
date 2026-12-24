@@ -1,0 +1,18 @@
+import sys,json,math,numpy as np
+src=open(__file__.replace("after","sim")).read().split("def run(")[0]; exec(src)
+from calibrex.evaluation.clock_offset_scan import scan_gyro_offset,scan_trajectory_offset
+from calibrex.check.estimators import beyond_search_s,scan_is_unclear
+k,seed=sys.argv[1],int(sys.argv[2]); rng=np.random.default_rng(seed); w,q,p=traj(k,rng); sl=Slerp(g,q)
+X=Ro.from_euler("zyx",[rng.uniform(-3,3),rng.uniform(-.4,.4),rng.choice([0,np.pi])+rng.uniform(-.2,.2)]).as_matrix()
+ts=np.arange(0,T,.1); P=np.tile(np.eye(4),(len(ts),1,1)); P[:,:3,:3]=sl(ts).as_matrix()@X@Ro.from_rotvec(rng.normal(0,math.radians(.05),(len(ts),3))).as_matrix()
+win=[OdometryWindow(str(j),j,ts[j*100:j*100+100],P[j*100:j*100+100]) for j in range(6)]
+gy=w+rng.normal(0,.005,w.shape)+[.01,-.005,.003]
+mot=[SensorMotion(str(i),i//100,ts[i],ts[i+5],np.linalg.inv(P[i])@P[i+5]) for i in range(0,len(ts)-5,2)]
+rt=np.arange(-2.5,T+2.5,.02); RP=np.tile(np.eye(4),(len(rt),1,1)); RP[:,:3,:3]=(sl(rt)*Ro.from_rotvec(rng.normal(0,2e-4,(len(rt),3)))).as_matrix()
+out=[]
+for d in(-1.2,-.8,-.5,-.35,-.25,-.15,-.12,-.08,-.05,0.,.05,.08,.12,.15,.25,.35,.5,.8,1.2):
+    G=GyroSeries(g+d,gy); o=RotationOptions(); r=ImuLidarRotationSolver().solve(G,rate_intervals(win,G,o),o)
+    ref=ReferenceTrajectory(rt+d,RP)
+    for pair,b,c in(("gyro",.1,scan_gyro_offset(G,win,o,r.rotation)),("trajectory",.2,scan_trajectory_offset(ref,mot,.2,X))):
+        out.append(dict(kind=k,seed=seed,pair=pair,true_s=d,bound_s=b,solver_status=r.dof("time_offset").status if pair=="gyro" else None,verdict="no scan" if c is None else "unclear" if scan_is_unclear(c) else "beyond" if beyond_search_s(c) is not None else "inside",scan=None if c is None else c.time_offset_s))
+json.dump(out,open(f"after_{k}_{seed}.json","w"))
