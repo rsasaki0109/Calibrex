@@ -1,6 +1,7 @@
 # Clock offsets beyond the search
 
-*Post hoc*, on simulations and on spent NCLT, TUM-VI, FAST-LIVO and KITTI recordings. No audit verdict changes.
+*Post hoc*, on simulations and on spent NCLT, TUM-VI, FAST-LIVO, KITTI, RTK-SLAM, Hilti and
+GrandTour recordings. No audit verdict changes.
 
 The rotation estimators search the clock offset within ±100 ms (`imu-lidar`, `camera-imu`) or
 ±200 ms (`ins-lidar`, `gnss-lidar`) of zero. This page asks what happens when the true offset
@@ -35,7 +36,8 @@ known shift.
   and 23 with 0.7.2; 6/93 on 30 s of TUM-VI, against 8.
 
 **Beyond ±1 s** the scan alone can pick a wrong offset, and the fit would now judge the mounting
-there. Two checks stop this, both set on the data of this section, so not tested on other data:
+there. Two checks stop this, both set on the data of this section and tested below on a
+[walking robot](#a-walking-robot-the-two-checks-on-other-data):
 
 - a coarser scan as far as ±5 s, where the recording is long enough;
 - a far offset must explain half of the motion. On NCLT and TUM-VI the true one explained 62% or
@@ -44,6 +46,35 @@ there. Two checks stop this, both set on the data of this section, so not tested
 With both, no shift of 1.15-9 s on NCLT or TUM-VI was taken for another offset. In simulation
 (1.05-4 s, five motions) one run of 210 was: a motion that only repeats, 3 s off. Walking 9 s off
 is still missed too, for its steps repeat.
+
+### A walking robot: the two checks on other data
+
+A gait repeats, so a wrong offset can fit well. This runs the scan alone on five spent GrandTour
+missions of a walking quadruped (172-407 s), whole and in pieces of 60 and 30 s. The STIM320 gyro
+is moved by up to 20 s against two sensors: odometry from the Hesai LiDAR, and the gyro in the
+Livox, integrated to 10 Hz poses.
+
+| True offset beyond ±1 s: a wrong offset is taken | Hesai odometry | Livox gyro |
+| --- | ---: | ---: |
+| ±1 s scan without the two checks | 60/905 | 93/991 |
+| with the ±5 s scan only | 3/905 | 2/991 |
+| with the explained share only | 0/905 | 0/991 |
+| **both, as `check` runs it** | **0/905** | **0/991** |
+
+| True offset 0.09-0.8 s | Hesai odometry | Livox gyro |
+| --- | ---: | ---: |
+| sure, at the right offset | 179/252 | 265/276 |
+| sure, at a wrong offset | 0/252 | 0/276 |
+| right offset, left unjudged for its share alone | 46/252 | 4/276 |
+
+- **No wrong offset was taken.** The largest share of a wrong one that the ±1 s scan was sure of is
+  47%, close to the limit of 50%, so the limit should not be lowered.
+- **The price is recordings left unjudged.** The odometry of a walking robot is noisy: the true
+  offset explained as little as 36% of the motion on a whole mission, and less on some pieces, against
+  62% or more on NCLT and TUM-VI. With LiDAR odometry, 73 of 252 moved runs stay unjudged. The limit
+  applies to far offsets only, so sensors that share a clock are not affected by it.
+- Runs of one piece at different shifts share its data, so there are far fewer independent cases
+  than runs. The scan was run without the estimator and the held-out checks that follow it.
 
 ### Whole `check` runs on moved recordings
 
@@ -180,4 +211,5 @@ Records: [NCLT and simulations](../assets/clock_offset_search/results.json),
 [TUM-VI](../assets/clock_offset_search/tumvi_camera_imu.json),
 [after 0.7.2](../assets/clock_offset_search/centred_results.json),
 [whole `check` runs](../assets/clock_offset_search/check_moved_recordings.json),
-[the lever arm](../assets/clock_offset_search/check_moved_lever_arm.json); the scripts are beside them.
+[the lever arm](../assets/clock_offset_search/check_moved_lever_arm.json),
+[the walking robot](../assets/clock_offset_search/gait_results.json); the scripts are beside them.

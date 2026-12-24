@@ -1,0 +1,12 @@
+"""Hesai scan odometry (constant-velocity sweep correction, as check's first pass) of one GrandTour mission."""
+import sys,time,numpy as np
+from pathlib import Path
+from calibrex.check.estimators import detect_point_time,imu_lidar_run_options
+from calibrex.data.livox_ros2 import LivoxStreamProfile
+from calibrex.evaluation.imu_lidar_rotation import _iter_scans,collect_odometry_windows
+m=sys.argv[1]; bag=Path(__file__).parent.parent/"gt"/m/"bag"; tp="/hesai_points"; pt=detect_point_time(bag,tp); t=time.time()
+prof=LivoxStreamProfile(name="hesai",point_topic=tp,imu_topic="",point_time_field=pt[0],point_time_encoding=pt[1],acceleration_unit="mps2")
+seg=collect_odometry_windows(_iter_scans(bag,prof,float(sys.argv[2]),None),imu_lidar_run_options("gyro").windowing,covers=lambda s:True)
+W=seg.windows
+np.savez(Path(__file__).parent/"trk"/f"{m}.npz",times=np.concatenate([w.times_s for w in W]),poses=np.concatenate([w.poses for w in W]),window=np.concatenate([[i]*len(w.times_s) for i,w in enumerate(W)]),block=[w.block for w in W],name=[w.window_id for w in W])
+print(m,pt,len(W),"windows",sum(len(w.times_s) for w in W),"scans",round(time.time()-t),"s",flush=True)
