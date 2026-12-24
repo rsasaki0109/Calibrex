@@ -1,0 +1,34 @@
+"""Post hoc on spent NCLT sessions: LiDAR odometry against the 100 Hz odometry pose (stand-in for an INS), pose stamps moved by known amounts."""
+import json,sys,tarfile,io,math
+from pathlib import Path
+import numpy as np
+from dataclasses import replace
+R=Path("/home/user/Calibrex"); sys.path[:0]=[str(R/"src")]
+from scipy.spatial.transform import Rotation as Ro
+from calibrex.evaluation.clock_offset_scan import scan_is_sure,scan_trajectory_offset
+from calibrex.solvers.gnss_lever_arm_solver import OdometryWindow
+from calibrex.solvers.imu_lidar_rotation_solver import GyroSeries,ImuLidarRotationSolver,RotationOptions,rate_intervals
+from calibrex.solvers.trajectory_hand_eye_solver import ReferenceTrajectory,SensorMotion,TrajectoryHandEyeSolver,TrajectoryHandEyeOptions
+s=sys.argv[1]; S=Path(__file__).parent; z=np.load(S/"tracks"/f"{s}.npz"); t0=float(z["times"][0])
+with tarfile.open(S/f"{s}_sen.tar.gz") as a: r=np.loadtxt(io.TextIOWrapper(a.extractfile(f"{s}/odometry_mu_100hz.csv")),delimiter=",")
+r=r[np.isfinite(r).all(1)]; r=r[np.argsort(r[:,0],kind="stable")]; t=r[:,0]*1e-6; k=np.r_[True,np.diff(t)>0]&(t>t0-5)&(t<t0+1830); t,r=t[k]-t0,r[k]
+Q=np.tile(np.eye(4),(len(t),1,1)); Q[:,:3,3]=r[:,1:4]; Q[:,:3,:3]=Ro.from_euler("xyz",r[:,4:7]).as_matrix()
+M=[]
+for a,b in z["segments"]:
+    T,P=z["times"][a:b]-t0,z["poses"][a:b]
+    for n in(5,10,20):
+        for i in range(0,len(T)-n,n):
+            if T[i]//10==T[i+n]//10: M.append(SensorMotion(f"{a}-{n}-{i}",int(T[i]//10),T[i],T[i+n],np.linalg.inv(P[i])@P[i+n]))
+o=TrajectoryHandEyeOptions(); rows=[]
+def fit(d,m):
+    ref=ReferenceTrajectory(t+d,Q); c=scan_trajectory_offset(ref,m,o.time_offset_bound_s); h=0. if c is None else c.centre_s; f=TrajectoryHandEyeSolver().solve(ref.rebased(h),m,o); return c and c.against(f.transform[:3,:3]),replace(f,time_offset_s=f.time_offset_s+h)
+for k in (0,3):
+    m=[x for x in M if x.start_s>=k*300 and x.end_s<=(k+1)*300]
+    if len(m)<50: continue
+    full=fit(0.,m)[1]; base=full.time_offset_s
+    print(s,k,len(m),'offset ms',round(base*1e3,1),flush=True)
+    for d in(0.,-.8,-.4,-.21,-.1,.1,.19,.4,.8):
+        c,f=fit(d,m)
+        if f.transform is None: continue
+        rows.append(dict(session=s,window_s=300,k=k,true_s=round(base+d,4),offset_s=round(f.time_offset_s,4),status=f.dof("time_offset").status,rotation_error_deg=round(math.degrees(Ro.from_matrix(f.transform[:3,:3]@full.transform[:3,:3].T).magnitude()),3),rotation_std_deg=[round(math.degrees(x.std_total),3) for x in f.dofs[:3]],translation_m=[round(float(x),3) for x in f.transform[:3,3]],reference_translation_m=[round(float(x),3) for x in full.transform[:3,3]],translation_status=[f.dof(n).status for n in "xyz"],sure=c is not None and scan_is_sure(c),scan=None if c is None else {q:round(v,3) for q,v in c.model_dump().items() if v is not None}))
+json.dump(rows,open(S/f"now_ins_{s}.json","w"))

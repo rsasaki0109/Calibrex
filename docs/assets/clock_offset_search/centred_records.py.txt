@@ -1,0 +1,34 @@
+import json,glob,shutil,subprocess
+from pathlib import Path
+S=Path("/tmp/claude-0/s/405852309679/scratchpad"); O=Path("/home/user/Calibrex/docs/assets/clock_offset_search")
+load=lambda p:[r for f in sorted(glob.glob(str(S/p))) for r in json.load(open(f))]
+def table(rows,b):
+    t={}
+    for r in rows:
+        x=abs(r["true_s"]); z="beyond_1s" if x>1 else "near_edge" if abs(x-b)<=.0101 else "inside" if x<b else "outside"
+        c=t.setdefault(z,dict(runs=0,cannot_tell=0,offset_estimated=0,estimated_over_20ms_off=0,max_offset_error_ms=0.)); e=abs(r["offset_s"]-r["true_s"])*1e3; ok=r["sure"] and r["status"]=="estimated"
+        c["runs"]+=1; c["cannot_tell"]+=not r["sure"]; c["offset_estimated"]+=ok; c["estimated_over_20ms_off"]+=ok and e>20
+        if ok: c["max_offset_error_ms"]=max(c["max_offset_error_ms"],round(e,1))
+    return t
+I=load("nclt/now_imu_*.json"); N=load("nclt/now_ins_*.json"); T=load("cam/now_cam_*.json"); X=load("far/now_*_?.json"); E=load("centre/v1/expl_*.json"); F=load("centre/expl_*.json")
+kinds=("robot","handheld","walk","car","periodic")
+doc=dict(kind="post hoc on spent sessions and simulations; no audit verdict changes",dataset="NCLT (Open Database License), TUM-VI (CC BY 4.0), simulations; the tracks are those of results.json and tumvi_camera_imu.json",
+ git_commit=subprocess.check_output(["git","-C","/home/user/Calibrex","rev-parse","HEAD"],text=True).strip(),
+ method="the fit searches around the offset of the wide scan; the shifts of the stamps include those of results.json",
+ true_s="the unshifted estimate of the same data plus the known shift; simulations: the true offset",near_edge="true offset within 10 ms of the edge of the search around zero",
+ summary=dict(nclt_imu_lidar={str(L):table([r for r in I if r["window_s"]==L],.1) for L in(300,60)},nclt_ins_lidar=table(N,.2),tumvi_camera_imu={str(L):table([r for r in T if r["window_s"]==L],.1) for L in("all",60,30)},
+  simulated={p:{k:table([r for r in X if r["pair"]==p and r["kind"]==k],b) for k in kinds} for p,b in(("imu-lidar",.1),("ins-lidar",.2))}),
+ explained_share_columns=["data","name","window_s","k","true_s","scan_offset_s","margin","sure_within_1s","explained_share"],
+ explained_share_note="the +/-1 s scan alone, before the +/-5 s scan and the limit on the share were added: they were set from these rows; far_shifts_with_both_checks has the same columns with both in place")
+def flat(r):
+    c=r.pop("scan",None) if isinstance(r.get("scan"),dict) else r.pop("scan",None)
+    return {**r,**({"scan_"+k if k in("time_offset_s","margin") else k:v for k,v in c.items() if k!="search_bound_s"} if c else {})}
+text=json.dumps(doc,indent=1)[:-2]
+for n,R in(("nclt_imu_lidar",I),("nclt_ins_lidar",N),("tumvi_camera_imu",T),("simulated",X)):
+    R=[flat(dict(r)) for r in R]; cols=list(dict.fromkeys(k for r in R for k in r))
+    text+=f',\n "{n}_columns": {json.dumps(cols)},\n "{n}": [\n'+",\n".join("  "+json.dumps([r.get(c) for c in cols]) for r in R)+"\n ]"
+text+=',\n "far_shifts_with_both_checks": [\n'+",\n".join("  "+json.dumps(r) for r in F)+"\n ]"
+text+=',\n "explained_share": [\n'+",\n".join("  "+json.dumps(r) for r in E)+"\n ]"
+json.loads(text+"}"); (O/"centred_results.json").write_text(text+"\n}\n")
+for a,b in(("nclt/imu_now.py","centred_nclt_imu_lidar"),("nclt/ins_now.py","centred_nclt_ins_lidar"),("cam/cam_now.py","centred_tumvi_camera_imu"),("far/now.py","centred_simulations"),("centre/expl.py","centred_explained_share"),("centre/records_now.py","centred_records")): shutil.copy(S/a,O/(b+".py.txt"))
+print(json.dumps(doc["summary"])); print((O/"centred_results.json").stat().st_size)
