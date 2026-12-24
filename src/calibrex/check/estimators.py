@@ -50,6 +50,7 @@ from calibrex.core.calibration_check import (
     CheckTopicRecord,
 )
 from calibrex.core.progress import emit_stage, following_passes
+from calibrex.data.acceleration_unit import acceleration_unit_problem
 from calibrex.data.external_camera import (
     ExternalCameraSource,
     iter_external_gray,
@@ -69,7 +70,7 @@ if TYPE_CHECKING:
     from calibrex.core.camera_lidar_edge import CameraLidarEdgeArtifact
     from calibrex.core.clock_offset_scan import ClockOffsetScanRecord
     from calibrex.core.lidar_lidar_extrinsic import LidarLidarClockOffsetProbe
-    from calibrex.data.livox_ros2 import ScanStore
+    from calibrex.data.livox_ros2 import ImuSamples, ScanStore
     from calibrex.evaluation.imu_lidar_rotation import ImuLidarRunOptions
     from calibrex.evaluation.visual_rotation import CameraModel
     from calibrex.visualization.camera_lidar_check_overlay import OverlayImage
@@ -87,6 +88,7 @@ POINT_TIME_FIELD_CANDIDATES: tuple[str, ...] = (
     "time_offset",
     "relative_time",
 )
+_XYZ: tuple[CheckAxisName, ...] = ("x", "y", "z")
 POINTCLOUD2_TYPE = "sensor_msgs/msg/PointCloud2"
 IMAGE_TYPE = "sensor_msgs/msg/Image"
 COMPRESSED_IMAGE_TYPE = "sensor_msgs/msg/CompressedImage"
@@ -704,8 +706,8 @@ def _require_lidar_topic(ctx: PairContext, topics: Sequence[str]) -> str:
 # ----------------------------------------------------------------- imu-lidar
 
 
-def _require_gyro_rate(ctx: PairContext, imu_topic: str) -> None:
-    """Skip imu-lidar when the IMU is too slow for the estimator's gyro coverage rule."""
+def _require_gyro_rate(ctx: PairContext, imu_topic: str) -> ImuSamples:
+    """The IMU samples; skips imu-lidar when they are too slow for the gyro coverage rule."""
 
     from calibrex.data.livox_ros2 import LivoxStreamProfile, load_livox_imu
     from calibrex.solvers.imu_lidar_rotation_solver import MAX_GYRO_GAP_S
@@ -721,7 +723,7 @@ def _require_gyro_rate(ctx: PairContext, imu_topic: str) -> None:
     store = ctx.controls.scan_store
     samples = store.imu(ctx.bag, profile) if store is not None else load_livox_imu(ctx.bag, profile)
     if len(samples.times_s) < 2:
-        return
+        return samples
     interval = float(np.median(np.diff(samples.times_s)))
     if interval > MAX_GYRO_GAP_S:
         raise CheckSkipError(
@@ -732,6 +734,7 @@ def _require_gyro_rate(ctx: PairContext, imu_topic: str) -> None:
             f"ms (>= {1.0 / MAX_GYRO_GAP_S:.0f} Hz), so a slower IMU covers no interval "
             "(KITTI's OXTS unit is 10 Hz)",
         )
+    return samples
 
 
 def run_imu_lidar(ctx: PairContext) -> EstimatorRun:
@@ -755,7 +758,10 @@ def run_imu_lidar(ctx: PairContext) -> EstimatorRun:
     if not imu_topics:
         raise CheckSkipError("missing_topic", "no IMU topic for the pair")
     imu_topic = imu_topics[0]
-    _require_gyro_rate(ctx, imu_topic)
+    unit_problem = acceleration_unit_problem(
+        _require_gyro_rate(ctx, imu_topic), ctx.controls.acceleration_unit, imu_topic
+    )
+    lever_arm = ctx.controls.imu_lidar_translation and unit_problem is None
     deskew, point_time = select_imu_lidar_deskew(
         ctx.bag, lidar_topic, ctx.controls.imu_lidar_deskew
     )
@@ -784,7 +790,7 @@ def run_imu_lidar(ctx: PairContext) -> EstimatorRun:
         "options": imu_lidar_run_options(deskew),
     }
     # the lever-arm pass follows the rotation passes (display only)
-    with following_passes(1 if ctx.controls.imu_lidar_translation else 0):
+    with following_passes(1 if lever_arm else 0):
         rotation, rotation_cached = cached_artifact(
             ctx.controls.cache,
             ctx.controls.bag_sha256,
@@ -836,7 +842,7 @@ def run_imu_lidar(ctx: PairContext) -> EstimatorRun:
         estimates = [_unestimated(item) for item in estimates]
     policy = rotation.policy_status
     reasons = list(rotation.policy_reasons)
-    if ctx.controls.imu_lidar_translation and solved:
+    if lever_arm and solved:
         ctx.controls.progress("imu-lidar: lever arm (translation) pass")
         # The lever arm is solved from the rotation estimate (not the candidate),
         # so its key is the rotation's key plus the translation options.
@@ -887,6 +893,12 @@ def run_imu_lidar(ctx: PairContext) -> EstimatorRun:
                     _unestimated(item, reason) for item in translation_estimates
                 ]
             estimates += translation_estimates
+    elif ctx.controls.imu_lidar_translation and unit_problem is not None:
+        # the rotation and the clock offset come from the gyro alone, so they stand
+        notes.append(f"translation not estimated: {unit_problem}")
+        estimates += [
+            AxisEstimate(name, "m", 0.0, 0.0, False, unit_problem, "no_estimate") for name in _XYZ
+        ]
     elif ctx.controls.imu_lidar_translation:
         notes.append("translation not estimated: the rotation was not solved")
     return EstimatorRun(
@@ -3646,6 +3658,7 @@ def run_radar_imu(ctx: PairContext) -> EstimatorRun:
     """``T_radar_imu`` rotation from the radar's Doppler ego velocity against the IMU."""
 
     from calibrex.core.imu_lidar_rotation import load_imu_lidar_rotation
+    from calibrex.data.ros2_camera_imu import load_ros2_imu
     from calibrex.evaluation.imu_lidar_rotation import rebase_rotation_reference
     from calibrex.evaluation.radar_imu_rotation import RadarImuOptions, run_radar_imu_rotation
 
@@ -3655,6 +3668,14 @@ def run_radar_imu(ctx: PairContext) -> EstimatorRun:
         raise CheckSkipError("missing_topic", "the pair needs a radar topic and an IMU topic")
     radar_topic, imu_topic = radar_topics[0], imu_topics[0]
     ctx.controls.progress(f"radar-imu: {radar_topic} + {imu_topic}")
+    unit = ctx.controls.acceleration_unit
+    try:
+        imu = load_ros2_imu(ctx.bag, imu_topic, acceleration_unit=unit)
+    except ValueError as exc:
+        raise CheckInconclusiveError("estimator_failed", str(exc)) from exc
+    unit_problem = acceleration_unit_problem(imu, unit, imu_topic)
+    if unit_problem is not None:
+        raise CheckInconclusiveError("estimator_failed", unit_problem)
     candidate = ctx.candidate  # T_radar_imu
     options = RadarImuOptions()
     command = ["calibrex", "check", str(ctx.bag), "radar-imu", radar_topic, imu_topic]
