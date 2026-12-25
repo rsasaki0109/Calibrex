@@ -1,0 +1,31 @@
+"""Iterate gyro-deskew passes. argv: name mode(plain|and) passes seconds   name: GrandTour mission | bag path;lidar;imu"""
+import sys,json,sqlite3,time,numpy as np
+from dataclasses import replace
+from pathlib import Path
+from scipy.spatial.transform import Rotation as Ro
+from calibrex.check.estimators import detect_point_time,imu_lidar_run_options
+from calibrex.data.livox_ros2 import LivoxStreamProfile,load_livox_imu,iter_livox_points
+from calibrex.evaluation.imu_lidar_rotation import collect_odometry_windows,evaluate_imu_lidar_rotation,scan_gyro_offset
+from calibrex.solvers.imu_lidar_rotation_solver import GyroSeries,gyro_rotation_model
+S=Path(__file__).parent.parent; n,mode,N,sec=sys.argv[1],sys.argv[2],int(sys.argv[3]),float(sys.argv[4]); gt=n.startswith("2024-"); T=time.time()
+bag,lt,it=(S/"gt"/n/"bag","/hesai_points",None) if gt else n.split(";"); bag=Path(bag); pt=detect_point_time(bag,lt)
+P=LivoxStreamProfile(name="x",point_topic=lt,imu_topic=it or "",point_time_field=pt[0],point_time_encoding=pt[1],acceleration_unit="mps2")
+if gt: g=np.load(S/"gait/trk"/f"{n}_stim320_imu.npz"); t,w=g["t"],g["w"]
+else: s=load_livox_imu(bag,P); t,w=s.times_s,s.gyro_rps
+G=GyroSeries(t,w); o=imu_lidar_run_options("gyro"); M=o.coverage_margin_s
+def collect(m): return collect_odometry_windows(iter_livox_points(bag,P,max_seconds=sec),o.windowing,covers=lambda x:G.covers(x-M,x+M),rotation_model=m).windows
+rows=[]
+def ev(W,used):
+    e=evaluate_imu_lidar_rotation(G,W,o,reference_rotation=None); r=e.result; std={x.name:x.std_reported for x in e.records}
+    rows.append(dict(rpy=Ro.from_matrix(r.rotation).as_euler("xyz",degrees=True).round(4).tolist(),quat=Ro.from_matrix(r.rotation).as_quat().tolist(),dt=r.time_offset_s,std=[round(std[a],4) for a in("roll","pitch","yaw")],st=[x.status for x in e.records][:3],hold=e.holdout_median_rps,policy=e.policy_status,used=used,s=round(time.time()-T)))
+    json.dump(dict(name=n,mode=mode,seconds=sec,rows=rows),open(Path(__file__).parent/"out"/f"{bag.parent.name if gt else bag.name}_{mode}.json","w")); print(bag.parent.name if gt else bag.name,mode,len(rows),rows[-1]["rpy"],rows[-1]["std"],round(r.time_offset_s*1e3,2),rows[-1]["s"],flush=True); return r
+r=ev(collect(None),None); x=np.r_[np.zeros(3),r.time_offset_s]; R0=r.rotation; X=[];F=[]  # state: rotvec from R0, dt
+bias=r.gyro_bias_rps
+for k in range(N):
+    R=R0@Ro.from_rotvec(x[:3]).as_matrix(); r=ev(collect(gyro_rotation_model(G,R,bias,float(x[3]))),Ro.from_matrix(R).as_euler("xyz",degrees=True).round(4).tolist())
+    f=np.r_[Ro.from_matrix(R0.T@r.rotation).as_rotvec(),r.time_offset_s]; bias=r.gyro_bias_rps; X.append(x);F.append(f); res=f-x
+    if np.degrees(np.abs(res[:3])).max()<.01: break
+    nx=f
+    if mode=="and" and len(X)>1:
+        d=(F[-1]-X[-1])-(F[-2]-X[-2]); a=float(d[:3]@res[:3]/max(d[:3]@d[:3],1e-18)); a=np.clip(a,-4.,.9); nx=f-a*(F[-1]-F[-2])
+    x=nx

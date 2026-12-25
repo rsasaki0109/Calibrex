@@ -68,6 +68,7 @@ Reported std is the larger of the analytic and the 8-group block jackknife value
   16.3 mm. The extrinsic moves by at most 0.02 deg and 1 cm (y).
 - **Against the dataset tf.** The tf differs by about 0.5 / 0.9 / 0.4 deg and
   −25 / −26 / +22 cm. The held-out chi-square rejects it by 1.5 million.
+  The [IMU-LiDAR rotation](grand_tour_imu_lidar.md) differs from the tf in a consistent way.
 
 ### Hesai → Velodyne VLP-16 (control)
 
