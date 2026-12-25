@@ -1,0 +1,34 @@
+"""Rotation between the CPT7, STIM320 and Livox gyros, against the dataset tf; free 3x3 fits split into rotation and shear."""
+import json,numpy as np
+from itertools import combinations
+from concurrent.futures import ProcessPoolExecutor
+from scipy.linalg import polar
+from scipy.ndimage import gaussian_filter1d
+from scipy.optimize import minimize_scalar
+from scipy.spatial.transform import Rotation as Ro
+z=json.load(open("../gt/2024-11-11-12-42-47/data/tf/.zattrs"));T={}
+def walk(o):
+    if isinstance(o,dict):
+        if "child_frame_id" in o:T[o["child_frame_id"]]=Ro.from_quat([o["rotation"][a] for a in "xyzw"])
+        else:[walk(v) for v in o.values()]
+walk(z); B=lambda k:T[k+"_imu"]; N=("cpt7","stim320","livox"); PR=list(combinations(N,2)); F=lambda m,k:np.load(f"{m}_cpt7_imu.npz" if k=="cpt7" else f"../gait/trk/{m}_{k}_imu.npz")
+def one(a):
+    m,sg=a; s={k:{q:v for q,v in F(m,k).items()} for k in N}; g=np.arange(max(x["t"][0] for x in s.values())+1,min(x["t"][-1] for x in s.values())-1,.005); out={}
+    for x in s.values(): x["a"]=np.concatenate([np.zeros((1,3)),np.cumsum(.5*(x["w"][1:]+x["w"][:-1])*np.diff(x["t"])[:,None],0)])
+    def sm(x,d=0.):
+        w=np.stack([np.interp(g+d+.0025,x["t"],x["a"][:,k])-np.interp(g+d-.0025,x["t"],x["a"][:,k]) for k in range(3)],1)/.005
+        return (gaussian_filter1d(w,sg,axis=0)-gaussian_filter1d(w,1000,axis=0))[200:-200:4]
+    for p,q in PR:  # x_p = R x_q, expressed as a small rotation in box axes
+        Y=sm(s[q]); fit=lambda d:Ro.align_vectors(sm(s[p],d),Y); d=minimize_scalar(lambda d:fit(d)[1],bounds=(-.05,.05),method="bounded",options=dict(xatol=1e-5)).x; X=sm(s[p],d)
+        r=fit(d)[0]; A=np.linalg.lstsq(Y,X,rcond=None)[0].T; R,P=polar(A,side="left"); P2=B(p).as_matrix()@P@B(p).as_matrix().T
+        dv=lambda r:np.degrees((B(p)*r*B(q).inv()).as_rotvec())
+        out[f"{p}<-{q}"]=dict(rigid=dv(r).tolist(),free=dv(Ro.from_matrix(R)).tolist(),scale=(np.diag(P2)-1).tolist(),shear_deg=np.degrees([P2[1,2],P2[0,2],P2[0,1]]).tolist(),ms=d*1e3,resid=float(np.sqrt(((X-r.apply(Y))**2).mean())),resid_free=float(np.sqrt(((X-Y@A.T)**2).mean())),rms=X.std(0).tolist(),q=r.as_quat().tolist())
+    r={k:Ro.from_quat(v["q"]) for k,v in out.items()}; out["loop_deg"]=np.degrees((r["cpt7<-stim320"]*r["stim320<-livox"]*r["cpt7<-livox"].inv()).as_rotvec()).tolist(); return m,sg,out
+if __name__=="__main__":
+    ms=open("../dist/ms").read().split(); J=[(m,s) for s in (6,20) for m in ms]
+    with ProcessPoolExecutor(4) as e: R=list(e.map(one,J))
+    json.dump([dict(mission=m,sigma_ms=s*5,**o) for m,s,o in R],open("pairs.json","w"))
+    for s in (6,20):
+        Q=[o for _,x,o in R if x==s]; print("## smoothing sigma",s*5,"ms; differences from the tf in box axes, deg; loop max",np.abs([o["loop_deg"] for o in Q]).max().round(3))
+        for p,q in PR:
+            k=f"{p}<-{q}"; a=lambda f:np.array([o[k][f] for o in Q]); print(k,"rigid",a("rigid").mean(0).round(3),"sd",a("rigid").std(0,ddof=1).round(3),"| free",a("free").mean(0).round(3),"| shear",a("shear_deg").mean(0).round(3),"scale",a("scale").mean(0).round(4),"| resid",a("resid").mean().round(4),a("resid_free").mean().round(4),"ms",a("ms").round(1),"rms",a("rms").mean(0).round(2))

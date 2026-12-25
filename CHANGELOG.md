@@ -19,7 +19,8 @@
   ([Results](docs/benchmarks/clock_offset_search.md#a-walking-robot-sweeps-corrected-at-the-offset))
 - Docs: the GrandTour calibration differs from two rotation methods by 0.5-0.8° in roll or pitch, so a
   `check` that rejects it is not a false alarm. A distortion of the Hesai cloud is not the cause: every
-  part of the cloud gives the same answer. More gyro-deskew passes were tried and not adopted
+  part of the cloud gives the same answer. At least three of the four entries for the CPT7, STIM320,
+  Livox and Hesai are off, so correcting one would not repair it. More gyro-deskew passes were tried and not adopted
   (post hoc). ([Results](docs/benchmarks/grand_tour_imu_lidar.md))
 
 ## 0.7.4 - 2026-12-24

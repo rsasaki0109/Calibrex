@@ -68,12 +68,48 @@ STIM320, from their gyros alone, differs from the tf by 1.33° in yaw and -0.39�
 low-cost gyro are not exactly square, which can explain a few tenths of a degree, but hardly 1.3°.
 
 **What stays open.** A tilt common to all Hesai points cannot be told from another mounting. The tf
-would not fit the released points in that case either, so the advice is the same. Which entries of the
-tf are off is not known.
+would not fit the released points in that case either, so the advice is the same.
 
 [Results](../assets/grand_tour_imu_lidar/hesai_distortion.json); scripts:
 [the rings](../assets/grand_tour_imu_lidar/hesai_geometry.py.txt) and
 [the parts](../assets/grand_tour_imu_lidar/hesai_subsets.py.txt).
+
+## Which entries of the tf are off?
+
+**Not one entry: at least three of the four** for the CPT7, STIM320, Livox and Hesai. No two of them stand
+to each other as the tf says, to 0.3°. Correcting a single entry would not repair it.
+
+The rotation between two IMUs follows from their gyros alone. Difference from the tf on the axes of the
+CPT7, which the tf uses as the frame of the sensor box; mean of the five missions:
+
+| Pair | roll | pitch | yaw |
+| --- | ---: | ---: | ---: |
+| CPT7 – STIM320 | 0.65° | -0.12° | -0.49° |
+| CPT7 – Livox IMU | 1.04° | -0.17° | 0.90° |
+| STIM320 – Livox IMU | 0.39° | -0.05° | 1.39° |
+
+The rule written down before the runs could name an IMU only if the other two agreed with the tf. They
+do not, so it names none. The three fits close to 0.001°, and gyro axes that are not square come to
+0.02-0.24° (largest for the Livox), less than the roll and yaw differences.
+
+**The measured mountings are close to the nominal ones; the tf is not.** This was looked at after the
+fits above. Each sensor sits on the box in steps of 90°. The table shows how far the tf and the
+measurement lean from that, on the CPT7 axes:
+
+| Sensor | tf: roll, pitch, yaw | measured: roll, pitch, yaw |
+| --- | ---: | ---: |
+| STIM320 (gyros) | -0.67°, 0.11°, 0.59° | -0.02°, 0.00°, 0.09° |
+| Livox IMU (gyros) | -0.90°, 0.01°, -0.68° | 0.14°, -0.16°, 0.22° |
+| Hesai (LiDAR odometry and STIM320) | -0.04°, 0.68°, 0.36° | -0.09°, 0.08°, -0.35° |
+| Hesai (registered to the Livox) | -0.04°, 0.68°, 0.36° | 0.03°, -0.16°, 0.34° |
+
+In roll and pitch every measurement is within 0.2° of the nominal mounting, by methods that do not know
+it. The yaw of the Hesai is weak, as above. Why the tf leans the other way in each entry is a question
+for the dataset's maintainers. The camera entries were not looked at.
+
+[Results](../assets/grand_tour_imu_lidar/tf_entries.json); scripts:
+[the pairs](../assets/grand_tour_imu_lidar/tf_entries_pairs.py.txt) and
+[the nominal mounting](../assets/grand_tour_imu_lidar/tf_entries_nominal.py.txt).
 
 ## More deskew passes: not adopted
 
