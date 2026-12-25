@@ -81,6 +81,11 @@ The tf differs here by 1.7 deg of yaw and 33–50 cm.
 
 ## The dataset tf does not align the released clouds
 
+!!! warning "Correction, 2026-12-25"
+    We read the dataset tf in the wrong direction. Inverted, it aligns the released clouds as well as our
+    estimate does ([details](grand_tour_imu_lidar.md#the-direction-of-the-dataset-tf)). The "Dataset tf" numbers
+    and the conclusions of this section, and the comparisons with the tf above, are for the wrong direction.
+
 An odometry-free check, `tools/grand_tour_same_time_alignment.py`, takes single scans
 10 ms apart: no map and no trajectory. It moves each target scan by each candidate and
 measures it against the Hesai scan.

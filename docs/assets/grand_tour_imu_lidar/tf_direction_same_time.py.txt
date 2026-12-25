@@ -1,0 +1,9 @@
+import sys,json,types,numpy as np,bagx
+sys.modules.setdefault("zarr",types.ModuleType("zarr")); sys.path.insert(0,".")
+from tools.grand_tour_same_time_alignment import overlap
+m=sys.argv[1]; c,H,rows=bagx.load(m); L=[r[0] for r in rows if r[1]==2]; ts={r[0]:r[2]*1e-9 for r in rows}; th=np.array([ts[i] for i in H])
+C=json.load(open("./docs/assets/grand_tour_lidar_lidar/same_time_livox.json"))["candidates"]; C={"estimate":np.array(C["estimate"]),"tf_as_read":np.array(C["dataset_tf"]),"tf_inverted":np.array(json.load(open("T_hesai_livox_inverted.json")))}
+k=lambda p:p[(np.linalg.norm(p,axis=1)>1)&(np.linalg.norm(p,axis=1)<40)]; out=[]
+for i in [x for x in (0,500,1000,1500,2000) if x<len(L)]:
+    h=k(bagx.pts(c,H[int(np.argmin(abs(th-ts[L[i]])))])[1]); l=k(bagx.pts(c,L[i])[1]); out.append(dict(target_index=i,**{n:round(overlap(h,l,T)[1]*1e3,1) for n,T in C.items()}))
+json.dump(dict(mission=m,median_point_to_plane_mm=out),open(m+"_same.json","w")); print(m,{n:[o[n] for o in out] for n in C})

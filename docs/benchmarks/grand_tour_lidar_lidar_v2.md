@@ -88,8 +88,8 @@ and the 2 cm / 0.5° floor.
 - All 24 axes stay estimated: the observability bounds are 2 cm and 0.1°.
 - The estimates themselves are identical; only the stds change.
 - No axis status against the dataset tf changes. Translation fails against it on every
-  mission, with or without the shift, as expected: [that tf does not align the released
-  clouds](grand_tour_lidar_lidar_dev.md#the-dataset-tf-does-not-align-the-released-clouds).
+  mission, with or without the shift, because the tf was read in the [wrong
+  direction](grand_tour_imu_lidar.md#the-direction-of-the-dataset-tf) (correction, 2026-12-25).
 
 These runs call the estimator, not the `calibrex check` command. The records are
 `*_window5.yaml` and `*_window5_shift0.yaml` in
