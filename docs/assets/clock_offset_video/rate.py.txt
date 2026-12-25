@@ -1,0 +1,18 @@
+import json,numpy as np
+from pathlib import Path
+from calibrex.check.estimators import detect_point_time,imu_lidar_run_options
+from calibrex.data.livox_ros2 import LivoxStreamProfile,load_livox_imu
+from calibrex.evaluation.imu_lidar_rotation import _iter_scans,collect_odometry_windows
+from scipy.spatial.transform import Rotation as Ro
+b=Path("construction_seq1"); pt=detect_point_time(b,"/livox/points")
+p=LivoxStreamProfile(name="x",point_topic="/livox/points",imu_topic="/livox/imu",point_time_field=pt[0],point_time_encoding=pt[1],acceleration_unit="mps2")
+W=collect_odometry_windows(_iter_scans(b,p,60.,None),imu_lidar_run_options("gyro").windowing,covers=lambda s:True).windows
+s=load_livox_imu(b,p); t0=s.times_s[0]; L=[]
+for w in W:
+    r=(Ro.from_matrix(w.poses[:-1,:3,:3]).inv()*Ro.from_matrix(w.poses[1:,:3,:3])).as_rotvec()/np.diff(w.times_s)[:,None]
+    L+= [[float(a),*map(float,q)] for a,q in zip((w.times_s[1:]+w.times_s[:-1])/2-t0,np.degrees(r))]
+k=np.ones(20)/20; g=np.stack([np.convolve(s.gyro_rps[:,i],k,"same") for i in range(3)],1)[::5]; 
+json.dump(dict(lidar=L,imu=np.c_[s.times_s[::5]-t0,np.degrees(g)].round(4).tolist()),open("rates.json","w"))
+L=np.array(L); t=s.times_s-t0
+gi=np.stack([np.interp(L[:,0],t[::5],np.degrees(g[:,i])) for i in range(3)],1)
+print(len(L),L[0,0],L[-1,0],"corr",[round(np.corrcoef(L[:,i+1],gi[:,i])[0,1],3) for i in range(3)],"rms",gi.std(0))

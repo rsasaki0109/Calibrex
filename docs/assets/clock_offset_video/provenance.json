@@ -1,0 +1,69 @@
+{
+ "what": "two 30 s videos on clock offsets and the IMU unit, made for calibrex 0.7.4; the versions run are under verdicts and unit; silent, 1920x1080, h264, 30 fps",
+ "git_commit": "22a6a99d7a690e040327e9661e12c4e06a33ecf4",
+ "files": {
+  "calibrex-0.7.4-en.mp4": {
+   "sha256": "9b11b886afa0afa1887d1d430ac16317603f7698c18f0c0f09912ab9f3babe5d",
+   "size_bytes": 2089303
+  },
+  "calibrex-0.7.4-ja.mp4": {
+   "sha256": "5a415283e99cfc8c5915b00ac326a0bd513a5903bc3f87468704c01310a68287",
+   "size_bytes": 2091727
+  },
+  "cap.mjs.txt": {
+   "sha256": "116dcafaf1bd069c3770022d66893b3b0b497ba3b006cafd2025c174ff0ac348",
+   "size_bytes": 1106
+  },
+  "data.js.txt": {
+   "sha256": "583d0a1aec7e2cc92f25aff3ce809a70be72bd5e4ed9de8fab70cf56f42a9446",
+   "size_bytes": 9238
+  },
+  "mk.py.txt": {
+   "sha256": "5af6460edf51157d0ac4f310584d3aa3dc20a1619aac1ca39096eca55a6d8213",
+   "size_bytes": 298
+  },
+  "poster.jpg": {
+   "sha256": "aad14eba9adafb33eaaf16edaf05c8c01ff59a29843a0a129f623001003aad26",
+   "size_bytes": 59864
+  },
+  "rate.py.txt": {
+   "sha256": "d25813c9cc066d9c8d0bde2d24c2e8f2273e2b2f915cea4a19e8643b4804ca32",
+   "size_bytes": 1396
+  },
+  "v.html.txt": {
+   "sha256": "f9c959a2dd76bf3bacd486e5b5ed2364057351cb58b57a99081c02d6515017d3",
+   "size_bytes": 6810
+  }
+ },
+ "steps": "rate.py measures the turn rates; mk.py cuts the excerpt into data.js; cap.mjs draws v.html frame by frame",
+ "poster": "frame of the English video at 11 s",
+ "curves": {
+  "dataset": "RTK-SLAM Dataset (Willyzw/rtk-slam-dataset, CC BY 4.0), construction_seq1",
+  "url": "https://huggingface.co/datasets/Willyzw/rtk-slam-dataset/resolve/main/ros1/construction_seq1.bag",
+  "sha256_of_ranges": "83df45782d441f04fc7ca43d2e7d87eef026fbdcc6ea701076fdce74b0756ff8",
+  "excerpt_s": [
+   9.2,
+   19.2
+  ],
+  "imu_stamps_moved_ms": 800,
+  "imu": "100 ms moving mean"
+ },
+ "verdicts": {
+  "moved_0ms": {
+   "file": "construction_seq1_0_A.json",
+   "sha256": "fc7b660cebc4c80c984ad40706c8e05b9c4a68500fb0b941f81bfd392e51b166",
+   "calibrex": "0.7.3"
+  },
+  "moved_800ms": {
+   "file": "construction_seq1_800_A.json",
+   "sha256": "f0e3cb7c85c2258e51e3c9af148d24070c69779f24d80a99c2ffec054398cb84",
+   "calibrex": "0.7.3"
+  },
+  "note": "the same verdicts are in ../clock_offset_search/check_moved_lever_arm.json"
+ },
+ "unit": {
+  "dataset": "FAST-LIVO hku2",
+  "sha256": "1c7b87fc9a0604c4dd61a918e51e8762daa82750d8b20ba79000907445d76829",
+  "calibrex": "0.7.4 development build"
+ }
+}

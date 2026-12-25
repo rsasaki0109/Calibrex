@@ -775,6 +775,13 @@ when not given).
 
 ## Clock offsets beyond the search
 
+<div class="cx-visual"><video controls muted playsinline preload="none" poster="../../assets/clock_offset_video/poster.jpg" aria-label="Clock offsets in 30 seconds: the turn rates of a LiDAR and an IMU do not line up, sliding one by 810 ms aligns them, roll, pitch, yaw and y still pass while x and z are not judged, and an IMU that reads about 1 for gravity is recognized as recording g"><source src="../../assets/clock_offset_video/calibrex-0.7.4-en.mp4" type="video/mp4"></video></div>
+
+<p class="cx-caption">30 seconds, silent, on real recordings: RTK-SLAM Dataset (CC BY 4.0), its IMU stamps moved by
+800 ms on purpose (run with 0.7.3), and FAST-LIVO (a 0.7.4 build). Later versions convert an IMU in g by themselves.
+Japanese: <a href="../../assets/clock_offset_video/calibrex-0.7.4-ja.mp4">日本語版</a>.
+<a href="../../assets/clock_offset_video/provenance.json">Provenance</a>.</p>
+
 The rotation estimators fit the clock offset within a narrow range around zero: ±100 ms for
 `imu-lidar` and `camera-imu`, ±200 ms for `ins-lidar`. When the true offset lies further out,
 such a fit can settle on a wrong value, with a small std and a mounting up to 180 deg off.

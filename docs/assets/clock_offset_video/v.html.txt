@@ -1,0 +1,38 @@
+<!doctype html><meta charset=utf8><style>
+*{box-sizing:border-box}body{margin:0;width:1920px;height:1080px;overflow:hidden;color:#f8fafc;background:radial-gradient(1700px 900px at 50% 0,#12393b 0,#0f172a 62%);font-family:Inter,"Noto Sans CJK JP",sans-serif}
+.s{position:absolute;inset:0;opacity:0}.c{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+h1{font-size:112px;line-height:1.2;margin:0;letter-spacing:-.02em;font-weight:700}h2{font-size:64px;margin:0;line-height:1.25;font-weight:700}
+p{font-size:38px;color:#cbd5e1;margin:26px 0 0;line-height:1.5}.t{color:#5eead4}.brand{font-size:46px;font-weight:700;color:#5eead4;margin-bottom:40px}
+.src{position:absolute;left:110px;bottom:40px;font-size:24px;color:#94a3b8}.head{position:absolute;left:110px;top:70px;right:110px}
+#plot{position:absolute;left:110px;top:300px;width:1700px;height:600px}
+#lag{position:absolute;right:110px;top:70px;text-align:right}#lag b{font-size:104px;font-variant-numeric:tabular-nums;line-height:1;display:block}#lag span{font-size:30px;color:#cbd5e1}
+.key{position:absolute;left:110px;top:240px;font-size:30px;color:#e2e8f0;display:flex;gap:50px;align-items:center}.key i{display:inline-block;margin-right:14px;vertical-align:middle}
+.axes{display:flex;gap:22px;margin-top:56px}.ax{width:240px;padding:30px 0;border-radius:20px;background:#1e293b;border:2px solid #334155;font-size:46px;font-weight:700}.ax small{display:block;font-size:30px;margin-top:12px;font-weight:600}
+.ok small{color:#4ade80}.na{border-style:dashed}.na small{color:#cbd5e1}
+.two{display:flex;gap:60px;margin-top:60px}.box{width:640px;padding:40px;border-radius:24px;background:#1e293b;border:2px solid #334155}.box b{font-size:120px;display:block;line-height:1.15}.box span{font-size:32px;color:#cbd5e1}
+code{font-family:"DejaVu Sans Mono",monospace;background:#020617;border:2px solid #334155;border-radius:18px;padding:26px 44px;font-size:46px;margin-top:54px;color:#5eead4;display:inline-block}
+.url{background:#14b8a6;color:#04211e;border-radius:18px;padding:20px 40px;font-size:42px;font-weight:700;margin-top:40px}
+</style>
+<div class="s c" id=a></div>
+<div class=s id=b><div class=head><h2 id=bh></h2></div><div id=lag><b id=n></b><span id=ln></span></div><div class=key id=key></div><svg id=plot viewBox="0 0 1700 600"></svg><div class=src id=bs></div></div>
+<div class="s c" id=c></div><div class="s c" id=d></div><div class="s c" id=e></div>
+<script src=data.js></script><script>
+const ja=location.hash=="#ja",$=i=>document.getElementById(i),T=(j,e)=>ja?j:e;
+$("a").innerHTML=`<h1>${T("その2つのセンサー、<br><span class=t>時計は合っていますか？</span>","Do your sensors<br><span class=t>share a clock?</span>")}</h1>`;
+$("key").innerHTML=`<span><i style="width:16px;height:16px;border-radius:50%;background:#d95926"></i>LiDAR</span><span><i style="width:44px;height:5px;background:#3987e5"></i>IMU</span><span style="color:#94a3b8">${T("回転の速さ（z軸、°/s）","turn rate about z (°/s)")}</span>`;
+$("ln").textContent=T("時刻のずれ","clock offset");
+$("bs").textContent=T("実際の記録（RTK-SLAM Dataset、CC BY 4.0）の一部。確認のため、IMU の時刻をわざと 800 ms ずらしてある","Excerpt of a real recording (RTK-SLAM Dataset, CC BY 4.0), with the IMU stamps moved by 800 ms on purpose");
+const ax=(n,ok)=>`<div class="ax ${ok?"ok":"na"}">${n}<small>${ok?"✓ pass":T("判定せず","not judged")}</small></div>`;
+$("c").innerHTML=`<h2>${T("ずれたままでも、<span class=t>取り付けを確認</span>","Clocks apart, <span class=t>mounting still checked</span>")}</h2><div class=axes>${["roll","pitch","yaw","y"].map(a=>ax(a,1)).join("")}${["x","z"].map(a=>ax(a,0)).join("")}</div><p>${T("推定した時刻ずれは 810 ms（ずらす前は 10 ms）。判定は、ずらす前と同じ。<br>この記録から分からない x と z は、判定しない。","Estimated offset: 810 ms (10 ms before the move). The verdicts are the same as before it.<br>x and z cannot be told from this recording, so they are left unjudged.")}</p><div class=src>${T("同じ記録の 240 秒分を calibrex check で確認した結果","Result of calibrex check on 240 s of the same recording")}</div>`;
+$("d").innerHTML=`<h2>${T("IMU の<span class=t>単位の間違い</span>にも気づく","It notices the <span class=t>wrong IMU unit</span>, too")}</h2><div class=two><div class=box><span>${T("m/s² なら、重力は","Gravity in m/s²")}</span><b>9.8</b></div><div class=box style="border-color:#d95926"><span>${T("記録の値は","The recording reads")}</span><b>${T("約 1","about 1")}</b></div></div><code>--acceleration-unit g</code><p>${T("単位は g だと見分けて、付けるオプションを案内","It works out that the unit is g and names the option to pass")}</p><div class=src>${T("公開データ FAST-LIVO hku2 での実際の結果","Actual result on the public FAST-LIVO recording hku2")}</div>`;
+$("e").innerHTML=`<div class=brand>◈ Calibrex 0.7.4</div><h1 style="font-size:92px">${T("今の校正値、<br>まだ合っていますか？","Is your calibration<br>still right?")}</h1><code>pip install -U calibrex</code><div class=url>github.com/rsasaki0109/Calibrex</div>`;
+const X=t=>80+t*157,Y=v=>285-v*4.2,ez=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+let g="";for(const v of[-40,0,40])g+=`<line x1=80 x2=1650 y1=${Y(v)} y2=${Y(v)} stroke="#334155" stroke-width=2 /><text x=62 y=${Y(v)+9} fill="#94a3b8" font-size=26 text-anchor=end>${v}</text>`;
+for(let s=0;s<=10;s+=2)g+=`<text x=${X(s)} y=590 fill="#94a3b8" font-size=26 text-anchor=middle>${s} s</text>`;
+$("plot").innerHTML=`<clipPath id=k><rect x=80 y=0 width=1570 height=555 /></clipPath>${g}<g clip-path=url(#k)><path id=im fill=none stroke="#3987e5" stroke-width=5 stroke-linejoin=round d="M${I.map(p=>X(p[0]).toFixed(1)+" "+Y(p[1]).toFixed(1)).join("L")}"/>${L.map(p=>`<circle cx=${X(p[0]).toFixed(1)} cy=${Y(p[1]).toFixed(1)} r=6 fill="#d95926" stroke="#0f172a" stroke-width=2 />`).join("")}</g>`;
+const S={a:[0,2.8],b:[2.8,13],c:[13,19.5],d:[19.5,25.5],e:[25.5,30.2]};
+window.seek=t=>{for(const[k,[s,e]]of Object.entries(S)){const o=Math.min(k=="a"?1:ez((t-s)/.35),k=="e"?1:1-ez((t-e+.3)/.3));$(k).style.opacity=t>=s&&t<e?o:0}
+ const m=ez((t-6.2)/3.6),r=800+10-810*m; $("im").setAttribute("transform",`translate(${(.8-.81*m)*157} 0)`);
+ $("n").textContent=(m==0?"?":Math.round(810*m))+(m==0?"":" ms");$("n").style.color=m==1?"#5eead4":"#f8fafc";
+ $("bh").innerHTML=m==0?T("同じ動きのはずなのに、合わない","The same motion, but it does not line up"):m<1?T("ずれを探して…","Finding the offset…"):T("<span class=t>810 ms ずれていた</span>","<span class=t>The clocks were 810 ms apart</span>")};
+</script>

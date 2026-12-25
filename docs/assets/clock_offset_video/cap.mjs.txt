@@ -1,0 +1,8 @@
+import {createRequire} from "node:module";import {spawn} from "node:child_process";import {once} from "node:events";
+const {chromium}=createRequire(import.meta.url)("playwright");const [l,mode]=process.argv.slice(2);
+const b=await chromium.launch(),p=await b.newPage({viewport:{width:1920,height:1080}});p.on("pageerror",e=>{console.error(e);process.exit(1)});
+await p.goto("file://"+process.cwd()+"/code/v.html#"+l);await p.evaluate(()=>document.fonts.ready);
+if(mode=="still"){for(const t of[1,5,8,12,16,22,28]){await p.evaluate(t=>seek(t),t);await p.screenshot({path:`out/${l}_${t}.png`})}}
+else{const f=spawn("ffmpeg",["-y","-loglevel","error","-f","image2pipe","-framerate","30","-c:v","mjpeg","-i","-","-vf","scale=out_range=tv,format=yuv420p","-c:v","libx264","-preset","medium","-crf","18","-movflags","+faststart",`out/calibrex-0.7.4-${l}.mp4`],{stdio:["pipe","inherit","inherit"]});
+for(let i=0;i<906;i++){await p.evaluate(t=>seek(t),i/30);const j=await p.screenshot({type:"jpeg",quality:95});if(!f.stdin.write(j))await once(f.stdin,"drain")}f.stdin.end();await once(f,"close")}
+await b.close();
