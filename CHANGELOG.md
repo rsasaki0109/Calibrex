@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 0.7.5 - 2026-12-25
+
+Highlights:
+
+- **An IMU that records g needs no option.** `check` and `estimate` tell g from m/s² by the gravity in
+  the samples. 0.7.4 left x, y and z of `imu-lidar` unjudged and asked for `--acceleration-unit g`.
+- **`check` tells a far clock offset on a walking robot more often.** It corrects the LiDAR sweeps
+  with the gyro at the offset it found and scans again. The mounting can still stay unjudged.
+- Update if your IMU records g, or if you check a LiDAR against an IMU on a walking robot. Axes that
+  0.7.4 left unchecked can now be judged, so a CI gate can change its verdict: a wrong mounting that
+  0.7.4 reported as unchecked can now fail.
+
+Result files are unchanged: 0.7.4 and 0.7.5 read each other's.
+
 - `check` and `estimate` tell whether an IMU records acceleration in m/s² or g from the gravity in
   its samples, so an IMU in g needs no option. The pair says when it converted g. Before, x, y and z
   of `imu-lidar` stayed unjudged and `radar-imu` was `inconclusive` until the run was repeated with
@@ -14,6 +28,9 @@
   more odometry pass, only in this case. In whole runs on one of these missions the offset is now
   reported, but the mounting stays unjudged, as it does with a shared clock.
   ([Results](docs/benchmarks/clock_offset_search.md#a-walking-robot-sweeps-corrected-at-the-offset))
+- Docs: the GrandTour calibration differs from two rotation methods by 0.5-0.8° in roll or pitch, so a
+  `check` that rejects it is not a false alarm; more gyro-deskew passes were tried and not adopted
+  (post hoc). ([Results](docs/benchmarks/grand_tour_imu_lidar.md))
 
 ## 0.7.4 - 2026-12-24
 
