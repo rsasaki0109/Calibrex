@@ -31,6 +31,11 @@ FAR_SCAN_STEP_S = 0.02
 MIN_EXPLAINED_SHARE = 0.5
 """A far offset that explains less of the motion than this is not taken: on real recordings
 the true offset explained 0.62 or more, and a wrong one taken for it 0.44 or less."""
+CORRECTED_MIN_EXPLAINED_SHARE = 0.6
+"""The same limit once the sweeps were corrected with the gyro at the offset in question. That
+lends the odometry some of the gyro's own motion, so a wrong offset gains too: on a walking
+robot to 0.45 at most, against 0.69 or more for most right ones."""
+SAME_OFFSET_S = 0.05
 
 
 @dataclass(frozen=True)
@@ -78,6 +83,27 @@ def scan_explains_little(record: ClockOffsetScanRecord) -> bool:
         _is_far(record)
         and record.explained_share is not None
         and record.explained_share < MIN_EXPLAINED_SHARE
+    )
+
+
+def scan_stopped_by_share(record: ClockOffsetScanRecord) -> bool:
+    """Whether the share alone keeps the scan from being sure: better odometry may settle it."""
+
+    return (
+        record.margin >= RATE_SCAN_MIN_MARGIN
+        and not scan_out_of_reach(record)
+        and scan_explains_little(record)
+    )
+
+
+def corrected_scan_confirms(first: ClockOffsetScanRecord, corrected: ClockOffsetScanRecord) -> bool:
+    """Whether a scan on sweeps corrected at ``first``'s offset is sure of that same offset."""
+
+    return (
+        scan_is_sure(corrected)
+        and corrected.explained_share is not None
+        and corrected.explained_share >= CORRECTED_MIN_EXPLAINED_SHARE
+        and abs(corrected.time_offset_s - first.time_offset_s) <= SAME_OFFSET_S
     )
 
 

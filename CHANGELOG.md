@@ -7,6 +7,13 @@
   of `imu-lidar` stayed unjudged and `radar-imu` was `inconclusive` until the run was repeated with
   `--acceleration-unit g`. The new default is `--acceleration-unit auto`; a unit you state is still
   used as stated, and still reported when gravity contradicts it.
+- `imu-lidar` can tell a far clock offset on a walking robot more often. When only the share of the
+  motion that the offset explains is too low, the sweeps are corrected with the gyro at that offset
+  and the scan is repeated, with a stricter limit of 60 %. On five spent GrandTour missions this
+  settles 11 of 13 such pieces, and takes none of the wrong offsets tried (post hoc). It costs one
+  more odometry pass, only in this case. In whole runs on one of these missions the offset is now
+  reported, but the mounting stays unjudged, as it does with a shared clock.
+  ([Results](docs/benchmarks/clock_offset_search.md#a-walking-robot-sweeps-corrected-at-the-offset))
 
 ## 0.7.4 - 2026-12-24
 

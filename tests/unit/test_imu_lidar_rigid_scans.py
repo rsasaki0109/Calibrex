@@ -207,3 +207,60 @@ def test_a_far_clock_offset_gives_the_same_mounting_through_the_gyro_deskew(
     assert [p["deskew"] for p in far.deskew_passes] == [p["deskew"] for p in near.deskew_passes]
     assert far.policy_status == near.policy_status
     assert ImuLidarRotationArtifact.model_validate(far.model_dump(mode="json")) == far
+
+
+@pytest.mark.parametrize(
+    ("corrected_share", "corrected_shift_s", "taken"),
+    [(None, 0.0, True), (0.55, 0.0, False), (None, 0.3, False)],
+)
+def test_an_offset_stopped_by_its_share_is_settled_on_gyro_corrected_sweeps(
+    monkeypatch: pytest.MonkeyPatch,
+    bag_dir: Path,
+    corrected_share: float | None,
+    corrected_shift_s: float,
+    taken: bool,
+) -> None:
+    """Noisy odometry is stood in for by a low share of the first scan."""
+
+    scan = rotation_module.scan_gyro_offset
+    calls: list[float] = []
+
+    def noisy_first(*args: Any) -> Any:
+        found = scan(*args)
+        assert found is not None and found.record.explained_share is not None
+        calls.append(found.record.explained_share)
+        first = len(calls) == 1
+        changes: dict[str, Any] = {}
+        if first:
+            changes = {"explained_share": 0.3, "search_centre_s": None}
+        else:
+            if corrected_share is not None:
+                changes["explained_share"] = corrected_share
+            changes["time_offset_s"] = found.record.time_offset_s + corrected_shift_s
+        return replace(found, record=found.record.model_copy(update=changes))
+
+    monkeypatch.setattr(rotation_module, "scan_gyro_offset", noisy_first)
+    options = ImuLidarRunOptions(
+        gyro_deskew_passes=1, feedback_check_deg=0.0, windowing=WINDOWING, scan_clock_offset=True
+    )
+    artifact = run(monkeypatch, bag_dir, 1.0, options, late_s=0.4)
+    assert len(calls) == 2
+    assert artifact.offset_scan is not None and artifact.offset_scan.explained_share is not None
+    first_pass = artifact.deskew_passes[0]["deskew"]
+    if taken:
+        assert first_pass == "gyro_at_scanned_offset"
+        assert artifact.offset_scan.explained_share == calls[1] > 0.6
+        assert artifact.time_offset_s == pytest.approx(0.4 + TRUE_DT, abs=0.005)
+        assert max(axis_errors(artifact).values()) < 0.5
+    else:
+        assert first_pass == "lidar_constant_velocity"
+        assert artifact.offset_scan.explained_share == 0.3
+        assert artifact.offset_scan.search_centre_s is None
+
+
+def test_a_sure_scan_needs_no_extra_pass(monkeypatch: pytest.MonkeyPatch, bag_dir: Path) -> None:
+    options = ImuLidarRunOptions(
+        gyro_deskew_passes=1, feedback_check_deg=0.0, windowing=WINDOWING, scan_clock_offset=True
+    )
+    run(monkeypatch, bag_dir, 1.0, options, late_s=0.4)
+    assert len(run.fields) == 2  # type: ignore[attr-defined]
