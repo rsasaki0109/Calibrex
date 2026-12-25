@@ -41,7 +41,9 @@ third recording is a copy with its IMU rotated 2° about z.</p>
 <p class="cx-caption">Recorded from the <a href="app/simulate.html">browser simulator</a>: every verdict is a real
 <code>calibrex check</code> run under Pyodide, on simulated data (not accuracy evidence); the waits are
 sped up, with the real run times in the captions, or cut (the two-LiDAR scenes). Rebuilt with <code>tools/promo_video.py</code>.
-Japanese captions: <a href="assets/calibrex-promo-ja.mp4">日本語字幕版</a>.</p>
+Japanese captions: <a href="assets/calibrex-promo-ja.mp4">日本語字幕版</a>.<br>
+On real recordings, in 30 seconds: <a href="tutorials/calibrex_check/#clock-offsets-beyond-the-search">sensors whose clocks are 0.8 s apart</a>
+(<a href="assets/clock_offset_video/calibrex-0.7.4-ja.mp4">日本語版</a>).</p>
 
 </div>
 

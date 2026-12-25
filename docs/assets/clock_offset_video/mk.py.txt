@@ -1,0 +1,5 @@
+import json,numpy as np
+d=json.load(open("rates.json")); A=9.2; B=19.2
+L=[[round(r[0]-A,3),round(r[3],2)] for r in d["lidar"] if A<=r[0]<=B]
+I=[[round(r[0]-A,3),round(r[3],2)] for r in d["imu"] if A-1.2<=r[0]<=B+1.2]
+open("code/data.js","w").write("const L=%s,I=%s;"%(json.dumps(L),json.dumps(I)))
