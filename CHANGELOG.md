@@ -2,20 +2,9 @@
 
 ## Unreleased
 
-## 0.7.5 - 2026-12-25
-
-Highlights:
-
-- **An IMU that records g needs no option.** `check` and `estimate` tell g from m/s² by the gravity in
-  the samples. 0.7.4 left x, y and z of `imu-lidar` unjudged and asked for `--acceleration-unit g`.
-- **`check` tells a far clock offset on a walking robot more often.** It corrects the LiDAR sweeps
-  with the gyro at the offset it found and scans again. The mounting can still stay unjudged.
-- Update if your IMU records g, or if you check a LiDAR against an IMU on a walking robot. Axes that
-  0.7.4 left unchecked can now be judged, so a CI gate can change its verdict: a wrong mounting that
-  0.7.4 reported as unchecked can now fail.
-
-Result files are unchanged: 0.7.4 and 0.7.5 read each other's.
-
+- For the upgrade note of the next release: axes that 0.7.4 left unchecked can now be judged (an IMU
+  that records g; a LiDAR and an IMU on a walking robot), so a CI gate can change its verdict. A
+  wrong mounting that 0.7.4 reported as unchecked can now fail. Result files are unchanged.
 - `check` and `estimate` tell whether an IMU records acceleration in m/s² or g from the gravity in
   its samples, so an IMU in g needs no option. The pair says when it converted g. Before, x, y and z
   of `imu-lidar` stayed unjudged and `radar-imu` was `inconclusive` until the run was repeated with

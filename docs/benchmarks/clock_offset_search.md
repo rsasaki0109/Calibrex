@@ -79,7 +79,7 @@ Livox, integrated to 10 Hz poses.
 ### A walking robot: sweeps corrected at the offset
 
 Most of the 46 runs above that the share alone stops are repeats: they are 13 pieces, eight of them
-of one mission, and some overlap. Since 0.7.5, `imu-lidar` does not give up there. It corrects the
+of one mission, and some overlap. In versions after 0.7.4, `imu-lidar` does not give up there. It corrects the
 sweeps with the gyro at the offset and mounting the scan found, runs the odometry again and
 repeats the scan. The offset is taken if it stays the same and explains at least 60%.
 
