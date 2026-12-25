@@ -64,6 +64,13 @@ The sparse-to-dense differences are only counted for passing runs.
 
 ### Same-time alignment holds
 
+!!! warning "Correction, 2026-12-25"
+    We read the dataset tf in the wrong direction. Inverted, it aligns the released clouds as well as our
+    estimate does ([details](grand_tour_imu_lidar.md#the-direction-of-the-dataset-tf)). The "Tf
+    same-time" numbers on this page are for the wrong direction. Every run also started from that tf, about
+    40 cm off. The verdict stays refuted: no gate compares with the tf. What a right start
+    would have changed in the runs was not tested.
+
 On every mission, the fitted extrinsic aligns single same-time scans to 24–34 mm. With
 the dataset tf the same scans miss by 89–225 mm. The [development
 finding](grand_tour_lidar_lidar_dev.md#the-dataset-tf-does-not-align-the-released-clouds)

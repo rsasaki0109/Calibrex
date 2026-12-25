@@ -1,0 +1,30 @@
+import yaml,json,numpy as np
+from scipy.spatial.transform import Rotation as Ro
+E=lambda a:Ro.from_euler("xyz",a,degrees=True)
+z=yaml.safe_load(open("tf.yaml"));T={}
+def walk(o):
+    if isinstance(o,dict):
+        if "child_frame_id" in o:
+            M=np.eye(4);M[:3,:3]=Ro.from_quat([o["rotation"][a] for a in "xyzw"]).as_matrix();M[:3,3]=[o["translation"][a] for a in "xyz"];T[o["child_frame_id"]]=(o["base_frame_id"],M)
+        else:[walk(v) for v in o.values()]
+walk(z); I=np.linalg.inv
+def rel(a,b,inv):  # a<-b
+    f=(lambda n:I(T[n][1])) if inv else (lambda n:T[n][1])
+    A,B=f(a),f(b)
+    # bring base-parented entries to box_base
+    X=f("box_base")  # base<-box_base
+    if T[a][0]=="base":A=I(X)@A
+    if T[b][0]=="base":B=I(X)@B
+    return I(A)@B
+def m(r,t): M=np.eye(4);M[:3,:3]=r.as_matrix();M[:3,3]=t;return M
+def cmp(n,meas,a,b,tr=True):
+    for inv in (0,1):
+        D=rel(a,b,inv); dr=np.degrees((Ro.from_matrix(D[:3,:3]).inv()*Ro.from_matrix(meas[:3,:3])).as_rotvec())
+        print(f"{n:34s}",["as documented","inverted     "][inv],"rot diff deg",dr.round(2),"tf t",D[:3,3].round(3) if tr else "", "measured t",meas[:3,3].round(3) if tr else "")
+cmp("hesai<-livox (registration)",m(E([-179.888,0,-89.874]),[.001,.013,.099]),"hesai_lidar","livox_lidar")
+r=json.load(open("results.json"))
+q=Ro.concatenate([E(x["plain"][-1]["rpy"]) for x in r["runs"]]).mean(); cmp("hesai<-stim320 (odometry)",m(q,[0,0,0]),"hesai_lidar","stim320_imu",0)
+P=json.load(open("gyro_pairs.json"))["pairs"]; g=lambda k:Ro.concatenate([Ro.from_quat(p[k]["q"]) for p in P if p["sigma_ms"]==100]).mean()
+cmp("stim320<-livox imu (gyro)",m(g("stim320<-livox"),[0,0,0]),"stim320_imu","livox_imu",0); cmp("cpt7<-stim320 (gyro)",m(g("cpt7<-stim320"),[0,0,0]),"cpt7_imu","stim320_imu",0); cmp("cpt7<-livox (gyro)",m(g("cpt7<-livox"),[0,0,0]),"cpt7_imu","livox_imu",0)
+for i in(0,1): D=rel("livox_lidar","livox_imu",i); print("livox_lidar<-livox_imu",i,Ro.from_matrix(D[:3,:3]).as_rotvec(degrees=True).round(2),D[:3,3].round(3),"(factory: 0 0 0, [0.011 0.0233 -0.0441])")
+for i in(0,1): print("hesai<-velodyne",i,Ro.from_matrix(rel("hesai_lidar","velodyne_lidar",i)[:3,:3]).as_euler("xyz",degrees=True).round(2),rel("hesai_lidar","velodyne_lidar",i)[:3,3].round(3))

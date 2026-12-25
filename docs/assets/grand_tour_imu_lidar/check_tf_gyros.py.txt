@@ -1,0 +1,40 @@
+# pip install numpy scipy zarr pyyaml ; python check_tf_gyros.py 2024-11-02-17-43-10
+import io, sys, tarfile, urllib.request
+from itertools import combinations
+import numpy as np, yaml, zarr
+from scipy.ndimage import gaussian_filter1d
+from scipy.optimize import minimize_scalar
+from scipy.spatial.transform import Rotation as R
+
+mission, names = sys.argv[1], ("cpt7_imu", "stim320_imu", "livox_imu")
+url = f"https://huggingface.co/datasets/leggedrobotics/grand_tour_dataset/resolve/af6b6dd6f91696f8ec8c98134e195514834911b2/{mission}/"
+get = lambda p: urllib.request.urlopen(url + p).read()
+tf, imu = yaml.safe_load(get("metadata/tf.yaml")), {}
+
+def find(node, name):  # the entry whose child frame is `name`
+    if isinstance(node, dict):
+        if node.get("child_frame_id") == name:
+            return node
+        return next((f for f in (find(v, name) for v in node.values()) if f), None)
+
+for n in names:
+    tarfile.open(fileobj=io.BytesIO(get(f"data/{n}.tar"))).extractall(mission, filter="data")
+    z = zarr.open(f"{mission}/{n}", mode="r")
+    t, k = np.unique(np.asarray(z["timestamp"][:], float), return_index=True)
+    w = np.asarray(z["ang_vel"][:], float)[k]
+    angle = np.vstack([np.zeros(3), np.cumsum((w[1:] + w[:-1]) / 2 * np.diff(t)[:, None], 0)])
+    imu[n] = t, angle
+grid = np.arange(max(t[0] for t, _ in imu.values()) + 1, min(t[-1] for t, _ in imu.values()) - 1, 0.005)
+
+def rate(n, shift=0.0):  # smoothed angular rate on the common grid, slow drift removed
+    t, a = imu[n]
+    at = lambda x: np.stack([np.interp(x, t, a[:, i]) for i in range(3)], 1)
+    w = (at(grid + shift + 0.0025) - at(grid + shift - 0.0025)) / 0.005
+    return (gaussian_filter1d(w, 20, axis=0) - gaussian_filter1d(w, 1000, axis=0))[200:-200:4]
+
+box = {n: R.from_quat([find(tf, n)["rotation"][c] for c in "xyzw"]) for n in names}
+for a, b in combinations(names, 2):
+    fit = lambda s: R.align_vectors(rate(a, s), rate(b))  # w_a = R_a_b w_b
+    s = minimize_scalar(lambda s: fit(s)[1], bounds=(-0.05, 0.05), method="bounded").x
+    d = lambda B: np.degrees((B[a] * fit(s)[0] * B[b].inv()).as_rotvec()).round(2)
+    print(f"{a} - {b}: measured minus tf, box axes [deg] {d(box)}   if the tf quaternions are inverted {d({n: r.inv() for n, r in box.items()})}")

@@ -187,9 +187,9 @@ Do this only after Task A has decided what the method and its uncertainty should
 - **Point timestamps.** `time` is absolute seconds for the Hesai (`absolute_s`), absolute
   ns as float64 for the Livox (`absolute_ns`), and an offset for the Velodyne
   (`offset_s`).
-- **Reference.** The dataset's static tf does not align the released clouds. Use it only
-  as an initial value, never as an accuracy reference. This is the conclusion of the
-  development note.
+- **Reference.** Correction, 2026-12-25: the dataset's static tf aligns the released clouds once it is
+  [inverted](../benchmarks/grand_tour_imu_lidar.md#the-direction-of-the-dataset-tf); this brief and the
+  development note read it in the wrong direction. It stays a reference, not ground truth.
 - **Disk.** A converted dense bag is about 2× the size of its tars. Delete bags when a run
   ends.
 - **Memory.** The map, and the per-point poses in `reference_trajectory`, are large. Do
