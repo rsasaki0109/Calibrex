@@ -797,6 +797,9 @@ the same width around it instead of around zero (`search_centre_s`).
   is long enough.
 - **Even the best offset explains less than half of the motion** (`explained_share`), and it is
   not near zero. The true one may lie further out, or the sensors did not record the same motion.
+  LiDAR odometry can also be too noisy, as on a walking robot. So before it gives up for this
+  reason, `imu-lidar` corrects the sweeps with the gyro at that offset, runs the odometry once more
+  and scans again. The offset is taken if it stays the same and now explains at least 60 %.
 
 `gnss-imu` and `camera-focal` reuse these estimates, so they are skipped when the scan cannot tell.
 

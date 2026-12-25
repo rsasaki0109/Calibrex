@@ -44,7 +44,11 @@ from calibrex.data.livox_ros2 import (
     load_livox_imu,
     resolve_profile,
 )
-from calibrex.evaluation.clock_offset_scan import scan_gyro_offset
+from calibrex.evaluation.clock_offset_scan import (
+    corrected_scan_confirms,
+    scan_gyro_offset,
+    scan_stopped_by_share,
+)
 from calibrex.evaluation.odometry_windows import (
     OdometrySegmenter,
     WindowingOptions,
@@ -332,6 +336,18 @@ def run_livox_imu_lidar_rotation(
         scan_gyro_offset(gyro, segmenter.windows, opts.solver) if opts.scan_clock_offset else None
     )
     centre_s = 0.0 if scan is None else scan.centre_s
+    first_pass = _FIRST_PASS_RIGID if rigid else _FIRST_PASS
+    if gyro_passes and scan is not None and scan_stopped_by_share(scan.record):
+        # The odometry is too noisy to trust a far offset (a walking robot's is). Correct the
+        # sweeps with the gyro at that offset and scan again: the right one then explains far
+        # more of the motion, a wrong one little more.
+        max_passes += 1
+        centre_s = scan.record.time_offset_s
+        corrected = collect(gyro_rotation_model(gyro, scan.rotation, np.zeros(3), centre_s))
+        again = scan_gyro_offset(gyro, corrected.windows, opts.solver)
+        if again is not None and corrected_scan_confirms(scan.record, again.record):
+            segmenter, scan, first_pass = corrected, again, _FIRST_PASS_AT_SCAN
+        centre_s = scan.centre_s
     evaluation = evaluate_imu_lidar_rotation(
         gyro,
         segmenter.windows,
@@ -339,7 +355,7 @@ def run_livox_imu_lidar_rotation(
         reference_rotation=reference_rotation,
         search_centre_s=centre_s,
     )
-    passes = [_pass_record("rigid_none" if rigid else "lidar_constant_velocity", evaluation)]
+    passes = [_pass_record(first_pass, evaluation)]
     last_change: FloatArray | None = None
     for _ in range(0 if rigid else opts.gyro_deskew_passes):
         previous = evaluation.result
@@ -535,6 +551,12 @@ def _gate_convergence(evaluation: ImuLidarEvaluation, change: FloatArray) -> Imu
         policy_status="warn",
         policy_reasons=reasons + evaluation.policy_reasons,
     )
+
+
+_FIRST_PASS = "lidar_constant_velocity"
+_FIRST_PASS_RIGID = "rigid_none"
+_FIRST_PASS_AT_SCAN = "gyro_at_scanned_offset"
+"""The scan needed sweeps corrected at its offset, so the first estimate uses them too."""
 
 
 def _pass_record(source: str, evaluation: ImuLidarEvaluation) -> dict[str, Any]:
