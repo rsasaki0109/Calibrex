@@ -30,6 +30,9 @@ The last row uses the check of the [LiDAR-LiDAR page](grand_tour_lidar_lidar_dev
 on the five missions; our own estimate leaves 13-43 mm on the same scans. Rotations close to a multiple of
 90° hide the mistake: inverting them changes them by a degree or so, not by a right angle.
 
+The GrandTour tools read the tf in the right direction since 2026-12-25. The recorded audits ran before
+that, from the commits that their pre-registrations name.
+
 **What stays open.**
 
 - The direction is inferred from the data. We found no statement of it in the dataset card. We checked

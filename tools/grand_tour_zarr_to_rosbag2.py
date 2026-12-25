@@ -12,9 +12,12 @@ the Livox MID360). Each scan becomes one ``sensor_msgs/msg/PointCloud2`` with fi
 ``x y z`` (float32) and ``time`` (float64, kept in the dataset's absolute encoding), and
 is written at its header time.
 
-The groups' ``transform`` attribute (``T_box_base_lidar``, the Boxi calibration) is also
-written as ``T_box_<group>.yaml`` for ``--body-transforms``. It is the dataset's
-calibration, a reference, not ground truth.
+The groups' ``transform`` attribute (the Boxi calibration) is also written as
+``T_box_<group>.yaml`` for ``--body-transforms``. It is the dataset's calibration, a
+reference, not ground truth. The attribute maps base points to the sensor
+(``p_child = T p_base``), so it is inverted here; until 2026-12-25 it was not
+(``docs/benchmarks/grand_tour_imu_lidar.md``). The v1 and v2 audits ran before the fix,
+from the commits that their pre-registrations name.
 
     uv run --with "zarr<3" python tools/grand_tour_zarr_to_rosbag2.py \\
         --mission-data WORK/data --groups hesai_points livox_points --output WORK/bag
@@ -50,7 +53,10 @@ POINT_DTYPE = np.dtype(
 
 
 def transform_matrix(transform: dict[str, Any]) -> np.ndarray:
-    """4x4 ``T_base_child`` from a GrandTour ``transform`` attribute."""
+    """4x4 ``T_base_child`` (``p_base = T p_child``) from a GrandTour ``transform`` or tf entry.
+
+    The stored rotation and translation are the inverse, ``p_child = T p_base``.
+    """
 
     rotation = transform["rotation"]
     translation = transform["translation"]
@@ -59,7 +65,7 @@ def transform_matrix(transform: dict[str, Any]) -> np.ndarray:
         [rotation["x"], rotation["y"], rotation["z"], rotation["w"]]
     ).as_matrix()
     matrix[:3, 3] = [translation["x"], translation["y"], translation["z"]]
-    return matrix
+    return np.linalg.inv(matrix)
 
 
 def pack_scan(points: np.ndarray, times: np.ndarray) -> bytes:
