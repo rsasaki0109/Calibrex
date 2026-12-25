@@ -1,0 +1,29 @@
+"""hesai<-stim320 without LiDAR odometry: Hesai-Livox registration x Livox factory LiDAR-IMU (identity) x gyro-gyro fit."""
+import json,glob,numpy as np
+from scipy.spatial.transform import Rotation as Ro
+from scipy.ndimage import gaussian_filter1d
+from scipy.optimize import minimize_scalar
+E=lambda *a:Ro.from_euler("xyz",a,degrees=True); rpy=lambda r:r.as_euler("xyz",degrees=True).round(3).tolist()
+z=json.load(open("../gt/2024-11-11-12-42-47/data/tf/.zattrs")); T={}
+def walk(o):
+    if isinstance(o,dict):
+        if "child_frame_id" in o: T[o["child_frame_id"]]=Ro.from_quat([o["rotation"][a] for a in "xyzw"])
+        else: [walk(v) for v in o.values()]
+walk(z); H,S,L,LI=[T[k] for k in("hesai_lidar","stim320_imu","livox_lidar","livox_imu")]
+HL=E(-179.888,0.,-89.874)
+print("tf: hesai<-livox",rpy(H.inv()*L),"livox<-livoximu",rpy(L.inv()*LI),"livoximu<-stim",rpy(LI.inv()*S),"hesai<-stim",rpy(H.inv()*S))
+print("registration vs tf hesai<-livox, deg",np.degrees((H.inv()*L*HL.inv()).as_rotvec()).round(2))
+G=[];A=[];B=[]
+for f in sorted(glob.glob("../gait/trk/*_stim320_imu.npz")):
+    a,c=np.load(f),np.load(f.replace("stim320","livox")); t0,t1=max(a["t"][0],c["t"][0])+1,min(a["t"][-1],c["t"][-1])-1; g=np.arange(t0,t1,.005)
+    def sm(s,d=0.):
+        ang=np.concatenate([np.zeros((1,3)),np.cumsum(.5*(s["w"][1:]+s["w"][:-1])*np.diff(s["t"])[:,None],0)])  # box average, no aliasing
+        w=np.stack([np.interp(g+d+.0025,s["t"],ang[:,k])-np.interp(g+d-.0025,s["t"],ang[:,k]) for k in range(3)],1)/.005
+        w=gaussian_filter1d(w,6,axis=0)-gaussian_filter1d(w,1000,axis=0); return w[200:-200:4]
+    Y=sm(a); fit=lambda d:Ro.align_vectors(sm(c,d),Y); d=minimize_scalar(lambda d:fit(d)[1],bounds=(-.03,.03),method="bounded",options=dict(xatol=1e-5)).x
+    X=sm(c,d); r=Ro.align_vectors(X,Y)[0]; I=np.array_split(np.arange(len(X)),10); js=[(r.inv()*Ro.align_vectors(np.delete(X,i,0),np.delete(Y,i,0))[0]).as_rotvec(degrees=True) for i in I]
+    sd=np.sqrt(.9*((js-np.mean(js,0))**2).sum(0)); m=f.split("/")[-1][:19]; est=[json.load(open(f"../iter/out/{m}_plain.json"))["rows"]][0][-1]
+    lp=HL*r; q=Ro.from_quat(est["quat"]); print(m,"livoximu<-stim",rpy(r),"sd",sd.round(3),"ms",round(d*1e3,2),"resid",round(float(np.sqrt(((X-r.apply(Y))**2).mean())),4),"| loop",rpy(lp),"lidar-imu",rpy(q)); G.append(r);A.append(lp);B.append(q)
+for n,v in(("gyro livoximu<-stim",G),("loop hesai<-stim",A),("LiDAR-IMU hesai<-stim",B)):
+    q=Ro.concatenate(v); M=q.mean(); print(n,rpy(M),"spread",np.degrees((M.inv()*q).as_rotvec()).std(0,ddof=1).round(3))
+    if n!="gyro livoximu<-stim": print("   minus tf",np.degrees(((H.inv()*S).inv()*M).as_rotvec()).round(3))
