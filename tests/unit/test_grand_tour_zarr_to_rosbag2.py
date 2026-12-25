@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
 from scipy.spatial.transform import Rotation
+from tools.grand_tour_same_time_alignment import artifact_transform, tf_to_root
 from tools.grand_tour_zarr_to_rosbag2 import (
     FIELDS,
     POINT_DTYPE,
@@ -17,17 +19,56 @@ from calibrex.data.livox_ros2 import LivoxStreamProfile, iter_livox_points
 from calibrex.data.ros_cdr_writer import encode_pointcloud2
 from calibrex.data.rosbag2_writer import Rosbag2Writer
 
+ASSETS = Path(__file__).resolve().parents[2] / "docs/assets/grand_tour_lidar_lidar"
 
-def test_transform_matrix_reads_a_grand_tour_attribute() -> None:
-    attribute = {
-        "rotation": {"w": -0.004419949690193552, "x": -0.7093301791430758,
-                     "y": 0.7048516039326548, "z": 0.003921407292290494},
-        "translation": {"x": -0.0446, "y": 0.3022, "z": -0.0125},
-    }  # fmt: skip
-    matrix = transform_matrix(attribute)
-    expected = Rotation.from_quat([-0.70933, 0.70485, 0.00392, -0.00442]).as_matrix()
-    assert np.allclose(matrix[:3, :3], expected, atol=1e-4)
-    assert np.allclose(matrix[:3, 3], [-0.0446, 0.3022, -0.0125])
+
+def _entry(base: str, quat_xyzw: list[float], xyz: list[float]) -> dict[str, Any]:
+    return {
+        "base_frame_id": base,
+        "rotation": dict(zip("xyzw", quat_xyzw, strict=True)),
+        "translation": dict(zip("xyz", xyz, strict=True)),
+    }
+
+
+# The dataset's metadata/tf.yaml (the same in every mission), rounded.
+TF = {
+    "box_base": _entry("base", [-1.0, 0.0, 0.0, 4e-05], [-0.0764, -0.03612, 0.28028]),
+    "hesai_lidar": _entry(
+        "box_base", [-0.70933, 0.704852, 0.003921, -0.00442], [-0.04461, 0.30224, -0.01254]
+    ),
+    "livox_lidar": _entry(
+        "box_base", [-0.006935, 0.001562, -0.000923, 0.999974], [-0.30263, 0.04876, 0.10984]
+    ),
+    "velodyne_lidar": _entry("base", [0.0, 0.0, -1.0, 0.0], [-0.31, -0.0, -0.1585]),
+}
+
+
+def test_transform_matrix_is_the_inverse_of_the_stored_entry() -> None:
+    entry = TF["hesai_lidar"]
+    stored = np.eye(4)
+    stored[:3, :3] = Rotation.from_quat(list(entry["rotation"].values())).as_matrix()
+    stored[:3, 3] = list(entry["translation"].values())
+    assert np.allclose(transform_matrix(entry) @ stored, np.eye(4), atol=1e-9)
+
+
+@pytest.mark.parametrize(
+    ("target", "artifact", "rotation_deg"),
+    [
+        ("livox_lidar", "hesai_livox_reference_trajectory.yaml", 0.3),
+        # The Velodyne sits on the robot, not the box: 1.7 deg of yaw stay unexplained.
+        ("velodyne_lidar", "hesai_velodyne_reference_trajectory.yaml", 2.0),
+    ],
+)
+def test_dataset_tf_agrees_with_the_registered_clouds(
+    target: str, artifact: str, rotation_deg: float
+) -> None:
+    """Read in the stored direction, the two are 40 cm (Livox) and 70 cm apart."""
+
+    tf = np.linalg.inv(tf_to_root(TF, "hesai_lidar")) @ tf_to_root(TF, target)
+    registered = artifact_transform(ASSETS / artifact)
+    assert np.linalg.norm(tf[:3, 3] - registered[:3, 3]) < 0.03
+    angle = Rotation.from_matrix(tf[:3, :3].T @ registered[:3, :3]).magnitude()
+    assert np.degrees(angle) < rotation_deg
 
 
 def test_pack_scan_drops_origin_and_nonfinite_points() -> None:
