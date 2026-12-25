@@ -34,9 +34,46 @@ On four of the missions, nine axes are judged. Against `check`'s tolerance of 0.
 | dataset tf | 2 | 7 |
 | second method | 9 (0.35° at most) | 0 |
 
-**What stays open.** Both methods use the Hesai points, so a distortion inside that cloud would look
-the same. Yaw is weak: the two methods differ by 0.6°, mostly from mission 2024-11-11, where no axis
-is judged.
+Yaw is weak: the two methods differ by 0.6°, mostly from mission 2024-11-11, where no axis is judged.
+
+## Is the Hesai cloud distorted?
+
+Both methods use the Hesai points, so a distortion inside that cloud could look like a wrong tf. **It is
+not the cause.** Three tests on the same five missions, with the limits written down before the runs:
+
+**The rings are straight.** The spin axis fitted to the rings lies within 0.004° of the cloud's z axis in
+every mission (20 scans each), and the elevation of a ring varies by 0.06° (std) at most.
+
+**Every part of the cloud gives the same answer.** 30 pairs of same-time scans per mission, taken where
+the robot was calmest, register the Livox cloud to one part of the Hesai cloud at a time. The table
+shows the difference from the tf, as the mean of the five missions:
+
+| Part of the Hesai cloud | roll | pitch |
+| --- | ---: | ---: |
+| all | -0.45° | -0.86° |
+| front / back | -0.43° / -0.45° | -0.85° / -0.92° |
+| left / right | -0.48° / -0.44° | -0.86° / -0.87° |
+| lower / upper rings | -0.44° / -0.46° | -0.87° / -0.83° |
+| nearer / farther than 8 m | -0.45° / -0.44° | -0.86° / -0.86° |
+
+No part moves by more than 0.06° from the whole cloud on average, or 0.15° in any one mission. The
+limit was 0.25°.
+
+**The test sees such a distortion.** Bending the front half by 1.2° takes pitch to 0.08° from the tf, and
+bending the left half by 0.9° takes roll to 0.03°. The halves then disagree with the whole by 0.83° and
+0.46°. The second bend was added after the first run, where the bend had gone the wrong way.
+
+**The tf also disagrees with itself without the Hesai.** The rotation between the Livox IMU and the
+STIM320, from their gyros alone, differs from the tf by 1.33° in yaw and -0.39° in roll. The axes of a
+low-cost gyro are not exactly square, which can explain a few tenths of a degree, but hardly 1.3°.
+
+**What stays open.** A tilt common to all Hesai points cannot be told from another mounting. The tf
+would not fit the released points in that case either, so the advice is the same. Which entries of the
+tf are off is not known.
+
+[Results](../assets/grand_tour_imu_lidar/hesai_distortion.json); scripts:
+[the rings](../assets/grand_tour_imu_lidar/hesai_geometry.py.txt) and
+[the parts](../assets/grand_tour_imu_lidar/hesai_subsets.py.txt).
 
 ## More deskew passes: not adopted
 
