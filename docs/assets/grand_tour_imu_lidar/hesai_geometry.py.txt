@@ -1,0 +1,42 @@
+"""bagx.py (bag reader, first part) and geo.py (cone fitted to every ring; argv: mission). Run from a folder beside gt/ and gait/."""
+import sqlite3,os,json,numpy as np
+S="../"
+def load(m):
+    c=sqlite3.connect(S+f"gt/{m}/bag/bag_0.db3"); f=S+f"dist/{m}_ids.json"
+    if not os.path.exists(f):
+        n=c.execute("select max(id) from messages").fetchone()[0]
+        json.dump([c.execute("select id,topic_id,timestamp from messages where id=?",(i,)).fetchone() for i in range(1,n+1)],open(f,"w"))
+    r=[x for x in json.load(open(f)) if x]; return c,[x[0] for x in r if x[1]==1],r
+def pts(c,i):
+    d=c.execute("select data from messages where id=?",(i,)).fetchone()[0]; o=12
+    u=lambda o:int(np.frombuffer(d,"<u4",1,o)[0]); sec,ns=u(4),u(8); al=lambda o:o+(-(o-4))%4
+    o=12; o+=4+u(o); o=al(o); o+=8; nf=u(o); o+=4; F={}
+    for _ in range(nf):
+        o=al(o); L=u(o); n=d[o+4:o+3+L].decode(); o=al(o+4+L); F[n]=u(o); o+=5; o=al(o); o+=4
+    o+=1; o=al(o); ps=u(o); L=u(o+8); o+=12
+    b=np.frombuffer(d,"u1",L,o).reshape(-1,ps); q=np.stack([b[:,F[k]:F[k]+4].copy().view("<f4")[:,0] for k in "xyz"],1).astype(float)
+    t=b[:,F["time"]:F["time"]+8].copy().view("<f8")[:,0]; return sec+ns*1e-9,q,t
+import sys,sqlite3,numpy as np
+S="../gt/"; m=sys.argv[1]
+import bagx; c,ids,_=bagx.load(m)
+ax=[];per=[];El=[]
+for i in ids[100:1700:80]:
+    d=c.execute("select data from messages where id=?",(i,)).fetchone()[0]
+
+    # 24-byte points at the tail (is_dense last)
+
+    off=d.index(b"time\x00")+0; j=off+5
+    j=off+5; j+=(-(j-4))%4; j+=4+1; j+=(-(j-4))%4; j+=4  # offset,datatype,count
+    j+=1; j+=(-(j-4))%4; ps,rs,L=np.frombuffer(d,"<u4",3,j); j+=12; assert ps==24
+    p=np.frombuffer(d,np.dtype([("x","<f4"),("y","<f4"),("z","<f4"),("_","<f4"),("t","<f8")]),L//24,j)
+    P=np.stack([p["x"],p["y"],p["z"]],1).astype(float); r=np.linalg.norm(P,axis=1); ok=np.isfinite(r)&(r>2)&(r<100); P=P[ok]; r=r[ok]; u=P/r[:,None]
+    el=np.degrees(np.arcsin(u[:,2])); ring=np.round(el).astype(int); az=np.arctan2(u[:,1],u[:,0])
+    A=[];w=[]
+    for q in range(-16,16):
+        s=ring==q
+        if s.sum()<300: continue
+        # cone: n.u=sin(e): solve e(az)=e0+a cos+b sin
+        G=np.stack([np.ones(s.sum()),np.cos(az[s]),np.sin(az[s])],1); x,*_=np.linalg.lstsq(G,el[s],rcond=None); A.append(x[1:]);w.append(s.sum()); El.append((q,x[0],np.std(el[s]-G@x)))
+    ax.append(np.average(A,axis=0,weights=w))
+ax=np.array(ax);E=np.array(El)
+print(m,"spin-axis tilt deg mean",ax.mean(0).round(4),"max",np.abs(ax).max().round(4),"| elev resid sd max",E[:,2].max().round(4),"| ring elev minus integer: min/max",(E[:,1]-E[:,0]).min().round(3),(E[:,1]-E[:,0]).max().round(3),"scans",len(ax))

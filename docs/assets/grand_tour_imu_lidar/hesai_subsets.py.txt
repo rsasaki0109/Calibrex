@@ -1,0 +1,57 @@
+"""Register same-time Livox clouds to parts of the Hesai cloud, as released and with injected bends. argv: mission."""
+import sys,json,numpy as np,bagx
+from scipy.spatial import cKDTree
+from scipy.spatial.transform import Rotation as Ro
+m=sys.argv[1]; c,H,rows=bagx.load(m); L=[x[0] for x in rows if x[1]==2]
+g=np.load(bagx.S+f"gait/trk/{m}_stim320_imu.npz"); rate=np.linalg.norm(g["w"],axis=1); ts={x[0]:x[2]*1e-9 for x in rows}
+tl=np.array([ts[i] for i in L]); cand=[]
+for i in H[50:-50:3]:
+    s=(g["t"]>ts[i])&(g["t"]<ts[i]+.2)
+    if s.any(): cand.append((rate[s].max(),i))
+hz=np.array([x[0] for x in cand]); idx=[x[1] for x in cand]; NP=30; pick=[]
+for b in np.array_split(np.arange(len(idx)),NP): pick.append(idx[b[np.argmin(hz[b])]])  # calmest scan of each stretch
+E=lambda *a:Ro.from_euler("xyz",a,degrees=True); HL=E(-179.888,0,-89.874); t0=np.array([.001,.013,.099])
+# Dataset tf rotation hesai<-livox
+z=json.load(open(bagx.S+f"gt/2024-11-11-12-42-47/data/tf/.zattrs"));T={}
+def walk(o):
+    if isinstance(o,dict):
+        if "child_frame_id" in o:T[o["child_frame_id"]]=Ro.from_quat([o["rotation"][a] for a in "xyzw"])
+        else:[walk(v) for v in o.values()]
+walk(z); TF=T["hesai_lidar"].inv()*T["livox_lidar"]
+D=[]
+for i in pick:
+    j=L[int(np.argmin(abs(tl-ts[i])))]; h0,h,_=bagx.pts(c,i); l0,l,_=bagx.pts(c,j)
+    if abs(h0-l0)>.03: continue
+    r=np.linalg.norm(h,axis=1); h=h[np.isfinite(r)&(r>1.5)&(r<40)]; r=np.linalg.norm(l,axis=1); l=l[np.isfinite(r)&(r>1.5)&(r<40)]; D.append((h,l))
+def distort(h,kind,a):
+    r=np.linalg.norm(h,axis=1); az=np.arctan2(h[:,1],h[:,0]); el=np.arcsin(h[:,2]/r); a=np.radians(a)
+    if kind=="front": el=el+a*(np.cos(az)>0)
+    if kind=="side": el=el+a*(np.sin(az)>0)
+    if kind=="gain": el=el*(1+a)
+    return np.stack([r*np.cos(el)*np.cos(az),r*np.cos(el)*np.sin(az),r*np.sin(el)],1)
+def prep(kind=None,a=0):
+    Q=[]
+    for h,l in D:
+        h=distort(h,kind,a) if kind else h; h=h[::2]; k=cKDTree(h); rg=np.linalg.norm(h,axis=1)
+        d,n=k.query(h,14); X=h[n]-h[n].mean(1,keepdims=True); w,v=np.linalg.eigh(np.einsum("nki,nkj->nij",X,X)/14)
+        ok=(w[:,0]<.02**2)&(w[:,1]>25*np.maximum(w[:,0],1e-6)); h2=h[ok]; Q.append((cKDTree(h2),h2,v[ok][:,:,0],l))
+    return Q
+def solve(Q,sel,R=HL,t=t0):
+    x=(R,t)
+    for it in range(14):
+        gate=[.4,.3,.2][min(it,2)] if it<3 else .1; A=np.zeros((6,6));b=np.zeros(6);n=0;rs=[]
+        for k,h,N,l in Q:
+            p=x[0].apply(l)+x[1]; d,j=k.query(p,distance_upper_bound=max(gate*2,.2)); s=np.isfinite(d); s[s]&=sel(h[j[s]]); p=p[s];q=h[j[s]];u=N[j[s]]
+            e=((p-q)*u).sum(1); s=abs(e)<gate; p,u,e=p[s],u[s],e[s]; J=np.concatenate([np.cross(p,u),u],1); w=1/(1+(e/.02)**2)
+            A+=J.T@(J*w[:,None]); b-=J.T@(w*e); n+=len(e); rs.append(abs(e))
+        dx=np.linalg.solve(A,b); x=(Ro.from_rotvec(dx[:3])*x[0],Ro.from_rotvec(dx[:3]).apply(x[1])+dx[3:])
+        if it>4 and abs(dx).max()<1e-5: break
+    return x,n,float(np.median(np.concatenate(rs)))
+az=lambda h:np.arctan2(h[:,1],h[:,0]); el=lambda h:np.degrees(np.arcsin(h[:,2]/np.linalg.norm(h,axis=1))); rr=lambda h:np.linalg.norm(h,axis=1)
+SUB={"all":lambda h:np.ones(len(h),bool),"front":lambda h:np.cos(az(h))>0,"back":lambda h:np.cos(az(h))<0,"left":lambda h:np.sin(az(h))>0,"right":lambda h:np.sin(az(h))<0,"rings<0":lambda h:el(h)<0,"rings>0":lambda h:el(h)>0,"near<8m":lambda h:rr(h)<8,"far>8m":lambda h:rr(h)>8}
+v=lambda R:np.degrees((R*TF.inv()).as_rotvec()).round(3).tolist()  # estimate minus tf, hesai axes
+out=dict(mission=m,pairs=len(D),runs={})
+for tag,kind,a in (("released",None,0),("front half 1.2deg","front",-1.2),("side half 1.2deg","side",-1.2),("side half toward tf","side",.9),("elev gain 5%","gain",np.degrees(.05))):
+    Q=prep(kind,a); out["runs"][tag]={k:(lambda s:dict(d=v(s[0][0]),t=s[0][1].round(4).tolist(),n=s[1],med_mm=round(s[2]*1e3,1)))(solve(Q,f)) for k,f in SUB.items()}
+    if not kind: out["from_tf_start"]=v(solve(Q,SUB["all"],TF)[0][0])
+    json.dump(out,open(m+"_reg.json","w"))
