@@ -76,6 +76,28 @@ Livox, integrated to 10 Hz poses.
 - Runs of one piece at different shifts share its data, so there are far fewer independent cases
   than runs. The scan was run without the estimator and the held-out checks that follow it.
 
+### A walking robot: sweeps corrected at the offset
+
+Most of the 46 runs above that the share alone stops are repeats: they are 13 pieces, eight of them
+of one mission, and some overlap. In versions after 0.7.4, `imu-lidar` does not give up there. It corrects the
+sweeps with the gyro at the offset and mounting the scan found, runs the odometry again and
+repeats the scan. The offset is taken if it stays the same and explains at least 60%.
+
+| Offset the sweeps are corrected at | Taken | Median share before | after |
+| --- | ---: | ---: | ---: |
+| right one, stopped by its share alone | 11/13 | 37% | 85% |
+| wrong one that the ±1 s scan alone was sure of | 0/60 | -15% | 9% |
+
+- **A right offset explains far more after the correction**: 69-99% on the 11 pieces taken. The two
+  others reach 16% and 48% and stay unjudged.
+- **A wrong one gains too**, as the correction lends the odometry some of the gyro's motion: from 38%
+  to 45% at most. So the limit is 60% here, not 50%. It was raised after seeing these results; the
+  counts are the same with either.
+- The 60 wrong offsets are a stress test. All but three are already stopped by the other
+  checks, so the second pass would not run on them.
+- "No wrong offset taken" and "at least half of the pieces settled" were written down as the
+  conditions before the runs. The nine wrong offsets on whole missions were added afterwards.
+
 ### Whole `check` runs on moved recordings
 
 The rows above fit the offset and the mounting alone. Here `calibrex check` runs from the bag to
@@ -213,4 +235,5 @@ Records: [NCLT and simulations](../assets/clock_offset_search/results.json),
 [after 0.7.2](../assets/clock_offset_search/centred_results.json),
 [whole `check` runs](../assets/clock_offset_search/check_moved_recordings.json),
 [the lever arm](../assets/clock_offset_search/check_moved_lever_arm.json),
-[the walking robot](../assets/clock_offset_search/gait_results.json); the scripts are beside them.
+[the walking robot](../assets/clock_offset_search/gait_results.json),
+[its corrected sweeps](../assets/clock_offset_search/resweep_results.json); the scripts are beside them.

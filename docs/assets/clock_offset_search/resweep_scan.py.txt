@@ -1,0 +1,35 @@
+import sys,json,math,sqlite3,time,numpy as np
+from pathlib import Path
+from scipy.spatial.transform import Rotation as Ro
+from calibrex.check.estimators import detect_point_time,imu_lidar_run_options
+from calibrex.data.livox_ros2 import LivoxStreamProfile
+from calibrex.data import livox_ros2 as LX
+from calibrex.evaluation import clock_offset_scan as CS
+from calibrex.evaluation.imu_lidar_rotation import collect_odometry_windows
+from calibrex.solvers.gnss_lever_arm_solver import OdometryWindow
+from calibrex.solvers import imu_lidar_rotation_solver as S
+S_=Path(__file__).parent.parent; m,L,k,d,kind=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),float(sys.argv[4]),sys.argv[5]
+o=S.RotationOptions(); keep=[]; orig=CS.scan_rate_offset
+def spy(*a,**q):
+    r=orig(*a,**q); keep.append((q["scan_bound_s"],r)); return r
+CS.scan_rate_offset=spy; T=time.time()
+g=np.load(S_/"gait/trk"/f"{m}_stim320_imu.npz"); T0=g["t"][0]; t,w=g["t"]-T0,g["w"]; z=np.load(S_/"gait/trk"/f"{m}.npz")
+W=[OdometryWindow(str(i),int(b),z["times"][z["window"]==i]-T0,z["poses"][z["window"]==i]) for i,b in enumerate(z["block"])]
+full=S.ImuLidarRotationSolver().solve(S.GyroSeries(t,w),S.rate_intervals(W,S.GyroSeries(t,w),o),o); base=full.time_offset_s
+def near(ws,a): return [x for x in ws if x.times_s[-1]>t[a][0]+d and x.times_s[0]<t[a][-1]+d]
+def rec(c):
+    r=c.record; n=keep[0][1]; return dict(found=round(r.time_offset_s,3),margin=round(r.margin,2),share=round(r.explained_share,3),sure=CS.scan_is_sure(r),rot_err=round(math.degrees(Ro.from_matrix(c.rotation@full.rotation.T).magnitude()),1),near=[round(float(v),3) for v in (n.time_offset_s,n.margin,n.explained)])
+ws=[x for x in W if x.times_s[0]>=k*L-.5 and x.times_s[-1]<=(k+1)*L+.5]; a=(t>=k*L-.5)&(t<=(k+1)*L+.5); G=S.GyroSeries(t[a]+d,w[a])
+c=CS.scan_gyro_offset(G,near(ws,a),o); first=rec(c); n=keep[0][1]; keep.clear()
+model=S.gyro_rotation_model(G,n.rotation,np.zeros(3),n.time_offset_s) if hasattr(S,"gyro_rotation_model") else None
+bag=S_/"gt"/m/"bag"; pt=detect_point_time(bag,"/hesai_points"); db=sqlite3.connect(f"file:{bag/'bag_0.db3'}?mode=ro",uri=True)
+lo,hi=ws[0].times_s[0]-.01,ws[-1].times_s[-1]+.01
+def scans():
+    for ts,p in db.execute("select timestamp,data from messages where topic_id=(select id from topics where name='/hesai_points') and timestamp between ? and ? order by timestamp",(int((lo+T0-1)*1e9),int((hi+T0+1)*1e9))):
+        s=LX.decode_lidar_scan("sensor_msgs/msg/PointCloud2","/hesai_points",ts,p,point_time_field=pt[0],point_time_encoding=pt[1]); h=s.timestamp_ns*1e-9-T0
+        if lo<=h<=hi: yield h,s.xyz,s.offsets_s
+opt=imu_lidar_run_options("gyro"); M=opt.coverage_margin_s; f=n.time_offset_s
+seg=collect_odometry_windows(scans(),opt.windowing,covers=lambda s:G.covers(s+f-M,s+f+M),rotation_model=model)
+c=CS.scan_gyro_offset(G,near(seg.windows,a),o); second=rec(c) if c else None
+r=dict(mission=m,seconds=L,k=k,shift=d,kind=kind,true=round(base+d,3),used=round(f,3),first=first,second=second,scans=seg.scans_read,windows=len(seg.windows),s=round(time.time()-T))
+json.dump(r,open(Path(__file__).parent/"out"/f"{m}_{L}_{k}_{d}_{kind}.json","w")); print(json.dumps(r),flush=True)
