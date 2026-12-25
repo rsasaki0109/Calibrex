@@ -15,11 +15,14 @@ from calibrex.check import estimators
 from calibrex.check.demo import write_demo
 from calibrex.check.estimators import EstimatorRun, RunControls
 from calibrex.check.hints import collect_next_steps
-from calibrex.check.runner import CheckRunOptions, build_calibration_check
+from calibrex.check.runner import CheckRunOptions, build_calibration_check, format_check_table
 from calibrex.data import livox_ros2
 from calibrex.data.acceleration_unit import (
+    UNIT_NOTE,
+    AccelerationUnitOption,
     acceleration_unit_problem,
     contradicting_acceleration_unit,
+    detected_acceleration_unit,
 )
 from calibrex.data.livox_ros2 import STANDARD_GRAVITY_MPS2, ImuSamples
 from calibrex.evaluation import imu_lidar_rotation as rotation_module
@@ -64,16 +67,32 @@ def test_missing_samples_say_nothing() -> None:
     assert acceleration_unit_problem(nothing, "mps2", "/imu") is None
 
 
+def test_auto_takes_the_unit_that_shows_1_g_and_says_when_it_is_not_the_default() -> None:
+    assert detected_acceleration_unit(_samples("mps2", "mps2"), "/imu") == ("mps2", None)
+    unit, note = detected_acceleration_unit(_samples("g", "mps2"), "/imu")
+    assert unit == "g" and (note or "").startswith(UNIT_NOTE + "detected: /imu")
+    unit, note = detected_acceleration_unit(_samples("mps2", "mps2", gravity=False), "/imu")
+    assert unit == "mps2" and "assumed: /imu" in (note or "")
+
+
 def _run(
-    monkeypatch: pytest.MonkeyPatch, recorded: Unit, stated: Unit, *, translation: bool = True
+    monkeypatch: pytest.MonkeyPatch,
+    recorded: Unit,
+    stated: AccelerationUnitOption,
+    *,
+    translation: bool = True,
 ) -> tuple[EstimatorRun, list[str]]:
     lever_arm_runs: list[str] = []
 
     def lever_arm(*args: Any, **kwargs: Any) -> Any:
         lever_arm_runs.append("ran")
-        raise RuntimeError("lever-arm pass")
+        raise RuntimeError(f"lever-arm pass in {args[1].acceleration_unit}")
 
-    monkeypatch.setattr(livox_ros2, "load_livox_imu", lambda *a, **k: _samples(recorded, stated))
+    monkeypatch.setattr(
+        livox_ros2,
+        "load_livox_imu",
+        lambda bag, profile: _samples(recorded, profile.acceleration_unit),
+    )
     monkeypatch.setattr(
         rotation_module,
         "run_livox_imu_lidar_rotation",
@@ -139,3 +158,52 @@ def test_radar_imu_with_a_wrong_unit_is_inconclusive_and_names_the_option(tmp_pa
     )
     assert any("--acceleration-unit mps2" in step for step in estimated.next_steps)
     assert not any("did not converge" in step for step in estimated.next_steps)
+
+
+@pytest.mark.parametrize("recorded", ["mps2", "g"])
+def test_auto_runs_the_lever_arm_in_the_unit_of_the_recording(
+    monkeypatch: pytest.MonkeyPatch, recorded: Unit
+) -> None:
+    with pytest.raises(RuntimeError, match=f"lever-arm pass in {recorded}"):
+        _run(monkeypatch, recorded, "auto")
+
+
+def _demo_in_g(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The demo's IMU as a driver that writes g would record it."""
+
+    from calibrex.data import ros2_camera_imu
+
+    load = ros2_camera_imu.load_ros2_imu
+
+    def in_g(bag: Any, topic: str, *, acceleration_unit: Unit = "mps2") -> ImuSamples:
+        samples = load(bag, topic, acceleration_unit=acceleration_unit)
+        return dataclasses.replace(samples, accel_mps2=samples.accel_mps2 / STANDARD_GRAVITY_MPS2)
+
+    monkeypatch.setattr(ros2_camera_imu, "load_ros2_imu", in_g)
+
+
+def test_radar_imu_in_g_needs_no_option_and_gives_the_result_of_m_per_s2(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bag, frames = write_demo(tmp_path)
+
+    def check(name: str) -> Any:
+        artifact = build_calibration_check(
+            bag,
+            tf_files=[frames["good"]],
+            wired_pairs=frozenset({"radar-imu"}),
+            run=CheckRunOptions(evidence_dir=tmp_path / name),
+        )
+        return artifact, next(p for p in artifact.pairs if p.pair == "radar-imu")
+
+    _, plain = check("plain")
+    _demo_in_g(monkeypatch)
+    artifact, radar = check("g")
+    assert plain.status == radar.status == "pass"
+    assert [a.name for a in radar.axes] == [a.name for a in plain.axes]
+    for ours, theirs in zip(radar.axes, plain.axes, strict=True):
+        assert ours.candidate_error == pytest.approx(theirs.candidate_error, abs=1e-6)
+    assert not any("acceleration unit" in note for note in plain.notes)
+    text = format_check_table(artifact)
+    assert f"radar-imu: {UNIT_NOTE}detected: /imu records acceleration in g" in text
+    assert artifact.options is not None and artifact.options.acceleration_unit == "mps2"

@@ -133,9 +133,10 @@ measured on the unmoved recording, and with that mounting moved 10 cm along x or
 
 These are eight moved estimates from three recordings, and z was never judged.
 
-**The acceleration unit.** `check` reads the IMU's accelerations as m/s² unless told
-`--acceleration-unit g`. 0.7.3 does not notice a wrong unit; from 0.7.4, `check` leaves x, y and z
-unjudged then and names the option to pass. FAST-LIVO's IMU records g, and the runs
+**The acceleration unit.** Up to 0.7.4, `check` reads the IMU's accelerations as m/s² unless
+told `--acceleration-unit g`. 0.7.3 does not notice a wrong unit; 0.7.4 leaves x, y and z
+unjudged then and names the option to pass, and later versions tell the unit from the gravity in
+the samples. FAST-LIVO's IMU records g, and the runs
 of the previous section did not say so, which made their x, y and z meaningless; none was judged.
 hku2 run again with the unit gives the same rotation and offset, and x, y and z are still
 unobservable (std 13-27 mm). The three recordings here are in m/s².

@@ -869,6 +869,7 @@
       "properties": {
         "acceleration_unit": {
           "default": "mps2",
+          "description": "unit stated with --acceleration-unit; also mps2 when none was stated: the unit is then told from each IMU's gravity, and a pair's notes name one that is not m/s^2",
           "enum": [
             "mps2",
             "g"
