@@ -11,7 +11,8 @@
   motion that the offset explains is too low, the sweeps are corrected with the gyro at that offset
   and the scan is repeated, with a stricter limit of 60 %. On five spent GrandTour missions this
   settles 11 of 13 such pieces, and takes none of the wrong offsets tried (post hoc). It costs one
-  more odometry pass, only in this case.
+  more odometry pass, only in this case. In whole runs on one of these missions the offset is now
+  reported, but the mounting stays unjudged, as it does with a shared clock.
   ([Results](docs/benchmarks/clock_offset_search.md#a-walking-robot-sweeps-corrected-at-the-offset))
 
 ## 0.7.4 - 2026-12-24

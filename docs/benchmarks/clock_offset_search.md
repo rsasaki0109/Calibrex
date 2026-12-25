@@ -97,6 +97,10 @@ repeats the scan. The offset is taken if it stays the same and explains at least
   checks, so the second pass would not run on them.
 - "No wrong offset taken" and "at least half of the pieces settled" were written down as the
   conditions before the runs. The nine wrong offsets on whole missions were added afterwards.
+- **It tells the offset, not yet the mounting.** Whole `check` runs on one mission (60 and 180 s) with
+  the stamps moved by -300 ms now give -312 and -295 ms, where they could not tell before; unmoved
+  it is -10 and -6 ms. But roll, pitch and yaw stay unjudged in all of these runs, moved or not: their
+  std is over the limit of 0.1 deg (0.11-0.15 at best). The verdict is `inconclusive` either way.
 
 ### Whole `check` runs on moved recordings
 

@@ -14,6 +14,109 @@
   "largest_wrong_share_before": 0.375,
   "largest_wrong_share_after": 0.447
  },
+ "check_runs": {
+  "what": "whole calibrex check --pairs imu-lidar runs on 2024-11-11-12-42-47 from a bag, given the mounting measured on the whole mission",
+  "rows": [
+   {
+    "code": "0.7.4+469",
+    "seconds": 60,
+    "start_s": 60,
+    "imu_moved_ms": 0,
+    "verdict": "inconclusive",
+    "time_offset_ms": -10.23,
+    "time_offset_status": "estimated",
+    "std_deg": {
+     "roll": 0.7362,
+     "pitch": 0.3704,
+     "yaw": 0.5803
+    }
+   },
+   {
+    "code": "this change",
+    "seconds": 60,
+    "start_s": 60,
+    "imu_moved_ms": 0,
+    "verdict": "inconclusive",
+    "time_offset_ms": -10.23,
+    "time_offset_status": "estimated",
+    "std_deg": {
+     "roll": 0.7362,
+     "pitch": 0.3704,
+     "yaw": 0.5803
+    }
+   },
+   {
+    "code": "0.7.4+469",
+    "seconds": 60,
+    "start_s": 60,
+    "imu_moved_ms": -300,
+    "verdict": "inconclusive",
+    "time_offset_ms": 37.15,
+    "time_offset_status": "unobservable",
+    "std_deg": {
+     "roll": 8.422,
+     "pitch": 2.624,
+     "yaw": 5.563
+    }
+   },
+   {
+    "code": "this change",
+    "seconds": 60,
+    "start_s": 60,
+    "imu_moved_ms": -300,
+    "verdict": "inconclusive",
+    "time_offset_ms": -311.99,
+    "time_offset_status": "estimated",
+    "std_deg": {
+     "roll": 0.8363,
+     "pitch": 0.4162,
+     "yaw": 0.6533
+    }
+   },
+   {
+    "code": "this change",
+    "seconds": 180,
+    "start_s": 0,
+    "imu_moved_ms": 0,
+    "verdict": "inconclusive",
+    "time_offset_ms": -6.29,
+    "time_offset_status": "estimated",
+    "std_deg": {
+     "roll": 0.289,
+     "pitch": 0.1868,
+     "yaw": 0.731
+    }
+   },
+   {
+    "code": "0.7.4+469",
+    "seconds": 180,
+    "start_s": 0,
+    "imu_moved_ms": -300,
+    "verdict": "inconclusive",
+    "time_offset_ms": -7.4,
+    "time_offset_status": "unobservable",
+    "std_deg": {
+     "roll": 4.928,
+     "pitch": 2.263,
+     "yaw": 4.458
+    }
+   },
+   {
+    "code": "this change",
+    "seconds": 180,
+    "start_s": 0,
+    "imu_moved_ms": -300,
+    "verdict": "inconclusive",
+    "time_offset_ms": -294.59,
+    "time_offset_status": "estimated",
+    "std_deg": {
+     "roll": 0.1137,
+     "pitch": 0.1491,
+     "yaw": 0.1157
+    }
+   }
+  ]
+ },
  "runs": [
   {"mission":"2024-11-02-17-43-10","seconds":30,"k":0,"shift":-6.0,"true":-6.005,"used":0.78,"first":{"found":-5.0,"margin":0.21,"share":0.131,"sure":false,"rot_err":154.1,"near":[0.78,2.463,-0.472]},"second":{"found":-5.0,"margin":2.52,"share":0.167,"sure":false,"rot_err":121.4,"near":[0.87,4.901,-0.066]},"scans":301,"windows":3,"kind":"wrong","taken":false},
   {"mission":"2024-11-02-17-43-10","seconds":30,"k":1,"shift":1.6,"true":1.595,"used":0.94,"first":{"found":1.56,"margin":3.42,"share":0.653,"sure":false,"rot_err":4.1,"near":[0.94,2.873,0.219]},"second":{"found":1.62,"margin":3.79,"share":0.826,"sure":false,"rot_err":8.8,"near":[0.94,8.322,0.447]},"scans":300,"windows":3,"kind":"wrong","taken":false},
