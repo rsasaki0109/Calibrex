@@ -24,7 +24,7 @@
   (`tools/grand_tour_*.py`) now read it the right way. More gyro-deskew passes were tried and not adopted
   (post hoc).
   ([Results](docs/benchmarks/grand_tour_imu_lidar.md))
-- Docs: the README opens with an 18-second montage of real recordings (`tools/readme_montage.py`).
+- Docs: the README and the site's home page open with an 18-second montage of real recordings (`tools/readme_montage.py`).
 - `check` says in its next steps when the given tf may be written in the other direction: a pair warns
   or fails, and with the transforms of one source inverted every judged axis is within tolerance. It
   needs roll, pitch and yaw judged, and changes no verdict and no result file. On five spent GrandTour
