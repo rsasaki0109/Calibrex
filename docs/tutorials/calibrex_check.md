@@ -134,6 +134,13 @@ warn or fail (1.3 %, over the limit of 1 %); the rule above was chosen after see
 | Simulated mountings, all rotation axes judged, tf inverted | 3,000 of 3,000 |
 | The same, one sensor 1-5° and 5-20 cm off instead | 0 of 3,000 |
 
+A hint for pairs with one or two judged rotation axes was tried and **not adopted** (post hoc). It took
+the unjudged axes as correct and pooled the judged ones over all pairs. Simulated wrong hints stayed
+under 1 %, and the stored results still gave 21. Real `imu-lidar` runs failed it: they judge little
+more than roll and pitch. Asking for three axes that move, it gave no hint on two missions with the
+wrong direction. Asking for two, it gave one on 1 of 3 further missions, where the criteria asked for
+all 3. It never appeared for the right direction.
+
 The criteria, the scripts and the results are in
 [`docs/assets/tf_direction`](https://github.com/rsasaki0109/Calibrex/tree/main/docs/assets/tf_direction).
 

@@ -1,0 +1,630 @@
+{
+ "schema": "calibrex.tf_direction_partial_axes/v0",
+ "post_hoc": true,
+ "adopted": false,
+ "calibrex_version": "0.7.4",
+ "git_base_commit": "116c763bb08213abdc33d9eab8a1492895b8f79f",
+ "data": "GrandTour missions already spent, first 120 s, STIM320 with Hesai and Livox; stored check results under docs/; simulated mountings (seed 1)",
+ "dataset_revision": "af6b6dd6f91696f8ec8c98134e195514834911b2",
+ "note": "bag_sha256 is null where the bag was deleted before it was hashed",
+ "scripts_sha256": {
+  "partial_axes_grand_tour_bag.py.txt": "89ab0b3125166cbe5a5caa87fe50ea6592d389e742dc939ea45a81fd6219dc8e",
+  "partial_axes_grand_tour_check.py.txt": "2f1117d5354bc7816215dcc449f0a0e2eb79af14b0a409431e07182f54348009",
+  "partial_axes_rule.py.txt": "35869266d7bf8f8062cd2f28263dba19752b48135dea8131a02364d0a962f6f6",
+  "partial_axes_simulated.py.txt": "691a196b7d13e6e8b732c3c0178e5f3314e763e0aa71931fd96b99d44e8e700a"
+ },
+ "stored_results": {
+  "warn_or_fail": 3367,
+  "hints": {
+   "at_least_2_axes": 21,
+   "at_least_3_axes": 21
+  },
+  "hints_of_the_shipped_rule": 21
+ },
+ "simulated": [
+  {
+   "mounting": "level",
+   "pairs": 1,
+   "case": "tf inverted",
+   "rigs": 700,
+   "hint_percent": {
+    "at_least_2_axes": 77.57,
+    "at_least_3_axes": 28.0
+   }
+  },
+  {
+   "mounting": "level",
+   "pairs": 1,
+   "case": "one sensor off",
+   "rigs": 700,
+   "hint_percent": {
+    "at_least_2_axes": 0.0,
+    "at_least_3_axes": 0.0
+   }
+  },
+  {
+   "mounting": "level",
+   "pairs": 1,
+   "case": "one sensor off about one axis",
+   "rigs": 700,
+   "hint_percent": {
+    "at_least_2_axes": 0.0,
+    "at_least_3_axes": 0.0
+   }
+  },
+  {
+   "mounting": "level",
+   "pairs": 2,
+   "case": "tf inverted",
+   "rigs": 700,
+   "hint_percent": {
+    "at_least_2_axes": 97.0,
+    "at_least_3_axes": 90.86
+   }
+  },
+  {
+   "mounting": "level",
+   "pairs": 2,
+   "case": "one sensor off",
+   "rigs": 700,
+   "hint_percent": {
+    "at_least_2_axes": 0.0,
+    "at_least_3_axes": 0.0
+   }
+  },
+  {
+   "mounting": "level",
+   "pairs": 2,
+   "case": "one sensor off about one axis",
+   "rigs": 700,
+   "hint_percent": {
+    "at_least_2_axes": 0.0,
+    "at_least_3_axes": 0.0
+   }
+  },
+  {
+   "mounting": "level",
+   "pairs": 3,
+   "case": "tf inverted",
+   "rigs": 700,
+   "hint_percent": {
+    "at_least_2_axes": 98.0,
+    "at_least_3_axes": 97.71
+   }
+  },
+  {
+   "mounting": "level",
+   "pairs": 3,
+   "case": "one sensor off",
+   "rigs": 700,
+   "hint_percent": {
+    "at_least_2_axes": 0.14,
+    "at_least_3_axes": 0.0
+   }
+  },
+  {
+   "mounting": "level",
+   "pairs": 3,
+   "case": "one sensor off about one axis",
+   "rigs": 700,
+   "hint_percent": {
+    "at_least_2_axes": 0.0,
+    "at_least_3_axes": 0.0
+   }
+  },
+  {
+   "mounting": "aligned",
+   "pairs": 1,
+   "case": "tf inverted",
+   "rigs": 640,
+   "hint_percent": {
+    "at_least_2_axes": 62.5,
+    "at_least_3_axes": 16.72
+   }
+  },
+  {
+   "mounting": "aligned",
+   "pairs": 1,
+   "case": "one sensor off",
+   "rigs": 700,
+   "hint_percent": {
+    "at_least_2_axes": 0.0,
+    "at_least_3_axes": 0.0
+   }
+  },
+  {
+   "mounting": "aligned",
+   "pairs": 1,
+   "case": "one sensor off about one axis",
+   "rigs": 700,
+   "hint_percent": {
+    "at_least_2_axes": 0.0,
+    "at_least_3_axes": 0.0
+   }
+  },
+  {
+   "mounting": "aligned",
+   "pairs": 2,
+   "case": "tf inverted",
+   "rigs": 199,
+   "hint_percent": {
+    "at_least_2_axes": 94.97,
+    "at_least_3_axes": 78.89
+   }
+  },
+  {
+   "mounting": "aligned",
+   "pairs": 2,
+   "case": "one sensor off",
+   "rigs": 700,
+   "hint_percent": {
+    "at_least_2_axes": 0.14,
+    "at_least_3_axes": 0.0
+   }
+  },
+  {
+   "mounting": "aligned",
+   "pairs": 2,
+   "case": "one sensor off about one axis",
+   "rigs": 700,
+   "hint_percent": {
+    "at_least_2_axes": 0.0,
+    "at_least_3_axes": 0.0
+   }
+  },
+  {
+   "mounting": "aligned",
+   "pairs": 3,
+   "case": "tf inverted",
+   "rigs": 195,
+   "hint_percent": {
+    "at_least_2_axes": 98.46,
+    "at_least_3_axes": 95.38
+   }
+  },
+  {
+   "mounting": "aligned",
+   "pairs": 3,
+   "case": "one sensor off",
+   "rigs": 700,
+   "hint_percent": {
+    "at_least_2_axes": 0.0,
+    "at_least_3_axes": 0.0
+   }
+  },
+  {
+   "mounting": "aligned",
+   "pairs": 3,
+   "case": "one sensor off about one axis",
+   "rigs": 700,
+   "hint_percent": {
+    "at_least_2_axes": 0.0,
+    "at_least_3_axes": 0.0
+   }
+  }
+ ],
+ "grand_tour": [
+  {
+   "mission": "2024-11-02-17-43-10",
+   "round": 1,
+   "tf": "right",
+   "hint": {
+    "at_least_3_axes": false,
+    "at_least_2_axes": false
+   },
+   "squared_error_fall": 0.01,
+   "check_result_sha256": "4128e6313db7fe7483c5cedf30bb0145ba2668c7713b254496c347c7e97e4b18",
+   "bag_sha256": null,
+   "pairs": [
+    {
+     "sensors": [
+      "stim320_imu",
+      "hesai_lidar"
+     ],
+     "verdict": "pass",
+     "axes": {
+      "roll": {
+       "error": -0.059,
+       "tolerance": 0.5,
+       "error_inverted": 0.6579
+      },
+      "pitch": {
+       "error": -0.0586,
+       "tolerance": 0.5,
+       "error_inverted": 0.5708
+      }
+     }
+    },
+    {
+     "sensors": [
+      "stim320_imu",
+      "livox_lidar"
+     ],
+     "verdict": "inconclusive",
+     "axes": {}
+    }
+   ]
+  },
+  {
+   "mission": "2024-11-02-17-43-10",
+   "round": 1,
+   "tf": "wrong",
+   "hint": {
+    "at_least_3_axes": false,
+    "at_least_2_axes": true
+   },
+   "squared_error_fall": 109.09,
+   "check_result_sha256": "23abfd8c912b8c87b01b1850f67ffc3129e1b1c5ad426ffb0bee050fb9a5b463",
+   "bag_sha256": null,
+   "pairs": [
+    {
+     "sensors": [
+      "stim320_imu",
+      "hesai_lidar"
+     ],
+     "verdict": "warn",
+     "axes": {
+      "roll": {
+       "error": 0.6596,
+       "tolerance": 0.5,
+       "error_inverted": -0.0573
+      },
+      "pitch": {
+       "error": 0.5688,
+       "tolerance": 0.5,
+       "error_inverted": -0.0606
+      }
+     }
+    },
+    {
+     "sensors": [
+      "stim320_imu",
+      "livox_lidar"
+     ],
+     "verdict": "inconclusive",
+     "axes": {}
+    }
+   ]
+  },
+  {
+   "mission": "2024-11-03-07-52-45",
+   "round": 2,
+   "tf": "right",
+   "hint": {
+    "at_least_3_axes": false,
+    "at_least_2_axes": false
+   },
+   "squared_error_fall": 0.07,
+   "check_result_sha256": "a93a1bdc14804aedacc2c8dc0ea2f7bc90e7f770878221145a1586516e000e19",
+   "bag_sha256": "67fd5ba3ee5cfa73904ec2a96d8a8a8911e610bb24c5d409c26aae7b6c9d02c8",
+   "pairs": [
+    {
+     "sensors": [
+      "stim320_imu",
+      "hesai_lidar"
+     ],
+     "verdict": "pass",
+     "axes": {
+      "roll": {
+       "error": -0.1318,
+       "tolerance": 0.5,
+       "error_inverted": 0.5851
+      },
+      "pitch": {
+       "error": 0.027,
+       "tolerance": 0.5,
+       "error_inverted": 0.6564
+      }
+     }
+    },
+    {
+     "sensors": [
+      "stim320_imu",
+      "livox_lidar"
+     ],
+     "verdict": "pass",
+     "axes": {
+      "pitch": {
+       "error": 0.1899,
+       "tolerance": 0.5,
+       "error_inverted": -0.175
+      }
+     }
+    }
+   ]
+  },
+  {
+   "mission": "2024-11-03-07-52-45",
+   "round": 2,
+   "tf": "wrong",
+   "hint": {
+    "at_least_3_axes": false,
+    "at_least_2_axes": true
+   },
+   "squared_error_fall": 14.59,
+   "check_result_sha256": "81b680b78972946517853b6689152e2f3a9ce7f743361879f16ae8abf3451edc",
+   "bag_sha256": "67fd5ba3ee5cfa73904ec2a96d8a8a8911e610bb24c5d409c26aae7b6c9d02c8",
+   "pairs": [
+    {
+     "sensors": [
+      "stim320_imu",
+      "hesai_lidar"
+     ],
+     "verdict": "warn",
+     "axes": {
+      "roll": {
+       "error": 0.5822,
+       "tolerance": 0.5,
+       "error_inverted": -0.1347
+      },
+      "pitch": {
+       "error": 0.6596,
+       "tolerance": 0.5,
+       "error_inverted": 0.0302
+      }
+     }
+    },
+    {
+     "sensors": [
+      "stim320_imu",
+      "livox_lidar"
+     ],
+     "verdict": "pass",
+     "axes": {
+      "pitch": {
+       "error": -0.1749,
+       "tolerance": 0.5,
+       "error_inverted": 0.19
+      }
+     }
+    }
+   ]
+  },
+  {
+   "mission": "2024-11-04-13-07-13",
+   "round": 2,
+   "tf": "right",
+   "hint": {
+    "at_least_3_axes": false,
+    "at_least_2_axes": false
+   },
+   "squared_error_fall": 0.24,
+   "check_result_sha256": "25e44755f002d8d3a4ed69dc08e617d7ed576d8e55c20a3a0cb94de271c5a2c4",
+   "bag_sha256": "439f369a96d9b5f45d8a267cd6692dc2bd69fe2a858e3f2d82e83069034d5b48",
+   "pairs": [
+    {
+     "sensors": [
+      "stim320_imu",
+      "hesai_lidar"
+     ],
+     "verdict": "pass",
+     "axes": {
+      "roll": {
+       "error": -0.384,
+       "tolerance": 0.5,
+       "error_inverted": 0.3329
+      },
+      "pitch": {
+       "error": 0.1497,
+       "tolerance": 0.5,
+       "error_inverted": 0.7791
+      }
+     }
+    },
+    {
+     "sensors": [
+      "stim320_imu",
+      "livox_lidar"
+     ],
+     "verdict": "inconclusive",
+     "axes": {}
+    }
+   ]
+  },
+  {
+   "mission": "2024-11-04-13-07-13",
+   "round": 2,
+   "tf": "wrong",
+   "hint": {
+    "at_least_3_axes": false,
+    "at_least_2_axes": false
+   },
+   "squared_error_fall": 4.16,
+   "check_result_sha256": "b73a846ef093e51a1de48959a3afd30e033a68cedb84a214bee4200244546321",
+   "bag_sha256": "439f369a96d9b5f45d8a267cd6692dc2bd69fe2a858e3f2d82e83069034d5b48",
+   "pairs": [
+    {
+     "sensors": [
+      "stim320_imu",
+      "hesai_lidar"
+     ],
+     "verdict": "warn",
+     "axes": {
+      "roll": {
+       "error": 0.3296,
+       "tolerance": 0.5,
+       "error_inverted": -0.3872
+      },
+      "pitch": {
+       "error": 0.7827,
+       "tolerance": 0.5,
+       "error_inverted": 0.1533
+      }
+     }
+    },
+    {
+     "sensors": [
+      "stim320_imu",
+      "livox_lidar"
+     ],
+     "verdict": "inconclusive",
+     "axes": {}
+    }
+   ]
+  },
+  {
+   "mission": "2024-11-11-12-42-47",
+   "round": 1,
+   "tf": "right",
+   "hint": {
+    "at_least_3_axes": false,
+    "at_least_2_axes": false
+   },
+   "squared_error_fall": null,
+   "check_result_sha256": "1e78f580855478003ccf0d3923dfae74c36adc1e08d00789c93358ee1451ec46",
+   "bag_sha256": null,
+   "pairs": [
+    {
+     "sensors": [
+      "stim320_imu",
+      "hesai_lidar"
+     ],
+     "verdict": "inconclusive",
+     "axes": {}
+    },
+    {
+     "sensors": [
+      "stim320_imu",
+      "livox_lidar"
+     ],
+     "verdict": "inconclusive",
+     "axes": {}
+    }
+   ]
+  },
+  {
+   "mission": "2024-11-11-12-42-47",
+   "round": 1,
+   "tf": "wrong",
+   "hint": {
+    "at_least_3_axes": false,
+    "at_least_2_axes": false
+   },
+   "squared_error_fall": null,
+   "check_result_sha256": "d94ac1c5055bc869ee7bf888e774e6166874dcf2539cc4b6e4014d13dab8a24b",
+   "bag_sha256": null,
+   "pairs": [
+    {
+     "sensors": [
+      "stim320_imu",
+      "hesai_lidar"
+     ],
+     "verdict": "inconclusive",
+     "axes": {}
+    },
+    {
+     "sensors": [
+      "stim320_imu",
+      "livox_lidar"
+     ],
+     "verdict": "inconclusive",
+     "axes": {}
+    }
+   ]
+  },
+  {
+   "mission": "2024-11-14-13-45-37",
+   "round": 2,
+   "tf": "right",
+   "hint": {
+    "at_least_3_axes": false,
+    "at_least_2_axes": false
+   },
+   "squared_error_fall": 0.16,
+   "check_result_sha256": "993440b6909c6229b5df32bc21d7248c3aa90d30093b78d20d1f2a84caf8ad32",
+   "bag_sha256": "967cc0d49fdbb54fe4591ccaf239d46b2bd89be0a7ce28bab5db4db385e0d5b7",
+   "pairs": [
+    {
+     "sensors": [
+      "stim320_imu",
+      "hesai_lidar"
+     ],
+     "verdict": "pass",
+     "axes": {
+      "roll": {
+       "error": -0.1295,
+       "tolerance": 0.5,
+       "error_inverted": 0.5874
+      },
+      "pitch": {
+       "error": -0.0796,
+       "tolerance": 0.5,
+       "error_inverted": 0.5498
+      }
+     }
+    },
+    {
+     "sensors": [
+      "stim320_imu",
+      "livox_lidar"
+     ],
+     "verdict": "pass",
+     "axes": {
+      "roll": {
+       "error": -0.0061,
+       "tolerance": 0.5,
+       "error_inverted": 0.2394
+      },
+      "pitch": {
+       "error": 0.3058,
+       "tolerance": 0.5,
+       "error_inverted": -0.0591
+      }
+     }
+    }
+   ]
+  },
+  {
+   "mission": "2024-11-14-13-45-37",
+   "round": 2,
+   "tf": "wrong",
+   "hint": {
+    "at_least_3_axes": false,
+    "at_least_2_axes": false
+   },
+   "squared_error_fall": 6.12,
+   "check_result_sha256": "cb6f9aea820099d26888d7ec4160d04cb5d0f3b969d7e035fc6f647221cfdb58",
+   "bag_sha256": "967cc0d49fdbb54fe4591ccaf239d46b2bd89be0a7ce28bab5db4db385e0d5b7",
+   "pairs": [
+    {
+     "sensors": [
+      "stim320_imu",
+      "hesai_lidar"
+     ],
+     "verdict": "warn",
+     "axes": {
+      "roll": {
+       "error": 0.5858,
+       "tolerance": 0.5,
+       "error_inverted": -0.1311
+      },
+      "pitch": {
+       "error": 0.5516,
+       "tolerance": 0.5,
+       "error_inverted": -0.0778
+      }
+     }
+    },
+    {
+     "sensors": [
+      "stim320_imu",
+      "livox_lidar"
+     ],
+     "verdict": "pass",
+     "axes": {
+      "roll": {
+       "error": 0.237,
+       "tolerance": 0.5,
+       "error_inverted": -0.0092
+      },
+      "pitch": {
+       "error": -0.0607,
+       "tolerance": 0.5,
+       "error_inverted": 0.3038
+      }
+     }
+    }
+   ]
+  }
+ ]
+}
