@@ -149,7 +149,7 @@ code ran again on the four missions, now spent, from the inverted tf. **No verdi
 | sparse to dense, rotation | 0.10, 0.18, 0.20, 0.03° | 0.10, 0.18, 0.20, 0.03° |
 | sparse to dense, translation | 1.1, 4.5, 4.0, 2.4 cm | 1.1, 4.5, 4.1, 2.4 cm |
 
-, which no gate uses, was not rerun, nor was the v2 audit.
+`sparse_rigid`, which no gate uses, was not rerun, nor was the v2 audit.
 [Results](../assets/grand_tour_lidar_lidar/post_hoc/v1_right_start.json),
 [scripts](../assets/grand_tour_lidar_lidar/post_hoc/v1_right_start.py.txt).
 
