@@ -47,6 +47,8 @@
   missions it appears for the wrong direction on all five and for the right one on none (post hoc).
   A hint for pairs with fewer judged rotation axes was tried and not adopted.
   ([Details](docs/tutorials/calibrex_check.md#a-tf-written-in-the-other-direction))
+- Docs: why `imu-lidar` seldom judges yaw on a walking robot, and why its limit stays (post hoc).
+  ([Results](docs/benchmarks/grand_tour_imu_lidar.md#why-yaw-is-seldom-judged))
 
 ## 0.7.4 - 2026-12-24
 
