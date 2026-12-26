@@ -66,7 +66,7 @@ Run the same evidence gates on every calibration change:
 
 ```yaml
 - uses: actions/checkout@v5
-- uses: rsasaki0109/Calibrex@v0.7.4
+- uses: rsasaki0109/Calibrex@v0.7.5
   with:
     candidate: calibration/candidate.yaml
     baseline: calibration/baseline.yaml
