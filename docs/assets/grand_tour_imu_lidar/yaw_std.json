@@ -1,0 +1,1135 @@
+{
+ "schema": "calibrex.grand_tour_yaw_std/v0",
+ "post_hoc": true,
+ "adopted": false,
+ "calibrex_version": "0.7.4",
+ "git_base_commit": "6e6e304941ba2ad668bc9d715f790285ff41e369",
+ "dataset": "GrandTour (Hugging Face leggedrobotics/grand_tour_dataset, revision af6b6dd6f91696f8ec8c98134e195514834911b2), five spent missions; STIM320 with the Hesai (and the Livox in check_120s)",
+ "axes": [
+  "roll",
+  "pitch",
+  "yaw"
+ ],
+ "reference": "the dataset tf, read in the right direction; a reference, not ground truth",
+ "scripts_sha256": {
+  "yaw_std_odometry.py.txt": "dba4cd1af3dab185fde62dbc6b2985c21d72379ba561155b33a6bfac70ef6c20",
+  "yaw_std_pieces.py.txt": "62e91dfa05fbaeeab2b2afa480c98a5b7b6918c7fffeee5343ef525abf110431",
+  "yaw_std_weighting.py.txt": "0a55f410550035b3f4b7accd8ca558ebe2a352f3bcd3d8d71a68ca92ae75c196"
+ },
+ "notes": "sweeps_corrected_at_tf fixes the gyro correction at the tf rotation, which pulls the result toward the tf by the feedback ratio. jitter_share 0 is the independent weighting; the shares were a grid, not fitted.",
+ "check_120s": {
+  "2024-11-02-17-43-10": {
+   "hesai": {
+    "minus_tf_deg": [
+     0.059,
+     0.0586,
+     -0.3135
+    ],
+    "reported_std_deg": [
+     0.0661,
+     0.0673,
+     0.272
+    ],
+    "feedback_ratio": 0.125,
+    "windows_fitted": 8,
+    "windows_held_out": 4
+   },
+   "livox": {
+    "minus_tf_deg": [
+     -0.0032,
+     -0.3889,
+     -0.7314
+    ],
+    "reported_std_deg": [
+     0.1054,
+     0.1029,
+     0.2183
+    ],
+    "feedback_ratio": 0.132,
+    "windows_fitted": 8,
+    "windows_held_out": 4
+   }
+  },
+  "2024-11-03-07-52-45": {
+   "hesai": {
+    "minus_tf_deg": [
+     0.1318,
+     -0.027,
+     0.5187
+    ],
+    "reported_std_deg": [
+     0.0621,
+     0.0299,
+     0.2406
+    ],
+    "feedback_ratio": 0.292,
+    "windows_fitted": 8,
+    "windows_held_out": 4
+   },
+   "livox": {
+    "minus_tf_deg": [
+     0.1547,
+     -0.1899,
+     0.1712
+    ],
+    "reported_std_deg": [
+     0.1028,
+     0.0952,
+     0.3124
+    ],
+    "feedback_ratio": 0.222,
+    "windows_fitted": 8,
+    "windows_held_out": 4
+   }
+  },
+  "2024-11-04-13-07-13": {
+   "hesai": {
+    "minus_tf_deg": [
+     0.384,
+     -0.1497,
+     0.5876
+    ],
+    "reported_std_deg": [
+     0.0764,
+     0.0742,
+     0.1278
+    ],
+    "feedback_ratio": 0.191,
+    "windows_fitted": 8,
+    "windows_held_out": 4
+   },
+   "livox": {
+    "minus_tf_deg": [
+     -0.0987,
+     -0.2633,
+     -0.1837
+    ],
+    "reported_std_deg": [
+     0.1883,
+     0.2563,
+     0.2479
+    ],
+    "feedback_ratio": 0.174,
+    "windows_fitted": 8,
+    "windows_held_out": 4
+   }
+  },
+  "2024-11-11-12-42-47": {
+   "hesai": {
+    "minus_tf_deg": [
+     0.2457,
+     -0.0322,
+     -0.9473
+    ],
+    "reported_std_deg": [
+     0.1875,
+     0.1475,
+     0.6627
+    ],
+    "feedback_ratio": 0.215,
+    "windows_fitted": 8,
+    "windows_held_out": 4
+   },
+   "livox": {
+    "minus_tf_deg": [
+     -0.1929,
+     -0.189,
+     -0.889
+    ],
+    "reported_std_deg": [
+     0.1625,
+     0.1589,
+     0.2904
+    ],
+    "feedback_ratio": 0.201,
+    "windows_fitted": 8,
+    "windows_held_out": 4
+   }
+  },
+  "2024-11-14-13-45-37": {
+   "hesai": {
+    "minus_tf_deg": [
+     0.1295,
+     0.0796,
+     0.2903
+    ],
+    "reported_std_deg": [
+     0.0752,
+     0.0657,
+     0.1939
+    ],
+    "feedback_ratio": 0.257,
+    "windows_fitted": 8,
+    "windows_held_out": 4
+   },
+   "livox": {
+    "minus_tf_deg": [
+     0.0061,
+     -0.3058,
+     -0.7312
+    ],
+    "reported_std_deg": [
+     0.0873,
+     0.0891,
+     0.1596
+    ],
+    "feedback_ratio": 0.219,
+    "windows_fitted": 8,
+    "windows_held_out": 4
+   }
+  }
+ },
+ "sweeps_corrected_at_tf": {
+  "240 s, all windows": {
+   "jitter_share_0": {
+    "2024-11-02-17-43-10": {
+     "minus_tf_deg": [
+      0.1591,
+      -0.0319,
+      -0.3125
+     ],
+     "std_analytic_deg": [
+      0.0183,
+      0.016,
+      0.0848
+     ],
+     "std_jackknife_deg": [
+      0.0151,
+      0.0192,
+      0.098
+     ]
+    },
+    "2024-11-03-07-52-45": {
+     "minus_tf_deg": [
+      0.1398,
+      -0.0028,
+      -0.048
+     ],
+     "std_analytic_deg": [
+      0.03,
+      0.0262,
+      0.082
+     ],
+     "std_jackknife_deg": [
+      0.0667,
+      0.0214,
+      0.1278
+     ]
+    },
+    "2024-11-04-13-07-13": {
+     "minus_tf_deg": [
+      0.198,
+      -0.0173,
+      0.1525
+     ],
+     "std_analytic_deg": [
+      0.0379,
+      0.0334,
+      0.0735
+     ],
+     "std_jackknife_deg": [
+      0.0521,
+      0.033,
+      0.0878
+     ]
+    },
+    "2024-11-11-12-42-47": {
+     "minus_tf_deg": [
+      0.1222,
+      -0.1354,
+      -0.4796
+     ],
+     "std_analytic_deg": [
+      0.0746,
+      0.0718,
+      0.1274
+     ],
+     "std_jackknife_deg": [
+      0.0715,
+      0.0913,
+      0.2397
+     ]
+    },
+    "2024-11-14-13-45-37": {
+     "minus_tf_deg": [
+      0.1155,
+      0.035,
+      0.1027
+     ],
+     "std_analytic_deg": [
+      0.032,
+      0.0288,
+      0.08
+     ],
+     "std_jackknife_deg": [
+      0.0344,
+      0.03,
+      0.0758
+     ]
+    }
+   },
+   "jitter_share_0.8": {
+    "2024-11-02-17-43-10": {
+     "minus_tf_deg": [
+      0.1738,
+      -0.0326,
+      -0.2846
+     ],
+     "std_analytic_deg": [
+      0.009,
+      0.0078,
+      0.0616
+     ],
+     "std_jackknife_deg": [
+      0.0134,
+      0.0118,
+      0.0934
+     ]
+    },
+    "2024-11-03-07-52-45": {
+     "minus_tf_deg": [
+      0.1605,
+      -0.0339,
+      0.0396
+     ],
+     "std_analytic_deg": [
+      0.0202,
+      0.0178,
+      0.0881
+     ],
+     "std_jackknife_deg": [
+      0.0538,
+      0.0101,
+      0.1263
+     ]
+    },
+    "2024-11-04-13-07-13": {
+     "minus_tf_deg": [
+      0.2001,
+      -0.047,
+      0.0748
+     ],
+     "std_analytic_deg": [
+      0.0249,
+      0.0211,
+      0.0647
+     ],
+     "std_jackknife_deg": [
+      0.0403,
+      0.0302,
+      0.0762
+     ]
+    },
+    "2024-11-11-12-42-47": {
+     "minus_tf_deg": [
+      0.1926,
+      -0.1468,
+      -0.5068
+     ],
+     "std_analytic_deg": [
+      0.0428,
+      0.0403,
+      0.0973
+     ],
+     "std_jackknife_deg": [
+      0.0541,
+      0.0824,
+      0.262
+     ]
+    },
+    "2024-11-14-13-45-37": {
+     "minus_tf_deg": [
+      0.1551,
+      -0.0297,
+      0.1025
+     ],
+     "std_analytic_deg": [
+      0.019,
+      0.0167,
+      0.0595
+     ],
+     "std_jackknife_deg": [
+      0.0228,
+      0.0194,
+      0.0333
+     ]
+    }
+   },
+   "jitter_share_0.95": {
+    "2024-11-02-17-43-10": {
+     "minus_tf_deg": [
+      0.1715,
+      -0.0302,
+      -0.2055
+     ],
+     "std_analytic_deg": [
+      0.0056,
+      0.005,
+      0.0534
+     ],
+     "std_jackknife_deg": [
+      0.0128,
+      0.011,
+      0.1091
+     ]
+    },
+    "2024-11-03-07-52-45": {
+     "minus_tf_deg": [
+      0.1668,
+      -0.0363,
+      0.1423
+     ],
+     "std_analytic_deg": [
+      0.0162,
+      0.0143,
+      0.0972
+     ],
+     "std_jackknife_deg": [
+      0.0562,
+      0.014,
+      0.1729
+     ]
+    },
+    "2024-11-04-13-07-13": {
+     "minus_tf_deg": [
+      0.1968,
+      -0.0603,
+      0.0723
+     ],
+     "std_analytic_deg": [
+      0.0209,
+      0.0174,
+      0.0669
+     ],
+     "std_jackknife_deg": [
+      0.0477,
+      0.0326,
+      0.0832
+     ]
+    },
+    "2024-11-11-12-42-47": {
+     "minus_tf_deg": [
+      0.2326,
+      -0.1252,
+      -0.454
+     ],
+     "std_analytic_deg": [
+      0.0299,
+      0.0284,
+      0.0846
+     ],
+     "std_jackknife_deg": [
+      0.0583,
+      0.0822,
+      0.2993
+     ]
+    },
+    "2024-11-14-13-45-37": {
+     "minus_tf_deg": [
+      0.1624,
+      -0.0453,
+      0.0815
+     ],
+     "std_analytic_deg": [
+      0.0132,
+      0.0114,
+      0.0484
+     ],
+     "std_jackknife_deg": [
+      0.0161,
+      0.0173,
+      0.0325
+     ]
+    }
+   }
+  },
+  "120 s, all windows": {
+   "jitter_share_0": {
+    "2024-11-02-17-43-10": {
+     "minus_tf_deg": [
+      0.1722,
+      0.018,
+      -0.3011
+     ],
+     "std_analytic_deg": [
+      0.0381,
+      0.0323,
+      0.1293
+     ],
+     "std_jackknife_deg": [
+      0.0209,
+      0.045,
+      0.1811
+     ]
+    },
+    "2024-11-03-07-52-45": {
+     "minus_tf_deg": [
+      0.1667,
+      0.001,
+      0.0073
+     ],
+     "std_analytic_deg": [
+      0.0378,
+      0.0331,
+      0.1057
+     ],
+     "std_jackknife_deg": [
+      0.0588,
+      0.0302,
+      0.175
+     ]
+    },
+    "2024-11-04-13-07-13": {
+     "minus_tf_deg": [
+      0.1106,
+      -0.0681,
+      0.2789
+     ],
+     "std_analytic_deg": [
+      0.0569,
+      0.0487,
+      0.103
+     ],
+     "std_jackknife_deg": [
+      0.0682,
+      0.0253,
+      0.1344
+     ]
+    },
+    "2024-11-11-12-42-47": {
+     "minus_tf_deg": [
+      0.1828,
+      -0.0103,
+      -0.1731
+     ],
+     "std_analytic_deg": [
+      0.0577,
+      0.0541,
+      0.1134
+     ],
+     "std_jackknife_deg": [
+      0.1073,
+      0.0468,
+      0.1995
+     ]
+    },
+    "2024-11-14-13-45-37": {
+     "minus_tf_deg": [
+      0.1342,
+      0.0439,
+      0.1144
+     ],
+     "std_analytic_deg": [
+      0.048,
+      0.0423,
+      0.1088
+     ],
+     "std_jackknife_deg": [
+      0.0521,
+      0.0302,
+      0.1483
+     ]
+    }
+   },
+   "jitter_share_0.8": {
+    "2024-11-02-17-43-10": {
+     "minus_tf_deg": [
+      0.1984,
+      -0.0097,
+      -0.2564
+     ],
+     "std_analytic_deg": [
+      0.0188,
+      0.0158,
+      0.0926
+     ],
+     "std_jackknife_deg": [
+      0.0173,
+      0.0355,
+      0.1709
+     ]
+    },
+    "2024-11-03-07-52-45": {
+     "minus_tf_deg": [
+      0.1796,
+      -0.0335,
+      0.0908
+     ],
+     "std_analytic_deg": [
+      0.0242,
+      0.0209,
+      0.1088
+     ],
+     "std_jackknife_deg": [
+      0.0365,
+      0.0204,
+      0.1327
+     ]
+    },
+    "2024-11-04-13-07-13": {
+     "minus_tf_deg": [
+      0.1443,
+      -0.0964,
+      0.1444
+     ],
+     "std_analytic_deg": [
+      0.039,
+      0.0322,
+      0.0905
+     ],
+     "std_jackknife_deg": [
+      0.126,
+      0.033,
+      0.168
+     ]
+    },
+    "2024-11-11-12-42-47": {
+     "minus_tf_deg": [
+      0.2284,
+      -0.0752,
+      -0.2116
+     ],
+     "std_analytic_deg": [
+      0.0362,
+      0.0297,
+      0.0829
+     ],
+     "std_jackknife_deg": [
+      0.0766,
+      0.0357,
+      0.198
+     ]
+    },
+    "2024-11-14-13-45-37": {
+     "minus_tf_deg": [
+      0.1444,
+      -0.0198,
+      0.1107
+     ],
+     "std_analytic_deg": [
+      0.0292,
+      0.0249,
+      0.0837
+     ],
+     "std_jackknife_deg": [
+      0.038,
+      0.0126,
+      0.0467
+     ]
+    }
+   },
+   "jitter_share_0.95": {
+    "2024-11-02-17-43-10": {
+     "minus_tf_deg": [
+      0.1968,
+      -0.0138,
+      -0.1387
+     ],
+     "std_analytic_deg": [
+      0.0121,
+      0.0099,
+      0.0814
+     ],
+     "std_jackknife_deg": [
+      0.0144,
+      0.0366,
+      0.2402
+     ]
+    },
+    "2024-11-03-07-52-45": {
+     "minus_tf_deg": [
+      0.1796,
+      -0.0391,
+      0.1661
+     ],
+     "std_analytic_deg": [
+      0.0189,
+      0.017,
+      0.1231
+     ],
+     "std_jackknife_deg": [
+      0.0373,
+      0.0229,
+      0.177
+     ]
+    },
+    "2024-11-04-13-07-13": {
+     "minus_tf_deg": [
+      0.1297,
+      -0.1085,
+      0.1328
+     ],
+     "std_analytic_deg": [
+      0.0341,
+      0.0276,
+      0.096
+     ],
+     "std_jackknife_deg": [
+      0.1837,
+      0.0545,
+      0.1797
+     ]
+    },
+    "2024-11-11-12-42-47": {
+     "minus_tf_deg": [
+      0.2447,
+      -0.0851,
+      -0.1465
+     ],
+     "std_analytic_deg": [
+      0.0258,
+      0.0206,
+      0.0696
+     ],
+     "std_jackknife_deg": [
+      0.0649,
+      0.0274,
+      0.2262
+     ]
+    },
+    "2024-11-14-13-45-37": {
+     "minus_tf_deg": [
+      0.1479,
+      -0.0392,
+      0.0596
+     ],
+     "std_analytic_deg": [
+      0.0209,
+      0.0179,
+      0.0712
+     ],
+     "std_jackknife_deg": [
+      0.0324,
+      0.0163,
+      0.032
+     ]
+    }
+   }
+  },
+  "120 s, only the 8 windows that check fits": {
+   "jitter_share_0": {
+    "2024-11-02-17-43-10": {
+     "minus_tf_deg": [
+      0.2096,
+      0.0116,
+      -0.4506
+     ],
+     "std_analytic_deg": [
+      0.0563,
+      0.0466,
+      0.1391
+     ],
+     "std_jackknife_deg": [
+      0.0527,
+      0.0476,
+      0.2222
+     ]
+    },
+    "2024-11-03-07-52-45": {
+     "minus_tf_deg": [
+      0.1663,
+      0.0131,
+      0.2988
+     ],
+     "std_analytic_deg": [
+      0.0358,
+      0.0324,
+      0.1135
+     ],
+     "std_jackknife_deg": [
+      0.0894,
+      0.0312,
+      0.1916
+     ]
+    },
+    "2024-11-04-13-07-13": {
+     "minus_tf_deg": [
+      0.1893,
+      -0.0364,
+      0.2951
+     ],
+     "std_analytic_deg": [
+      0.0748,
+      0.0633,
+      0.1219
+     ],
+     "std_jackknife_deg": [
+      0.0579,
+      0.0488,
+      0.1018
+     ]
+    },
+    "2024-11-11-12-42-47": {
+     "minus_tf_deg": [
+      0.2289,
+      0.0003,
+      -0.0338
+     ],
+     "std_analytic_deg": [
+      0.0654,
+      0.0617,
+      0.1381
+     ],
+     "std_jackknife_deg": [
+      0.0912,
+      0.0604,
+      0.2961
+     ]
+    },
+    "2024-11-14-13-45-37": {
+     "minus_tf_deg": [
+      0.1378,
+      0.0318,
+      0.1753
+     ],
+     "std_analytic_deg": [
+      0.054,
+      0.0461,
+      0.1245
+     ],
+     "std_jackknife_deg": [
+      0.0575,
+      0.0327,
+      0.2352
+     ]
+    }
+   },
+   "jitter_share_0.8": {
+    "2024-11-02-17-43-10": {
+     "minus_tf_deg": [
+      0.2395,
+      -0.0137,
+      -0.3304
+     ],
+     "std_analytic_deg": [
+      0.0296,
+      0.0234,
+      0.0983
+     ],
+     "std_jackknife_deg": [
+      0.0371,
+      0.0213,
+      0.2387
+     ]
+    },
+    "2024-11-03-07-52-45": {
+     "minus_tf_deg": [
+      0.1627,
+      -0.0207,
+      0.2556
+     ],
+     "std_analytic_deg": [
+      0.0237,
+      0.0212,
+      0.1242
+     ],
+     "std_jackknife_deg": [
+      0.0643,
+      0.0204,
+      0.113
+     ]
+    },
+    "2024-11-04-13-07-13": {
+     "minus_tf_deg": [
+      0.2418,
+      -0.0646,
+      0.0982
+     ],
+     "std_analytic_deg": [
+      0.054,
+      0.0425,
+      0.1061
+     ],
+     "std_jackknife_deg": [
+      0.1178,
+      0.0423,
+      0.05
+     ]
+    },
+    "2024-11-11-12-42-47": {
+     "minus_tf_deg": [
+      0.2635,
+      -0.0623,
+      -0.138
+     ],
+     "std_analytic_deg": [
+      0.0401,
+      0.0343,
+      0.1029
+     ],
+     "std_jackknife_deg": [
+      0.0904,
+      0.0566,
+      0.2728
+     ]
+    },
+    "2024-11-14-13-45-37": {
+     "minus_tf_deg": [
+      0.1569,
+      -0.0168,
+      0.1461
+     ],
+     "std_analytic_deg": [
+      0.0332,
+      0.0272,
+      0.0974
+     ],
+     "std_jackknife_deg": [
+      0.0322,
+      0.0158,
+      0.0791
+     ]
+    }
+   },
+   "jitter_share_0.95": {
+    "2024-11-02-17-43-10": {
+     "minus_tf_deg": [
+      0.2237,
+      -0.0108,
+      -0.1716
+     ],
+     "std_analytic_deg": [
+      0.0194,
+      0.0152,
+      0.0872
+     ],
+     "std_jackknife_deg": [
+      0.0325,
+      0.0189,
+      0.2831
+     ]
+    },
+    "2024-11-03-07-52-45": {
+     "minus_tf_deg": [
+      0.1652,
+      -0.0299,
+      0.2496
+     ],
+     "std_analytic_deg": [
+      0.0188,
+      0.0171,
+      0.1442
+     ],
+     "std_jackknife_deg": [
+      0.0697,
+      0.023,
+      0.2301
+     ]
+    },
+    "2024-11-04-13-07-13": {
+     "minus_tf_deg": [
+      0.2683,
+      -0.0779,
+      0.0642
+     ],
+     "std_analytic_deg": [
+      0.0493,
+      0.0374,
+      0.1123
+     ],
+     "std_jackknife_deg": [
+      0.1941,
+      0.0586,
+      0.047
+     ]
+    },
+    "2024-11-11-12-42-47": {
+     "minus_tf_deg": [
+      0.2762,
+      -0.0811,
+      -0.1226
+     ],
+     "std_analytic_deg": [
+      0.0288,
+      0.0237,
+      0.0871
+     ],
+     "std_jackknife_deg": [
+      0.0989,
+      0.061,
+      0.3425
+     ]
+    },
+    "2024-11-14-13-45-37": {
+     "minus_tf_deg": [
+      0.1639,
+      -0.0353,
+      0.0913
+     ],
+     "std_analytic_deg": [
+      0.0247,
+      0.0197,
+      0.0863
+     ],
+     "std_jackknife_deg": [
+      0.0236,
+      0.0209,
+      0.0634
+     ]
+    }
+   }
+  }
+ },
+ "pieces_of_20s": {
+  "2024-11-02-17-43-10": {
+   "scatter_over_analytic_std": [
+    0.7548,
+    1.0248,
+    2.0474
+   ],
+   "mean_minus_tf_deg": [
+    0.1713,
+    -0.0368,
+    -0.3252
+   ],
+   "standard_error_deg": [
+    0.0191,
+    0.0265,
+    0.1525
+   ],
+   "analytic_std_240s_deg": [
+    0.0227,
+    0.0231,
+    0.0679
+   ],
+   "minus_tf_linear_fit_deg": [
+    0.1661,
+    -0.0437,
+    -0.3252
+   ],
+   "minus_tf_with_acceleration_term_deg": [
+    0.1602,
+    -0.046,
+    -0.2869
+   ]
+  },
+  "2024-11-03-07-52-45": {
+   "scatter_over_analytic_std": [
+    4.5595,
+    2.9135,
+    9.0768
+   ],
+   "mean_minus_tf_deg": [
+    0.1328,
+    -0.0703,
+    0.0415
+   ],
+   "standard_error_deg": [
+    0.1742,
+    0.1065,
+    0.553
+   ],
+   "analytic_std_240s_deg": [
+    0.0254,
+    0.0249,
+    0.0562
+   ],
+   "minus_tf_linear_fit_deg": [
+    0.1053,
+    -0.008,
+    0.0162
+   ],
+   "minus_tf_with_acceleration_term_deg": [
+    0.1134,
+    0.0216,
+    -0.1209
+   ]
+  },
+  "2024-11-04-13-07-13": {
+   "scatter_over_analytic_std": [
+    0.771,
+    0.5738,
+    1.2983
+   ],
+   "mean_minus_tf_deg": [
+    0.2124,
+    -0.0493,
+    0.1738
+   ],
+   "standard_error_deg": [
+    0.0313,
+    0.0233,
+    0.0804
+   ],
+   "analytic_std_240s_deg": [
+    0.0409,
+    0.0409,
+    0.0634
+   ],
+   "minus_tf_linear_fit_deg": [
+    0.2121,
+    -0.0775,
+    0.1541
+   ],
+   "minus_tf_with_acceleration_term_deg": [
+    0.2138,
+    -0.077,
+    0.1476
+   ]
+  },
+  "2024-11-11-12-42-47": {
+   "scatter_over_analytic_std": [
+    1.0854,
+    1.1052,
+    2.2502
+   ],
+   "mean_minus_tf_deg": [
+    0.1214,
+    -0.1505,
+    -0.2396
+   ],
+   "standard_error_deg": [
+    0.0563,
+    0.0592,
+    0.1702
+   ],
+   "analytic_std_240s_deg": [
+    0.0629,
+    0.0649,
+    0.0936
+   ],
+   "minus_tf_linear_fit_deg": [
+    0.1159,
+    -0.1919,
+    -0.4037
+   ],
+   "minus_tf_with_acceleration_term_deg": [
+    0.0869,
+    -0.142,
+    -0.3338
+   ]
+  },
+  "2024-11-14-13-45-37": {
+   "scatter_over_analytic_std": [
+    1.2892,
+    1.0984,
+    1.544
+   ],
+   "mean_minus_tf_deg": [
+    0.0951,
+    0.0096,
+    0.1438
+   ],
+   "standard_error_deg": [
+    0.039,
+    0.0326,
+    0.0836
+   ],
+   "analytic_std_240s_deg": [
+    0.0314,
+    0.0309,
+    0.055
+   ],
+   "minus_tf_linear_fit_deg": [
+    0.1093,
+    -0.0232,
+    0.125
+   ],
+   "minus_tf_with_acceleration_term_deg": [
+    0.1055,
+    -0.0078,
+    0.1241
+   ]
+  }
+ }
+}

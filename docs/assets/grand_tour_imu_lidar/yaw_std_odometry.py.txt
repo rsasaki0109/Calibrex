@@ -1,0 +1,16 @@
+import sys,time,yaml,numpy as np
+from pathlib import Path
+from scipy.spatial.transform import Rotation as Ro
+from calibrex.check.estimators import detect_point_time,imu_lidar_run_options
+from calibrex.data.livox_ros2 import LivoxStreamProfile,iter_livox_points
+from calibrex.evaluation.imu_lidar_rotation import collect_odometry_windows
+from calibrex.solvers.imu_lidar_rotation_solver import GyroSeries,gyro_rotation_model
+S=Path(__file__).parent.parent; m,sec=sys.argv[1],float(sys.argv[2]); T=time.time(); bag=S/"gt"/m/"bag"; tp="/hesai_points"; pt=detect_point_time(bag,tp)
+P=LivoxStreamProfile(name="x",point_topic=tp,imu_topic="",point_time_field=pt[0],point_time_encoding=pt[1],acceleration_unit="mps2")
+g=np.load(S/"gait/trk"/f"{m}_stim320_imu.npz"); G=GyroSeries(g["t"],g["w"]); o=imu_lidar_run_options("gyro"); M=o.coverage_margin_s
+z=yaml.safe_load((S/"ent/up/tf_main.yaml").read_text()); q=lambda n:Ro.from_quat([z[n]["rotation"][k] for k in"xyzw"]).as_matrix()
+R=q("hesai_lidar")@q("stim320_imu").T   # stored entries are p_child = T p_base
+print(m,"hesai_from_stim rpy",Ro.from_matrix(R).as_euler("xyz",degrees=True).round(3))
+W=collect_odometry_windows(iter_livox_points(bag,P,max_seconds=sec),o.windowing,covers=lambda x:G.covers(x-M,x+M),rotation_model=gyro_rotation_model(G,R,np.zeros(3),0.003)).windows
+np.savez(S/"yaw/trk"/f"{m}.npz",R=R,times=np.concatenate([w.times_s for w in W]),poses=np.concatenate([w.poses for w in W]),window=np.concatenate([[i]*len(w.times_s) for i,w in enumerate(W)]),block=[w.block for w in W])
+print(m,len(W),round(time.time()-T),"s",flush=True)
