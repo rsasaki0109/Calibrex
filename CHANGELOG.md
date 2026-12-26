@@ -13,7 +13,8 @@
   are on one line, and `next steps` names each missing sensor once with the message type it expects.
   The `--json` and `--output` files still list every pair with its reason.
 - Docs: the getting-started page is rewritten for a first visit: where to start, how to read a verdict,
-  and what to do when stuck. It no longer says that `camera-lidar` is not cached.
+  and what to do when stuck. It no longer says that `camera-lidar` is not cached. It is also in
+  Japanese ([はじめに](docs/getting_started_ja.md)).
 - For the upgrade note of the next release: axes that 0.7.4 left unchecked can now be judged (an IMU
   that records g; a LiDAR and an IMU on a walking robot), so a CI gate can change its verdict. A
   wrong mounting that 0.7.4 reported as unchecked can now fail. Result files are unchanged.

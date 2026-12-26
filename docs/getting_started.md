@@ -1,5 +1,7 @@
 # Get started
 
+[日本語](getting_started_ja.md)
+
 Calibrex tells you whether the sensor calibration on your robot is still right, by comparing it
 with a recording. A **calibration** here is where each sensor sits relative to the others: its
 rotation (roll, pitch, yaw) and its position (x, y, z). You need Python 3.10 or later. You do not

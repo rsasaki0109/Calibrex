@@ -43,7 +43,7 @@
 | A rosbag2, but you cannot install anything | the [bag check page](https://rsasaki0109.github.io/Calibrex/app/check.html), in your browser; nothing is uploaded |
 
 New here? [Get started](docs/getting_started.md) walks through the first check, how to read a
-verdict, and what to do when you are stuck.
+verdict, and what to do when you are stuck. 日本語: [はじめに](docs/getting_started_ja.md).
 
 ## Try it in one minute
 

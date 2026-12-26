@@ -18,6 +18,7 @@ hide:
 
 [Get started](getting_started.md){ .md-button .md-button--primary }
 [Try the simulator](app/simulate.html){ .md-button }
+[日本語](getting_started_ja.md){ .md-button }
 [GitHub :fontawesome-brands-github:](https://github.com/rsasaki0109/Calibrex){ .md-button }
 
 </div>
