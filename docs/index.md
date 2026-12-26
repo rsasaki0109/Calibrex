@@ -16,10 +16,8 @@ hide:
 
 <div class="cx-buttons" markdown="1">
 
-[Try the simulator](app/simulate.html){ .md-button .md-button--primary }
-[The workflow](tutorials/workflow.md){ .md-button }
-[Run it in the browser](app/check.html){ .md-button }
-[Install](getting_started.md){ .md-button }
+[Get started](getting_started.md){ .md-button .md-button--primary }
+[Try the simulator](app/simulate.html){ .md-button }
 [GitHub :fontawesome-brands-github:](https://github.com/rsasaki0109/Calibrex){ .md-button }
 
 </div>
@@ -29,6 +27,44 @@ hide:
 <p class="cx-caption">Real recordings: KITTI, NTU VIRAL and Hilti 2022 start from an error put in on purpose, and the
 RTK-SLAM sweep is bent by the sensor's own motion. The 25-cell sweep is simulated.
 (<a href="assets/calibrex-montage.json">Provenance</a>)</p>
+
+</div>
+
+<div class="cx-section" markdown="1">
+
+## Where to start
+
+<div class="grid cards" markdown>
+
+-   :material-eye-outline: **Just looking**
+
+    ---
+
+    Break a calibration in the [browser simulator](app/simulate.html) and watch the check catch it,
+    or run `calibrex demo check` after installing. No data needed.
+
+-   :material-clipboard-check-outline: **I have a bag and a calibration**
+
+    ---
+
+    `calibrex check my_bag/ --plan` says in seconds what can be checked.
+    [Check your own bag](getting_started.md#check-a-recording).
+
+-   :material-ruler: **I have a bag, no calibration**
+
+    ---
+
+    `calibrex estimate my_bag/ --output est/` measures one from the recording.
+    [Estimate one](getting_started.md#no-calibration-yet).
+
+-   :material-web: **I cannot install anything**
+
+    ---
+
+    Drop a rosbag2 on the [bag check page](app/check.html). It runs in your browser and
+    nothing is uploaded.
+
+</div>
 
 </div>
 

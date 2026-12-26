@@ -17,6 +17,7 @@ from calibrex.cli.help import (
     CHECK_ADVANCED_TITLE,
     CHECK_ARGUMENT_GROUPS,
     HELP_EPILOG,
+    WELCOME,
     CalibrexArgumentParser,
     GroupedHelpFormatter,
     group_arguments,
@@ -73,6 +74,10 @@ class _SchemaChoices:
 def main(argv: list[str] | None = None) -> int:
     """Run the Calibrex CLI."""
 
+    if not (sys.argv[1:] if argv is None else argv):
+        # Still a usage error (status 2), so a script with an empty command does not pass.
+        print(WELCOME, end="", file=sys.stderr)
+        return 2
     parser = _build_parser()
     args = parser.parse_args(argv)
     args.invoked_argv = list(sys.argv[1:] if argv is None else argv)
@@ -874,8 +879,46 @@ def _build_parser() -> argparse.ArgumentParser:
     public_show.add_argument("--json", action="store_true")
     public_show.set_defaults(func=_cmd_public_datasets_show)
 
-    demo = subcommands.add_parser("demo", help="run reproducible public demos")
-    demo_subcommands = demo.add_subparsers(dest="demo_command", required=True)
+    demo = subcommands.add_parser(
+        "demo", help="see it work without a bag of your own (start with: demo check)"
+    )
+    demo_subcommands = demo.add_subparsers(dest="demo_command", required=True, metavar="<demo>")
+    check_demo = demo_subcommands.add_parser(
+        "check",
+        help=(
+            "write a small simulated IMU + 4D radar bag and run calibrex check on a right "
+            "and a wrong calibration (no download, a few seconds)"
+        ),
+    )
+    check_demo.add_argument(
+        "--output-dir",
+        type=Path,
+        default=Path("outputs/check-demo"),
+        help="where the bag, the two candidate files and the check outputs are written",
+    )
+    check_demo.set_defaults(func=_cmd_demo_check)
+
+    kitti_check_demo = demo_subcommands.add_parser(
+        "kitti-check",
+        help=(
+            "download one real KITTI drive (15 s, about 650 MB), convert it to a bag and run "
+            "calibrex check camera-lidar on KITTI's calibration and on a wrong one (about a "
+            "minute after the download)"
+        ),
+    )
+    kitti_check_demo.add_argument(
+        "--output-dir",
+        type=Path,
+        default=Path("outputs/kitti-check-demo"),
+        help="where the download, the bag and the check outputs are written",
+    )
+    kitti_check_demo.add_argument(
+        "--keep-download",
+        action="store_true",
+        help="keep the zip archives and the extracted drive after converting (about 1.3 GB)",
+    )
+    kitti_check_demo.set_defaults(func=_cmd_demo_kitti_check)
+
     livox_demo = demo_subcommands.add_parser(
         "livox-evidence",
         help="download public Livox PCD data and recompute evidence artifacts",
@@ -976,42 +1019,6 @@ def _build_parser() -> argparse.ArgumentParser:
     six_dof_sweep.add_argument("--max-evaluations", type=int, default=800)
     six_dof_sweep.add_argument("--json", action="store_true")
     six_dof_sweep.set_defaults(func=_cmd_demo_kitti_six_dof_sweep)
-
-    check_demo = demo_subcommands.add_parser(
-        "check",
-        help=(
-            "write a small simulated IMU + 4D radar bag and run calibrex check on a right "
-            "and a wrong calibration (no download, a few seconds)"
-        ),
-    )
-    check_demo.add_argument(
-        "--output-dir",
-        type=Path,
-        default=Path("outputs/check-demo"),
-        help="where the bag, the two candidate files and the check outputs are written",
-    )
-    check_demo.set_defaults(func=_cmd_demo_check)
-
-    kitti_check_demo = demo_subcommands.add_parser(
-        "kitti-check",
-        help=(
-            "download one real KITTI drive (15 s, about 650 MB), convert it to a bag and run "
-            "calibrex check camera-lidar on KITTI's calibration and on a wrong one (about a "
-            "minute after the download)"
-        ),
-    )
-    kitti_check_demo.add_argument(
-        "--output-dir",
-        type=Path,
-        default=Path("outputs/kitti-check-demo"),
-        help="where the download, the bag and the check outputs are written",
-    )
-    kitti_check_demo.add_argument(
-        "--keep-download",
-        action="store_true",
-        help="keep the zip archives and the extracted drive after converting (about 1.3 GB)",
-    )
-    kitti_check_demo.set_defaults(func=_cmd_demo_kitti_check)
 
     kitti_demo = demo_subcommands.add_parser(
         "kitti-lidar-camera-evidence",
@@ -4034,6 +4041,9 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
                 print(f"  template: {suggestion.template_path}")
                 if suggestion.next_command is not None:
                     print(f"  next:     {suggestion.next_command}")
+        if artifact.dataset is None and artifact.status != "fail":
+            print("\nReady. Next: calibrex demo check (no bag needed), or")
+            print("             calibrex check my_bag/ --plan")
     return 1 if artifact.status == "fail" else 0
 
 
@@ -5176,7 +5186,7 @@ def _estimate_plan(args: argparse.Namespace, pairs: tuple[str, ...] | None) -> i
     """``calibrex estimate --plan``: the check plan, with the pairs estimate would run."""
 
     from calibrex.check import build_calibration_check, format_check_table
-    from calibrex.check.estimate import ESTIMATE_PAIRS
+    from calibrex.check.estimate import ESTIMATE_PAIRS, estimate_plan_artifact, plan_bag_estimate
     from calibrex.check.progress import use_color
     from calibrex.check.roles import parse_topic_kinds
     from calibrex.check.runner import parse_frame_map
@@ -5190,10 +5200,15 @@ def _estimate_plan(args: argparse.Namespace, pairs: tuple[str, ...] | None) -> i
         topic_kinds=parse_topic_kinds(args.topic_kind),
         command=["calibrex", *args.invoked_argv],
     )
-    wanted = set(pairs) if pairs is not None else ESTIMATE_PAIRS
-    shown = artifact.model_copy(
-        update={"pairs": [pair for pair in artifact.pairs if pair.pair in wanted]}
+    plan = plan_bag_estimate(
+        args.bag,
+        tf_files=args.tf,
+        vehicle_frame=args.vehicle_frame,
+        frame_overrides=parse_frame_map(args.frame_map),
+        topic_kinds=parse_topic_kinds(args.topic_kind),
+        with_board=args.board is not None,
     )
+    shown = estimate_plan_artifact(artifact, plan, pairs if pairs is not None else ESTIMATE_PAIRS)
     if args.json:
         print(json.dumps(shown.model_dump(mode="json", exclude_none=True), indent=2))
         return 0
@@ -5205,11 +5220,12 @@ def _estimate_plan(args: argparse.Namespace, pairs: tuple[str, ...] | None) -> i
             width=columns,
             recording_s=recording_duration_s(args.bag),
             max_duration_s=args.max_duration_s,
-        ).replace("calibrex check (plan)", "calibrex estimate (plan)", 1)
+            estimating=True,
+        )
     )
     planned = [pair.pair for pair in shown.pairs if pair.status == "planned"]
     if planned:
-        print(f"\nestimate would run: {', '.join(planned)}")
+        print(f"\nestimate would run: {', '.join(dict.fromkeys(planned))}")
     return 0
 
 
@@ -5848,11 +5864,14 @@ def _cmd_demo_check(args: argparse.Namespace) -> int:
         "  - pass: within tolerance.  warn: beyond it.  fail: beyond twice it\n"
         "  - inconclusive: the recording could not judge the axis (it is not a pass)\n"
         "  - the later runs reused the first run's estimate from the cache, so they took seconds\n"
+        "\nThe same results as a page, to open in a browser:\n"
+        f"  {out / 'check_good.html'} (pass) and {out / 'check_turned.html'} (fail)\n"
         "\nYour own bag:\n"
         "  calibrex check my_bag/ --plan                      # what can be checked, in seconds\n"
         "  calibrex check my_bag/ --max-duration-s 120 --html check.html\n"
         "  (add --tf rig.urdf if the bag has no /tf_static; LiDAR and camera pairs take\n"
-        "   several minutes per minute of recording the first time)"
+        "   several minutes per minute of recording the first time)\n"
+        "  calibrex estimate my_bag/ --output est/            # no calibration yet: measure one"
     )
     if not as_expected:
         print(

@@ -21,8 +21,8 @@ from __future__ import annotations
 import json
 import math
 import warnings
-from collections import deque
-from collections.abc import Callable, Mapping, Sequence
+from collections import Counter, deque
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -34,7 +34,12 @@ from calibrex import __version__
 from calibrex.check import estimators
 from calibrex.check.estimators import EstimatorRun, invert_transform, transform_matrix
 from calibrex.check.frame_tree import StaticEdge, StaticFrameTree, normalize_frame_id
-from calibrex.check.hints import acceleration_unit_hints, excitation_hints, pair_hint
+from calibrex.check.hints import (
+    LIDAR_LIDAR_PRIOR_HINT,
+    acceleration_unit_hints,
+    excitation_hints,
+    pair_hint,
+)
 from calibrex.check.intrinsics_override import IntrinsicsOverride, match_intrinsics
 from calibrex.check.planner import PAIR_SLOTS, plan_pairs, slot_of
 from calibrex.check.progress import CheckProgress, as_progress
@@ -69,12 +74,14 @@ from calibrex.core.bag_estimate import (
 )
 from calibrex.core.calibration_check import (
     CHECK_FRAMES_SCHEMA_VERSION,
+    CalibrationCheckArtifact,
     CheckAxisName,
     CheckBagInput,
     CheckCandidateSource,
     CheckPairName,
     CheckPairRecord,
     CheckProvenance,
+    CheckSummary,
     CheckTopicRecord,
     CheckTransform,
     OdometryKind,
@@ -83,10 +90,14 @@ from calibrex.core.exceptions import FrameGraphError
 from calibrex.core.geometry import SE3
 from calibrex.core.provenance import git_commit
 from calibrex.data.acceleration_unit import UNIT_NOTE, assumed_acceleration_unit
-from calibrex.data.rosbag2 import list_rosbag2_connections
+from calibrex.data.rosbag2 import Rosbag2Connection, list_rosbag2_connections
 
 PLACEHOLDER_ROOT = "__estimate_placeholder__"
 """Frame that joins sensor frames no prior connects; never exported."""
+PLACEHOLDER_NOTE = (
+    "candidate_transform is an identity placeholder, not a calibration: nothing in the bag or "
+    "--tf connects these frames, and this estimator does not start from it"
+)
 NEEDS_INITIAL_GUESS = frozenset({"lidar-lidar", "camera-lidar"})
 """Pairs whose estimator starts from the candidate transform."""
 NOT_ESTIMATED_PAIRS = frozenset({"camera-focal", "camera-camera"})
@@ -105,13 +116,6 @@ URDF_FILENAME = "joints.urdf.xml"
 CAMCHAIN_FILENAME = "camchain-imucam.yaml"
 FAST_LIO_FILENAME = "fast_lio_extrinsics.yaml"
 ARTIFACT_FILENAME = "bag_estimate.json"
-
-LIDAR_LIDAR_PRIOR_HINT = (
-    "lidar-lidar registration and camera-lidar edge alignment start from a rough extrinsic: "
-    "pass a prior with --tf FILE (a slac.check_frames YAML or URDF that connects the two "
-    "frames to within a few degrees and decimetres); only that start is used, the estimate "
-    "comes from the bag"
-)
 
 BOARD_HINT = (
     "camera-lidar translation: targetless edge alignment does not measure it; record a "
@@ -1077,27 +1081,38 @@ def _pair_key(record: CheckPairRecord) -> tuple[object, ...]:
     return (estimators.PAIR_RUN_KEY, record.pair, tuple(record.frames))
 
 
-def build_bag_estimate(
+@dataclass(frozen=True)
+class EstimatePlan:
+    """The pairs an estimate of one bag runs, and the inputs they were planned from."""
+
+    sources: list[LoadedSource]
+    prior: StaticFrameTree
+    topics: list[CheckTopicRecord]
+    vehicle: str | None
+    pairs: list[CheckPairRecord]
+    informed: dict[tuple[str, tuple[str, ...]], bool]
+    """Whether a real prior, not a placeholder, connects the frames of each pair."""
+
+
+def plan_bag_estimate(
     bag: str | Path,
     *,
-    output_dir: Path,
-    run: CheckRunOptions,
+    connections: Sequence[tuple[Rosbag2Connection, int | None]] | None = None,
     tf_files: Sequence[str | Path] = (),
     vehicle_frame: str | None = None,
     frame_overrides: Mapping[str, str] | None = None,
     topic_kinds: Mapping[str, OdometryKind] | None = None,
-    command: Sequence[str] | None = None,
-    progress: Callable[[str], None] | CheckProgress | None = None,
-) -> BagEstimateArtifact:
-    """Estimate every supported pair of ``bag`` and export the observed frames to ``output_dir``."""
+    with_board: bool = False,
+) -> EstimatePlan:
+    """Plan the pairs ``build_bag_estimate`` runs, without running an estimator.
 
-    progress = as_progress(progress)
+    Unlike ``calibrex check``, an estimate needs no calibration: frames without one are
+    joined by placeholders, and only the pairs that start from a rough guess are skipped.
+    """
 
     bag_path = Path(bag)
-    output_dir.mkdir(parents=True, exist_ok=True)
-    input_sha256, scope, storage_id = bag_input_digest(bag_path)
-    connections = list_rosbag2_connections(bag_path)
-
+    if connections is None:
+        connections = list_rosbag2_connections(bag_path)
     sources: list[LoadedSource] = []
     bag_source = load_bag_tf_static(bag_path)
     if bag_source is not None:
@@ -1136,7 +1151,7 @@ def build_bag_estimate(
     ]
 
     # a board needs only the LiDAR's axes to start from, not a prior
-    needs_guess = NEEDS_INITIAL_GUESS - ({"camera-lidar"} if run.board is not None else set())
+    needs_guess = NEEDS_INITIAL_GUESS - ({"camera-lidar"} if with_board else set())
     informed: dict[tuple[str, tuple[str, ...]], bool] = {}
     gated: list[CheckPairRecord] = []
     for record in plan:
@@ -1150,6 +1165,63 @@ def build_bag_estimate(
                 "prior connects its frames",
             )
         gated.append(record)
+    return EstimatePlan(sources, prior, topics, vehicle, gated, informed)
+
+
+def estimate_plan_artifact(
+    artifact: CalibrationCheckArtifact, plan: EstimatePlan, pairs: Collection[str]
+) -> CalibrationCheckArtifact:
+    """A check plan with the topics and ``pairs`` of an estimate plan in place of its own."""
+
+    records = [
+        record
+        if record.status != "planned" or plan.informed[(record.pair, tuple(record.frames))]
+        else record.model_copy(update={"notes": [*record.notes, PLACEHOLDER_NOTE]})
+        for record in plan.pairs
+        if record.pair in pairs
+    ]
+    reasons = Counter(r.reason_code for r in records if r.status == "skipped" and r.reason_code)
+    summary = CheckSummary(
+        pair_count=len(records),
+        runnable_count=sum(record.status == "planned" for record in records),
+        status_counts=dict(Counter(record.status for record in records)),
+        skipped_by_reason={str(code): count for code, count in reasons.items()},
+    )
+    return artifact.model_copy(update={"topics": plan.topics, "pairs": records, "summary": summary})
+
+
+def build_bag_estimate(
+    bag: str | Path,
+    *,
+    output_dir: Path,
+    run: CheckRunOptions,
+    tf_files: Sequence[str | Path] = (),
+    vehicle_frame: str | None = None,
+    frame_overrides: Mapping[str, str] | None = None,
+    topic_kinds: Mapping[str, OdometryKind] | None = None,
+    command: Sequence[str] | None = None,
+    progress: Callable[[str], None] | CheckProgress | None = None,
+) -> BagEstimateArtifact:
+    """Estimate every supported pair of ``bag`` and export the observed frames to ``output_dir``."""
+
+    progress = as_progress(progress)
+
+    bag_path = Path(bag)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    input_sha256, scope, storage_id = bag_input_digest(bag_path)
+    connections = list_rosbag2_connections(bag_path)
+
+    planned = plan_bag_estimate(
+        bag_path,
+        connections=connections,
+        tf_files=tf_files,
+        vehicle_frame=vehicle_frame,
+        frame_overrides=frame_overrides,
+        topic_kinds=topic_kinds,
+        with_board=run.board is not None,
+    )
+    sources, prior, topics = planned.sources, planned.prior, planned.topics
+    vehicle, gated, informed = planned.vehicle, planned.pairs, planned.informed
 
     base_dir = output_dir
     evidence_dir = output_dir / "evidence"
@@ -1270,7 +1342,7 @@ def build_bag_estimate(
             camera_lidar_edge_agreement_deg=run.camera_lidar_edge_agreement_deg,
             board=run.board,
             topic_kinds=dict(topic_kinds or {}),
-            frame_map=overrides,
+            frame_map=dict(frame_overrides or {}),
         ),
         evidence_dir=evidence_dir.relative_to(output_dir).as_posix(),
         next_steps=steps,

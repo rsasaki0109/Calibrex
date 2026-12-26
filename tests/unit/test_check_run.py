@@ -456,10 +456,11 @@ def test_the_overall_verdict_is_explained_and_absent_sensors_take_one_line(
     rows = [line.split()[0] for line in table.splitlines() if " skipped " in line]
     assert not set(rows) & set(absent)
     assert "--plan lists what each expects" in table
-    # the plan keeps one row and one hint per pair: it is where those are read
+    # the plan names them on one line too, and says once what each missing sensor expects
     planned = format_check_table(plan)
-    assert "no topic in the bag" not in planned
-    assert all(f"\n{name} " in planned for name in absent)
+    assert f"no topic in the bag: {', '.join(dict.fromkeys(absent))}" in planned
+    assert not any(f"\n{name} " in planned for name in absent)
+    assert "radar: sensor_msgs/msg/PointCloud2 with a float Doppler field" in planned
 
 
 def test_pairs_without_an_estimate_get_a_next_step(
