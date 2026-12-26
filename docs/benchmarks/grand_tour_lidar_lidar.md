@@ -68,8 +68,8 @@ The sparse-to-dense differences are only counted for passing runs.
     We read the dataset tf in the wrong direction. Inverted, it aligns the released clouds as well as our
     estimate does ([details](grand_tour_imu_lidar.md#the-direction-of-the-dataset-tf)). The "Tf
     same-time" numbers on this page are for the wrong direction. Every run also started from that tf, about
-    40 cm off. The verdict stays refuted: no gate compares with the tf. What a right start
-    would have changed in the runs was not tested.
+    40 cm off. The verdict stays refuted: no gate compares with the tf. A right start
+    [changes nothing](#post-hoc-the-start-was-wrong-the-result-is-not).
 
 On every mission, the fitted extrinsic aligns single same-time scans to 24–34 mm. With
 the dataset tf the same scans miss by 89–225 mm. The [development
@@ -128,6 +128,30 @@ and none appeared.
   development data that is representative of the evaluation scenes.
 
 The four evaluation missions are now spent for `lidar-lidar`. No SOTA claim is made.
+
+## Post hoc: the start was wrong, the result is not
+
+Every v1 run started from the dataset tf read in the [wrong
+direction](grand_tour_imu_lidar.md#the-direction-of-the-dataset-tf), about 40 cm and 1° off. The frozen
+code ran again on the four missions, now spent, from the inverted tf. **No verdict and no gate changes.**
+
+- **Control.** From the old start on 2024-11-03, both methods give the recorded estimates again.
+- **Estimates.** The dense ones move by 0.0011° and 0.08 mm at most. The sparse ones move by 0.007° and
+  2.2 mm at most, on 2024-11-11, where the run was unsure of pitch and y. All of this is within a tenth
+  of the reported std of the axis.
+
+| Gate, by mission (11-03, 11-04, 11-11, 11-14) | Recorded | From the inverted tf |
+| --- | --- | --- |
+| dense verdict | pass, pass, pass, warn | the same |
+| dense consistency | 0.66, 1.52, 0.67, 0.36 | 0.66, 1.52, 0.67, 0.36 |
+| dense same-time | 23.8, 27.4, 24.9, 33.6 mm | 23.8, 27.4, 24.9, 33.6 mm |
+| sparse verdict | pass, inconclusive, inconclusive, pass | the same |
+| sparse to dense, rotation | 0.10, 0.18, 0.20, 0.03° | 0.10, 0.18, 0.20, 0.03° |
+| sparse to dense, translation | 1.1, 4.5, 4.0, 2.4 cm | 1.1, 4.5, 4.1, 2.4 cm |
+
+`sparse_rigid`, which no gate uses, was not rerun, nor was the v2 audit.
+[Results](../assets/grand_tour_lidar_lidar/post_hoc/v1_right_start.json),
+[scripts](../assets/grand_tour_lidar_lidar/post_hoc/v1_right_start.py.txt).
 
 ## Post hoc: where the cross-mission scatter comes from
 

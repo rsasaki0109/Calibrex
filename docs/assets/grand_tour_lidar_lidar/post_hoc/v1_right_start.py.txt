@@ -1,0 +1,63 @@
+"""Three scripts in one file: thin.py (the pre-registered MID360 subset), go.py (the frozen v1 code with a chosen start) and gates.py (the six gates)."""
+import sys,numpy as np,zarr
+sys.path.insert(0,"code"); sys.path.insert(0,"code/src")
+from tools.grand_tour_zarr_to_rosbag2 import thin_scan
+m=sys.argv[1]; g=zarr.open_group(f"tar/{m}/livox_points",mode="r"); rng=np.random.default_rng(0); st=g["timestamp"][:]; v=g["valid"][:,0]; P=[];T=[];N=[]; c=g["points"].chunks[0]
+for a in range(0,len(st),c):
+    p=g["points"][a:a+c]; t=g["time"][a:a+c]
+    for r in range(len(p)):
+        n=int(v[a+r]); x,y=thin_scan(p[r,:n].astype(np.float64),t[r,:n],2000,20.0,rng)
+        k=np.isfinite(x).all(1)&np.any(x!=0,axis=1)&np.isfinite(y); P.append(x[k].astype("<f4"));T.append(y[k]);N.append(int(k.sum()))
+np.savez(f"{m}_sparse.npz",p=np.concatenate(P),t=np.concatenate(T),n=N,s=st); print(m,len(N),np.mean(N))
+"""Frozen v1 code with a chosen start. argv: mission method(dense|sparse) start(old|inv)"""
+import sys,json,time
+from pathlib import Path
+from unittest.mock import patch
+import numpy as np, yaml
+H=Path(__file__).parent; sys.path[:0]=[str(H/"code/src"),str(H/"code")]
+import calibrex; assert str(H/"code") in calibrex.__file__
+from calibrex.cli.main import main
+from calibrex.evaluation import lidar_lidar_map as M
+from tools.grand_tour_lidar_lidar_evaluate import method_command
+m,k,s=sys.argv[1:]; pre=yaml.safe_load(open(H/"code/../prereg.yaml")); G=H.parent/"gt"/m; tf=[]
+for n in("hesai","livox"):
+    T=np.array(yaml.safe_load(open(H.parent/"gt/2024-11-02-17-43-10"/f"T_box_{n}_points.yaml"))["T"]); T=np.linalg.inv(T) if s=="inv" else T; p=H/f"T_{n}_{s}_{m}_{k}.yaml"; p.write_text("T: "+json.dumps(T.tolist())+"\n"); tf.append(p)
+o=H/"out"/f"{m}_{k}_{s}.yaml"; c=method_command(pre["methods"]["calibrex_"+k],G/"bag",tuple(tf),o)[3:]; c[c.index("--registration-query-workers")+1]="1"
+real=M.iter_livox_points; Z=np.load(H/f"{m}_sparse.npz") if k=="sparse" else None
+if Z is not None: Z={q:Z[q] for q in Z.files}; E=np.r_[0,np.cumsum(Z["n"])]
+def it(bag,profile,*,max_seconds=None):
+    if Z is None or profile.point_topic!="/livox_points": yield from real(bag,profile,max_seconds=max_seconds); return
+    for i,st in enumerate(Z["s"]):
+        ns=round(float(st)*1e9); q=slice(E[i],E[i+1]); yield ns*1e-9,Z["p"][q].astype(np.float64),((Z["t"][q]-float(ns))*1e-9 if profile.point_time_field else None)
+t=time.time()
+with patch.object(M,"iter_livox_points",it): r=main(c)
+print(m,k,s,"exit",r,round(time.time()-t),"s",flush=True)
+"""The six v1 gates from the recorded estimates and from the runs with the inverted tf as the start."""
+import sys,json,types,yaml,numpy as np
+from concurrent.futures import ProcessPoolExecutor
+from scipy.spatial.transform import Rotation as Ro
+sys.path[:0]=["../dist","code"]; sys.modules.setdefault("zarr",types.ModuleType("zarr"))
+import bagx
+from tools.grand_tour_same_time_alignment import overlap,artifact_transform
+from pathlib import Path
+E=Path("docs/assets/grand_tour_lidar_lidar/evaluation"); MS=open("ms4").read().split()
+path=lambda m,k,s:E/f"{m}_calibrex_{k}.yaml" if s=="recorded" else Path(f"out/{m}_{k}_inv.yaml")
+def same(m):
+    c,H,rows=bagx.load(m); L=[r[0] for r in rows if r[1]==2]; hs=[bagx.pts(c,i)[0] for i in H[:0]]; ts={r[0]:r[2]*1e-9 for r in rows}; th=np.array([ts[i] for i in H]); v={s:[] for s in("recorded","inverted")}
+    k=lambda p:p[(np.linalg.norm(p,axis=1)>1)&(np.linalg.norm(p,axis=1)<40)]
+    for f in(.1,.3,.5,.7,.9):
+        i=L[int(f*len(L))]; h=k(bagx.pts(c,H[int(np.argmin(abs(th-ts[i])))])[1]); l=k(bagx.pts(c,i)[1])
+        for s in v: v[s].append(overlap(h,l,artifact_transform(path(m,"dense",s)))[1]*1e3)
+    return {s:float(np.median(x)) for s,x in v.items()}
+ang=lambda a,b:float(np.degrees((a.inv()*b).magnitude()))
+if __name__=="__main__":
+    with ProcessPoolExecutor(4) as e: st=list(e.map(same,MS))
+    out={}
+    for s in("recorded","inverted"):
+        T={(m,k):artifact_transform(path(m,k,s)) for m in MS for k in("dense","sparse")}; R=lambda m,k:Ro.from_matrix(T[m,k][:3,:3]); pol={(m,k):yaml.safe_load(open(path(m,k,s)))["policy_status"] for m,k in T}
+        con=[]
+        for m in MS:
+            o=[x for x in MS if x!=m]; con.append(max(ang(R(m,"dense"),Ro.concatenate([R(x,"dense") for x in o]).mean())/.3,float(np.linalg.norm(T[m,"dense"][:3,3]-np.mean([T[x,"dense"][:3,3] for x in o],0)))/.03))
+        ok=[m for m in MS]
+        out[s]=dict(verdict={k:[pol[m,k] for m in MS] for k in("dense","sparse")},consistency=[round(c,4) for c in con],same_time_mm=[round(x[s],2) for x in st],sparse_rot_deg=[round(ang(R(m,"sparse"),R(m,"dense")),4) for m in MS],sparse_t_cm=[round(100*float(np.linalg.norm(T[m,"sparse"][:3,3]-T[m,"dense"][:3,3])),3) for m in MS]); print(s,json.dumps(out[s]))
+    json.dump(dict(missions=MS,**out),open("gates.json","w"))

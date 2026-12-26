@@ -19,9 +19,10 @@
   ([Results](docs/benchmarks/clock_offset_search.md#a-walking-robot-sweeps-corrected-at-the-offset))
 - **Docs, correction: the GrandTour calibration is not off.** The audits and the notes on GrandTour read
   the dataset tf in the wrong direction. Inverted, it aligns same-time scans to 14-43 mm, not 55-280 mm,
-  and every axis that `imu-lidar` judges is within 0.42° of it. No audit verdict changes. The GrandTour
-  tools (`tools/grand_tour_*.py`) now read it the right way. More gyro-deskew passes were tried and
-  not adopted (post hoc).
+  and every axis that `imu-lidar` judges is within 0.42° of it. No audit verdict changes; the v1 audit, run
+  again from the right start, gives the same gates. The GrandTour tools
+  (`tools/grand_tour_*.py`) now read it the right way. More gyro-deskew passes were tried and not adopted
+  (post hoc).
   ([Results](docs/benchmarks/grand_tour_imu_lidar.md))
 
 ## 0.7.4 - 2026-12-24
