@@ -1604,9 +1604,47 @@ annotated cuboids.
 
 ### The 1 degree demo
 
+<p align="center">
+  <img alt="A yaw error swept from -3 to +3 degrees into the deployed velo_link transform with the real calibrex check verdict at each step" src="../../assets/calibrex-check-yaw-sweep.gif" width="100%">
+</p>
+
+<p align="center"><sub><b>A sweep of injected errors.</b> Not a calibration running: a yaw
+error from −3° to +3° is injected into the deployed <code>velo_link</code> transform and
+each step is one real <code>calibrex check</code> run. Errors of about 1° or more turn
+lidar-vehicle to <code>fail</code>. Even at 0° the vendor transform is about 0.3° from the
+estimate, and the overall verdict stays <code>inconclusive</code> because imu-vehicle
+cannot judge on KITTI.</sub></p>
+
+Demo: the KITTI raw development drives (0005, 0009, 0014, 0015, 0022) pooled into
+one bag, with `velo_link` of the deployed tf turned about its parent's z axis
+([script](https://github.com/rsasaki0109/Calibrex/blob/main/tools/check_tf_injection_demo.py), first run about 6 minutes, the other
+variants seconds):
+
+| deployed tf | overall | lidar-vehicle | lidar-wheel_odometry | ins-lidar | imu-vehicle |
+|---|:---:|---|---|---|---|
+| vendor (KITTI calibration) | `inconclusive` | pass, partial | pass, partial | pass, partial | inconclusive |
+| `velo_link` yaw +1 deg | **`fail`** | **fail** (yaw 1.31 deg vs 0.5) | **fail** (yaw 1.31 deg vs 0.5) | pass, partial | inconclusive |
+| `velo_link` yaw +3 deg | **`fail`** | **fail** (yaw 3.31 deg vs 0.5) | **fail** (yaw 3.31 deg vs 0.5) | pass, partial | inconclusive |
+
+```text
+pair                  verdict                           |delta|/tolerance                                    unchecked
+lidar-vehicle         fail (partial: pitch, yaw only)   pitch 0.505/0.5 deg [warn]; yaw 1.31/0.5 deg [fail]  roll
+imu-vehicle           inconclusive                      -                                                    roll, pitch, yaw
+ins-lidar             pass (partial: roll, pitch only)  roll 0.114/0.5 deg; pitch 0.0567/0.5 deg             yaw, x, y, z
+lidar-wheel_odometry  fail (partial: pitch, yaw only)   pitch 0.503/0.5 deg [warn]; yaw 1.31/0.5 deg [fail]  roll
+overall verdict: fail                                    (velo_link yaw +1 deg)
+```
+
+Read it honestly: every vehicle pair has partial coverage (roll is not observable
+from planar driving, and ins-lidar cannot see yaw), so a `pass` covers only the
+judged axes. The vendor run is `inconclusive`, not `pass`, because the INS
+velocities are too noisy for imu-vehicle to judge anything on KITTI; and the vendor
+pitch (0.496 deg) sits right at the 0.5 deg tolerance floor. The two LiDAR-motion pairs read the same
+odometry, so they agree by construction. Only the 1 and 3 degree yaw errors are
+injected here; the numbers are the development drives, not a held-out claim.
+
 `tools/check_tf_injection_demo.py` turns `velo_link` of the KITTI pooled bag by +1 and +3
-degrees about its parent's z axis and runs `calibrex check` on each (details and the table in
-the [README](https://github.com/rsasaki0109/Calibrex#check-a-deployed-calibration)). Outputs, with absolute paths
+degrees about its parent's z axis and runs `calibrex check` on each. Outputs, with absolute paths
 shortened, are in `docs/assets/calibrex_check_demo/`. The estimator cache key includes a content hash
 of the estimation source (not repository state, and not the CLI, report or progress code), so editing the
 estimators invalidates the cache but commits and presentation edits do not; the first variant costs
