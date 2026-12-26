@@ -1,0 +1,46 @@
+import sys, numpy as np
+from scipy.spatial.transform import Rotation as R
+seed=int(sys.argv[1]); NR=int(sys.argv[2]); rng=np.random.default_rng(seed)
+CASES=sys.argv[3].split(","); KINDS=sys.argv[4].split(",")
+AX=("roll","pitch","yaw","x","y","z"); TOL=np.array([.5]*3+[.05]*3)
+SETS=[(0,1),(2,),(0,1,5),(1,2),(2,3,4),(0,2)]
+rv=lambda M:np.degrees(R.from_matrix(M).as_rotvec())
+def se(r,t): M=np.eye(4);M[:3,:3]=r.as_matrix();M[:3,3]=t;return M
+def mount(kind):
+    r=R.from_rotvec(np.radians(rng.normal(0,2,3)))
+    if kind=="aligned": r=r*R.from_euler("zyx",rng.integers(0,4,3)*90,degrees=True)
+    if kind=="random": r=R.random(random_state=rng)
+    return se(r,rng.uniform(-1,1,3)*[1,.5,.8])
+def unit(): v=rng.normal(size=3);return v/np.linalg.norm(v)
+def trial(kind,case,npairs):
+    T=[mount(kind) for _ in range(3)]; G=[x.copy() for x in T]
+    if case=="inv": G=[np.linalg.inv(x) for x in T]
+    else:
+        G[1]=se(R.from_rotvec(np.radians((unit() if case=="err" else np.eye(3)[rng.integers(3)]*rng.choice([-1,1]))*rng.uniform(1,5))),[0]*3)@G[1]; G[1][:3,3]=T[1][:3,3]+unit()*rng.uniform(.05,.2)
+    before=after=0.;moved=0;ok=True;bad=False;reach=True
+    for i,j in [(0,1),(0,2),(1,2)][:npairs]:
+        s=list(SETS[rng.integers(len(SETS))]); tr=np.linalg.inv(T[i])@T[j]
+        est=se(R.from_rotvec(np.radians(rng.normal(0,.12,3))),[0]*3)@tr; est[:3,3]=tr[:3,3]+rng.normal(0,.012,3)
+        now=np.linalg.inv(G[i])@G[j]; oth=G[i]@np.linalg.inv(G[j])
+        e=np.r_[rv(now[:3,:3]@est[:3,:3].T),now[:3,3]-est[:3,3]]
+        if np.linalg.norm(rv(now[:3,:3]@tr[:3,:3].T))>10: reach=False
+        k=np.zeros(6);k[s]=e[s]
+        if np.abs(e[s]/TOL[s]).max()>1: bad=True
+        d=rv(oth[:3,:3]@now[:3,:3].T)
+        if max(np.linalg.norm(d),np.linalg.norm(k[:3]))>10: continue   # not counted
+        a=np.r_[rv(oth[:3,:3]@now[:3,:3].T@R.from_rotvec(np.radians(k[:3])).as_matrix()),k[3:]+oth[:3,3]-now[:3,3]]
+        if np.abs(a[s]/TOL[s]).max()>1: ok=False
+        before+=((k[s]/TOL[s])**2).sum();after+=((a[s]/TOL[s])**2).sum()
+        moved+=int((np.abs(a[s]-k[s])>TOL[s]).sum())
+    if not bad or not reach: return None
+    return moved if ok and before>=9*after and moved else 0
+for kind in KINDS:
+    for n in(1,2,3):
+        row=[]
+        for case in CASES:
+            v=[];tries=0
+            while len(v)<NR and tries<NR*6:
+                tries+=1;x=trial(kind,case,n)
+                if x is not None: v.append(x)
+            v=np.array(v);row.append(f"{case} n={len(v)} "+" ".join(f"N{q}:{100*np.mean(v>=q) if len(v) else float('nan'):.2f}%" for q in(2,3)))
+        print(kind,n,"|",*row)
