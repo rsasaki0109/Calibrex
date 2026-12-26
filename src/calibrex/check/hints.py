@@ -270,6 +270,36 @@ def tf_direction_step(artifact: CalibrationCheckArtifact) -> str | None:
     )
 
 
+def lidar_pair_step(artifact: CalibrationCheckArtifact) -> str | None:
+    """Advises ``lidar-lidar`` when ``imu-lidar`` alone cannot tell a reversed tf from an error.
+
+    The direction of a tf is only tested on a pair with roll, pitch and yaw all judged, which
+    ``imu-lidar`` seldom reaches. Silent unless ``--pairs`` left out a pair of LiDARs that the
+    calibration connects.
+    """
+
+    unclear = any(
+        pair.pair == "imu-lidar"
+        and pair.status in ("warn", "fail")
+        and len({"roll", "pitch", "yaw"} & {axis.name for axis in pair.axes}) < 3
+        for pair in artifact.pairs
+    )
+    lidars = [pair for pair in artifact.pairs if pair.pair == "lidar-lidar"]
+    left_out = any(pair.reason_code == "not_selected" and len(pair.frames) == 2 for pair in lidars)
+    if artifact.plan_only or not unclear or not left_out:
+        return None
+    if any(pair.status != "skipped" for pair in lidars) or tf_direction_step(artifact):
+        return None
+    ran = dict.fromkeys(pair.pair for pair in artifact.pairs if pair.status != "skipped")
+    return (
+        "imu-lidar: not every rotation axis is judged, so this run cannot tell a wrong mounting "
+        "from a tf written in the other direction. The bag has more than one LiDAR; checking "
+        "them against each other may tell "
+        f"(calibrex check {artifact.bag.path}{_tf_flags(artifact)} "
+        f"--pairs {','.join([*ran, 'lidar-lidar'])})"
+    )
+
+
 def verdict_steps(artifact: CalibrationCheckArtifact) -> list[str]:
     """What to do about each pair that warned or failed, as commands to copy.
 
@@ -328,6 +358,7 @@ def collect_next_steps(
             steps.append(text)
 
     add(tf_direction_step(artifact))  # before the steps that would estimate a new calibration
+    add(lidar_pair_step(artifact))
     for text in verdict_steps(artifact):
         add(text)
     # A sensor topic the check cannot read (a missing decompressor, a packet stream) comes

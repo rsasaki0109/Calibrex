@@ -11,7 +11,7 @@ from scipy.spatial.transform import Rotation
 from tests.unit.check_fixtures import write_check_bag
 
 from calibrex.check import build_calibration_check
-from calibrex.check.hints import collect_next_steps
+from calibrex.check.hints import collect_next_steps, lidar_pair_step
 from calibrex.check.tf_direction import tf_direction_finding
 from calibrex.core.calibration_check import (
     CalibrationCheckArtifact,
@@ -164,3 +164,52 @@ def test_no_hint_when_inverting_breaks_a_pair_that_passes(plan: CalibrationCheck
         }
     )
     assert tf_direction_finding(_artifact(plan, INVERTED, other, passing)) is None
+
+
+def _imu_lidar(given: dict[str, SE3], axes: tuple[str, ...]) -> CheckPairRecord:
+    return _pair(given, axes).model_copy(update={"pair": "imu-lidar"})
+
+
+def _left_out(code: str = "not_selected", frames: tuple[str, ...] = ("a", "b")) -> CheckPairRecord:
+    return CheckPairRecord(
+        pair="lidar-lidar",
+        frames=list(frames),
+        status="skipped",
+        reason_code=code,  # type: ignore[arg-type]
+        reason="lidar-lidar was not selected by --pairs",
+    )
+
+
+def test_a_partly_judged_imu_lidar_error_advises_the_lidar_pair(
+    plan: CalibrationCheckArtifact,
+) -> None:
+    unclear = _imu_lidar(INVERTED, ("roll", "pitch"))
+    assert unclear.status in ("warn", "fail")
+    artifact = _artifact(plan, INVERTED, unclear, _left_out())
+    before = artifact.model_dump()
+    step = collect_next_steps(artifact)[0]
+    assert f"check {artifact.bag.path} --tf rig.yaml --pairs imu-lidar,lidar-lidar" in step
+    assert artifact.model_dump() == before
+    # following it: the pair of LiDARs shows the direction, and the advice is gone
+    followed = _artifact(plan, INVERTED, unclear, _pair(INVERTED, AXES))
+    assert lidar_pair_step(followed) is None
+    assert "in the other direction: inverted" in collect_next_steps(followed)[0]
+
+
+def test_the_lidar_pair_is_not_advised_when_it_cannot_help(
+    plan: CalibrationCheckArtifact,
+) -> None:
+    unclear = _imu_lidar(INVERTED, ("roll", "pitch"))
+    for others in (
+        (),
+        (_left_out("missing_topic", ("a",)),),
+        (_left_out("frame_not_in_tree", ("a",)),),
+        (_left_out(frames=("a",)),),
+    ):
+        assert lidar_pair_step(_artifact(plan, INVERTED, unclear, *others)) is None
+    passing = _imu_lidar(TRUTH, ("roll", "pitch"))
+    assert lidar_pair_step(_artifact(plan, TRUTH, passing, _left_out())) is None
+    judged = _imu_lidar(INVERTED, AXES)  # the direction is already tested on this pair
+    assert lidar_pair_step(_artifact(plan, INVERTED, judged, _left_out())) is None
+    planned = _artifact(plan, INVERTED, unclear, _left_out()).model_copy(update={"plan_only": True})
+    assert lidar_pair_step(planned) is None
