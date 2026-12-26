@@ -24,6 +24,7 @@
   (`tools/grand_tour_*.py`) now read it the right way. More gyro-deskew passes were tried and not adopted
   (post hoc).
   ([Results](docs/benchmarks/grand_tour_imu_lidar.md))
+- Docs: the README opens with an 18-second montage of real recordings (`tools/readme_montage.py`).
 
 ## 0.7.4 - 2026-12-24
 

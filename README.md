@@ -7,6 +7,16 @@
 </p>
 
 <p align="center">
+  <img alt="Montage: with the camera's calibration turned 3 degrees the LiDAR points miss a cyclist and a van on KITTI and calibrex check fails; with KITTI's own calibration they land on them and it passes. A second LiDAR snaps onto the first one's map, a MID-360 sweep bent by rotation is straightened by the gyro, camera and gyro turn rates lock together, and 25 of 25 simulated checks are right" src="docs/assets/calibrex-montage.webp" width="100%">
+</p>
+
+<p align="center">
+  <sub>Real recordings: KITTI, NTU VIRAL and Hilti 2022 start from an error put in on purpose, and the
+  RTK-SLAM sweep is bent by the sensor's own motion. The 25-cell sweep is simulated.
+  (<a href="docs/assets/calibrex-montage.json">Provenance</a>)</sub>
+</p>
+
+<p align="center">
   <a href="https://github.com/rsasaki0109/Calibrex/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/rsasaki0109/Calibrex/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/rsasaki0109/Calibrex/releases/latest"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/rsasaki0109/Calibrex"></a>
   <img alt="Python" src="https://img.shields.io/badge/python-3.10%2B-3776ab">
@@ -20,16 +30,6 @@
   No install at all: <a href="https://rsasaki0109.github.io/Calibrex/sim/"><b>break a calibration in the browser simulator</b></a>
   and watch <code>calibrex check</code> catch it
   (<a href="https://rsasaki0109.github.io/Calibrex/#calibrex-in-a-minute">one-minute video</a>).
-</p>
-
-<p align="center">
-  <img alt="calibrex check catches a bad calibration and confirms the good one on KITTI: with a 3 degree yaw error in the deployed LiDAR transform the LiDAR points miss the bollards and lidar-vehicle fails; restoring the vendor calibration file puts them back on the bollards and the re-check passes" src="docs/assets/calibrex-check-story.gif" width="100%">
-</p>
-
-<p align="center">
-  <sub>Real <code>calibrex check</code> runs on KITTI development drives: a deployed
-  LiDAR transform with a 3° yaw error <b>fails</b>; restoring the calibration file and
-  re-checking <b>passes</b> (pitch and yaw judged; roll is not observable from driving).</sub>
 </p>
 
 ## Try it in one minute
@@ -62,6 +62,16 @@ converts it to a ROS 2 bag and checks the camera-LiDAR pair. With KITTI's calibr
 **passes**; with the camera turned 3° in pitch it **fails** (`pitch 3.05/0.5 deg [fail]`).
 Each step prints the command it runs, so the same commands work on your bag. KITTI is
 CC BY-NC-SA 3.0.
+
+<p align="center">
+  <img alt="calibrex check catches a bad calibration and confirms the good one on KITTI: with a 3 degree yaw error in the deployed LiDAR transform the LiDAR points miss the bollards and lidar-vehicle fails; restoring the vendor calibration file puts them back on the bollards and the re-check passes" src="docs/assets/calibrex-check-story.gif" width="100%">
+</p>
+
+<p align="center">
+  <sub>Real <code>calibrex check</code> runs on KITTI development drives: a deployed
+  LiDAR transform with a 3° yaw error <b>fails</b>; restoring the calibration file and
+  re-checking <b>passes</b> (pitch and yaw judged; roll is not observable from driving).</sub>
+</p>
 
 For a larger simulated recording with a known truth (two spinning LiDARs, an IMU and a
 camera, written as a ROS 2 MCAP bag by the
