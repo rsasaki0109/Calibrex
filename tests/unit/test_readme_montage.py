@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import re
 import sys
 from pathlib import Path
 from types import ModuleType
@@ -69,3 +70,13 @@ def test_the_docs_home_page_opens_with_the_montage() -> None:
     home = (REPO / "docs/index.md").read_text(encoding="utf-8")
     assert home.index(RECORD["output"].removeprefix("docs/")) == home.index("assets/")
     assert "sweep is simulated" in home
+
+
+def test_the_japanese_captions_carry_the_same_numbers_and_labels() -> None:
+    words = _tool().WORDS
+    assert words["ja"].keys() == words["en"].keys()
+    for key, english in words["en"].items():
+        fields = [set(re.findall(r"{[^}]*}", text)) for text in (english, words["ja"][key])]
+        assert fields[0] == fields[1], key
+    assert "シミュレーション" in words["ja"]["simulated"]
+    assert all("実データ" in words["ja"][key] for key in ("kitti", "ntu", "rtk", "hilti"))
