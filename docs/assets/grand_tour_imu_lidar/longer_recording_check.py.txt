@@ -1,0 +1,12 @@
+import subprocess,sys,time,yaml,numpy as np
+from pathlib import Path
+from scipy.spatial.transform import Rotation as R
+S=Path("/tmp/claude-0/s/405852309679/scratchpad"); O=S/"long"; O.mkdir(exist_ok=True)
+m,way=sys.argv[1],"right"; z=yaml.safe_load((S/"ent/up/tf_main.yaml").read_text()); frames=[]
+for n in("hesai_lidar","stim320_imu"):
+    e=z[n]; M=np.eye(4);M[:3,:3]=R.from_quat([e["rotation"][k] for k in"xyzw"]).as_matrix();M[:3,3]=[e["translation"][k] for k in"xyz"]
+    if way=="right": M=np.linalg.inv(M)
+    frames.append({"name":n,"parent":"box_base","translation_m":M[:3,3].tolist(),"rotation_quat_xyzw":R.from_matrix(M[:3,:3]).as_quat().tolist()})
+tf=O/f"{m}_{way}_tf.yaml"; tf.write_text(yaml.safe_dump({"schema_version":"slac.check_frames/v0.1","frames":frames})); t=time.time(); out=O/f"{m}_{way}.json"
+r=subprocess.run([str(S/"mont/v/bin/calibrex"),"check",str(S/f"long/bags/{m}"),"--tf",str(tf),"--pairs","imu-lidar","--cache-dir",str(O/f"cache_{m}"),"--output",str(out),"--fail-on","never",*sys.argv[2:]],capture_output=True,text=True)
+(O/f"{m}_{way}.log").write_text(r.stdout+r.stderr); print(m,way,r.returncode,round(time.time()-t))

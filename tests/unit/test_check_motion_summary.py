@@ -108,7 +108,8 @@ def test_advice_does_not_ask_for_motion_the_recording_already_has() -> None:
 
     assert advice.startswith("pitch, other motion is not what is missing")
     assert "x 34, y 43, z 27 deg/s" in advice
-    assert "not expected to help" in advice and "tilt" not in advice
+    assert "of the same length is not expected to help" in advice and "tilt" not in advice
+    assert "a longer one may narrow it, but may not be enough" in advice
 
 
 def test_a_short_recording_with_the_right_motion_asks_for_more_of_it() -> None:

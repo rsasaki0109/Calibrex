@@ -1,0 +1,363 @@
+{
+ "schema": "calibrex.grand_tour_longer_recording/v0",
+ "post_hoc": true,
+ "calibrex_version": "0.7.4",
+ "git_base_commit": "ad2f570a5cbe53ac724e9473b26df32fd7c8df23",
+ "dataset": "GrandTour (Hugging Face leggedrobotics/grand_tour_dataset, revision af6b6dd6f91696f8ec8c98134e195514834911b2), five spent missions; STIM320 with the Hesai",
+ "reference": "the dataset tf, read in the right direction; a reference, not ground truth",
+ "scripts_sha256": {
+  "longer_recording_bag.py.txt": "92a0d14c42bcbe7e842df68036f6c0242a48ea548fc7e7b770c85a5306cf9f4f",
+  "longer_recording_check.py.txt": "5f4278b231ef5beb41dd1adae4645e0ac8b351c72f8aa88b142c34e533d200f4"
+ },
+ "axes_that_got_the_text": {
+  "count": 6,
+  "judged_at_240s": 0,
+  "rms_std_deg": {
+   "120s": 0.3225,
+   "240s": 0.2537
+  },
+  "ratio": 0.787
+ },
+ "missions": [
+  {
+   "mission": "2024-11-02-17-43-10",
+   "bag_240s_sha256": "955d83c8f918abe3a63178d434a096545a3ebe7af88b88ca08f8ba660c6df9dd",
+   "axes": {
+    "roll": {
+     "120s": {
+      "std_reported_deg": 0.0661,
+      "std_analytic_deg": 0.0661,
+      "std_jackknife_deg": 0.066,
+      "minus_tf_deg": 0.059,
+      "judged": true,
+      "said_not_expected_to_help": false
+     },
+     "240s": {
+      "std_reported_deg": 0.0323,
+      "std_analytic_deg": 0.0323,
+      "std_jackknife_deg": 0.0293,
+      "minus_tf_deg": 0.1742,
+      "judged": true,
+      "said_not_expected_to_help": false
+     }
+    },
+    "pitch": {
+     "120s": {
+      "std_reported_deg": 0.0673,
+      "std_analytic_deg": 0.0673,
+      "std_jackknife_deg": 0.0529,
+      "minus_tf_deg": 0.0586,
+      "judged": true,
+      "said_not_expected_to_help": false
+     },
+     "240s": {
+      "std_reported_deg": 0.033,
+      "std_analytic_deg": 0.033,
+      "std_jackknife_deg": 0.0218,
+      "minus_tf_deg": -0.0601,
+      "judged": true,
+      "said_not_expected_to_help": false
+     }
+    },
+    "yaw": {
+     "120s": {
+      "std_reported_deg": 0.272,
+      "std_analytic_deg": 0.1419,
+      "std_jackknife_deg": 0.272,
+      "minus_tf_deg": -0.3135,
+      "judged": false,
+      "said_not_expected_to_help": true
+     },
+     "240s": {
+      "std_reported_deg": 0.1453,
+      "std_analytic_deg": 0.077,
+      "std_jackknife_deg": 0.1453,
+      "minus_tf_deg": -0.441,
+      "judged": false,
+      "said_not_expected_to_help": true
+     }
+    }
+   },
+   "120s": {
+    "windows_fitted": 8,
+    "windows_held_out": 4
+   },
+   "240s": {
+    "windows_fitted": 15,
+    "windows_held_out": 7
+   }
+  },
+  {
+   "mission": "2024-11-03-07-52-45",
+   "bag_240s_sha256": "a309c7d70b60ddf2625460ac5ce58fb730e8358bb6f120369934bff1d25eef42",
+   "axes": {
+    "roll": {
+     "120s": {
+      "std_reported_deg": 0.0621,
+      "std_analytic_deg": 0.0293,
+      "std_jackknife_deg": 0.0621,
+      "minus_tf_deg": 0.1318,
+      "judged": true,
+      "said_not_expected_to_help": false
+     },
+     "240s": {
+      "std_reported_deg": 0.059,
+      "std_analytic_deg": 0.0239,
+      "std_jackknife_deg": 0.059,
+      "minus_tf_deg": 0.1034,
+      "judged": true,
+      "said_not_expected_to_help": false
+     }
+    },
+    "pitch": {
+     "120s": {
+      "std_reported_deg": 0.0299,
+      "std_analytic_deg": 0.0291,
+      "std_jackknife_deg": 0.0299,
+      "minus_tf_deg": -0.027,
+      "judged": true,
+      "said_not_expected_to_help": false
+     },
+     "240s": {
+      "std_reported_deg": 0.0281,
+      "std_analytic_deg": 0.0238,
+      "std_jackknife_deg": 0.0281,
+      "minus_tf_deg": -0.0338,
+      "judged": true,
+      "said_not_expected_to_help": false
+     }
+    },
+    "yaw": {
+     "120s": {
+      "std_reported_deg": 0.2406,
+      "std_analytic_deg": 0.0765,
+      "std_jackknife_deg": 0.2406,
+      "minus_tf_deg": 0.5187,
+      "judged": false,
+      "said_not_expected_to_help": false
+     },
+     "240s": {
+      "std_reported_deg": 0.1478,
+      "std_analytic_deg": 0.0597,
+      "std_jackknife_deg": 0.1478,
+      "minus_tf_deg": 0.3706,
+      "judged": false,
+      "said_not_expected_to_help": false
+     }
+    }
+   },
+   "120s": {
+    "windows_fitted": 8,
+    "windows_held_out": 4
+   },
+   "240s": {
+    "windows_fitted": 11,
+    "windows_held_out": 6
+   }
+  },
+  {
+   "mission": "2024-11-04-13-07-13",
+   "bag_240s_sha256": "6773e48bc25f1ddd8881191aa27d7c3e7b39f21c901b527ae14a73244c54c71b",
+   "axes": {
+    "roll": {
+     "120s": {
+      "std_reported_deg": 0.0764,
+      "std_analytic_deg": 0.0748,
+      "std_jackknife_deg": 0.0764,
+      "minus_tf_deg": 0.384,
+      "judged": true,
+      "said_not_expected_to_help": false
+     },
+     "240s": {
+      "std_reported_deg": 0.055,
+      "std_analytic_deg": 0.055,
+      "std_jackknife_deg": 0.0416,
+      "minus_tf_deg": 0.2022,
+      "judged": true,
+      "said_not_expected_to_help": false
+     }
+    },
+    "pitch": {
+     "120s": {
+      "std_reported_deg": 0.0742,
+      "std_analytic_deg": 0.0723,
+      "std_jackknife_deg": 0.0742,
+      "minus_tf_deg": -0.1497,
+      "judged": true,
+      "said_not_expected_to_help": false
+     },
+     "240s": {
+      "std_reported_deg": 0.0546,
+      "std_analytic_deg": 0.0546,
+      "std_jackknife_deg": 0.0474,
+      "minus_tf_deg": -0.0279,
+      "judged": true,
+      "said_not_expected_to_help": false
+     }
+    },
+    "yaw": {
+     "120s": {
+      "std_reported_deg": 0.1278,
+      "std_analytic_deg": 0.0969,
+      "std_jackknife_deg": 0.1278,
+      "minus_tf_deg": 0.5876,
+      "judged": false,
+      "said_not_expected_to_help": true
+     },
+     "240s": {
+      "std_reported_deg": 0.1062,
+      "std_analytic_deg": 0.0808,
+      "std_jackknife_deg": 0.1062,
+      "minus_tf_deg": 0.4884,
+      "judged": false,
+      "said_not_expected_to_help": true
+     }
+    }
+   },
+   "120s": {
+    "windows_fitted": 8,
+    "windows_held_out": 4
+   },
+   "240s": {
+    "windows_fitted": 16,
+    "windows_held_out": 8
+   }
+  },
+  {
+   "mission": "2024-11-11-12-42-47",
+   "bag_240s_sha256": "9134070165f5c2cae72c76e36b4406a60fe75db687afc9e52cc21547e7042462",
+   "axes": {
+    "roll": {
+     "120s": {
+      "std_reported_deg": 0.1875,
+      "std_analytic_deg": 0.1337,
+      "std_jackknife_deg": 0.1875,
+      "minus_tf_deg": 0.2457,
+      "judged": false,
+      "said_not_expected_to_help": true
+     },
+     "240s": {
+      "std_reported_deg": 0.2719,
+      "std_analytic_deg": 0.1584,
+      "std_jackknife_deg": 0.2719,
+      "minus_tf_deg": 0.5124,
+      "judged": false,
+      "said_not_expected_to_help": true
+     }
+    },
+    "pitch": {
+     "120s": {
+      "std_reported_deg": 0.1475,
+      "std_analytic_deg": 0.1344,
+      "std_jackknife_deg": 0.1475,
+      "minus_tf_deg": -0.0322,
+      "judged": false,
+      "said_not_expected_to_help": true
+     },
+     "240s": {
+      "std_reported_deg": 0.1693,
+      "std_analytic_deg": 0.1619,
+      "std_jackknife_deg": 0.1693,
+      "minus_tf_deg": -0.174,
+      "judged": false,
+      "said_not_expected_to_help": true
+     }
+    },
+    "yaw": {
+     "120s": {
+      "std_reported_deg": 0.6627,
+      "std_analytic_deg": 0.2173,
+      "std_jackknife_deg": 0.6627,
+      "minus_tf_deg": -0.9473,
+      "judged": false,
+      "said_not_expected_to_help": true
+     },
+     "240s": {
+      "std_reported_deg": 0.4869,
+      "std_analytic_deg": 0.2357,
+      "std_jackknife_deg": 0.4869,
+      "minus_tf_deg": -2.2323,
+      "judged": false,
+      "said_not_expected_to_help": true
+     }
+    }
+   },
+   "120s": {
+    "windows_fitted": 8,
+    "windows_held_out": 4
+   },
+   "240s": {
+    "windows_fitted": 16,
+    "windows_held_out": 8
+   }
+  },
+  {
+   "mission": "2024-11-14-13-45-37",
+   "bag_240s_sha256": "405dfef3e4686a2a1e3c12e8fc45813eede4bc1432c3ad1aa3ab4af8f90ef414",
+   "axes": {
+    "roll": {
+     "120s": {
+      "std_reported_deg": 0.0752,
+      "std_analytic_deg": 0.0687,
+      "std_jackknife_deg": 0.0752,
+      "minus_tf_deg": 0.1295,
+      "judged": true,
+      "said_not_expected_to_help": false
+     },
+     "240s": {
+      "std_reported_deg": 0.0413,
+      "std_analytic_deg": 0.0407,
+      "std_jackknife_deg": 0.0413,
+      "minus_tf_deg": 0.0985,
+      "judged": true,
+      "said_not_expected_to_help": false
+     }
+    },
+    "pitch": {
+     "120s": {
+      "std_reported_deg": 0.0657,
+      "std_analytic_deg": 0.0657,
+      "std_jackknife_deg": 0.0644,
+      "minus_tf_deg": 0.0796,
+      "judged": true,
+      "said_not_expected_to_help": false
+     },
+     "240s": {
+      "std_reported_deg": 0.0396,
+      "std_analytic_deg": 0.0396,
+      "std_jackknife_deg": 0.0371,
+      "minus_tf_deg": 0.0042,
+      "judged": true,
+      "said_not_expected_to_help": false
+     }
+    },
+    "yaw": {
+     "120s": {
+      "std_reported_deg": 0.1939,
+      "std_analytic_deg": 0.1219,
+      "std_jackknife_deg": 0.1939,
+      "minus_tf_deg": 0.2903,
+      "judged": false,
+      "said_not_expected_to_help": true
+     },
+     "240s": {
+      "std_reported_deg": 0.1185,
+      "std_analytic_deg": 0.0716,
+      "std_jackknife_deg": 0.1185,
+      "minus_tf_deg": 0.1782,
+      "judged": false,
+      "said_not_expected_to_help": true
+     }
+    }
+   },
+   "120s": {
+    "windows_fitted": 8,
+    "windows_held_out": 4
+   },
+   "240s": {
+    "windows_fitted": 16,
+    "windows_held_out": 8
+   }
+  }
+ ]
+}
