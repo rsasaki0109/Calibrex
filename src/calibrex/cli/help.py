@@ -16,7 +16,11 @@ from typing import NoReturn
 COMMAND_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     (
         "Start here",
-        ("check", "estimate", "drift", "doctor", "demo", "inspect", "init", "calibrate", "render"),
+        ("demo", "check", "estimate", "drift", "doctor"),
+    ),
+    (
+        "Calibrate from a config file",
+        ("init", "inspect", "calibrate", "render"),
     ),
     (
         "Per-pair calibration",
@@ -83,12 +87,53 @@ COMMAND_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ),
 )
 
-HELP_EPILOG = """\
+DOCS_URL = "https://rsasaki0109.github.io/Calibrex/getting_started/"
+
+WELCOME = f"""\
+Calibrex checks the sensor calibration of a robot against a recording (ROS 2 or ROS 1 bag).
+Which one are you?
+
+  No bag at hand, just looking
+      calibrex demo check                       simulated data, no download, a few seconds
+  I have a bag and a calibration
+      calibrex check my_bag/ --plan             which sensor pairs can be checked, in seconds
+      calibrex check my_bag/ --max-duration-s 120 --html check.html
+  I have a bag but no calibration
+      calibrex estimate my_bag/ --output est/   measure one from the bag
+  I have several bags of one rig
+      calibrex drift day1/ day2/ --output drift/
+
+All commands: calibrex --help
+Guide:        {DOCS_URL}
+"""
+
+# Shown when a command is run without the arguments it needs.
+STARTER_EXAMPLES: dict[str, tuple[str, ...]] = {
+    "calibrex demo": (
+        "calibrex demo check         simulated data, no download, a few seconds",
+        "calibrex demo kitti-check   a real car recording, about 650 MB to download",
+    ),
+    "calibrex check": (
+        "calibrex check my_bag/ --plan               which pairs can be checked, in seconds",
+        "calibrex check my_bag/ --html check.html    check them (--tf FILE: your calibration)",
+        "calibrex demo check                         no bag yet? try simulated data",
+    ),
+    "calibrex estimate": (
+        "calibrex estimate my_bag/ --plan            which pairs can be estimated, in seconds",
+        "calibrex estimate my_bag/ --output est/     estimate them, export est/frames.yaml",
+    ),
+    "calibrex drift": ("calibrex drift day1/ day2/ --output drift/  two or more bags of one rig",),
+}
+
+HELP_EPILOG = f"""\
 examples:
+  calibrex demo check                   see a pass and a fail on simulated data
   calibrex check bag/ --plan            list which sensor pairs a bag can check
   calibrex check bag/ --html out.html   audit the deployed calibration against a bag
   calibrex doctor                       verify the environment
   calibrex <command> --help             options of one command
+
+new here? {DOCS_URL}
 """
 
 
@@ -151,6 +196,13 @@ class CalibrexArgumentParser(argparse.ArgumentParser):
             if close:
                 message += f". Did you mean: {', '.join(close)}?"
             message += f"\nRun '{self.prog} --help' to list the commands."
+        examples = STARTER_EXAMPLES.get(self.prog)
+        if message.startswith("the following arguments are required") and examples:
+            # The full usage of these commands is dozens of lines and would bury the examples.
+            lines = [f"{self.prog}: error: {message}", "", "try:"]
+            lines += [f"  {example}" for example in examples]
+            lines += ["", f"all options: {self.prog} --help"]
+            self.exit(2, "\n".join(lines) + "\n")
         super().error(message)
 
 

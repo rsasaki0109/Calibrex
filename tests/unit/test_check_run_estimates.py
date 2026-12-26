@@ -11,6 +11,7 @@ from tests.unit.check_fixtures import default_tf, write_check_bag
 from calibrex.check import build_calibration_check
 from calibrex.check.run_estimates import analysed_seconds, format_run_estimates
 from calibrex.cli.main import main
+from calibrex.core.calibration_check import CalibrationCheckArtifact
 from calibrex.data.rosbag2 import recording_duration_s
 
 
@@ -95,3 +96,33 @@ def test_estimate_plan_runs_nothing_and_needs_no_output(
     assert not any(tmp_path.glob("**/bag_estimate.json"))
     assert main(["estimate", str(bag)]) != 0
     assert "--output" in capsys.readouterr().err
+
+
+def test_estimate_plan_of_a_bag_without_a_calibration_plans_what_estimate_runs(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    bag = write_check_bag(tmp_path / "bag.db3", include_tf_topic=False)
+    assert main(["estimate", str(bag), "--plan"]) == 0
+    out = capsys.readouterr().out
+    assert "estimate would run: imu-lidar, camera-imu, gnss-lidar, gnss-imu" in out
+    # a missing calibration is the normal case here; only the registration pairs need a prior
+    assert "no calibration found" not in out
+    assert "start from a rough extrinsic" in out
+
+    assert main(["estimate", str(bag), "--plan", "--json"]) == 0
+    plan = CalibrationCheckArtifact.model_validate_json(capsys.readouterr().out)
+    planned = [pair for pair in plan.pairs if pair.status == "planned"]
+    assert plan.summary.pair_count == len(plan.pairs)
+    assert plan.summary.runnable_count == len(planned) > 0
+    # the placeholder that joins the frames is not reported as a calibration
+    assert all("identity placeholder" in pair.notes[-1] for pair in planned)
+
+
+def test_check_plan_without_a_calibration_says_so_first(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    bag = write_check_bag(tmp_path / "bag.db3", include_tf_topic=False)
+    assert main(["check", str(bag), "--plan"]) == 0
+    steps = capsys.readouterr().out.split("next steps:\n")[1]
+    assert steps.startswith("  - no calibration found")
+    assert steps.count("pass the calibration with --tf FILE") == 1

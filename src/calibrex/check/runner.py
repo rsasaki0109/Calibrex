@@ -1492,6 +1492,7 @@ def format_check_table(
     width: int | None = None,
     recording_s: float | None = None,
     max_duration_s: float | None = None,
+    estimating: bool = False,
 ) -> str:
     """Render the artifact as a human-readable report.
 
@@ -1499,11 +1500,13 @@ def format_check_table(
     skipped dim) with ANSI codes; the text is otherwise identical. ``width`` wraps the notes
     and next steps to that many columns (a terminal's); ``None`` leaves every line whole.
     A plan also shows rough first-run times, from ``recording_s`` (the bag's length) and
-    ``max_duration_s`` (``--max-duration-s``).
+    ``max_duration_s`` (``--max-duration-s``). ``estimating`` words a plan for
+    ``calibrex estimate``, which needs no calibration.
     """
 
     lines = [
-        f"calibrex check ({'plan' if artifact.plan_only else 'run'})",
+        f"calibrex {'estimate' if estimating else 'check'} "
+        f"({'plan' if artifact.plan_only else 'run'})",
         f"bag: {artifact.bag.path} ({artifact.bag.topic_count} topics)",
         "",
         "candidate sources:",
@@ -1583,7 +1586,7 @@ def format_check_table(
     lines.extend(
         format_run_estimates(artifact, recording_s=recording_s, max_duration_s=max_duration_s)
     )
-    lines.extend(format_next_steps(artifact))
+    lines.extend(format_next_steps(artifact, estimating=estimating))
     if width is not None:
         lines = wrap_notes(lines, max(width, 40))
     return "\n".join(lines)

@@ -32,6 +32,13 @@ TF_FLAG_HINT = (
     "--output DIR estimates one from the bag"
 )
 
+LIDAR_LIDAR_PRIOR_HINT = (
+    "lidar-lidar registration and camera-lidar edge alignment start from a rough extrinsic: "
+    "pass a prior with --tf FILE (a slac.check_frames YAML or URDF that connects the two "
+    "frames to within a few degrees and decimetres); only that start is used, the estimate "
+    "comes from the bag"
+)
+
 TEMPLATE_SCHEMA_VERSION = "slac.check_frames_template/v0.1"
 
 # Message types expected by each sensor slot of ``missing_topic``.
@@ -283,8 +290,14 @@ def _lacks_only_unreadable(pair: CheckPairRecord, unreadable: Collection[str]) -
     return bool(missing) and missing <= set(unreadable)
 
 
-def collect_next_steps(artifact: CalibrationCheckArtifact) -> list[str]:
-    """Deduplicated next steps: failing pairs first, then skipped pairs and unmapped topics."""
+def collect_next_steps(
+    artifact: CalibrationCheckArtifact, *, estimating: bool = False
+) -> list[str]:
+    """Deduplicated next steps: failing pairs first, then skipped pairs and unmapped topics.
+
+    ``estimating`` is for a ``calibrex estimate`` plan: a missing calibration is the normal
+    case there, and only the pairs that start from a rough one need ``--tf``.
+    """
 
     steps: list[str] = []
 
@@ -305,7 +318,8 @@ def collect_next_steps(artifact: CalibrationCheckArtifact) -> list[str]:
     if artifact.candidate_sources:
         for topic in artifact.topics:
             add(topic_hint(topic, tree_frames=tree_frames))
-    else:  # without candidates, --tf is the real step; name the frames it must contain
+    elif not estimating:
+        # without candidates, --tf is the real step; name the frames it must contain
         detected = sorted(
             {
                 t.header_frame_id.strip().lstrip("/")
@@ -313,6 +327,7 @@ def collect_next_steps(artifact: CalibrationCheckArtifact) -> list[str]:
                 if t.role not in {"tf_static", None} and not t.ignored_reason and t.header_frame_id
             }
         )
+        add(f"no calibration found in the bag (/tf_static) or on the command line: {TF_FLAG_HINT}")
         if detected:
             add(
                 f"the --tf file must contain the sensor frames {', '.join(detected)} "
@@ -339,6 +354,11 @@ def collect_next_steps(artifact: CalibrationCheckArtifact) -> list[str]:
         hint = pair_hint(pair, artifact.topics)
         if hint is None:
             continue
+        if hint == TF_FLAG_HINT and estimating:
+            add(LIDAR_LIDAR_PRIOR_HINT)
+            continue
+        if hint == TF_FLAG_HINT and not artifact.candidate_sources:
+            continue  # already the first step above
         if pair.reason_code == "missing_topic" and _lacks_only_unreadable(pair, unreadable):
             continue  # the unreadable topic's step above says what to do
         classify = "classify an odometry topic" in hint  # a topic is there, unclassified
@@ -369,10 +389,10 @@ def collect_next_steps(artifact: CalibrationCheckArtifact) -> list[str]:
     return steps
 
 
-def format_next_steps(artifact: CalibrationCheckArtifact) -> list[str]:
+def format_next_steps(artifact: CalibrationCheckArtifact, *, estimating: bool = False) -> list[str]:
     """Text lines of the ``next steps`` block (empty when nothing needs doing)."""
 
-    steps = collect_next_steps(artifact)
+    steps = collect_next_steps(artifact, estimating=estimating)
     if not steps:
         return []
     return ["", "next steps:", *(f"  - {step}" for step in steps)]

@@ -666,7 +666,10 @@ def resolve_storage(path: str | Path) -> tuple[Path, str]:
 
     bag_path = Path(path)
     if not bag_path.exists():
-        msg = f"rosbag2 path does not exist: {bag_path}"
+        msg = (
+            f"bag not found: {bag_path} (looked for {bag_path.absolute()}). "
+            f"Give the path of {BAG_KINDS}"
+        )
         raise DatasetError(msg)
 
     if bag_path.is_file():
@@ -680,7 +683,7 @@ def resolve_storage(path: str | Path) -> tuple[Path, str]:
         sniffed = sniff_bag_file(bag_path)
         if sniffed is not None:
             return bag_path, sniffed
-        msg = f"unsupported rosbag2 storage file extension: {suffix!r}"
+        msg = f"not a bag file: {bag_path} (extension {suffix!r}). Give the path of {BAG_KINDS}"
         raise DatasetError(msg)
 
     metadata_path = bag_path / "metadata.yaml"
@@ -706,6 +709,29 @@ def resolve_storage(path: str | Path) -> tuple[Path, str]:
     return storage_file, storage_id or "sqlite3"
 
 
+BAG_KINDS = "a rosbag2 directory, a .db3 or .mcap file, or a ROS 1 .bag file"
+_BAG_SUFFIXES = frozenset({".db3", ".mcap", ".bag"})
+
+
+def _no_storage_message(bag_dir: Path, suffix: str, *, declared: bool) -> str:
+    """Say why a directory is not a bag, naming the bags in it or one level below."""
+
+    if declared:  # metadata.yaml names a storage file that is not there
+        return f"no {suffix} storage file found under rosbag2 directory: {bag_dir}"
+    nearby = [
+        entry
+        for entry in sorted(bag_dir.iterdir())
+        if (entry.is_file() and entry.suffix.lower() in _BAG_SUFFIXES)
+        or (entry.is_dir() and (entry / "metadata.yaml").is_file())
+    ]
+    message = f"no bag in this directory: {bag_dir}. "
+    if not nearby:
+        return message + f"Give the path of {BAG_KINDS}"
+    shown = ", ".join(str(path) for path in nearby[:3])
+    more = f" and {len(nearby) - 3} more" if len(nearby) > 3 else ""
+    return message + f"Did you mean: {shown}{more}?"
+
+
 def _pick_storage_file(
     bag_dir: Path,
     relative_paths: list[str],
@@ -717,8 +743,7 @@ def _pick_storage_file(
             return candidate
     matches = sorted(bag_dir.glob(f"*{suffix}"))
     if not matches:
-        msg = f"no {suffix} storage file found under rosbag2 directory: {bag_dir}"
-        raise DatasetError(msg)
+        raise DatasetError(_no_storage_message(bag_dir, suffix, declared=bool(relative_paths)))
     return matches[0]
 
 

@@ -32,6 +32,19 @@
   re-checking <b>passes</b> (pitch and yaw judged; roll is not observable from driving).</sub>
 </p>
 
+## Where to start
+
+| You have | Start with |
+|---|---|
+| Nothing yet, just looking | [`calibrex demo check`](#try-it-in-one-minute), or the [browser simulator](https://rsasaki0109.github.io/Calibrex/sim/) with no install |
+| A bag and a calibration | [`calibrex check my_bag/ --plan`](#your-own-bag-in-three-commands) |
+| A bag but no calibration | [`calibrex estimate my_bag/ --output est/`](#estimate-a-calibration-when-there-is-none) |
+| Several bags of one rig | [`calibrex drift day1/ day2/ --output drift/`](#did-the-rig-change-between-recordings-calibrex-drift) |
+| A rosbag2, but you cannot install anything | the [bag check page](https://rsasaki0109.github.io/Calibrex/app/check.html), in your browser; nothing is uploaded |
+
+New here? [Get started](docs/getting_started.md) walks through the first check, how to read a
+verdict, and what to do when you are stuck.
+
 ## Try it in one minute
 
 No dataset and no ROS installation are needed:
@@ -277,7 +290,7 @@ data, not accuracy evidence.
 axis `calibrex check` and `calibrex estimate` name the rotation the recording lacks, or how much more
 of the same motion would reach the bound; see
 [what makes a lever arm observable](docs/concepts/translation_observability.md). `calibrex --help`
-groups the commands: **Start here** (`check`, `estimate`, `drift`, `doctor`, `demo`, ...), per-pair
+groups the commands: **Start here** (`demo`, `check`, `estimate`, `drift`, `doctor`), per-pair
 calibration, evidence and CI, and the rest.
 
 <table>
