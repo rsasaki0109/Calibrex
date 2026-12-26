@@ -1,119 +1,159 @@
-# Install and first check
+# Get started
 
-Calibrex has three commands that chain: `calibrex estimate` (no calibration yet),
-`calibrex check` (is the deployed one still right?) and `calibrex drift` (did it change between
-recordings?). This page installs it and runs the first check; [the workflow
-page](tutorials/workflow.md) shows all three with real outputs.
+[日本語](getting_started_ja.md)
 
-Calibrex is alpha research software with a ROS-independent core. The supported
-no-source install is `pip install calibrex` from PyPI; each release also attaches the same wheel to its GitHub release.
+Calibrex tells you whether the sensor calibration on your robot is still right, by comparing it
+with a recording. A **calibration** here is where each sensor sits relative to the others: its
+rotation (roll, pitch, yaw) and its position (x, y, z). You need Python 3.10 or later. You do not
+need ROS.
 
-## Install
+**Where to start:**
+
+| You have | Start with | Takes |
+|---|---|---|
+| Nothing yet, just looking | [The simulator in your browser](app/simulate.html) (no install), or [the demo](#2-see-a-pass-and-a-fail) | a minute |
+| A bag **and** a calibration (`/tf_static`, URDF, Kalibr, FAST-LIO config) | [Check your own bag](#check-a-recording) | seconds to plan, minutes to run |
+| A bag but **no** calibration | [Estimate one](#no-calibration-yet) | minutes |
+| Several bags of the same robot | [`calibrex drift`](tutorials/calibrex_drift.md) | minutes per bag |
+| A rosbag2, but you cannot install anything | [The bag check page](app/check.html): the files never leave your browser | minutes |
+
+## 1. Install { #install }
 
 ```bash
 python -m pip install calibrex
+calibrex doctor        # is everything there?
 ```
 
-## See a check before you have a bag
+If your recording has cameras, install `'calibrex[opencv,images]'` instead: `camera-imu` and
+`camera-focal` need OpenCV, and compressed images need Pillow.
+
+## 2. See a pass and a fail
 
 ```bash
-calibrex demo check   # works from the pip install above
+calibrex demo check    # simulated data, no download, a few seconds
 ```
 
-It writes a small simulated IMU + 4D radar bag and checks it twice, in a few seconds:
-the true mounting passes, and the same mounting turned 4 deg in pitch fails on pitch. The
-data is simulated; it shows what the command prints and how to read it.
+It writes a small simulated IMU + 4D radar bag and checks it twice. With the true mounting the
+check passes. With the same mounting turned 4 deg in pitch it fails. The line to look at is the
+`radar-imu` row of the `pairs` table (shown here one axis per line):
 
-Then a real car recording, in about two minutes (a 650 MB download from KITTI's server):
+```text
+radar-imu  fail   |delta|/tolerance
+                  roll  0.0096/0.501 deg
+                  pitch 4.31/0.5 deg [fail]
+                  yaw   0.025/0.613 deg
+```
+
+Read it as: the deployed **pitch** is 4.31 deg away from what the recording says, and 0.5 deg would
+have been acceptable. Roll and yaw are fine. The demo also writes HTML reports and prints where they
+are. The data is simulated, so it shows how to read the output, not how accurate Calibrex is.
+
+To see the same on a real car recording (about 650 MB to download from KITTI's server, then about
+a minute):
 
 ```bash
 calibrex demo kitti-check
 ```
 
-It converts one KITTI drive to a ROS 2 bag and checks the camera-LiDAR pair twice, with
-KITTI's calibration (pass) and with the camera turned 3 deg (fail on pitch), printing each
-command it runs.
+## 3. Check your own bag { #check-a-recording }
 
-## Check a recording
-
-Point `calibrex check` at a bag that records `/tf_static` and the sensor
-topics (see [your bag format](#your-bag-format)). It reads the deployed transforms, checks every sensor pair it can find,
-and writes a self-contained HTML report.
+**First, look.** This takes seconds, and lists which sensor pairs can be checked, why the others
+cannot, and roughly how long a run takes:
 
 ```bash
-calibrex check my_bag/ --html check.html
+calibrex check my_bag/ --plan
 ```
 
-Each pair gets a per-axis verdict. A `pass` covers only the axes the data can
-judge: pairs with partial coverage name the axes they could not check, and a
-pair the data cannot judge reads `inconclusive` rather than `pass`.
-
-On a first run, look before you wait:
+**Then, check** the first two minutes and write a report to open in a browser:
 
 ```bash
-calibrex check my_bag/ --plan                                   # seconds: which pairs can be checked, and why not the others
-calibrex check my_bag/ --max-duration-s 120 --html check.html   # the first 120 s
+calibrex check my_bag/ --max-duration-s 120 --html check.html
 ```
 
-LiDAR and camera pairs are slow the first time, because the estimators register every scan
-or track every frame: 8.5 min for 40 s of Hesai LiDAR + IMU and 28 min for 180 s of Livox
-MID360 with the lever arm, on a shared CPU
-([measurements](tutorials/calibrex_check.md#runtime-after-the-speed-up)). The estimate is
-cached, so checking another calibration against the same recording takes seconds
-(`camera-lidar` is not cached and runs again: 12 s in all on a 120 s Livox + camera bag). When
-the bag has no `/tf_static`, pass the calibration with `--tf` (URDF, Kalibr, FAST-LIO
-config or `frames.yaml`); `--write-frames-template FILE` writes a starter `frames.yaml`
-naming the bag's sensor frames for you to fill in.
+The calibration is read from the bag's `/tf_static`. If the bag has none, pass the file you already
+use. It can be a URDF, a Kalibr `camchain-imucam.yaml`, a FAST-LIO or FAST-LIVO config, or a
+`frames.yaml`:
 
-- The `next steps` block at the end of the output says what to try for each pair that was
-  skipped or `inconclusive`.
-- The camera pairs `camera-imu` and `camera-focal` need OpenCV: `pip install
-  'calibrex[opencv]'`. `--plan` says so when it is missing.
+```bash
+calibrex check my_bag/ --max-duration-s 120 --tf rig.urdf --html check.html
+```
+
+!!! note "The first run is slow, the next ones are not"
+    LiDAR and camera pairs register every scan or track every frame: 8.5 min for 40 s of Hesai
+    LiDAR + IMU and 28 min for 180 s of Livox MID360 with the lever arm, on a shared CPU
+    ([measurements](tutorials/calibrex_check.md#runtime-after-the-speed-up)). The estimates are
+    cached, so checking another calibration against the same recording takes seconds. To finish
+    sooner, name the pairs you care about: `--pairs imu-lidar`.
+
+### No calibration yet?
+
+Estimate one from a bag, then check it on **another** recording. A check on the same recording would
+only show that the estimate fits the data it came from.
+
+```bash
+calibrex estimate my_bag/ --plan      # seconds: what can be estimated
+calibrex estimate my_bag/ --output est/ --html est.html
+calibrex check other_bag/ --tf est/frames.yaml --html check.html
+```
+
+`est/` then holds `frames.yaml`, ROS 2 static transforms and URDF joints.
+Axes the data did not observe are marked `NOT MEASURED`, never written as measured.
+
+## 4. Read the result
+
+| Verdict | Meaning | What to do |
+|---|---|---|
+| `pass` | Every axis it could judge agrees with the recording | Nothing |
+| `pass (partial: roll, pitch only)` | Only the named axes were judged | Do not count on the other axes |
+| `warn` | An axis is beyond its tolerance | Check another recording |
+| `fail` | An axis is beyond **twice** its tolerance | Check another recording; if it fails there too, estimate a new value |
+| `inconclusive` | The recording could not judge it. **This is not a pass** | Usually record more motion; `next steps` says which |
+| `skipped` | A topic, a frame or the calibration is missing | `next steps` says what is missing |
+
+Always read the `next steps` block at the end of the output: it names the option to add or the motion
+to record.
+
+Words you will meet:
+
+- **pair**: two sensors checked against each other, such as `imu-lidar`.
+- **axis**: one of roll, pitch, yaw, x, y, z. Each gets its own verdict.
+- **lever arm**: the position (x, y, z) of one sensor relative to another.
+- **observable**: the motion in the recording is enough to measure that axis. Driving straight, for
+  example, says nothing about some of them
+  ([why, and what motion helps](concepts/translation_observability.md)).
+
+## If you are stuck
+
+| You see | Do this |
+|---|---|
+| `bag not found` or `no bag in this directory` | Give the rosbag2 directory (the one with `metadata.yaml`), a `.db3` or `.mcap` file, or a ROS 1 `.bag` file |
+| `no calibration found` | Add `--tf FILE`, or run `calibrex estimate`. `--write-frames-template frames.yaml` writes a file naming the bag's sensor frames for you to fill in |
+| A topic is `UNMAPPED` | Its frame name is not in the calibration: add `--frame-map /imu=imu_link` with your names |
+| `no_vehicle_frame` | Only for ground vehicles: add `--vehicle-frame base_link` with your frame name |
+| Everything is `inconclusive` | Record a minute or two with turns about every axis you want judged; a robot standing still or driving straight is not enough |
+| It takes too long | Add `--max-duration-s 60` and `--pairs` with one pair |
+| Something else | `calibrex doctor`, then [open an issue](https://github.com/rsasaki0109/Calibrex/issues) with the command and its output |
 
 ## Your bag format
 
-The bag is read as it is, with no conversion and no ROS installation; the format is detected from
+The bag is read as it is, with no conversion and no ROS installation. The format is detected from
 the file: rosbag2 (`.db3`), ROS 2 MCAP (chunks `none`, `zstd`, `lz4`) and ROS 1 `.bag` (chunks
-`none`, `bz2`, `lz4`). `calibrex check my_bag/ --plan` shows which sensor pairs the bag can be
-checked for without running an estimator ([details](tutorials/calibrex_check.md#supported-input-formats)).
+`none`, `bz2`, `lz4`). Some compressed bags need an extra package
+([details](tutorials/calibrex_check.md#supported-input-formats)).
 
-**Autoware bags** record raw Velodyne packets; `tools/velodyne_scan_to_pointcloud2.py` (in the repository) writes a
-derived bag with one point cloud per sensor, after which `lidar-lidar` gives real verdicts
-([the Autoware section](tutorials/calibrex_check.md#autoware-all-sensors-bag1)).
-
-## No calibration yet?
-
-Without a calibration, estimate one from the bag, then check it on another recording:
-
-```bash
-calibrex estimate my_bag/ --output est/ --html est.html     # frames.yaml, static transforms, URDF
-calibrex check other_bag/ --tf est/frames.yaml --html check.html
-calibrex drift day1/ day2/ day3/ --output drift/            # did it change over time?
-```
-
-Axes the data did not observe are marked `NOT MEASURED`, never written as measured.
+**Autoware bags** record raw Velodyne packets. `tools/velodyne_scan_to_pointcloud2.py` (in the
+repository) writes a derived bag with one point cloud per sensor, after which `lidar-lidar` gives
+real verdicts ([the Autoware section](tutorials/calibrex_check.md#autoware-all-sensors-bag1)).
 
 ## Next steps
 
-- [The workflow: estimate, check, drift](tutorials/workflow.md): the three commands end to end,
-  with real outputs and the browser page.
-- [Check a deployed calibration](tutorials/calibrex_check.md): the full tutorial,
-  with the KITTI yaw-injection demo.
-- [Check a bag in the browser](app/check.html): drop a rosbag2 and plan, check or estimate
-  with no install; the files never leave the page
-  ([how it works](tutorials/calibrex_check.md#plan-and-run-a-bag-in-the-browser)).
-- [Simulate a calibration error in the browser](app/simulate.html): turn or shift the
-  deployed mounting of a simulated IMU + 4D radar rig, dual-LiDAR rig or camera + LiDAR
-  rig, shorten the recording, add noise or change the motion, and watch `calibrex check`
-  pass, fail or stay inconclusive, with a 3D view of the rig, the LiDARs' point clouds, and
-  the LiDAR scan projected into the camera image. A sweep runs one axis, or a grid of two as a heatmap of
-  verdicts. "Copy link" gives a URL that reopens the
-  same settings (and sweep) and runs them, to share a case in an issue.
-- [Browser calibration](tutorials/browser_calibration.md): calibrate an IMU against
-  a trajectory without installing anything; data stays in the page.
-- [Calibration CI](tutorials/calibration_ci.md): gate a pipeline on calibration evidence.
-- [GPU acceleration](tutorials/gpu_acceleration.md): accelerate repeated Camera–LiDAR
-  six-DoF estimation, save a standard result and compare with the CPU backends.
-- [SOTA leaderboard](benchmarks/sota_leaderboard.md): what is, and is not, claimed.
-- [Calibrate your own data](tutorials/your_own_data.md) and
+- [The workflow: estimate, check, drift](tutorials/workflow.md): the three commands end to end, with
+  real outputs.
+- [Check a deployed calibration](tutorials/calibrex_check.md): the full reference of `check`.
+- [Calibrate a camera's intrinsics](tutorials/intrinsics_guide.md) with live guidance.
+- [Calibration CI](tutorials/calibration_ci.md): gate a pipeline on the verdict.
+- [Browser calibration](tutorials/browser_calibration.md): an IMU against a trajectory, no install.
+- [GPU acceleration](tutorials/gpu_acceleration.md) and
   [public datasets](tutorials/public_datasets.md).
+- [SOTA leaderboard](benchmarks/sota_leaderboard.md): what is, and is not, claimed. Calibrex is alpha
+  research software.

@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **Easier first steps.** `calibrex` with no arguments asks what you have (nothing, a bag, a bag and a
+  calibration, several bags) and prints the command for it. `calibrex demo`, `check`, `estimate` and
+  `drift` without their arguments print examples instead of the full usage. A wrong bag path says
+  where it looked, and names the bags in the directory you gave. The exit status is still 2.
+- `calibrex estimate --plan` plans what `estimate` runs. Before, on a bag with no calibration it
+  reported every pair as skipped (`no_candidate_calibration`), although `estimate` runs most of them.
+- `check` on a bag with no calibration says so in its first next step.
+- `--plan` is shorter: the pairs that can run come first, the pairs of a sensor that the bag does not have
+  are on one line, and `next steps` names each missing sensor once with the message type it expects.
+  The `--json` and `--output` files still list every pair with its reason.
+- Docs: the getting-started page is rewritten for a first visit: where to start, how to read a verdict,
+  and what to do when stuck. It no longer says that `camera-lidar` is not cached. It is also in
+  Japanese ([はじめに](docs/getting_started_ja.md)).
 - For the upgrade note of the next release: axes that 0.7.4 left unchecked can now be judged (an IMU
   that records g; a LiDAR and an IMU on a walking robot), so a CI gate can change its verdict. A
   wrong mounting that 0.7.4 reported as unchecked can now fail. Result files are unchanged.
