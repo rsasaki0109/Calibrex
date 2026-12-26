@@ -15,6 +15,9 @@
 - Docs: the getting-started page is rewritten for a first visit: where to start, how to read a verdict,
   and what to do when stuck. It no longer says that `camera-lidar` is not cached. It is also in
   Japanese ([はじめに](docs/getting_started_ja.md)).
+- Docs: the README is a third of its length. The details moved to the docs site: estimating, bag formats,
+  the evidence pipeline, a results overview and a gallery. The SOTA table now matches the leaderboard:
+  it listed `camera` and `lidar-wheel_odometry` as `no_claim`.
 - For the upgrade note of the next release: axes that 0.7.4 left unchecked can now be judged (an IMU
   that records g; a LiDAR and an IMU on a walking robot), so a CI gate can change its verdict. A
   wrong mounting that 0.7.4 reported as unchecked can now fail. Result files are unchanged.

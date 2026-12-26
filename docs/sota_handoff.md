@@ -103,8 +103,8 @@ Its files are the templates:
      `calibrex sota audit protocol.yaml --output audit.yaml`. It exits 0 only for
      `supported`, so exit 2 means refuted, not an error.
    - Regenerate the leaderboard (command below).
-   - Update the audit page's results section, `sota_leaderboard.md`, the README SOTA
-     table, `docs/index.md` and `CHANGELOG.md`.
+   - Update the audit page's results section, `sota_leaderboard.md`, the SOTA tables in
+     `README.md` and `docs/benchmarks/overview.md`, `docs/index.md` and `CHANGELOG.md`.
    - Open a PR and merge it.
 
 ```bash
