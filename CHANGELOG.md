@@ -42,6 +42,7 @@
   or fails, and with the transforms of one source inverted every judged axis is within tolerance. It
   needs roll, pitch and yaw judged, and changes no verdict and no result file. On five spent GrandTour
   missions it appears for the wrong direction on all five and for the right one on none (post hoc).
+  A hint for pairs with fewer judged rotation axes was tried and not adopted.
   ([Details](docs/tutorials/calibrex_check.md#a-tf-written-in-the-other-direction))
 
 ## 0.7.4 - 2026-12-24
