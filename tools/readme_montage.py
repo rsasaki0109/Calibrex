@@ -18,14 +18,18 @@ About 18 seconds, looping, six shots:
 
 Writes an animated WebP for the README (GitHub plays it in place; a GIF of the same moving
 pictures is several times larger) and the provenance JSON; ``--video FILE`` also writes a
-1080p MP4, which is not committed.
+1080p MP4 with its provenance beside it, which are not committed. ``--lang ja`` gives the MP4
+Japanese captions; it needs a Japanese font (see ``tools/promo_video.py``).
 
 Usage (needs calibrex, numpy, scipy, Pillow, and ffmpeg with libx264; DRIVE is KITTI's
 ``2011_09_26/2011_09_26_drive_0005_sync`` next to the date's calibration files)::
 
     python tools/readme_montage.py --drive-dir DRIVE
     python tools/readme_montage.py --drive-dir DRIVE --preview /tmp/sheet.png
+    python tools/readme_montage.py --drive-dir DRIVE --lang ja --video montage-ja.mp4
 """
+
+# ruff: noqa: RUF001 - the Japanese captions use full-width punctuation
 
 from __future__ import annotations
 
@@ -50,7 +54,7 @@ import lidar_lidar_snap_gif as snap
 import mid360_deskew_gif as deskew
 import pointcloud_gif_common as pc
 from PIL import Image, ImageDraw
-from promo_video import _font
+from promo_video import _font as _promo_font
 
 ROOT = Path(__file__).resolve().parents[1]
 WEBP = ROOT / "docs/assets/calibrex-montage.webp"
@@ -89,6 +93,69 @@ SHOTS = (
 )
 Frame = Image.Image
 
+WORDS = {
+    "en": {
+        "off": "3° off.",
+        "off_sub": "camera calibration: {error:.1f}° from what the data says",
+        "back": "Put it back…",
+        "back_sub": "to KITTI's own calibration",
+        "on": "On target.",
+        "on_sub": "KITTI's calibration: {error:.1f}° (tolerance {tolerance:.1f}°)",
+        "kitti": "real data: KITTI · camera turned on purpose · verdicts from stored check runs",
+        "lidars": "LiDAR ↔ LiDAR",
+        "lidars_sub": "second LiDAR onto the first one's map · median distance {cm:.1f} cm",
+        "ntu": "real data: NTU VIRAL tnp_01 · starts from a wrong mounting on purpose",
+        "imu": "LiDAR ↔ IMU",
+        "imu_sub": "a sweep taken while turning at 180°/s, straightened by the gyro · "
+        "surfaces {cm:.1f} cm thick",
+        "rtk": "real data: RTK-SLAM construction_seq1 (Livox MID-360)",
+        "camera": "Camera ↔ IMU",
+        "camera_sub": "gyro (orange) and camera (blue) turn rates lock together · "
+        "{rmse:.1f}°/s apart",
+        "hilti": "real data: Hilti 2022 exp21 · starts 16° and 60 ms off on purpose",
+        "sweep": "{judged} of {cells} right.",
+        "sweep_sub": "errors of 0 to 1.6° in pitch and yaw, each checked against the known truth",
+        "simulated": "simulated data, nearly free of noise: not evidence of accuracy",
+        "question": "Is your robot's calibration still right?",
+    },
+    "ja": {
+        "off": "3°のずれ。",
+        "off_sub": "カメラの校正が、データの示す向きから{error:.1f}°ずれている",
+        "back": "元に戻すと…",
+        "back_sub": "KITTI本来の校正へ",
+        "on": "ぴったり。",
+        "on_sub": "KITTIの校正：ずれ{error:.1f}°（許容{tolerance:.1f}°）",
+        "kitti": "実データ：KITTI・カメラの向きはわざとずらしたもの・判定は保存済みのcheckの結果",
+        "lidars": "LiDAR ↔ LiDAR",
+        "lidars_sub": "2台目の点群を1台目の地図に合わせる・距離の中央値 {cm:.1f} cm",
+        "ntu": "実データ：NTU VIRAL tnp_01・わざとずらした取り付けから開始",
+        "imu": "LiDAR ↔ IMU",
+        "imu_sub": "180°/sで回転中の点群を、ジャイロでまっすぐに・面の厚み {cm:.1f} cm",
+        "rtk": "実データ：RTK-SLAM construction_seq1（Livox MID-360）",
+        "camera": "カメラ ↔ IMU",
+        "camera_sub": "ジャイロ（橙）とカメラ（青）の回転速度が重なる・差 {rmse:.1f}°/s",
+        "hilti": "実データ：Hilti 2022 exp21・わざと16°と60 msずらして開始",
+        "sweep": "{cells}通り中、{judged}通り正解。",
+        "sweep_sub": "ピッチとヨーを0〜1.6°ずらし、1つずつ真値と照合",
+        "simulated": "シミュレーション（雑音はほぼなし）。精度の証拠ではありません",
+        "question": "そのロボットの校正、まだ合っていますか？",
+    },
+}
+_lang = "en"  # set once per process, before anything is drawn
+
+
+def _use(lang: str) -> None:
+    global _lang
+    _lang = lang
+
+
+def say(key: str, **values: float) -> str:
+    return WORDS[_lang][key].format(**values)
+
+
+def _font(size: int, bold: bool) -> Any:
+    return _promo_font(size, bold, _lang)
+
 
 def ramp(k: int, start: int, stop: int) -> float:
     """0 before ``start``, 1 after ``stop``, smooth in between."""
@@ -111,7 +178,7 @@ def caption(
     x = 96 - slide
     draw.rectangle((x - 30, 842, x - 20, 1002), fill=TEAL)
     title_font = _font(104, True)
-    draw.text((x, 900), title, font=title_font, fill=WHITE, anchor="lm")
+    draw.text((x, 886 if _lang == "ja" else 900), title, font=title_font, fill=WHITE, anchor="lm")
     if pill is not None:
         text, colour = pill
         pill_font = _font(68, True)
@@ -163,20 +230,18 @@ def camera_lidar_shot(count: int, drive_dir: Path) -> list[Frame]:
             for dx in range(6):
                 canvas[py + dy, px + dx] = colours
         image = Image.fromarray(canvas)
-        credit = "real data: KITTI · camera turned on purpose · verdicts from stored check runs"
+        credit = say("kitti")
         if k < 66:
-            sub = f"camera calibration: {wrong['candidate_error_deg']:.1f}° from what the data says"
+            sub = say("off_sub", error=wrong["candidate_error_deg"])
             frames.append(
-                caption(image, k, "3° off.", sub, credit, ("FAIL", RED) if k >= 24 else None)
+                caption(image, k, say("off"), sub, credit, ("FAIL", RED) if k >= 24 else None)
             )
         elif k < 84:
-            frames.append(caption(image, 9, "Put it back…", "to KITTI's own calibration", credit))
+            frames.append(caption(image, 9, say("back"), say("back_sub"), credit))
         else:
-            sub = (
-                f"KITTI's calibration: {right['candidate_error_deg']:.1f}° "
-                f"(tolerance {right['tolerance_deg']:.1f}°)"
-            )
-            frames.append(caption(image, k - 84, "On target.", sub, credit, ("PASS", GREEN)))
+            error, tolerance = right["candidate_error_deg"], right["tolerance_deg"]
+            sub = say("on_sub", error=error, tolerance=tolerance)
+            frames.append(caption(image, k - 84, say("on"), sub, credit, ("PASS", GREEN)))
     return frames
 
 
@@ -206,9 +271,8 @@ def lidar_lidar_shot(count: int) -> list[Frame]:
             (window.target_world(transform)[show], pc.ORANGE, 4),
         ]
         residual = window.median_residual_m(transform) * 100.0
-        sub = f"second LiDAR onto the first one's map · median distance {residual:.1f} cm"
-        credit = "real data: NTU VIRAL tnp_01 · starts from a wrong mounting on purpose"
-        frames.append(caption(_cloud(clouds, camera), k, "LiDAR ↔ LiDAR", sub, credit))
+        sub = say("lidars_sub", cm=residual)
+        frames.append(caption(_cloud(clouds, camera), k, say("lidars"), sub, say("ntu")))
     return frames
 
 
@@ -222,14 +286,9 @@ def deskew_shot(count: int) -> list[Frame]:
         amount = ramp(k, 22, 44)
         points = (1.0 - amount) * raw + amount * straight
         camera = pc.orbit_camera(centre, 166.0 + 26.0 * k / count, 9.0, 9.5, 1500.0, WIDTH, HEIGHT)
-        sub = (
-            "a sweep taken while turning at 180°/s, straightened by the gyro · "
-            f"surfaces {deskew.thickness_cm(points):.1f} cm thick"
-        )
-        credit = "real data: RTK-SLAM construction_seq1 (Livox MID-360)"
-        frames.append(
-            caption(_cloud([(points, colours, 5)], camera), k, "LiDAR ↔ IMU", sub, credit)
-        )
+        sub = say("imu_sub", cm=deskew.thickness_cm(points))
+        image = _cloud([(points, colours, 5)], camera)
+        frames.append(caption(image, k, say("imu"), sub, say("rtk")))
     return frames
 
 
@@ -259,9 +318,8 @@ def camera_imu_shot(count: int) -> list[Frame]:
                 cx, cy = (t - t0) / (t1 - t0) * WIDTH, base - rate / limit * 175
                 draw.ellipse((cx - 8, cy - 8, cx + 8, cy + 8), fill=pc.CYAN)
         rmse = lock.interval_rmse_dps(series, params)
-        sub = f"gyro (orange) and camera (blue) turn rates lock together · {rmse:.1f}°/s apart"
-        credit = "real data: Hilti 2022 exp21 · starts 16° and 60 ms off on purpose"
-        frames.append(caption(image, k, "Camera ↔ IMU", sub, credit))
+        sub = say("camera_sub", rmse=rmse)
+        frames.append(caption(image, k, say("camera"), sub, say("hilti")))
     return frames
 
 
@@ -297,9 +355,8 @@ def sweep_shot(count: int) -> list[Frame]:
             if grown >= 1.0:
                 judged += 1
                 draw.text((cx, cy), verdict, font=_font(44, True), fill=WHITE, anchor="mm")
-        sub = "errors of 0 to 1.6° in pitch and yaw, each checked against the known truth"
-        credit = "simulated data, nearly free of noise: not evidence of accuracy"
-        frames.append(caption(image, k, f"{judged} of {len(cells)} right.", sub, credit))
+        title = say("sweep", judged=judged, cells=len(cells))
+        frames.append(caption(image, k, title, say("sweep_sub"), say("simulated")))
     return frames
 
 
@@ -321,7 +378,7 @@ def wall_shot(count: int, tiles: list[list[Frame]]) -> list[Frame]:
             draw = ImageDraw.Draw(card)
             middle = WIDTH // 2
             draw.text((middle, 380), "Calibrex", font=_font(190, True), fill=WHITE, anchor="mm")
-            line = "Is your robot's calibration still right?"
+            line = say("question")
             draw.text((middle, 556), line, font=_font(62, False), fill=TEAL, anchor="mm")
             box = (middle - 400, 660, middle + 400, 780)
             draw.rounded_rectangle(box, radius=24, fill=(24, 34, 52), outline=TEAL, width=3)
@@ -342,7 +399,8 @@ def _write(frames: list[Frame], folder: Path, shot: str) -> None:
         frame.save(folder / f"{shot}-{number:04d}.png", compress_level=1)
 
 
-def _shot_job(shot: str, count: int, drive_dir: Path, folder: Path) -> None:
+def _shot_job(shot: str, count: int, drive_dir: Path, folder: Path, lang: str) -> None:
+    _use(lang)
     if shot == "camera_lidar":
         frames = camera_lidar_shot(count, drive_dir)
     else:
@@ -356,13 +414,14 @@ def _shot_job(shot: str, count: int, drive_dir: Path, folder: Path) -> None:
     _write(frames, folder, shot)
 
 
-def render(drive_dir: Path, folder: Path) -> list[Path]:
+def render(drive_dir: Path, folder: Path, lang: str = "en") -> list[Path]:
     """Every frame at 1920x1080 as a PNG, in order."""
 
+    _use(lang)
     counts = dict(SHOTS)
     with ProcessPoolExecutor(max_workers=3) as pool:
         jobs = [
-            pool.submit(_shot_job, shot, count, drive_dir, folder)
+            pool.submit(_shot_job, shot, count, drive_dir, folder, lang)
             for shot, count in SHOTS
             if shot != "wall"
         ]
@@ -409,7 +468,7 @@ def save_webp(paths: list[Path], output: Path) -> None:
     frames[0].save(output, save_all=True, append_images=frames[1:], **options)
 
 
-def provenance(drive_dir: Path) -> dict[str, Any]:
+def provenance(drive_dir: Path, output: Path) -> dict[str, Any]:
     from calibrex import __version__
 
     summaries = [kitti.OUT_DIR / f"{name}.json" for name in ("perturbed", "reference")]
@@ -425,9 +484,9 @@ def provenance(drive_dir: Path) -> dict[str, Any]:
         "generator_sha256": pc.file_sha256(Path(__file__)),
         "git_commit": pc.git_head(ROOT),
         "calibrex_version": __version__,
-        "output": pc.rel_path(WEBP, ROOT),
-        "sha256": pc.file_sha256(WEBP),
-        "size_bytes": WEBP.stat().st_size,
+        "output": pc.rel_path(output, ROOT) if output.is_relative_to(ROOT) else output.name,
+        "sha256": pc.file_sha256(output),
+        "size_bytes": output.stat().st_size,
         "duration_s": round(seconds, 2),
         "shots": [{"shot": shot, "frames": count} for shot, count in SHOTS],
         "inputs": {pc.rel_path(path, ROOT): pc.file_sha256(path) for path in inputs},
@@ -455,9 +514,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--drive-dir", type=Path, required=True)
     parser.add_argument("--preview", type=Path, help="write a contact sheet here and nothing else")
     parser.add_argument("--video", type=Path, help="also write a 1080p MP4 here")
+    parser.add_argument("--lang", choices=sorted(WORDS), default="en", help="caption language")
     args = parser.parse_args(argv)
+    if args.lang != "en" and args.video is None and args.preview is None:
+        parser.error("only the English montage is committed: give --video for another language")
+    drive_dir = args.drive_dir.resolve()
     with tempfile.TemporaryDirectory() as name:
-        paths = render(args.drive_dir.resolve(), Path(name))
+        paths = render(drive_dir, Path(name), args.lang)
         if args.preview is not None:
             picks = paths[8::21]
             sheet = Image.new("RGB", (4 * 480, (len(picks) + 3) // 4 * 270))
@@ -468,11 +531,15 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.video is not None:
             save_video(paths, args.video)
+            beside = args.video.with_suffix(".json")
+            pc.write_json(beside, provenance(drive_dir, args.video) | {"captions": args.lang})
+        if args.lang != "en":
+            return 0
         save_webp(paths, WEBP)
     size = WEBP.stat().st_size
     if size > MAX_WEBP_BYTES:
         raise SystemExit(f"{WEBP.name} is {size} bytes, over {MAX_WEBP_BYTES}")
-    pc.write_json(PROVENANCE, provenance(args.drive_dir.resolve()))
+    pc.write_json(PROVENANCE, provenance(drive_dir, WEBP))
     print(f"wrote {WEBP.name} ({size} bytes)")
     return 0
 
