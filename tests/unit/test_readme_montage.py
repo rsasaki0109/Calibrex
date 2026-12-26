@@ -63,3 +63,9 @@ def test_the_readme_opens_with_the_montage() -> None:
     readme = (REPO / "README.md").read_text(encoding="utf-8")
     assert readme.index(RECORD["output"]) == readme.index("docs/assets/")
     assert "sweep is simulated" in readme
+
+
+def test_the_docs_home_page_opens_with_the_montage() -> None:
+    home = (REPO / "docs/index.md").read_text(encoding="utf-8")
+    assert home.index(RECORD["output"].removeprefix("docs/")) == home.index("assets/")
+    assert "sweep is simulated" in home
