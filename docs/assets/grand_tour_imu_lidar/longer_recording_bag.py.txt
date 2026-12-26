@@ -1,0 +1,23 @@
+import sys,sqlite3,zarr,shutil
+from pathlib import Path
+from calibrex.data.ros_cdr_writer import encode_imu
+from calibrex.data.rosbag2_writer import Rosbag2Writer
+S=Path("/tmp/claude-0/s/405852309679/scratchpad"); m=sys.argv[1]; T=240
+g=zarr.open_group(str(S/f"dirn/imu/{m}/stim320_imu"),mode="r")
+src=sqlite3.connect(f"file:{S}/gt/{m}/bag/bag_0.db3?mode=ro",uri=True); topics=dict(src.execute("select id,name from topics"))
+out=S/f"long/bags/{m}"; shutil.rmtree(out,ignore_errors=True)
+t0=src.execute("select timestamp from messages where id=1").fetchone()[0]
+n={}
+with Rosbag2Writer(out) as w:
+    for t in ["/hesai_points"]: w.add_topic(t,"sensor_msgs/msg/PointCloud2")
+    w.add_topic("/stim320_imu","sensor_msgs/msg/Imu")
+    last=src.execute("select max(id) from messages").fetchone()[0]
+    for i in range(1,last+1):
+        r=src.execute("select topic_id,timestamp from messages where id=?",(i,)).fetchone()
+        if r and topics[r[0]]=="/hesai_points" and r[1]-t0<=T*1e9:
+            w.write(topics[r[0]],r[1],src.execute("select data from messages where id=?",(i,)).fetchone()[0]); n[topics[r[0]]]=n.get(topics[r[0]],0)+1
+    ts,a,v=g["timestamp"][:],g["lin_acc"][:],g["ang_vel"][:]
+    for t,x,y in zip(ts,a,v):
+        ns=round(float(t)*1e9)
+        if t0-1e9<=ns<=t0+(T+1)*1e9: w.write("/stim320_imu",ns,encode_imu(frame_id="stim320_imu",timestamp_ns=ns,angular_velocity=tuple(map(float,y)),linear_acceleration=tuple(map(float,x)))); n["imu"]=n.get("imu",0)+1
+print(m,n)

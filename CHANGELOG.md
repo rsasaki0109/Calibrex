@@ -49,6 +49,9 @@
   ([Details](docs/tutorials/calibrex_check.md#a-tf-written-in-the-other-direction))
 - Docs: why `imu-lidar` seldom judges yaw on a walking robot, and why its limit stays (post hoc).
   ([Results](docs/benchmarks/grand_tour_imu_lidar.md#why-yaw-is-seldom-judged))
+- `check` no longer says flatly that recording the same way again will not help an unchecked rotation
+  axis: a longer recording may narrow it, but may not be enough. Measured on five spent GrandTour
+  missions (post hoc). ([Results](docs/benchmarks/grand_tour_imu_lidar.md#does-a-longer-recording-help))
 
 ## 0.7.4 - 2026-12-24
 

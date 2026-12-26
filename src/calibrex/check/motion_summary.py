@@ -104,11 +104,13 @@ def rotation_axis_advice(
 
     When the rig hardly rotated about either of those (both RMS rates under
     ``EXCITED_RATE_DPS``, a heuristic) the text says which rotation to add. When it did,
-    the text says so: the motion is not what is missing, and re-recording the same way is
-    not expected to help. TUM-VI's corridor4 leaves pitch unchecked at 34 and 27 deg/s
-    about x and z, about what room1 has (42 and 26) with every axis judged. A recording
-    shorter than ``RECOMMENDED_DURATION_S`` is the exception: the same motion for longer
-    narrows every axis (the LiU GoPro sequences are 30 to 45 s).
+    the text says so: the motion is not what is missing, and re-recording the same way for
+    the same time is not expected to help. TUM-VI's corridor4 leaves pitch unchecked at 34
+    and 27 deg/s about x and z, about what room1 has (42 and 26) with every axis judged. A
+    recording shorter than ``RECOMMENDED_DURATION_S`` is the exception: the same motion for longer
+    narrows every axis (the LiU GoPro sequences are 30 to 45 s). Beyond that a longer one
+    promises little: on GrandTour, 240 s instead of 120 s took the std of six such
+    ``imu-lidar`` axes to 0.79 times (rms), widened two of them and settled none.
     """
 
     index = _ROTATION_AXES.index(axis)
@@ -126,8 +128,9 @@ def rotation_axis_advice(
         return (
             f"{axis}, other motion is not what is missing: the rig did rotate about "
             f"{others[0]} and {others[1]}, the axes that show an error about {_AXES[index]} "
-            f"({measured}); the estimator's noise on this axis limits it, so recording the "
-            "same way again is not expected to help"
+            f"({measured}); the estimator's noise on this axis limits it, so another recording "
+            "of the same length is not expected to help; a longer one may narrow it, but may "
+            "not be enough"
         )
     motions = (
         " (" + ", or ".join(f"{_CAMERA_MOTION[name]} for {name}" for name in others) + ")"
