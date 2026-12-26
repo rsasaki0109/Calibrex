@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `check` advises adding `lidar-lidar` when `imu-lidar` warns or fails without judging every rotation axis
+  and `--pairs` left out a pair of LiDARs: `imu-lidar` alone then cannot show that a tf is written in
+  the other direction. Only the next steps change.
+
 ## 0.7.5 - 2026-12-26
 
 Highlights:
@@ -67,9 +71,6 @@ Result files are unchanged: 0.7.4 and 0.7.5 read each other's.
 - `check` no longer says flatly that recording the same way again will not help an unchecked rotation
   axis: a longer recording may narrow it, but may not be enough. Measured on five spent GrandTour
   missions (post hoc). ([Results](docs/benchmarks/grand_tour_imu_lidar.md#does-a-longer-recording-help))
-- `check` advises adding `lidar-lidar` when `imu-lidar` warns or fails without judging every rotation axis
-  and `--pairs` left out a pair of LiDARs: `imu-lidar` alone then cannot show that a tf is written in
-  the other direction. Only the next steps change.
 
 ## 0.7.4 - 2026-12-24
 
