@@ -104,3 +104,68 @@ Two prototypes went on: up to ten passes (A), and up to eight with extrapolation
 [Results](../assets/grand_tour_imu_lidar/results.json); scripts:
 [the passes](../assets/grand_tour_imu_lidar/deskew_passes.py.txt) and
 [the second method](../assets/grand_tour_imu_lidar/gyro_loop.py.txt).
+
+## Why yaw is seldom judged
+
+In 120 s of the same five missions, `imu-lidar` judges only roll and pitch, and on one mission nothing.
+Yaw is judged when its reported std is at most 0.1°. **The limit should not be loosened: the yaw std is
+too small, not too large.**
+
+Hesai with the STIM320, 120 s per mission, right tf:
+
+| | roll | pitch | yaw |
+| --- | ---: | ---: | ---: |
+| Reported std (rms) | 0.11° | 0.09° | 0.35° |
+| Spread of the estimate between missions | 0.13° | 0.09° | 0.65° |
+
+The spread does not depend on the tf. Five missions are few, so the ratio of 1.8 for yaw is rough. The
+Livox gives the same ratio, but shares the IMU and the motion.
+
+To find the cause, the odometry ran again with the sweeps corrected at the tf rotation, so that the
+estimate could not feed back into it. The limits were written down before these runs.
+
+| Possible cause | Result |
+| --- | --- |
+| Too little motion | No. With 240 s and independent errors, yaw would have a std of 0.06-0.09° |
+| Errors that follow the motion | Yes. Yaw from 20 s pieces scatters 1.5-9 times its std on four of five missions |
+| Feedback through the sweep correction, and too few passes | In part. On the same windows the spread of yaw falls from 0.65° to 0.31° |
+| A sweep bent by linear acceleration | Hardly. A term for it removes about a quarter of the squared yaw error; the limit was half |
+| Jitter of single scans treated as independent errors | Not shown. Weighting for it takes the spread over 240 s from 0.27° to 0.25°; the limit was 1.3 times less |
+
+Fixing the correction at the tf also pulls the result toward the tf, by the feedback of 0.12-0.29 that the
+runs report, so the third row overstates the gain.
+
+With 240 s, all windows and the correction fixed at the tf, the yaw std is under 0.1° on three of five
+missions, and yaw is then within 0.31° of the tf. `check` itself does not reach that (next section).
+
+[Results](../assets/grand_tour_imu_lidar/yaw_std.json),
+[criteria](../assets/grand_tour_imu_lidar/yaw_std_criteria.md); scripts:
+[the odometry](../assets/grand_tour_imu_lidar/yaw_std_odometry.py.txt),
+[the pieces and the acceleration](../assets/grand_tour_imu_lidar/yaw_std_pieces.py.txt) and
+[the weighting](../assets/grand_tour_imu_lidar/yaw_std_weighting.py.txt).
+
+## Does a longer recording help?
+
+A little, but not enough here. `check` used to say of an axis like this yaw that "recording the same way
+again is not expected to help". The same five missions ran again through `check --pairs imu-lidar`
+(STIM320 and Hesai, right tf) with 240 s instead of 120 s; 2024-11-03 has only 184 s. The rule was written
+down before the runs: change the text if a third of the axes that got it are judged, or if the rms of
+their reported std falls to 0.8 times or less.
+
+| Axis with that text at 120 s | Reported std, 120 s | 240 s | Judged at 240 s |
+| --- | ---: | ---: | --- |
+| 2024-11-02 yaw | 0.27° | 0.15° | no |
+| 2024-11-04 yaw | 0.13° | 0.11° | no |
+| 2024-11-14 yaw | 0.19° | 0.12° | no |
+| 2024-11-11 roll | 0.19° | 0.27° | no |
+| 2024-11-11 pitch | 0.15° | 0.17° | no |
+| 2024-11-11 yaw | 0.66° | 0.49° | no |
+
+The rms falls to 0.79 times, just inside the rule, so the text now says that a longer recording may narrow
+the axis but may not be enough. On 2024-11-11 the longer run is worse: two axes widen, and yaw ends 2.2°
+from the tf with a std of 0.49°. The limit of 0.1° keeps that estimate from being judged.
+
+[Results](../assets/grand_tour_imu_lidar/longer_recording.json),
+[criteria](../assets/grand_tour_imu_lidar/longer_recording_criteria.md); scripts:
+[the bags](../assets/grand_tour_imu_lidar/longer_recording_bag.py.txt) and
+[the runs](../assets/grand_tour_imu_lidar/longer_recording_check.py.txt).

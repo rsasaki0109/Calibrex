@@ -1,0 +1,34 @@
+import sys,json,numpy as np
+from pathlib import Path
+from scipy.spatial.transform import Rotation as Ro
+from calibrex.solvers.gnss_lever_arm_solver import OdometryWindow
+from calibrex.solvers.imu_lidar_rotation_solver import GyroSeries,RotationOptions,rate_intervals,increment_residuals
+S=Path(__file__).parent; o=RotationOptions(); deg=np.degrees; m=sys.argv[1]
+z=np.load(S/"trk"/f"{m}.npz"); R0=z["R"]; g=np.load(S.parent/"gait/trk"/f"{m}_stim320_imu.npz"); ep=z["times"][0]
+k=(g["t"]>ep-2)&(g["t"]<z["times"][-1]+2); G=GyroSeries(g["t"][k]-ep,g["w"][k]); ids=np.unique(z["window"])
+W=[OdometryWindow(str(i),int(z["block"][i]),z["times"][z["window"]==i]-ep,z["poses"][z["window"]==i]) for i in ids]; I=rate_intervals(W,G,o)
+dt=I.end_s-I.start_s; r=increment_residuals(G,I,R0,np.zeros(3),.003,o,normalize=False).reshape(-1,3)*dt[:,None]; th=I.lidar_rate_rps*dt[:,None]
+off=lambda s:G.integral_at(I.end_s+s)-G.integral_at(I.start_s+s); td=(off(.01)-off(-.01))/.02@R0.T; n=len(r)
+A=np.zeros((n,3,7))
+for q in range(3): e=np.eye(3)[q]; A[:,:,q]=np.cross(e,th); A[:,q,3+q]=dt
+A[:,:,6]=td
+def fit(sel,f):    # f = share of jitter: cov = (1-f) I + f * tridiag(2,-1)/2 ; f=0 independent
+    N=np.zeros((7,7));b=np.zeros(7);ss=0.;cnt=0; X=np.zeros(7); wt=np.ones((n,3)); sc=np.ones(3)
+    for it in range(6):
+        N[:]=0;b[:]=0;ss=0;cnt=0; res=r-np.einsum("nij,j->ni",A,X)
+        kk=np.isin(I.window_ids,sel); sc=1.4826*np.median(abs(res[kk]),axis=0) if it else np.ones(3)*res[kk].std()
+        for i in sel:
+            j=np.flatnonzero(I.window_ids==i)
+            for a in range(3):
+                h=np.maximum(1,abs(res[j,a])/(3*sc[a])) # inflate outliers
+                C=(1-f)*np.eye(len(j))-f/2*(np.eye(len(j),k=1)+np.eye(len(j),k=-1))+f*np.eye(len(j)); C=C*np.outer(h,h)*sc[a]**2
+                L=np.linalg.inv(np.linalg.cholesky(C)); Aw=L@A[j,a]; rw=L@r[j,a]; N+=Aw.T@Aw;b+=Aw.T@rw; ss+=((L@res[j,a])**2).sum();cnt+=len(j)
+        X=np.linalg.solve(N,b)
+    return deg(X[:3]),deg(np.sqrt(np.diag(np.linalg.inv(N))[:3]*ss/cnt)),ss/cnt,N,b
+out={}
+for name,sel in(("all",ids),("first",ids[:12]),("train",np.array([i for k,i in enumerate(ids[:12]) if k%3!=1]))):
+    for f in(0,.8,.95):
+        x,s,v,N,b=fit(sel,f); J=[]
+        for part in np.array_split(sel,8): J.append(fit(np.setdiff1d(sel,part),f)[0])
+        J=np.array(J); jk=np.sqrt(7/8*((J-J.mean(0))**2).sum(0)); out[f"{name}_{f}"]=dict(err=x.tolist(),an=s.tolist(),jk=jk.tolist(),rep=np.maximum(s,jk).tolist()); print(m,name,f,"err",x.round(3),"an",s.round(3),"jk",jk.round(3),flush=True)
+json.dump(out,open(S/f"gls_{m}.json","w"))

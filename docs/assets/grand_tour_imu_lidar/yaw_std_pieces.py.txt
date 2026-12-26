@@ -1,0 +1,45 @@
+import sys,glob,json,numpy as np
+from pathlib import Path
+from scipy.spatial.transform import Rotation as Ro
+from calibrex.solvers.gnss_lever_arm_solver import OdometryWindow
+from calibrex.solvers.imu_lidar_rotation_solver import *
+from calibrex.solvers.imu_lidar_rotation_solver import rate_intervals,increment_residuals
+S=Path(__file__).parent; o=RotationOptions(); sv=ImuLidarRotationSolver(); rad=np.degrees
+def err(R,R0): return rad(Ro.from_matrix(R@R0.T).as_rotvec())
+def lin(r,w,dt,extra=()):   # ordinary least squares: rate residual = dtheta x w + bias + wdot*tau + extra
+    n=len(r);A=[]
+    for k in range(3): e=np.eye(3)[k]; A.append(np.cross(e,w))
+    for k in range(3): A.append(np.tile(np.eye(3)[k],(n,1)))
+    A+= [dt]+list(extra); A=np.stack([a.reshape(-1) for a in A],1); y=r.reshape(-1); s=np.ones(len(y))
+    for _ in range(8):
+        W=np.sqrt(s)[:,None]; x,*_=np.linalg.lstsq(A*W,y*W[:,0],rcond=None); e=y-A@x; sc=1.4826*np.median(abs(e)); s=np.minimum(1,1.5*sc/np.maximum(abs(e),1e-12))
+    var=(s*e**2).sum()/len(y); C=np.linalg.inv((A*s[:,None]).T@A)*var
+    return x,np.sqrt(np.diag(C)),e.reshape(n,3)
+out={}
+for f in [S/"trk"/(sys.argv[1]+".npz")]:
+    z=np.load(f); m=f.stem; R0=z["R"]; g=np.load(S.parent/"gait/trk"/f"{m}_stim320_imu.npz"); ep=z["times"][0]; kk=(g["t"]>ep-2)&(g["t"]<z["times"][-1]+2); G=GyroSeries(g["t"][kk]-ep,g["w"][kk])
+    W=[];ids=np.unique(z["window"]); acc={}
+    for i in ids:
+        k=z["window"]==i; W.append(OdometryWindow(str(i),int(z["block"][i]),z["times"][k]-ep,z["poses"][k]))
+    I=rate_intervals(W,G,o); full=sv.solve(G,I,o); e=err(full.rotation,R0); sa=[rad(full.dof(a).std) for a in("roll","pitch","yaw")]
+    # per 20 s piece
+    P=[];Q=[]
+    for a in range(0,len(ids)-1,2):
+        r=sv.solve(G,I.subset(np.isin(I.window_ids,ids[a:a+2])),o)
+        if r.rotation is None: continue
+        P.append(err(r.rotation,R0)); Q.append([rad(r.dof(x).std) for x in("roll","pitch","yaw")])
+    P,Q=np.array(P),np.array(Q); w8=1/Q**2; mean=(P*w8).sum(0)/w8.sum(0); n=len(P); chi=np.sqrt((((P-mean)/Q)**2).sum(0)/(n-1)); se=chi*np.sqrt(1/w8.sum(0))
+    # linear acceleration in the lidar frame at interval middles, from odometry positions
+    A=np.full((len(I.start_s),3),np.nan);V=A.copy();WD=A.copy()
+    for i,w in zip(ids,W):
+        t,p=w.times_s,w.poses[:,:3,3]; v=np.diff(p,axis=0)/np.diff(t)[:,None]; tm=(t[1:]+t[:-1])/2; a=np.gradient(v,tm,axis=0); k=I.window_ids==i; mid=(I.start_s[k]+I.end_s[k])/2
+        j=np.clip(np.searchsorted(t,mid)-1,0,len(tm)-1); Rt=np.transpose(w.poses[j,:3,:3],(0,2,1)); A[k]=np.einsum("nij,nj->ni",Rt,a[j]); V[k]=np.einsum("nij,nj->ni",Rt,v[j])
+    r=increment_residuals(G,I,R0,np.zeros(3),0.0,o,normalize=False).reshape(-1,3); wl=I.lidar_rate_rps
+    mg=(G.integral_at(I.end_s+.05)-G.integral_at(I.start_s+.05)-G.integral_at(I.end_s-.05)+G.integral_at(I.start_s-.05))/.1/(I.end_s-I.start_s)[:,None]@R0.T
+    ok=np.isfinite(A).all(1); ex=[]
+    def jac(U): return [np.einsum("ij,nj->ni",np.outer(np.eye(3)[a],np.eye(3)[b]),U) for a in range(3) for b in range(3)]
+    b,sb,res=lin(r[ok],wl[ok],mg[ok]); c,sc,_=lin(r[ok],wl[ok],mg[ok],jac(A[ok])); d,sd,_=lin(r[ok],wl[ok],mg[ok],jac(A[ok])+jac(V[ok]))
+    out[m]=dict(err=e.tolist(),std=sa,piece_scatter=chi.tolist(),mean=mean.tolist(),se=se.tolist(),lin=rad(b[:3]).tolist(),lin_acc=rad(c[:3]).tolist(),lin_acc_std=rad(sc[:3]).tolist(),lin_av=rad(d[:3]).tolist(),pieces=P.round(3).tolist())
+    ac=[np.corrcoef(res[:-l,k],res[l:,k])[0,1].round(2) for l in(1,2,5) for k in range(3)]
+    print(m,"n",len(I.start_s),"dt",round(full.time_offset_s*1e3,1),"err",e.round(2),"std",np.round(sa,3),"| pieces",n,"scatter/std",chi.round(2),"mean",mean.round(2),"se",se.round(2)); print("   lin",rad(b[:3]).round(2),"+acc",rad(c[:3]).round(2),"±",rad(sc[:3]).round(2),"+acc+vel",rad(d[:3]).round(2),"rate rms",rad(np.sqrt((wl**2).mean(0))).round(1),"res rms",rad(res.std(0)).round(2),"autocorr l1/2/5 xyz",ac)
+json.dump(out,open(S/f"an_{sys.argv[1]}.json","w"),indent=1)
