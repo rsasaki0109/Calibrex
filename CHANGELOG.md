@@ -25,6 +25,11 @@
   (post hoc).
   ([Results](docs/benchmarks/grand_tour_imu_lidar.md))
 - Docs: the README opens with an 18-second montage of real recordings (`tools/readme_montage.py`).
+- `check` says in its next steps when the given tf may be written in the other direction: a pair warns
+  or fails, and with the transforms of one source inverted every judged axis is within tolerance. It
+  needs roll, pitch and yaw judged, and changes no verdict and no result file. On five spent GrandTour
+  missions it appears for the wrong direction on all five and for the right one on none (post hoc).
+  ([Details](docs/tutorials/calibrex_check.md#a-tf-written-in-the-other-direction))
 
 ## 0.7.4 - 2026-12-24
 

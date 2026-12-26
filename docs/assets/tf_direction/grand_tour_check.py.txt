@@ -1,0 +1,13 @@
+import json,subprocess,sys,time,yaml,numpy as np
+from pathlib import Path
+from scipy.spatial.transform import Rotation as R
+S=Path("/tmp/claude-0/s/405852309679/scratchpad"); O=S/"dirn/gt"; O.mkdir(exist_ok=True)
+m,way=sys.argv[1:3]; frames=[]
+for n in("hesai_points","livox_points"):
+    T=np.array(yaml.safe_load((S/f"gt/{m}/T_box_{n}.yaml").read_text())["T"])
+    if way=="right": T=np.linalg.inv(T)
+    frames.append({"name":n,"parent":"base_link","translation_m":T[:3,3].tolist(),"rotation_quat_xyzw":R.from_matrix(T[:3,:3]).as_quat().tolist()})
+tf=O/f"{m}_{way}_tf.yaml"; tf.write_text(yaml.safe_dump({"schema_version":"slac.check_frames/v0.1","frames":frames}))
+t=time.time(); out=O/f"{m}_{way}.json"
+r=subprocess.run([str(S/"mont/v/bin/calibrex"),"check",str(S/f"gt/{m}/bag"),"--tf",str(tf),"--pairs","lidar-lidar","--frame-map","/hesai_points=hesai_points","--frame-map","/livox_points=livox_points","--max-duration-s","60","--output",str(out),"--fail-on","never",*sys.argv[3:]],capture_output=True,text=True)
+(O/f"{m}_{way}.log").write_text(r.stdout+r.stderr); print(m,way,r.returncode,round(time.time()-t),r.stdout[-300:] if r.returncode else "")

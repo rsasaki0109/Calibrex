@@ -241,6 +241,28 @@ def _tf_flags(artifact: CalibrationCheckArtifact) -> str:
     return "".join(f" --tf {path}" for path in paths)
 
 
+def tf_direction_step(artifact: CalibrationCheckArtifact) -> str | None:
+    """Says so when a tf source would agree with the recording if it were inverted."""
+
+    # Imported here: it needs the estimators, whose tf readers import this module.
+    from calibrex.check.tf_direction import tf_direction_finding
+
+    finding = tf_direction_finding(artifact)
+    if finding is None:
+        return None
+    paths = [
+        source.path or source.kind
+        for source in artifact.candidate_sources
+        if finding.source in (None, source.kind)
+    ]
+    where = "the bag's /tf_static" if finding.source == "bag_tf_static" else ", ".join(paths)
+    return (
+        f"{', '.join(finding.pairs)}: the transforms of {where} may be written in the other "
+        "direction: inverted, they agree with this recording. Before changing the calibration, "
+        "check that each one maps child points into the parent frame (p_parent = T p_child)"
+    )
+
+
 def verdict_steps(artifact: CalibrationCheckArtifact) -> list[str]:
     """What to do about each pair that warned or failed, as commands to copy.
 
@@ -292,6 +314,7 @@ def collect_next_steps(artifact: CalibrationCheckArtifact) -> list[str]:
         if text and text not in steps:
             steps.append(text)
 
+    add(tf_direction_step(artifact))  # before the steps that would estimate a new calibration
     for text in verdict_steps(artifact):
         add(text)
     # A sensor topic the check cannot read (a missing decompressor, a packet stream) comes
