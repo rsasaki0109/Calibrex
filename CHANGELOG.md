@@ -9,6 +9,9 @@
 - `calibrex estimate --plan` plans what `estimate` runs. Before, on a bag with no calibration it
   reported every pair as skipped (`no_candidate_calibration`), although `estimate` runs most of them.
 - `check` on a bag with no calibration says so in its first next step.
+- `--plan` is shorter: the pairs that can run come first, the pairs of a sensor that the bag does not have
+  are on one line, and `next steps` names each missing sensor once with the message type it expects.
+  The `--json` and `--output` files still list every pair with its reason.
 - Docs: the getting-started page is rewritten for a first visit: where to start, how to read a verdict,
   and what to do when stuck. It no longer says that `camera-lidar` is not cached.
 - For the upgrade note of the next release: axes that 0.7.4 left unchecked can now be judged (an IMU
@@ -33,6 +36,12 @@
   (`tools/grand_tour_*.py`) now read it the right way. More gyro-deskew passes were tried and not adopted
   (post hoc).
   ([Results](docs/benchmarks/grand_tour_imu_lidar.md))
+- Docs: the README and the site's home page open with an 18-second montage of real recordings (`tools/readme_montage.py`).
+- `check` says in its next steps when the given tf may be written in the other direction: a pair warns
+  or fails, and with the transforms of one source inverted every judged axis is within tolerance. It
+  needs roll, pitch and yaw judged, and changes no verdict and no result file. On five spent GrandTour
+  missions it appears for the wrong direction on all five and for the right one on none (post hoc).
+  ([Details](docs/tutorials/calibrex_check.md#a-tf-written-in-the-other-direction))
 
 ## 0.7.4 - 2026-12-24
 

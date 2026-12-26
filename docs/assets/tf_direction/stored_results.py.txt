@@ -1,0 +1,20 @@
+import sys,json,glob,collections,gzip
+pass
+import calibrex.check.tf_direction as T, numpy as np
+from scipy.spatial.transform import Rotation
+from calibrex.core.calibration_check import CalibrationCheckArtifact as A
+import calibrex.core.geometry as G
+def am(self):
+    m=np.eye(4); m[:3,:3]=Rotation.from_quat(self.rotation_quat_xyzw).as_matrix(); m[:3,3]=self.translation_m; return m
+if not hasattr(G.SE3,"as_matrix"): G.SE3.as_matrix=am
+c=collections.Counter()
+for f in open("/tmp/claude-0/s/405852309679/scratchpad/dirn/files.txt"):
+    f=f.strip()
+    try: a=A.model_validate(json.load(open(f)))
+    except Exception as e: c["unread"]+=1; c[str(e)[:90]]+=1; continue
+    bad=[p.pair for p in a.pairs if p.status in("warn","fail")]
+    r=T.tf_direction_finding(a); c[("bad" if bad else "ok", bool(r))]+=1
+    d="/".join(f.split("/")[2:4])
+    if bad: c[(d,bool(r))]+=1
+    if r: print(f[12:],r)
+for k,v in sorted(c.items(),key=str): print(v,k)

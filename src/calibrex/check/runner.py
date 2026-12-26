@@ -1563,6 +1563,8 @@ def format_check_table(
         else "pairs (no --vehicle-frame: vehicle pairs are skipped):"
     )
     if artifact.plan_only:
+        # what a run would do first; the pairs of a sensor the bag has not got, on one line
+        absent = [pair for pair in artifact.pairs if plainly_absent(pair)]
         pair_rows = [
             [
                 pair.pair,
@@ -1571,9 +1573,14 @@ def format_check_table(
                 pair.reason_code or "",
                 pair.reason or "",
             ]
-            for pair in artifact.pairs
+            for pair in sorted(artifact.pairs, key=lambda pair: pair.status != "planned")
+            if not plainly_absent(pair)
         ]
-        lines.extend(_table(["pair", "sensors", "status", "reason", "detail"], pair_rows))
+        if pair_rows:
+            lines.extend(_table(["pair", "sensors", "status", "reason", "detail"], pair_rows))
+        if absent:
+            names = ", ".join(dict.fromkeys(pair.pair for pair in absent))
+            lines.append(f"  no topic in the bag: {names}")
     else:
         lines.extend(_verdict_lines(artifact, color, width))
     summary = artifact.summary

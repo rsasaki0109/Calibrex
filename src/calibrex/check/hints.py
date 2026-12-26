@@ -248,6 +248,28 @@ def _tf_flags(artifact: CalibrationCheckArtifact) -> str:
     return "".join(f" --tf {path}" for path in paths)
 
 
+def tf_direction_step(artifact: CalibrationCheckArtifact) -> str | None:
+    """Says so when a tf source would agree with the recording if it were inverted."""
+
+    # Imported here: it needs the estimators, whose tf readers import this module.
+    from calibrex.check.tf_direction import tf_direction_finding
+
+    finding = tf_direction_finding(artifact)
+    if finding is None:
+        return None
+    paths = [
+        source.path or source.kind
+        for source in artifact.candidate_sources
+        if finding.source in (None, source.kind)
+    ]
+    where = "the bag's /tf_static" if finding.source == "bag_tf_static" else ", ".join(paths)
+    return (
+        f"{', '.join(finding.pairs)}: the transforms of {where} may be written in the other "
+        "direction: inverted, they agree with this recording. Before changing the calibration, "
+        "check that each one maps child points into the parent frame (p_parent = T p_child)"
+    )
+
+
 def verdict_steps(artifact: CalibrationCheckArtifact) -> list[str]:
     """What to do about each pair that warned or failed, as commands to copy.
 
@@ -305,6 +327,7 @@ def collect_next_steps(
         if text and text not in steps:
             steps.append(text)
 
+    add(tf_direction_step(artifact))  # before the steps that would estimate a new calibration
     for text in verdict_steps(artifact):
         add(text)
     # A sensor topic the check cannot read (a missing decompressor, a packet stream) comes
@@ -347,7 +370,8 @@ def collect_next_steps(
                 names.append(pair.pair)
     for code, names in stuck.items():
         add(f"{', '.join(names)}: {REASON_HINTS[code]}")
-    absent: list[str] = []  # a run names these on one line; --plan says what each expects
+    absent: list[str] = []  # named on one line; --plan says what each missing sensor expects
+    absent_slots: list[str] = []
     for pair in artifact.pairs:
         if pair.reason_code in {"method_not_wired", "not_selected"}:
             continue
@@ -362,12 +386,25 @@ def collect_next_steps(
         if pair.reason_code == "missing_topic" and _lacks_only_unreadable(pair, unreadable):
             continue  # the unreadable topic's step above says what to do
         classify = "classify an odometry topic" in hint  # a topic is there, unclassified
-        if not artifact.plan_only and plainly_absent(pair) and not classify:
+        if plainly_absent(pair) and not classify:
             if pair.pair not in absent:
                 absent.append(pair.pair)
+            absent_slots += [
+                slot
+                for slot in _missing_slots(pair.reason or "")
+                if slot not in absent_slots and slot not in unreadable
+            ]
             continue
         add(f"{pair.pair}: {hint}" if pair.reason_code == "missing_topic" else hint)
-    if absent:
+    if absent_slots and artifact.plan_only:
+        expected = "; ".join(
+            f"{slot}: {SLOT_MESSAGE_TYPES.get(slot, slot)}" for slot in absent_slots
+        )
+        add(
+            f"the bag has no topic for {', '.join(absent_slots)}, which is fine if the rig has "
+            f"none; expected {expected}"
+        )
+    elif absent and not artifact.plan_only:
         add(
             f"{', '.join(absent)}: skipped, the bag has no topic for them "
             "(calibrex check BAG --plan lists what each expects)"

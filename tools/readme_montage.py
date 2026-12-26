@@ -1,0 +1,481 @@
+"""Render the README's opening montage from data and results already shown in the docs.
+
+About 18 seconds, looping, six shots:
+
+1. KITTI drive 0005 (real): LiDAR points over the moving camera image with the camera's
+   calibration turned 3 deg, ``fail``; the points slide back to KITTI's calibration, ``pass``.
+   The verdicts and numbers are the two stored ``calibrex check`` runs in
+   ``docs/assets/calibrex_check_camera_lidar`` (the slide between them is a projection only);
+2. NTU VIRAL tnp_01 (real): a second LiDAR snaps onto the first one's map, with the live
+   residual of ``tools/lidar_lidar_snap_gif.py``;
+3. RTK-SLAM construction_seq1 (real): one MID360 sweep bent by rotation, straightened by the
+   gyro, with the surface thickness of ``tools/mid360_deskew_gif.py``;
+4. Hilti 2022 exp21 (real): gyro and camera rates lock together, with the RMSE of
+   ``tools/generate_camera_imu_lock_gif.py``;
+5. the simulator's 5 x 5 pitch and yaw sweep (simulated, and labelled so): the verdicts
+   stored in ``docs/assets/calibrex-promo.json``;
+6. shots 1 to 4 side by side, and the end card.
+
+Writes an animated WebP for the README (GitHub plays it in place; a GIF of the same moving
+pictures is several times larger) and the provenance JSON; ``--video FILE`` also writes a
+1080p MP4, which is not committed.
+
+Usage (needs calibrex, numpy, scipy, Pillow, and ffmpeg with libx264; DRIVE is KITTI's
+``2011_09_26/2011_09_26_drive_0005_sync`` next to the date's calibration files)::
+
+    python tools/readme_montage.py --drive-dir DRIVE
+    python tools/readme_montage.py --drive-dir DRIVE --preview /tmp/sheet.png
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+import tempfile
+from collections.abc import Callable
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import camera_lidar_check_gif as kitti
+import check_sweep_gifs as sweep
+import generate_camera_imu_lock_gif as lock
+import lidar_lidar_snap_gif as snap
+import mid360_deskew_gif as deskew
+import pointcloud_gif_common as pc
+from PIL import Image, ImageDraw
+from promo_video import _font
+
+ROOT = Path(__file__).resolve().parents[1]
+WEBP = ROOT / "docs/assets/calibrex-montage.webp"
+PROVENANCE = ROOT / "docs/assets/calibrex-montage.json"
+PROMO = ROOT / "docs/assets/calibrex-promo.json"
+SERIES = ROOT / lock.SERIES_PATH
+SCHEMA = "calibrex.readme_montage/v0"
+
+WIDTH, HEIGHT = 1920, 1080
+FPS = 30
+WEBP_SIZE = (960, 540)
+WEBP_STEPS = {"camera_lidar": 3}  # KITTI's own 10 Hz; every other shot at 15 fps
+WEBP_STEP = 2
+WEBP_QUALITY = 20
+MAX_WEBP_BYTES = 5_000_000
+
+BG = (10, 14, 22)
+WHITE = (248, 250, 252)
+MUTED = (160, 174, 192)
+TEAL = (45, 212, 191)
+RED = (239, 68, 68)
+GREEN = (34, 197, 94)
+AMBER = (217, 119, 6)
+VERDICT = {"pass": GREEN, "warn": AMBER, "fail": RED}
+
+KITTI_FIRST = 28  # drive frames play at their recorded 10 Hz
+KITTI_CROP = (470, 0, 1137, 375)
+# (shot, frames)
+SHOTS = (
+    ("camera_lidar", 135),
+    ("lidar_lidar", 93),
+    ("deskew", 75),
+    ("camera_imu", 72),
+    ("sweep", 57),
+    ("wall", 96),
+)
+Frame = Image.Image
+
+
+def ramp(k: int, start: int, stop: int) -> float:
+    """0 before ``start``, 1 after ``stop``, smooth in between."""
+
+    return pc.smoothstep((k - start) / (stop - start))
+
+
+def caption(
+    image: Frame, k: int, title: str, sub: str, credit: str, pill: tuple[str, Any] | None = None
+) -> Frame:
+    """A large title at the bottom left over a dark gradient, and the data's name."""
+
+    shade = np.clip((np.arange(HEIGHT) / HEIGHT - 0.55) / 0.35, 0.0, 1.0) * 0.86
+    pixels = np.asarray(image, dtype=np.float32)
+    weight = shade[:, None, None].astype(np.float32)
+    dark = np.asarray(BG, dtype=np.float32)
+    out = Image.fromarray((pixels * (1 - weight) + dark * weight).astype(np.uint8))
+    draw = ImageDraw.Draw(out)
+    slide = round(70 * (1.0 - min(1.0, (k + 1) / 7)) ** 3)
+    x = 96 - slide
+    draw.rectangle((x - 30, 842, x - 20, 1002), fill=TEAL)
+    title_font = _font(104, True)
+    draw.text((x, 900), title, font=title_font, fill=WHITE, anchor="lm")
+    if pill is not None:
+        text, colour = pill
+        pill_font = _font(68, True)
+        left = x + draw.textlength(title, font=title_font) + 44
+        wide = draw.textlength(text, font=pill_font) + 72
+        draw.rounded_rectangle((left, 850, left + wide, 950), radius=50, fill=colour)
+        draw.text((left + wide / 2, 900), text, font=pill_font, fill=WHITE, anchor="mm")
+    draw.text((x, 982), sub, font=_font(42, False), fill=(190, 242, 232), anchor="lm")
+    draw.text((WIDTH - 40, 1046), credit, font=_font(28, False), fill=MUTED, anchor="rm")
+    return out
+
+
+# ------------------------------------------------------------------------------- shots
+
+
+def _pitch(name: str) -> dict[str, Any]:
+    axis = kitti.load_summary(name)["axes"]["pitch"]
+    assert isinstance(axis, dict)
+    return axis
+
+
+def camera_lidar_shot(count: int, drive_dir: Path) -> list[Frame]:
+    calib = sweep.KittiCalib(drive_dir.parent)
+    wrong, right = _pitch("perturbed"), _pitch("reference")
+    assert (wrong["status"], right["status"]) == ("fail", "pass")
+    x0, y0, x1, _ = KITTI_CROP
+    scale = WIDTH / (x1 - x0)
+    frames = []
+    for k in range(count):
+        inputs = sweep.drive_inputs(drive_dir, KITTI_FIRST + k // 3)
+        photo = Image.open(inputs["image"]).convert("RGB").crop(KITTI_CROP)
+        photo = photo.resize((WIDTH, HEIGHT), Image.Resampling.BICUBIC)
+        canvas = (np.asarray(photo) * 0.62).astype(np.uint8)
+        degrees = kitti.PERTURB_DEG * (1.0 - ramp(k, 66, 84))
+        points = sweep.read_velodyne(inputs["velodyne"])
+        points = points[points[:, 2] > sweep.GROUND_Z_VELO]
+        ones = np.ones((len(points), 1))
+        cam = (calib.r_rect @ calib.t_cam_velo @ np.hstack([points[:, :3], ones]).T)[:3].T
+        cam = cam @ kitti.rotation_about(kitti.PERTURB_AXIS, degrees).T
+        cam = cam[(cam[:, 2] > 3.0) & (cam[:, 2] < 40.0)]
+        uvw = (calib.p_rect2 @ np.vstack([cam.T, np.ones(len(cam))])).T
+        px = np.rint((uvw[:, 0] / uvw[:, 2] - x0) * scale).astype(int)
+        py = np.rint((uvw[:, 1] / uvw[:, 2] - y0) * scale).astype(int)
+        keep = (px >= 0) & (px < WIDTH - 6) & (py >= 0) & (py < HEIGHT - 6)
+        order = np.argsort(-cam[keep, 2])
+        px, py, depth = px[keep][order], py[keep][order], cam[keep, 2][order]
+        colours = sweep.depth_colors(depth, 5.0, 30.0)
+        for dy in range(6):
+            for dx in range(6):
+                canvas[py + dy, px + dx] = colours
+        image = Image.fromarray(canvas)
+        credit = "real data: KITTI · camera turned on purpose · verdicts from stored check runs"
+        if k < 66:
+            sub = f"camera calibration: {wrong['candidate_error_deg']:.1f}° from what the data says"
+            frames.append(
+                caption(image, k, "3° off.", sub, credit, ("FAIL", RED) if k >= 24 else None)
+            )
+        elif k < 84:
+            frames.append(caption(image, 9, "Put it back…", "to KITTI's own calibration", credit))
+        else:
+            sub = (
+                f"KITTI's calibration: {right['candidate_error_deg']:.1f}° "
+                f"(tolerance {right['tolerance_deg']:.1f}°)"
+            )
+            frames.append(caption(image, k - 84, "On target.", sub, credit, ("PASS", GREEN)))
+    return frames
+
+
+def _cloud(clouds: list[tuple[Any, Any, int]], camera: pc.Camera) -> Frame:
+    # ``splat`` paints up to a point's size past the view: give it a margin, then cut it off.
+    canvas = np.empty((HEIGHT + 8, WIDTH + 8, 3), dtype=np.uint8)
+    canvas[:] = BG
+    pc.splat(canvas, camera, clouds, fade=(1.0, 0.55))
+    return Image.fromarray(canvas[:HEIGHT, :WIDTH])
+
+
+def lidar_lidar_shot(count: int) -> list[Frame]:
+    window = snap.Window(snap.DEFAULT_NPZ)
+    estimate = snap.read_transform(snap.DEFAULT_ARTIFACT)
+    start = snap.perturbed_start(estimate)
+    show_map = ~window.map_ground()
+    at_estimate = window.target_world(estimate)
+    show = ~window.target_ground(estimate) & (np.linalg.norm(at_estimate[:, :2], axis=1) < 40)
+    centre = np.median(at_estimate[show], axis=0) - np.array([0.0, 0.0, 1.2])
+    # A still camera: only the second LiDAR moves.
+    camera = pc.orbit_camera(centre, 120.0, 20.0, 14.0, 1120.0, WIDTH, HEIGHT)
+    frames = []
+    for k in range(count):
+        transform = snap.interpolate(start, estimate, ramp(k, 24, 56))
+        clouds = [
+            (window.map_points[show_map], pc.CYAN, 4),
+            (window.target_world(transform)[show], pc.ORANGE, 4),
+        ]
+        residual = window.median_residual_m(transform) * 100.0
+        sub = f"second LiDAR onto the first one's map · median distance {residual:.1f} cm"
+        credit = "real data: NTU VIRAL tnp_01 · starts from a wrong mounting on purpose"
+        frames.append(caption(_cloud(clouds, camera), k, "LiDAR ↔ LiDAR", sub, credit))
+    return frames
+
+
+def deskew_shot(count: int) -> list[Frame]:
+    data = np.load(deskew.DEFAULT_NPZ)
+    raw, straight = data["raw"].astype(np.float64), data["deskewed"].astype(np.float64)
+    colours = deskew.height_colours(straight)
+    centre = np.median(straight[np.linalg.norm(straight, axis=1) < 12.0], axis=0)
+    frames = []
+    for k in range(count):
+        amount = ramp(k, 22, 44)
+        points = (1.0 - amount) * raw + amount * straight
+        camera = pc.orbit_camera(centre, 166.0 + 26.0 * k / count, 9.0, 9.5, 1500.0, WIDTH, HEIGHT)
+        sub = (
+            "a sweep taken while turning at 180°/s, straightened by the gyro · "
+            f"surfaces {deskew.thickness_cm(points):.1f} cm thick"
+        )
+        credit = "real data: RTK-SLAM construction_seq1 (Livox MID-360)"
+        frames.append(
+            caption(_cloud([(points, colours, 5)], camera), k, "LiDAR ↔ IMU", sub, credit)
+        )
+    return frames
+
+
+def camera_imu_shot(count: int) -> list[Frame]:
+    series = lock.load_series(SERIES)
+    limit = lock._axis_limits(series)[1]
+    t0, t1 = lock.VIEW_T0_S, lock.VIEW_T1_S
+    middle = 0.5 * (series.cam_start_s + series.cam_end_s)
+    seen = (middle >= t0) & (middle <= t1)
+    frames = []
+    for k in range(count):
+        params = lock.interpolate(series, ramp(k, 14, 46))
+        times, rates = lock.gyro_curve(series, params)
+        inside = (times >= t0 - 0.1) & (times <= t1 + 0.1)
+        image = Image.new("RGB", (WIDTH, HEIGHT), BG)
+        draw = ImageDraw.Draw(image)
+        for axis in range(3):
+            base = 170 + 262 * axis
+            draw.line((0, base, WIDTH, base), fill=(38, 50, 72), width=2)
+            x = (times[inside] - t0) / (t1 - t0) * WIDTH
+            y = base - rates[inside, axis] / limit * 175
+            draw.line(
+                list(zip(x.tolist(), y.tolist(), strict=True)), fill=pc.ORANGE, width=6,
+                joint="curve",
+            )  # fmt: skip
+            for t, rate in zip(middle[seen], series.cam_rate_dps[seen, axis], strict=True):
+                cx, cy = (t - t0) / (t1 - t0) * WIDTH, base - rate / limit * 175
+                draw.ellipse((cx - 8, cy - 8, cx + 8, cy + 8), fill=pc.CYAN)
+        rmse = lock.interval_rmse_dps(series, params)
+        sub = f"gyro (orange) and camera (blue) turn rates lock together · {rmse:.1f}°/s apart"
+        credit = "real data: Hilti 2022 exp21 · starts 16° and 60 ms off on purpose"
+        frames.append(caption(image, k, "Camera ↔ IMU", sub, credit))
+    return frames
+
+
+def sweep_cells() -> list[tuple[float, float, str, str]]:
+    """``(pitch, yaw, verdict, grade)`` of the stored simulator sweep."""
+
+    shown = json.loads(PROMO.read_text(encoding="utf-8"))["results_shown"]
+    rows = shown["camera_lidar_pitch_yaw_grid_5x5_0_to_1p6deg"]["rows"]
+    return [(float(r[0].split()[0]), float(r[1].split()[0]), r[4], r[5]) for r in rows]
+
+
+def sweep_shot(count: int) -> list[Frame]:
+    cells = sweep_cells()
+    assert len(cells) == 25 and all(grade.startswith("✓") for *_, grade in cells)
+    levels = sorted({pitch for pitch, *_ in cells})
+    frames = []
+    for k in range(count):
+        image = Image.new("RGB", (WIDTH, HEIGHT), BG)
+        draw = ImageDraw.Draw(image)
+        judged = 0
+        for number, (pitch, yaw, verdict, _) in enumerate(cells):
+            grown = pc.smoothstep((k - 1.1 * number) / 7)
+            cx = WIDTH / 2 + (levels.index(pitch) - 2) * 262
+            cy = 372 - (levels.index(yaw) - 2) * 144
+            draw.rounded_rectangle(
+                (cx - 122, cy - 63, cx + 122, cy + 63), radius=14, outline=(38, 50, 72), width=2
+            )
+            if grown > 0.0:
+                draw.rounded_rectangle(
+                    (cx - 122 * grown, cy - 63 * grown, cx + 122 * grown, cy + 63 * grown),
+                    radius=14, fill=VERDICT[verdict],
+                )  # fmt: skip
+            if grown >= 1.0:
+                judged += 1
+                draw.text((cx, cy), verdict, font=_font(44, True), fill=WHITE, anchor="mm")
+        sub = "errors of 0 to 1.6° in pitch and yaw, each checked against the known truth"
+        credit = "simulated data, nearly free of noise: not evidence of accuracy"
+        frames.append(caption(image, k, f"{judged} of {len(cells)} right.", sub, credit))
+    return frames
+
+
+def wall_shot(count: int, tiles: list[list[Frame]]) -> list[Frame]:
+    """The four real-data shots side by side, then the end card over them."""
+
+    assert len(tiles) == 4
+    frames = []
+    for k in range(count):
+        image = Image.new("RGB", (WIDTH, HEIGHT), BG)
+        for number, tile in enumerate(tiles):
+            small = tile[min(k * 2, len(tile) - 1)]
+            image.paste(small, (number % 2 * (WIDTH // 2), number // 2 * (HEIGHT // 2)))
+        veil = 0.9 * ramp(k, 20, 34)
+        image = Image.blend(image, Image.new("RGB", image.size, BG), veil)
+        shown = ramp(k, 26, 38)
+        if shown > 0.0:
+            card = image.copy()
+            draw = ImageDraw.Draw(card)
+            middle = WIDTH // 2
+            draw.text((middle, 380), "Calibrex", font=_font(190, True), fill=WHITE, anchor="mm")
+            line = "Is your robot's calibration still right?"
+            draw.text((middle, 556), line, font=_font(62, False), fill=TEAL, anchor="mm")
+            box = (middle - 400, 660, middle + 400, 780)
+            draw.rounded_rectangle(box, radius=24, fill=(24, 34, 52), outline=TEAL, width=3)
+            draw.text(
+                (middle, 720), "pip install calibrex", font=_font(58, True), fill=WHITE,
+                anchor="mm",
+            )  # fmt: skip
+            image = Image.blend(image, card, shown)
+        frames.append(image)
+    return frames
+
+
+# ------------------------------------------------------------------------------ output
+
+
+def _write(frames: list[Frame], folder: Path, shot: str) -> None:
+    for number, frame in enumerate(frames):
+        frame.save(folder / f"{shot}-{number:04d}.png", compress_level=1)
+
+
+def _shot_job(shot: str, count: int, drive_dir: Path, folder: Path) -> None:
+    if shot == "camera_lidar":
+        frames = camera_lidar_shot(count, drive_dir)
+    else:
+        makers: dict[str, Callable[[int], list[Frame]]] = {
+            "lidar_lidar": lidar_lidar_shot,
+            "deskew": deskew_shot,
+            "camera_imu": camera_imu_shot,
+            "sweep": sweep_shot,
+        }
+        frames = makers[shot](count)
+    _write(frames, folder, shot)
+
+
+def render(drive_dir: Path, folder: Path) -> list[Path]:
+    """Every frame at 1920x1080 as a PNG, in order."""
+
+    counts = dict(SHOTS)
+    with ProcessPoolExecutor(max_workers=3) as pool:
+        jobs = [
+            pool.submit(_shot_job, shot, count, drive_dir, folder)
+            for shot, count in SHOTS
+            if shot != "wall"
+        ]
+        for job in jobs:
+            job.result()
+    half = (WIDTH // 2, HEIGHT // 2)
+    # The wall repeats the part of each shot in which its picture changes.
+    tiles = [
+        [
+            Image.open(path)
+            .convert("RGB")
+            .crop((240, 0, 1680, 810))  # above the captions
+            .resize(half, Image.Resampling.LANCZOS)
+            for path in sorted(folder.glob(f"{shot}-*.png"))[first : first + 60]
+        ]
+        for shot, first in (("camera_lidar", 60), ("lidar_lidar", 20), ("deskew", 15),
+                            ("camera_imu", 10))
+    ]  # fmt: skip
+    _write(wall_shot(counts["wall"], tiles), folder, "wall")
+    paths = [folder / f"{shot}-{k:04d}.png" for shot, count in SHOTS for k in range(count)]
+    assert all(path.is_file() for path in paths)
+    return paths
+
+
+def save_video(paths: list[Path], output: Path) -> None:
+    listing = paths[0].parent / "frames.txt"
+    listing.write_text("".join(f"file '{p}'\nduration {1 / FPS}\n" for p in paths))
+    command = ["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(listing)]
+    command += ["-r", str(FPS), "-c:v", "libx264", "-crf", "25", "-preset", "slow"]
+    command += ["-pix_fmt", "yuv420p", "-movflags", "+faststart", str(output)]
+    subprocess.run(command, check=True)
+
+
+def save_webp(paths: list[Path], output: Path) -> None:
+    frames, durations, first = [], [], 0
+    for shot, count in SHOTS:
+        step = WEBP_STEPS.get(shot, WEBP_STEP)
+        for k in range(0, count, step):
+            image = Image.open(paths[first + k]).convert("RGB")
+            frames.append(image.resize(WEBP_SIZE, Image.Resampling.LANCZOS))
+            durations.append(round(1000 * min(step, count - k) / FPS))
+        first += count
+    options = {"quality": WEBP_QUALITY, "method": 4, "duration": durations, "loop": 0}
+    frames[0].save(output, save_all=True, append_images=frames[1:], **options)
+
+
+def provenance(drive_dir: Path) -> dict[str, Any]:
+    from calibrex import __version__
+
+    summaries = [kitti.OUT_DIR / f"{name}.json" for name in ("perturbed", "reference")]
+    inputs = [*summaries, snap.DEFAULT_NPZ, snap.DEFAULT_ARTIFACT, deskew.DEFAULT_NPZ, SERIES]
+    inputs.append(PROMO)
+    raw = [*sweep.KittiCalib(drive_dir.parent).files]
+    for index in range((dict(SHOTS)["camera_lidar"] + 2) // 3):
+        raw += sweep.drive_inputs(drive_dir, KITTI_FIRST + index).values()
+    seconds = sum(count for _, count in SHOTS) / FPS
+    return {
+        "schema": SCHEMA,
+        "generator": "tools/readme_montage.py",
+        "generator_sha256": pc.file_sha256(Path(__file__)),
+        "git_commit": pc.git_head(ROOT),
+        "calibrex_version": __version__,
+        "output": pc.rel_path(WEBP, ROOT),
+        "sha256": pc.file_sha256(WEBP),
+        "size_bytes": WEBP.stat().st_size,
+        "duration_s": round(seconds, 2),
+        "shots": [{"shot": shot, "frames": count} for shot, count in SHOTS],
+        "inputs": {pc.rel_path(path, ROOT): pc.file_sha256(path) for path in inputs},
+        "kitti_inputs": {
+            str(path.relative_to(drive_dir.parent)): pc.file_sha256(path) for path in raw
+        },
+        "data": {
+            "camera_lidar": "KITTI raw 2011_09_26 drive 0005 (CC BY-NC-SA 3.0, non-commercial)",
+            "lidar_lidar": "NTU VIRAL tnp_01 (CC BY-NC-SA 4.0)",
+            "deskew": "RTK-SLAM construction_seq1 (CC BY 4.0)",
+            "camera_imu": "Hilti SLAM Challenge 2022 exp21 (challenge terms)",
+            "sweep": "simulated (calibrex.check.camera_rig); not accuracy evidence",
+        },
+        "notes": [
+            "The KITTI verdicts are two stored calibrex check runs over the drive; the frames "
+            "between them are projections, not check results.",
+            "The KITTI, NTU VIRAL and Hilti shots start from an error put in on purpose; the "
+            "RTK-SLAM sweep is bent by the sensor's own rotation.",
+        ],
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--drive-dir", type=Path, required=True)
+    parser.add_argument("--preview", type=Path, help="write a contact sheet here and nothing else")
+    parser.add_argument("--video", type=Path, help="also write a 1080p MP4 here")
+    args = parser.parse_args(argv)
+    with tempfile.TemporaryDirectory() as name:
+        paths = render(args.drive_dir.resolve(), Path(name))
+        if args.preview is not None:
+            picks = paths[8::21]
+            sheet = Image.new("RGB", (4 * 480, (len(picks) + 3) // 4 * 270))
+            for number, path in enumerate(picks):
+                small = Image.open(path).resize((480, 270), Image.Resampling.LANCZOS)
+                sheet.paste(small, (number % 4 * 480, number // 4 * 270))
+            sheet.save(args.preview)
+            return 0
+        if args.video is not None:
+            save_video(paths, args.video)
+        save_webp(paths, WEBP)
+    size = WEBP.stat().st_size
+    if size > MAX_WEBP_BYTES:
+        raise SystemExit(f"{WEBP.name} is {size} bytes, over {MAX_WEBP_BYTES}")
+    pc.write_json(PROVENANCE, provenance(args.drive_dir.resolve()))
+    print(f"wrote {WEBP.name} ({size} bytes)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -126,3 +126,23 @@ def test_check_plan_without_a_calibration_says_so_first(
     steps = capsys.readouterr().out.split("next steps:\n")[1]
     assert steps.startswith("  - no calibration found")
     assert steps.count("pass the calibration with --tf FILE") == 1
+
+
+def test_plan_lists_runnable_pairs_first_and_absent_sensors_once(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    bag = write_check_bag(tmp_path / "bag.db3", tf_messages=[default_tf()])
+    assert main(["check", str(bag), "--plan"]) == 0
+    out = capsys.readouterr().out
+    pairs = out.split("pairs (")[1].split("summary:")[0]
+    statuses = [
+        "planned" if " planned" in line else "skipped"
+        for line in pairs.splitlines()
+        if " planned" in line or " skipped" in line
+    ][1:]  # the heading says that vehicle pairs are skipped
+    assert statuses == sorted(statuses) and {"planned", "skipped"} == set(statuses)
+    absent = next(line for line in pairs.splitlines() if "no topic in the bag:" in line)
+    assert "radar-imu" in absent and pairs.count("radar-imu") == 1
+    steps = out.split("next steps:\n")[1]
+    assert steps.count("the bag has no topic for") == 1
+    assert "radar: sensor_msgs/msg/PointCloud2 with a float Doppler field" in steps

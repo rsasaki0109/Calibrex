@@ -103,6 +103,40 @@ its SHA-256 (for `/tf_static`, the hash of the raw messages read).
 Transforms follow `T_parent_child`. A pair named `A-B` carries `T_A_B` composed
 through the tree.
 
+### A tf written in the other direction
+
+`check` reads every transform as `p_parent = T p_child`. Some datasets and tools store the
+inverse, `p_child = T p_parent`. With mountings close to multiples of 90° that moves the rotation
+between two sensors by only a degree or so, and looks like a bad calibration. When a pair warns or
+fails, `check` also tries the transforms of each source inverted, and says so in the `next steps`
+if they then agree with the recording:
+
+```text
+lidar-lidar: the transforms of frames.yaml may be written in the other direction: inverted, they
+agree with this recording. Before changing the calibration, check that each one maps child points
+into the parent frame (p_parent = T p_child)
+```
+
+It says this only when roll, pitch and yaw of the pair are all judged, every judged axis is within
+its tolerance with the transforms inverted, no other pair they touch disagrees, and the squared
+errors fall at least nine times. The verdict and the result file do not change. A pair with fewer
+judged rotation axes gets no such hint, even when the direction is wrong.
+
+Measured post hoc, with criteria written before the first run. The first rule also accepted pairs
+with fewer judged rotation axes, and gave a wrong hint on 43 of the 3,367 stored check results that
+warn or fail (1.3 %, over the limit of 1 %); the rule above was chosen after seeing that:
+
+| Measured on | Hint given |
+| --- | --- |
+| Five spent GrandTour missions, `lidar-lidar`, tf in the wrong direction | 5 of 5 |
+| The same missions, tf in the right direction (all pass) | 0 of 5 |
+| Stored check results that warn or fail, nearly all with an injected error | 21 of 3,367 (0.6 %), all wrong |
+| Simulated mountings, all rotation axes judged, tf inverted | 3,000 of 3,000 |
+| The same, one sensor 1-5° and 5-20 cm off instead | 0 of 3,000 |
+
+The criteria, the scripts and the results are in
+[`docs/assets/tf_direction`](https://github.com/rsasaki0109/Calibrex/tree/main/docs/assets/tf_direction).
+
 ### A result from another calibration tool
 
 `calibrex external-run import-sensor-calib-tas` turns a

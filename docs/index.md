@@ -22,11 +22,11 @@ hide:
 
 </div>
 
-<div class="cx-visual"><img src="assets/calibrex-workflow.gif" alt="Terminal recording: calibrex estimate on a bag with no calibration (rotation observed, lever arm marked NOT MEASURED), calibrex check of the exported frames.yaml on another recording (pass on the three judged axes), and calibrex drift over three recordings flagging the one whose IMU was remounted"></div>
+<div class="cx-visual"><img src="assets/calibrex-montage.webp" width="960" height="540" alt="Montage: with the camera's calibration turned 3 degrees the LiDAR points miss a cyclist and a van on KITTI and calibrex check fails; with KITTI's own calibration they land on them and it passes. A second LiDAR snaps onto the first one's map, a MID-360 sweep bent by rotation is straightened by the gyro, camera and gyro turn rates lock together, and 25 of 25 simulated checks are right"></div>
 
-<p class="cx-caption">Real runs on the Koide hard-localization recordings (abridged output): estimate a calibration
-from one bag, check it on another, then ask whether it changed across recordings. The
-third recording is a copy with its IMU rotated 2° about z.</p>
+<p class="cx-caption">Real recordings: KITTI, NTU VIRAL and Hilti 2022 start from an error put in on purpose, and the
+RTK-SLAM sweep is bent by the sensor's own motion. The 25-cell sweep is simulated.
+(<a href="assets/calibrex-montage.json">Provenance</a>)</p>
 
 </div>
 
@@ -86,6 +86,12 @@ On real recordings, in 30 seconds: <a href="tutorials/calibrex_check/#clock-offs
 <div class="cx-section" markdown="1">
 
 ## The workflow
+
+<div class="cx-visual"><img src="assets/calibrex-workflow.gif" alt="Terminal recording: calibrex estimate on a bag with no calibration (rotation observed, lever arm marked NOT MEASURED), calibrex check of the exported frames.yaml on another recording (pass on the three judged axes), and calibrex drift over three recordings flagging the one whose IMU was remounted"></div>
+
+<p class="cx-caption">Real runs on the Koide hard-localization recordings (abridged output): estimate a calibration
+from one bag, check it on another, then ask whether it changed across recordings. The
+third recording is a copy with its IMU rotated 2° about z.</p>
 
 | | Command | Question | Result |
 |---|---|---|---|

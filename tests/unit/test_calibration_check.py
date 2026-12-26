@@ -220,7 +220,7 @@ def test_cli_plan_table_output_and_validate(
     assert exit_code == 0
     assert "calibrex check (plan)" in captured.out
     assert "lidar-lidar" in captured.out and "planned" in captured.out
-    assert "missing_topic" in captured.out
+    assert "no topic in the bag: " in captured.out
     assert "not wired" not in captured.err
     report = validate_file(output, "calibration-check")
     assert report.kind == "calibration-check"
