@@ -52,14 +52,17 @@ def test_readme_data_gifs_are_digest_bound_to_generators_and_provenance() -> Non
 def test_readme_gallery_jobs_match_readme_gifs() -> None:
     tool = load_gif_tool()
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    gallery = (ROOT / "docs/gallery.md").read_text(encoding="utf-8")
 
     readme_gifs = set(re.findall(r'docs/assets/[^"]+\.gif', readme))
+    readme_gifs |= {f"docs/{gif}" for gif in re.findall(r'"\.\./(assets/[^"]+\.gif)"', gallery)}
     gallery_gifs = {job.output.as_posix() for job in tool.README_GIF_JOBS}
     data_gifs = {asset["output"] for asset in load_data_gif_registry()["assets"]}
 
     assert readme_gifs <= gallery_gifs | data_gifs
     assert "docs/assets/calibrex-motion-calibration-loop.gif" in readme_gifs
-    assert readme.index("## Public-data gallery") < readme.index("## Evidence pipeline quickstart")
+    assert gallery_gifs <= readme_gifs
+    assert "](docs/gallery.md)" in readme
     hero_jobs = [job for job in tool.README_GIF_JOBS if job.readme_role == "hero"]
     assert len(hero_jobs) == 1
     assert hero_jobs[0].output.as_posix() in readme_gifs

@@ -56,7 +56,11 @@ markdown_extensions:
   - tables
   - toc:
       permalink: true
-  - pymdownx.superfences
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.highlight
   - attr_list
   - md_in_html
@@ -70,8 +74,10 @@ nav:
       - Install and first check: getting_started.md
       - はじめに(日本語): getting_started_ja.md
       - "Workflow: estimate, check, drift": tutorials/workflow.md
+      - Estimate a calibration: tutorials/estimate.md
       - Check a deployed calibration: tutorials/calibrex_check.md
       - Detect calibration drift: tutorials/calibrex_drift.md
+      - Bag formats and messages: tutorials/bag_formats.md
       - Calibrate your own data: tutorials/your_own_data.md
   - Guides:
       - Check a simulated rig (Robot Native Engine): tutorials/simulated_rig_rne.md
@@ -82,11 +88,14 @@ nav:
       - Real-data browser demos: tutorials/browser_demos.md
       - Fisheye stereo: tutorials/fisheye_stereo.md
       - LiDAR-LiDAR on a Unitree Go2: tutorials/unitree_go2_lidar_lidar.md
+      - Evidence pipeline: tutorials/evidence_pipeline.md
       - Calibration CI: tutorials/calibration_ci.md
       - GPU acceleration: tutorials/gpu_acceleration.md
       - Public KITTI CPU/GPU demo: tutorials/public_six_dof_demo.md
       - Public datasets: tutorials/public_datasets.md
   - Benchmarks & SOTA:
+      - Results overview: benchmarks/overview.md
+      - Gallery: gallery.md
       - SOTA leaderboard: benchmarks/sota_leaderboard.md
       - SOTA work handoff: sota_handoff.md
       - MID360 IMU-LiDAR: benchmarks/mid360_imu_lidar.md
