@@ -1,0 +1,23 @@
+Written on 2026-12-27 before the run. Post hoc, development on spent recordings (calib-imu1 to calib-imu4; control: the first part of TUM-VI room1).
+Known: camera-imu reads roll 1.34 deg (std 0.28) on calib-imu2 cam1, while the board method puts it at 0.01 deg.
+Question 1, which image pairs are wrong: every tracked pair's rotation is compared with the gyro through Kalibr's rotation (right within 0.03 deg in roll here), by the model that production chose (essential / pure rotation).
+Question 2, is it the plane: a pair is called planar when one homography explains >= 90 % of the tracked features within the 1 px threshold. On planar pairs the rotation is recomputed from the homography (decomposed; of the solutions with the points in front, the best one is reported, so this is a lower bound). The plane is the cause if (a) essential pairs on calib-imu* are wrong by a median at least twice that of room1's essential pairs at the same rotation rate, and (b) the homography's median error on the same pairs is at most half the essential one's.
+If (a) holds but not (b), the scene is hard for another reason (repeated pattern, motion blur). If (a) does not hold, the pairs are fine and the fault is in the fit or in the std.
+
+Result of the above: (a) does not hold. Essential pairs are as good on calib-imu* as on room1 (median 0.14-0.23 against 0.20-0.21 deg). The plane is not the cause. The wrong pairs are those moved to the pure-rotation fit (median 1.0-3.1 deg, room1 1.8-2.1 deg). Looking into them on room1 cam0 and calib-imu2 cam1: pairs whose essential fit lost its points at the cheirality check are fine with the pure rotation (0.06-0.2 deg); pairs moved by the `_degenerate` test are 2.7-3.2 deg off, although some 300 features back the essential fit. The test asks whether the pure rotation leaves sub-pixel residuals, but measures it on the pure rotation's own inliers, which are within 1 px by construction, so it is nearly always true.
+Change to test, written before it is run: measure that residual on the essential fit's own inliers. No new parameter.
+Adopt if all hold:
+1. Pairs: on all 10 cases, the 90th percentile of all pairs' rotation error falls, and no case's median rises by more than 0.02 deg.
+2. End to end on calib-imu1 to calib-imu4, both cameras, against the board method: the RMS of the judged errors falls, no judged error exceeds 3 reported std or 0.5 deg, and no fewer axes are judged.
+3. Truly pure rotations stay protected: the unit tests of the degenerate case pass unchanged, and in a simulation of pure rotations with 0.2 px noise the 99th percentile of the error is not worse than before by more than 0.05 deg.
+4. A regression run on recordings where the estimator was already right (a room and a Hilti recording): no judged axis moves away from its reference by more than 0.15 deg.
+
+Results so far: 1 holds on all 10 cases (90th percentile 2.5-3.7 to 0.6-1.3 deg). 2 holds in part: RMS of judged errors 0.413 to 0.171 deg, no judged error above 0.33 deg or 3 std, RMS of error/std 1.82 to 0.92, but 13 axes are judged instead of 15. So 2 fails as written.
+Added before the regression run: old and new code run on the same spent recordings, both cameras: TUM-VI room1, room4, corridor4, corridor5, and three Hilti 2022 recordings (forward cameras). Reference for TUM-VI's second day: Kalibr plus the board method's roll step (0.34 deg).
+Besides 4: the number of judged axes over all these recordings must not fall, and the RMS of the errors against the reference must not rise. If the number falls here too, the change is not adopted without asking the user. A loss on calib-imu* only is reported with the change.
+
+Outcome of the regression run (TUM-VI room1, room4, corridor4, corridor5; the first 5 GB of Hilti exp07, exp14, exp21): see results.json. Criterion 4 holds (largest move away from the reference 0.12 deg). The number of judged axes does not fall (34 to 35). The RMS of the errors rises from 0.203 to 0.208 deg, so that rule fails as written. Criteria 1 and 3 hold; 2 fails on the number of judged axes. Adoption is therefore the maintainer's decision, not this test's.
+
+Added before running it: `camera-focal` uses the same tracker. Old and new code on TUM-VI room1, room4 and corridor4 and Hilti exp14 and exp21 (first 5 GB). Acceptable if no verdict gets worse and no judged fx or fy moves away from 1 by more than 0.005.
+
+Outcome for `camera-focal`: no judged fx or fy moves away from 1 by more than 0.0015 where it was judged before; fy is judged on 4 rooms' cameras where it was not. One verdict gets worse (corridor4 cam0, pass on fx only to inconclusive: the std of fy fell enough to use it, and its held-out ratio then disagrees by 3.1 std), so the rule on verdicts fails as written.
