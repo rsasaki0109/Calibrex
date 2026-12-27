@@ -16,6 +16,8 @@
   their column, instead of a table to scroll sideways. On a wider screen nothing changes.
 - The HTML report of `drift` shows each recording's full name and its estimate; names used to be cut at 16
   characters. It also has the notes that only the text output or the JSON had, and fits a phone.
+- The next steps of `drift` and `check` say which sensors they mean when a pair type ran more than once (two
+  LiDARs). Those of `drift` give one command per deviating recording, with its path instead of its name.
 - The Snail-Radar page compares the reported std of `imu-lidar` with the scatter between recordings: too
   small on an e-bike (yaw about 3 times), right on an SUV.
 - The drift page counts how often `drift` calls a change on a mounting assumed not to have moved: 1 of 325

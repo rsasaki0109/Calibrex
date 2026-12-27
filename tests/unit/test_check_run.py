@@ -834,6 +834,21 @@ def test_narrow_terminals_wrap_warnings_but_not_table_rows() -> None:
     assert any(line.startswith("      reason") for line in lines)  # notes hang as before
 
 
+def test_the_next_steps_say_which_lidar_disagrees(
+    tmp_path: Path, bag: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run = _run((3.0, 0.0, 0.0))
+    monkeypatch.setattr(estimators, "ESTIMATORS", {"imu-lidar": lambda ctx: run})
+    artifact = build_calibration_check(
+        bag, run=CheckRunOptions(evidence_dir=tmp_path / "ev", pairs=("imu-lidar",))
+    )
+    ran = [pair for pair in artifact.pairs if pair.status == "fail"]
+    assert len(ran) == 2
+    table = format_check_table(artifact)
+    for pair in ran:
+        assert f"- imu-lidar ({' / '.join(pair.sensors)}) fails on roll" in table
+
+
 def test_the_overall_verdict_names_the_failing_pair_and_axis(
     tmp_path: Path, bag: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

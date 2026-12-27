@@ -38,7 +38,9 @@ import dataclasses
 import hashlib
 import itertools
 import math
+import shlex
 import time
+from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -670,7 +672,7 @@ _MARGINAL_CAUSE = {
 }
 
 
-def _marginal_rotation_step(pair: DriftPairRecord) -> str | None:
+def _marginal_rotation_step(pair: DriftPairRecord, label: str) -> str | None:
     """Says that a small rotation drift of a measured pair type may be scatter, or ``None``.
 
     Silent when anything else of the pair drifts, when an axis is well beyond its tolerance and
@@ -692,16 +694,27 @@ def _marginal_rotation_step(pair: DriftPairRecord) -> str | None:
         f"{a.name} ({max(abs(p.difference) for p in a.pairwise):.2f} deg)" for a in drifting
     )
     return (
-        f"{pair.pair}: {axes} is only just beyond the tolerance. {cause}; add more recordings of "
+        f"{label}: {axes} is only just beyond the tolerance. {cause}; add more recordings of "
         "the rig before re-mounting or recalibrating"
     )
 
 
-def next_steps(pairs: Sequence[DriftPairRecord]) -> list[str]:
-    """Actionable text for the drifting and the inconclusive pairs."""
+def next_steps(
+    pairs: Sequence[DriftPairRecord], bag_paths: Mapping[str, str] | None = None
+) -> list[str]:
+    """Actionable text for the drifting and the inconclusive pairs.
 
+    A pair type compared more than once (two LiDARs) is named with its frames, as the report's
+    headings are. ``bag_paths`` maps the bag names to the paths the commands need.
+    """
+
+    paths = bag_paths or {}
+    kinds = Counter(pair.pair for pair in pairs)
     steps: list[str] = []
     for pair in pairs:
+        label: str = pair.pair
+        if kinds[pair.pair] > 1 and pair.parent_frame:
+            label = f"{pair.pair} (T_{pair.parent_frame}_{pair.child_frame})"
         clock = (
             pair.time_offset is not None
             and pair.time_offset.status == "drift"
@@ -710,37 +723,38 @@ def next_steps(pairs: Sequence[DriftPairRecord]) -> list[str]:
         if pair.verdict == "drift" and clock:
             who = ", ".join(pair.deviating_bags) or "the recordings"
             steps.append(
-                f"{pair.pair}: only the clock offset differs ({who}); the extrinsic is "
+                f"{label}: only the clock offset differs ({who}); the extrinsic is "
                 "consistent. Check the sensor time synchronisation (PTP / driver timestamping "
                 "settings, hardware vs software stamps) of that recording, or re-estimate and "
                 "apply the offset for it"
             )
         elif pair.verdict == "drift" and pair.attribution == "bag":
-            who = ", ".join(pair.deviating_bags)
-            steps.append(
-                f"{pair.pair}: {who} disagrees with the other recording(s); recalibrate it "
-                f"(calibrex estimate {who} --output DIR) or check the mounting, and confirm "
-                f"with calibrex check {who} --tf <the calibration in use>"
-            )
+            for bag in pair.deviating_bags:
+                path = shlex.quote(paths.get(bag, bag))
+                steps.append(
+                    f"{label}: {bag} disagrees with the other recording(s); recalibrate it "
+                    f"(calibrex estimate {path} --output DIR) or check the mounting, and "
+                    f"confirm with calibrex check {path} --tf <the calibration in use>"
+                )
         elif pair.verdict == "drift":
             steps.append(
-                f"{pair.pair}: the recordings disagree but with two bags the one that moved "
+                f"{label}: the recordings disagree but with two bags the one that moved "
                 "cannot be told; add a third recording of the rig (calibrex drift A B C ...) "
                 "or run calibrex check on each with the calibration in use"
             )
         elif pair.verdict == "inconclusive":
             steps.append(
-                f"{pair.pair}: no axis was observed in two bags; use longer or more exciting "
+                f"{label}: no axis was observed in two bags; use longer or more exciting "
                 "recordings (raise --max-duration-s, rotate and translate the rig) or leave it "
                 "out with --pairs"
             )
-        marginal = _marginal_rotation_step(pair)
+        marginal = _marginal_rotation_step(pair, label)
         if marginal is not None:
             steps.append(marginal)
         tilted = [a.name for a in pair.axes if a.status == "drift" and a.name in ("roll", "pitch")]
         if pair.verdict == "drift" and pair.pair in VEHICLE_FRAME_PAIRS and tilted:
             steps.append(
-                f"{pair.pair}: the vehicle frame is set by each recording's ground plane and "
+                f"{label}: the vehicle frame is set by each recording's ground plane and "
                 f"direction of travel, so a {' and '.join(tilted)} change can be the chassis "
                 "attitude (tyre pressure, load, suspension or balancing), not the sensor mount; "
                 "before re-mounting, compare a sensor-to-sensor pair of the same sensor "
@@ -878,7 +892,7 @@ def build_calibration_drift(
         ),
         thresholds=options.thresholds(),
         options=estimates[0][1].options,
-        next_steps=next_steps(pairs),
+        next_steps=next_steps(pairs, {ref.name: ref.path for ref in refs}),
         provenance=CheckProvenance(
             generator="calibrex drift",
             generator_version=__version__,

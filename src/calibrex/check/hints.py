@@ -9,6 +9,7 @@ artifact carries (``unchecked_axes[].excitation``) and the hint only renders.
 from __future__ import annotations
 
 import importlib.util
+from collections import Counter
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any, get_args
@@ -322,14 +323,18 @@ def verdict_steps(artifact: CalibrationCheckArtifact) -> list[str]:
     bag = artifact.bag.path
     tf = _tf_flags(artifact)
     steps: list[str] = []
+    ran = Counter(pair.pair for pair in artifact.pairs if pair.status != "skipped")
     for pair in artifact.pairs:
         if pair.status not in ("fail", "warn"):
             continue
+        label: str = pair.pair
+        if ran[pair.pair] > 1 and pair.sensors:  # two LiDARs: say which, as the table does
+            label = f"{pair.pair} ({' / '.join(pair.sensors)})"
         axes = [axis.name for axis in pair.axes if axis.status == pair.status]
         where = f" on {', '.join(axes)}" if axes else ""
         how_far = "twice its tolerance" if pair.status == "fail" else "its tolerance"
         steps.append(
-            f"{pair.pair} {pair.status}s{where}: this recording disagrees with the deployed "
+            f"{label} {pair.status}s{where}: this recording disagrees with the deployed "
             f"calibration beyond {how_far}. Before changing it, check another recording of "
             f"the same rig (calibrex check OTHER_BAG{tf} --pairs {pair.pair}): a real "
             "error disagrees there too"
