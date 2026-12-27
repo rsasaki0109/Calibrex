@@ -112,8 +112,9 @@ def rotation_axis_advice(
     the same time is not expected to help. TUM-VI's corridor4 leaves pitch unchecked at 34
     and 27 deg/s about x and z, about what room1 has (42 and 26) with every axis judged. A
     recording shorter than ``RECOMMENDED_DURATION_S`` (``CAMERA_RECOMMENDED_DURATION_S`` for a
-    camera) is the exception: the same motion for longer narrows every axis (the LiU GoPro sequences are 30 to 45 s). Beyond that a longer one
-    promises little: on GrandTour, 240 s instead of 120 s took the std of six such
+    camera) is the exception: the same motion for longer narrows every axis (the LiU GoPro
+    sequences are 30 to 45 s). Beyond that a longer one promises little: on GrandTour, 240 s
+    instead of 120 s took the std of six such
     ``imu-lidar`` axes to 0.79 times (rms), widened two of them and settled none.
     """
 
