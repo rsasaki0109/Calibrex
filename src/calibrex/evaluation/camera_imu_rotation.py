@@ -77,6 +77,9 @@ CAMERA_LIMITATIONS: tuple[str, ...] = (
 # turn by under 0.2 deg, the smallest moving one by 2.5 deg.
 CAMERA_OBSERVABLE_ROTATION_STD_DEG: float = 0.3
 CAMERA_MIN_WINDOW_ROTATION_DEG: float = 1.0
+# Half a window. With whole windows the std jumped from recording to recording and was too
+# small where it came out low: error over std 1.4 to 1.8 on TUM-VI pieces of 30 to 120 s.
+CAMERA_JACKKNIFE_BLOCK_S: float = 5.0
 
 
 def default_camera_evaluation_options() -> ImuLidarRunOptions:
@@ -84,6 +87,8 @@ def default_camera_evaluation_options() -> ImuLidarRunOptions:
 
     return ImuLidarRunOptions(
         min_window_rotation_deg=CAMERA_MIN_WINDOW_ROTATION_DEG,
+        jackknife_block_s=CAMERA_JACKKNIFE_BLOCK_S,
+        jackknife_pooled_rotation=True,
         solver=RotationOptions(observable_rotation_std_deg=CAMERA_OBSERVABLE_ROTATION_STD_DEG),
     )
 
@@ -284,6 +289,8 @@ def _camera_imu_artifact(
                 }
                 for name, track in zip(sequence_ids, tracks, strict=True)
             ],
+            "jackknife_block_s": opts.evaluation.jackknife_block_s,
+            "jackknife_pooled_rotation": opts.evaluation.jackknife_pooled_rotation,
             "min_window_rotation_deg": opts.evaluation.min_window_rotation_deg,
             "static_windows_excluded": evaluation.static_windows_excluded,
             "static_windows_excluded_reason": (

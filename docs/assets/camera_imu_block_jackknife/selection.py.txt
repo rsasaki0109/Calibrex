@@ -1,0 +1,34 @@
+import sys,json,numpy as np
+from pathlib import Path
+from multiprocessing import Pool
+from scipy.spatial.transform import Rotation
+from calibrex.evaluation import camera_imu_rotation as C, imu_lidar_rotation as I
+from calibrex.evaluation.visual_rotation import CameraRotationTrack
+from calibrex.solvers.imu_lidar_rotation_solver import *
+D=Path(sys.argv[1]); SECOND={"corridor2","corridor3","corridor4","corridor5","room6"}; o=C.default_camera_evaluation_options()
+def one(a):
+    f,L,k=a; z=dict(np.load(f)); rec,cam=f.stem.split("_"); K=z["ref"][:3,:3]; ref=Rotation.from_rotvec([np.radians(.34) if rec in SECOND else 0,0,0]).as_matrix()@K
+    t=z["times"]; s=t[0]+k*L; m=(t>=s)&(t<s+L); i=(z["it"]>=s)&(z["it"]<=s+L); g=GyroSeries(z["it"][i],z["ig"][i])
+    w=[x for x in CameraRotationTrack(t[m],z["rot"][m],z["seg"][m]).windows()]; w=[x for x in w if I.window_rotation_deg(x)>=1]
+    iv=rate_intervals(w,g,o.solver); p=np.arange(len(w)); tr=p[p%3!=1]; T=iv.subset(np.isin(iv.window_ids,tr)); sv=ImuLidarRotationSolver(); r=sv.solve(g,T,o.solver)
+    if r.rotation is None: return None
+    out=dict(rec=rec,cam=cam,L=L,k=k,train=len(tr),err=np.degrees(Rotation.from_matrix(r.rotation@ref.T).as_rotvec()).tolist(),ana=[float(np.degrees(d.std)) for d in r.dofs[:3]],jk={})
+    for b,G in((10,8),(5,8),(2.5,8),(5,16)):
+        # blocks: b seconds within each train window
+        w0={q:w[q].times_s[0] for q in tr}; lab=np.array([a_*100+min(int((s_-w0[a_])/b),int(10/b)-1) for a_,s_ in zip(T.window_ids,T.start_s)]) if b<10 else T.window_ids
+        U=np.unique(lab); n=min(G,len(U)); 
+        if n<3: continue
+        S=[]
+        for M in np.array_split(U,n):
+            q=sv.solve(g,T.subset(~np.isin(lab,M)),o.solver)
+            if q.rotation is None: break
+            S.append(np.degrees(Rotation.from_matrix(q.rotation@r.rotation.T).as_rotvec()).tolist())
+        if len(S)==n: out["jk"][f"{b}/{G}"]=S
+    return out
+if __name__=="__main__":
+    J=[]
+    for f in sorted(D.glob("*.npz")):
+        t=np.load(f)["times"]; n=t[-1]-t[0]
+        for L in(30,40,50,60,120): J+=[(f,L,k) for k in range(int((n+.2)//L))]
+    with Pool(4) as p: R=[r for r in p.map(one,J,chunksize=2) if r]
+    json.dump(R,open(sys.argv[2],"w")); print(len(J),len(R))
