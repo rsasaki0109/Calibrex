@@ -12,6 +12,8 @@
   The HTML report shows this note, and the one on the acceleration unit, under the axes instead of folded.
 - The HTML report of `check` shows the notes that only the text output had: the acceleration unit, an
   external camera with its clock offset, and scans treated as rigid.
+- The HTML reports of `check` and `estimate` fit a phone: each table row becomes a block whose cells name
+  their column, instead of a table to scroll sideways. On a wider screen nothing changes.
 - The Snail-Radar page compares the reported std of `imu-lidar` with the scatter between recordings: too
   small on an e-bike (yaw about 3 times), right on an SUV.
 - The drift page counts how often `drift` calls a change on a mounting assumed not to have moved: 1 of 325

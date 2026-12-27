@@ -17,6 +17,7 @@ import hashlib
 import math
 import os
 import re
+from collections.abc import Sequence
 from html import escape
 from pathlib import Path
 
@@ -72,7 +73,7 @@ body { margin: 0; background: var(--bg); color: var(--fg);
 main { max-width: 1120px; margin: 0 auto; padding: 24px 16px 64px; }
 h1 { font-size: 1.6rem; margin: 0 0 4px; }
 h2 { font-size: 1.15rem; margin: 32px 0 8px; padding-top: 8px; border-top: 1px solid var(--line); }
-p, li { max-width: 80ch; }
+p, li { max-width: 80ch; overflow-wrap: anywhere; }
 .sub { color: var(--muted); margin: 0 0 16px; overflow-wrap: anywhere; }
 code { background: var(--panel); padding: 1px 5px; border-radius: 4px;
   font: 0.88em ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
@@ -117,6 +118,17 @@ ul.tree li { margin: 2px 0; }
 dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 8px 0; }
 dt { color: var(--muted); } dd { margin: 0; overflow-wrap: anywhere; }
 details { margin: 8px 0; } summary { cursor: pointer; }
+/* a phone: each row becomes a block and each cell names its column */
+@media (max-width: 640px) {
+  table { min-width: 0; }
+  table, tbody, tr, td { display: block; }
+  thead { display: none; }
+  tr { border-bottom: 1px solid var(--line); padding: 8px 0; }
+  td { border-bottom: 0; padding: 3px 0; overflow-wrap: anywhere; }
+  td:empty { display: none; }
+  td[data-label]:not(:first-child)::before { content: attr(data-label); display: block;
+    color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em; }
+}
 """
 
 
@@ -125,6 +137,23 @@ def _redact(text: str, enabled: bool) -> str:
         return text
     return _ABSOLUTE_PATH.sub(
         lambda match: ".../" + match.group(0).replace("\\", "/").rsplit("/", 1)[-1], text
+    )
+
+
+def _html_table(headers: Sequence[str], rows: Sequence[Sequence[str]]) -> str:
+    """A table of ready HTML cells; on a narrow screen every cell carries its header."""
+
+    head = "".join(f"<th>{escape(name)}</th>" for name in headers)
+    labels = [f' data-label="{escape(name)}"' if name else "" for name in headers]
+    body = "".join(
+        "<tr>"
+        + "".join(f"<td{label}>{cell}</td>" for label, cell in zip(labels, row, strict=True))
+        + "</tr>"
+        for row in rows
+    )
+    return (
+        f'<div class="tablewrap"><table><thead><tr>{head}</tr></thead>'
+        f"<tbody>{body}</tbody></table></div>"
     )
 
 
@@ -237,20 +266,19 @@ def _pair_rows(
             for note in shown_notes(pair, artifact)
         )
         rows.append(
-            "<tr>"
-            f'<td><b>{escape(pair.pair)}</b><div class="note">{escape(" / ".join(pair.sensors))}'
-            f"</div></td><td>{verdict}</td>"
-            f"<td>{axes}{unchecked}{reason}{cautions}</td>"
-            f"<td>{detect or '-'}</td>"
-            f"<td>{_evidence_cell(pair, artifact_dir, html_dir)}</td></tr>"
+            [
+                f'<b>{escape(pair.pair)}</b><div class="note">'
+                f"{escape(' / '.join(pair.sensors))}</div>",
+                verdict,
+                f"{axes}{unchecked}{reason}{cautions}",
+                detect or "-",
+                _evidence_cell(pair, artifact_dir, html_dir),
+            ]
         )
     if not rows:
         return ""
-    return (
-        '<div class="tablewrap"><table><thead><tr><th>pair</th><th>verdict</th>'
-        "<th>|candidate error| / tolerance</th><th>detectable error</th><th>evidence</th>"
-        "</tr></thead><tbody>" + "".join(rows) + "</tbody></table></div>"
-    )
+    headers = ("pair", "verdict", "|candidate error| / tolerance", "detectable error", "evidence")
+    return _html_table(headers, rows)
 
 
 _OVERLAY_LABELS = {
@@ -322,20 +350,18 @@ def _overlay_section(artifact: CalibrationCheckArtifact, artifact_dir: Path | No
 
 def _skipped_rows(artifact: CalibrationCheckArtifact, redact: bool) -> str:
     rows = [
-        f"<tr><td><b>{escape(pair.pair)}</b></td><td>{escape(pair.reason_code or '')}</td>"
-        f"<td>{escape(_redact(pair.reason or '', redact))}</td></tr>"
+        [
+            f"<b>{escape(pair.pair)}</b>",
+            escape(pair.reason_code or ""),
+            escape(_redact(pair.reason or "", redact)),
+        ]
         for pair in artifact.pairs
         if pair.status == "skipped"
     ]
-    return (
-        '<div class="tablewrap"><table><thead><tr><th>pair</th><th>reason</th><th>detail</th>'
-        "</tr></thead><tbody>" + "".join(rows) + "</tbody></table></div>"
-        if rows
-        else ""
-    )
+    return _html_table(("pair", "reason", "detail"), rows) if rows else ""
 
 
-def _closure_block(loop: CheckClosure) -> str:
+def _closure_cells(loop: CheckClosure) -> list[str]:
     label = " + ".join(
         escape(m.pair) + ("" if m.direction == "forward" else " (inverse)") for m in loop.members
     )
@@ -345,11 +371,12 @@ def _closure_block(loop: CheckClosure) -> str:
         for item in loop.unchecked_axes
     )
     notes = "".join(f'<div class="note">{escape(note)}</div>' for note in loop.notes)
-    return (
-        f'<tr><td>{escape(loop.kind)}<div class="note">{escape(ARROW.join(loop.frames))}'
-        f"</div></td><td>{label}</td><td>{_badge(loop.verdict)}</td>"
-        f"<td>{axes}{unchecked}{notes}</td></tr>"
-    )
+    return [
+        f'{escape(loop.kind)}<div class="note">{escape(ARROW.join(loop.frames))}</div>',
+        label,
+        _badge(loop.verdict),
+        f"{axes}{unchecked}{notes}",
+    ]
 
 
 def _closure_section(artifact: CalibrationCheckArtifact) -> str:
@@ -364,10 +391,10 @@ def _closure_section(artifact: CalibrationCheckArtifact) -> str:
     ]
     if report.loops:
         body.append(
-            '<div class="tablewrap"><table><thead><tr><th>loop</th><th>members</th>'
-            "<th>verdict</th><th>closure error / tolerance (signed)</th></tr></thead><tbody>"
-            + "".join(_closure_block(loop) for loop in report.loops)
-            + "</tbody></table></div>"
+            _html_table(
+                ("loop", "members", "verdict", "closure error / tolerance (signed)"),
+                [_closure_cells(loop) for loop in report.loops],
+            )
         )
     else:
         body.append(
@@ -426,9 +453,14 @@ def _attribution_section(artifact: CalibrationCheckArtifact) -> str:
             else ""
         )
         rows.append(
-            f"<tr><td>{escape(', '.join(group.frames))}</td><td>{_badge(group.status)}</td>"
-            f"<td>{escape(best.frame) if best is not None else ''}</td><td>{turn}</td>"
-            f"<td>{shift}</td><td>{escape(group.summary)}</td></tr>"
+            [
+                escape(", ".join(group.frames)),
+                _badge(group.status),
+                escape(best.frame) if best is not None else "",
+                turn,
+                shift,
+                escape(group.summary),
+            ]
         )
     return "".join(
         [
@@ -443,10 +475,17 @@ def _attribution_section(artifact: CalibrationCheckArtifact) -> str:
                 else ""
             )
             + ", the verdicts' resolution. Informational: no verdict changes.</p>",
-            '<div class="tablewrap"><table><thead><tr><th>frames</th><th>status</th>'
-            "<th>best single frame</th><th>its turn (deg)</th><th>its shift (m)</th>"
-            "<th>summary</th></tr></thead>"
-            "<tbody>" + "".join(rows) + "</tbody></table></div>",
+            _html_table(
+                (
+                    "frames",
+                    "status",
+                    "best single frame",
+                    "its turn (deg)",
+                    "its shift (m)",
+                    "summary",
+                ),
+                rows,
+            ),
             "<details><summary>assumptions</summary><ul>"
             + "".join(f"<li>{escape(item)}</li>" for item in report.assumptions)
             + "</ul></details>",
@@ -580,14 +619,16 @@ def render_check_html(
         )
         or "<li>none</li>"
     )
-    topics = "".join(
-        f"<tr><td><code>{escape(t.topic)}</code></td><td>{escape(t.role or '-')}"
-        f"{'/' + escape(t.odometry_kind) if t.odometry_kind else ''}</td>"
-        f"<td>{escape(t.header_frame_id or '-')}</td>"
-        f"<td>{escape(t.mapped_frame or '-')}"
-        f"{' (' + escape(t.frame_source) + ')' if t.frame_source else ''}</td></tr>"
+    topics = [
+        [
+            f"<code>{escape(t.topic)}</code>",
+            escape(t.role or "-") + (f"/{escape(t.odometry_kind)}" if t.odometry_kind else ""),
+            escape(t.header_frame_id or "-"),
+            escape(t.mapped_frame or "-")
+            + (f" ({escape(t.frame_source)})" if t.frame_source else ""),
+        ]
         for t in artifact.topics
-    )
+    ]
     parts = [
         "<!doctype html>",
         '<html lang="en"><head><meta charset="utf-8">',
@@ -621,10 +662,8 @@ def render_check_html(
         "<h2>Candidate sources</h2>",
         f"<ul>{sources}</ul>",
         "<details><summary>Topics and frame mapping</summary>"
-        '<div class="tablewrap"><table><thead><tr><th>topic</th><th>role</th>'
-        "<th>header frame</th><th>tree frame</th></tr></thead><tbody>"
-        + topics
-        + "</tbody></table></div></details>",
+        + _html_table(("topic", "role", "header frame", "tree frame"), topics)
+        + "</details>",
         "<h2>Provenance</h2>",
         "<dl>"
         f"<dt>generator</dt><dd>{escape(provenance.generator)} "
