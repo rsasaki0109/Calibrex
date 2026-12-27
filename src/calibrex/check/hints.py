@@ -271,32 +271,41 @@ def tf_direction_step(artifact: CalibrationCheckArtifact) -> str | None:
 
 
 def lidar_pair_step(artifact: CalibrationCheckArtifact) -> str | None:
-    """Advises ``lidar-lidar`` when ``imu-lidar`` alone cannot tell a reversed tf from an error.
+    """Advises ``lidar-lidar`` when ``imu-lidar`` alone leaves the tf untested.
 
-    The direction of a tf is only tested on a pair with roll, pitch and yaw all judged, which
-    ``imu-lidar`` seldom reaches. Silent unless ``--pairs`` left out a pair of LiDARs that the
-    calibration connects.
+    Either it judged no axis at all, or it warned or failed without judging roll, pitch and yaw,
+    which the direction of a tf needs. Silent unless ``--pairs`` left out a pair of LiDARs that
+    the calibration connects.
     """
 
+    ran = [pair for pair in artifact.pairs if pair.status != "skipped"]
+    imu_lidar = [pair for pair in ran if pair.pair == "imu-lidar"]
     unclear = any(
-        pair.pair == "imu-lidar"
-        and pair.status in ("warn", "fail")
+        pair.status in ("warn", "fail")
         and len({"roll", "pitch", "yaw"} & {axis.name for axis in pair.axes}) < 3
-        for pair in artifact.pairs
+        for pair in imu_lidar
     )
+    nothing_judged = bool(imu_lidar) and all(pair.status == "inconclusive" for pair in imu_lidar)
     lidars = [pair for pair in artifact.pairs if pair.pair == "lidar-lidar"]
     left_out = any(pair.reason_code == "not_selected" and len(pair.frames) == 2 for pair in lidars)
-    if artifact.plan_only or not unclear or not left_out:
+    if artifact.plan_only or not (unclear or nothing_judged) or not left_out:
         return None
     if any(pair.status != "skipped" for pair in lidars) or tf_direction_step(artifact):
         return None
-    ran = dict.fromkeys(pair.pair for pair in artifact.pairs if pair.status != "skipped")
+    command = (
+        f"(calibrex check {artifact.bag.path}{_tf_flags(artifact)} "
+        f"--pairs {','.join([*dict.fromkeys(pair.pair for pair in ran), 'lidar-lidar'])})"
+    )
+    if nothing_judged:
+        return (
+            "imu-lidar: no axis could be judged. The bag has more than one LiDAR; checking them "
+            "against each other needs no IMU and may still judge the tf between them, though not "
+            f"the IMU's {command}"
+        )
     return (
         "imu-lidar: not every rotation axis is judged, so this run cannot tell a wrong mounting "
         "from a tf written in the other direction. The bag has more than one LiDAR; checking "
-        "them against each other may tell "
-        f"(calibrex check {artifact.bag.path}{_tf_flags(artifact)} "
-        f"--pairs {','.join([*ran, 'lidar-lidar'])})"
+        f"them against each other may tell {command}"
     )
 
 

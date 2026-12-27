@@ -125,7 +125,9 @@ judged rotation axes gets no such hint, even when the direction is wrong. That i
 `next steps` give the command that also runs `lidar-lidar`, which may tell. On 120 s of the five
 GrandTour missions below (post hoc), `imu-lidar` alone warned on four with the wrong direction, and all
 four got this step; with the right direction none did. The command was run on one of them, and named
-the direction.
+the direction. The step also appears when `imu-lidar` judged no axis at all, as on the fifth mission:
+the LiDARs need no IMU to be checked against each other. There `lidar-lidar` judged all six axes, but
+the IMU's own mounting stays untested.
 
 Measured post hoc, with criteria written before the first run. The first rule also accepted pairs
 with fewer judged rotation axes, and gave a wrong hint on 43 of the 3,367 stored check results that
