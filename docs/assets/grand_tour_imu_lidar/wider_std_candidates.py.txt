@@ -1,0 +1,23 @@
+import json,glob,yaml,math,numpy as np
+from scipy.stats import t as Tt
+from scipy.spatial.transform import Rotation as Ro
+def cand(an,jk,rep,fb,last,gr):
+    an,jk,rep=map(lambda v:np.array(v,float),(an,jk,rep)); g=1/(1-min(fb or 0,.9)); q=Tt.ppf(.5+.6827/2,gr-1) if gr>2 else 1; l=np.array(last if last else [0,0,0])
+    J=np.maximum(an,jk*q); return dict(now=rep,F=rep*g,T=np.maximum(rep,J),FT=np.maximum(rep,J)*g,FL=np.hypot(rep*g,l))
+for L in(60,120):
+    R=[]
+    for f in sorted(glob.glob(f"out/*_{L}.json")):
+        d=json.load(open(f)); R+= [dict(r,m=d["mission"]) for r in d["rows"]]
+    bad=[r for r in R if "failed" in r]; R=[r for r in R if "failed" not in r]; Q=Ro.from_quat([r["quat"] for r in R])
+    C=[cand(r["an"],r["jk"],r["rep"],r["fb"],r["last"],r["groups"]) for r in R]; w=1/np.array([c["now"] for c in C])**2
+    mean=Ro.from_quat(Q.as_quat()).mean()
+    for _ in range(5): e=np.degrees((Q*mean.inv()).as_rotvec()); mean=Ro.from_rotvec(np.radians((e*w).sum(0)/w.sum(0)))*mean
+    e=np.degrees((Q*mean.inv()).as_rotvec()); print("==",L,"s pieces",len(R),"failed",len(bad),"mean rpy",mean.as_euler("xyz",degrees=True).round(3),"spread",e.std(0,ddof=1).round(3),"fb",np.round([min(r["fb"] for r in R),max(r["fb"] for r in R)],2),"5 passes",sum(r["passes"]==5 for r in R))
+    for k in C[0]:
+        s=np.array([c[k] for c in C]); z=e/s; now=np.array([c["now"] for c in C])<=.1; lost=now&(s>.1)&(abs(e)<=.25)
+        print(f"{k:4} rms z {np.sqrt((z**2).mean(0)).round(2)} median|z|/.674 {(np.median(abs(z),0)/.6745).round(2)} max {abs(z).max(0).round(1)} judged {(s<=.1).sum(0)} needless lost {lost.sum(0)} of {(now&(abs(e)<=.25)).sum(0)}  judged&>.5: {((s<=.1)&(abs(e)>.5)).sum(0)}")
+    for r,x in zip(R,e): print("   ",r["m"][5:10],r["k"],x.round(2),np.round(r["rep"],2),"fb",round(r["fb"],2),"n",r["passes"]) if L==120 else None
+print("RTK")
+for n in("rtk_slam_construction_seq1","rtk_slam_construction_seq2","rtk_slam_seq2","rtk_slam_stadtgarten_seq1"):
+    d=yaml.safe_load(open(f"/home/user/Calibrex/docs/assets/mid360_imu_lidar_rotation_{n}.yaml")); x=d["dofs"][:3]; c=cand([a["std_analytic"] for a in x],[a["std_jackknife"] for a in x],[a["std_reported"] for a in x],d["deskew_feedback_ratio"],None,d["jackknife_fits"])
+    print(n,{k:v.round(3).tolist() for k,v in c.items()})
