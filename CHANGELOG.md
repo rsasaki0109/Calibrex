@@ -18,6 +18,9 @@
   characters. It also has the notes that only the text output or the JSON had, and fits a phone.
 - The next steps of `drift` and `check` say which sensors they mean when a pair type ran more than once (two
   LiDARs). Those of `drift` give one command per deviating recording, with its path instead of its name.
+- `--redact-paths` for `check`, `estimate`, `drift` and `render`: the HTML report keeps only the last part of
+  every file path, so it can be given to someone else. The names of the bag and the files stay; links to
+  files are left out.
 - The Snail-Radar page compares the reported std of `imu-lidar` with the scatter between recordings: too
   small on an e-bike (yaw about 3 times), right on an SUV.
 - The drift page counts how often `drift` calls a change on a mounting assumed not to have moved: 1 of 325

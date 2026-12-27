@@ -12,7 +12,6 @@ are still plain selectable text.
 from __future__ import annotations
 
 import math
-import os
 from html import escape
 from pathlib import Path
 
@@ -24,7 +23,8 @@ from calibrex.core.bag_estimate import (
     EstimatePairRecord,
 )
 from calibrex.visualization.check_report import _CSS as _CHECK_CSS
-from calibrex.visualization.check_report import _html_table, _number, _redact
+from calibrex.visualization.check_report import _html_table, _link, _number
+from calibrex.visualization.redaction import PathRedactor, argument_paths
 
 _AXIS_ORDER = ("roll", "pitch", "yaw", "x", "y", "z")
 _STATUS_TEXT = {
@@ -140,7 +140,7 @@ def _sigma_svg(axis: EstimateAxis, *, off: bool) -> str:
     return "".join(parts)
 
 
-def _axis_rows(pair: EstimatePairRecord, redact: bool) -> str:
+def _axis_rows(pair: EstimatePairRecord, redact: PathRedactor) -> str:
     rows = []
     axes: dict[str, EstimateAxis] = {axis.name: axis for axis in pair.axes}
     for name in _AXIS_ORDER:
@@ -170,7 +170,7 @@ def _axis_rows(pair: EstimatePairRecord, redact: bool) -> str:
                 bits.append(f"1&sigma; {sigma} {axis.unit}")
             text = " ".join(bits)
         reason = (
-            f'<span class="note">{escape(_redact(axis.reason, redact))}</span>'
+            f'<span class="note">{escape(redact(axis.reason))}</span>'
             if axis.reason and axis.status != "not_estimated"
             else ""
         )
@@ -184,13 +184,16 @@ def _axis_rows(pair: EstimatePairRecord, redact: bool) -> str:
     return '<div class="axes">' + "".join(rows) + "</div>"
 
 
-def _evidence(pair: EstimatePairRecord, artifact_dir: Path | None, html_dir: Path | None) -> str:
+def _evidence(
+    pair: EstimatePairRecord,
+    artifact_dir: Path | None,
+    html_dir: Path | None,
+    redact: PathRedactor,
+) -> str:
     items = []
     for ref in pair.evidence:
         label = escape(ref.path.rsplit("/", 1)[-1])
-        if artifact_dir is not None and html_dir is not None:
-            target = Path(os.path.relpath((artifact_dir / ref.path).resolve(), html_dir.resolve()))
-            label = f'<a href="{escape(target.as_posix())}">{label}</a>'
+        label = _link(label, ref.path, artifact_dir, html_dir, redact)
         cached = " (cache)" if ref.from_cache else ""
         items.append(
             f"<li>{label}{cached} <code>sha256 {ref.sha256[:12]}</code> "
@@ -205,13 +208,13 @@ def _pair_block(
     pair: EstimatePairRecord,
     artifact_dir: Path | None,
     html_dir: Path | None,
-    redact: bool,
+    redact: PathRedactor,
 ) -> str:
     title = f"<b>{escape(pair.pair)}</b> " + _badge(pair.status, _PAIR_CLASS[pair.status])
     where = " / ".join(pair.sensors or pair.frames)
     if pair.status == "skipped":
         reason = (f" <code>{escape(pair.reason_code)}</code>" if pair.reason_code else "") + (
-            f" {escape(_redact(pair.reason or '', redact))}"
+            f" {escape(redact(pair.reason or ''))}"
         )
         return (
             f'<div class="pair skip"><h3>{title}</h3><div class="note">{escape(where)}'
@@ -219,7 +222,7 @@ def _pair_block(
         )
     parts = [f'<div class="pair"><h3>{title}</h3><div class="note">{escape(where)}</div>']
     if pair.reason:
-        parts.append(f'<p class="note">{escape(_redact(pair.reason, redact))}</p>')
+        parts.append(f'<p class="note">{escape(redact(pair.reason))}</p>')
     if pair.transform is not None:
         parts.append(
             f'<div class="note">T_{escape(pair.transform.parent_frame)}_'
@@ -228,7 +231,7 @@ def _pair_block(
         )
     parts.append(_axis_rows(pair, redact))
     shown = [n for n in pair.notes if n.startswith(SHOWN_NOTES)]
-    parts.extend(f'<p class="caution">{escape(_redact(n, redact))}</p>' for n in shown)
+    parts.extend(f'<p class="caution">{escape(redact(n))}</p>' for n in shown)
     facts = []
     if pair.estimator:
         facts.append(f"estimator <code>{escape(pair.estimator)}</code>")
@@ -259,24 +262,21 @@ def _pair_block(
     if pair.estimator_policy_reasons:
         parts.append(
             '<ul class="note">'
-            + "".join(
-                f"<li>{escape(_redact(item, redact))}</li>"
-                for item in pair.estimator_policy_reasons
-            )
+            + "".join(f"<li>{escape(redact(item))}</li>" for item in pair.estimator_policy_reasons)
             + "</ul>"
         )
     other_notes = [n for n in pair.notes if n not in shown]
     if other_notes:
         parts.append(
             "<details><summary>notes</summary><ul>"
-            + "".join(f"<li>{escape(_redact(n, redact))}</li>" for n in other_notes)
+            + "".join(f"<li>{escape(redact(n))}</li>" for n in other_notes)
             + "</ul></details>"
         )
     if pair.evidence:
         parts.append(
             '<details><summary>evidence</summary><p class="note">Estimator artifacts; their '
             "reference fields compare against the placeholder or prior and are not "
-            "meaningful.</p>" + _evidence(pair, artifact_dir, html_dir) + "</details>"
+            "meaningful.</p>" + _evidence(pair, artifact_dir, html_dir, redact) + "</details>"
         )
     parts.append("</div>")
     return "".join(parts)
@@ -320,12 +320,12 @@ def _frame_tree(artifact: BagEstimateArtifact) -> str:
     return '<ul class="tree">' + "".join(render(r, None, frozenset()) for r in roots) + "</ul>"
 
 
-def _omitted(artifact: BagEstimateArtifact, redact: bool) -> str:
+def _omitted(artifact: BagEstimateArtifact, redact: PathRedactor) -> str:
     rows = [
         [
             f"<code>{escape(o.frame)}</code>",
             escape(o.pair or "-"),
-            escape(_redact(o.reason, redact)),
+            escape(redact(o.reason)),
         ]
         for o in artifact.frames.omitted
     ]
@@ -335,16 +335,16 @@ def _omitted(artifact: BagEstimateArtifact, redact: bool) -> str:
 
 
 def _exports(
-    artifact: BagEstimateArtifact, artifact_dir: Path | None, html_dir: Path | None
+    artifact: BagEstimateArtifact,
+    artifact_dir: Path | None,
+    html_dir: Path | None,
+    redact: PathRedactor,
 ) -> str:
     if not artifact.exports:
         return '<p class="note">Nothing was exported (see the omitted frames and next steps).</p>'
     rows = []
     for item in artifact.exports:
-        label = escape(item.path)
-        if artifact_dir is not None and html_dir is not None:
-            target = Path(os.path.relpath((artifact_dir / item.path).resolve(), html_dir.resolve()))
-            label = f'<a href="{escape(target.as_posix())}">{label}</a>'
+        label = _link(escape(redact(item.path)), item.path, artifact_dir, html_dir, redact)
         rows.append(
             [
                 label,
@@ -428,19 +428,30 @@ def render_estimate_html(
     """Render a bag estimate artifact as one self-contained HTML page.
 
     ``artifact_dir`` (where the exported and evidence paths are relative to) and
-    ``html_dir`` make the file names links. With ``redact_paths`` absolute paths
+    ``html_dir`` make the file names links. With ``redact_paths`` paths
     are shortened to their final component.
     """
 
     provenance = artifact.provenance
-    bag_path = _redact(artifact.bag.path, redact_paths)
-    command = " ".join(_redact(item, redact_paths) for item in provenance.command)
-    directory = _redact(str(artifact_dir), redact_paths) if artifact_dir is not None else "DIR"
+    redact = PathRedactor(
+        enabled=redact_paths,
+        paths=[
+            artifact.bag.path,
+            *(source.path or "" for source in artifact.prior_sources),
+            artifact.evidence_dir or "",
+            str(artifact_dir or ""),
+            *argument_paths(provenance.command),
+        ],
+        keep=[name for t in artifact.topics for name in (t.topic, t.header_frame_id or "")],
+    )
+    bag_path = redact(artifact.bag.path)
+    command = " ".join(redact(item) for item in provenance.command)
+    directory = redact(str(artifact_dir)) if artifact_dir is not None else "DIR"
     ran = [p for p in artifact.pairs if p.status != "skipped"]
     skipped = [p for p in artifact.pairs if p.status == "skipped"]
     sources = (
         "".join(
-            f"<li><code>{escape(s.kind)}</code> {escape(_redact(s.path or '-', redact_paths))}"
+            f"<li><code>{escape(s.kind)}</code> {escape(redact(s.path or '-'))}"
             f" ({s.frame_count} frames)"
             + (f" <code>sha256 {s.sha256[:12]}</code>" if s.sha256 else "")
             + "</li>"
@@ -456,9 +467,7 @@ def render_estimate_html(
     )
     if artifact.next_steps:
         steps = (
-            "<ul>"
-            + "".join(f"<li>{escape(_redact(s, redact_paths))}</li>" for s in artifact.next_steps)
-            + "</ul>"
+            "<ul>" + "".join(f"<li>{escape(redact(s))}</li>" for s in artifact.next_steps) + "</ul>"
         )
     else:
         steps = '<p class="note">None.</p>'
@@ -480,21 +489,21 @@ def render_estimate_html(
         _summary(artifact),
         "<h2>Pairs</h2>",
         legend,
-        "".join(_pair_block(p, artifact_dir, html_dir, redact_paths) for p in ran)
+        "".join(_pair_block(p, artifact_dir, html_dir, redact) for p in ran)
         or '<p class="note">No pair ran.</p>',
     ]
     if skipped:
         parts.append(
             f"<details><summary>{len(skipped)} skipped pair(s)</summary>"
-            + "".join(_pair_block(p, artifact_dir, html_dir, redact_paths) for p in skipped)
+            + "".join(_pair_block(p, artifact_dir, html_dir, redact) for p in skipped)
             + "</details>"
         )
     parts += [
         "<h2>Exported frame tree</h2>",
         _frame_tree(artifact),
-        _omitted(artifact, redact_paths),
+        _omitted(artifact, redact),
         "<h2>Exported files</h2>",
-        _exports(artifact, artifact_dir, html_dir),
+        _exports(artifact, artifact_dir, html_dir, redact),
         _commands(artifact, directory),
         "<h2>Next steps</h2>",
         steps,
@@ -515,14 +524,12 @@ def render_estimate_html(
         f"<dt>bag digest</dt><dd><code>{provenance.input_sha256}</code><br>"
         f'<span class="note">scope: {escape(provenance.input_digest_scope)}</span></dd>'
         + (
-            f"<dt>evidence dir</dt><dd><code>{escape(artifact.evidence_dir)}</code></dd>"
+            f"<dt>evidence dir</dt><dd><code>{escape(redact(artifact.evidence_dir))}</code></dd>"
             if artifact.evidence_dir
             else ""
         )
         + "</dl>",
-        "<ul>"
-        + "".join(f"<li>{escape(_redact(n, redact_paths))}</li>" for n in provenance.notes)
-        + "</ul>",
+        "<ul>" + "".join(f"<li>{escape(redact(n))}</li>" for n in provenance.notes) + "</ul>",
         f"</main><script>{_SCRIPT}</script></body></html>",
     ]
     return "\n".join(parts) + "\n"

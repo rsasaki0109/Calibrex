@@ -78,6 +78,9 @@ use. It can be a URDF, a Kalibr `camchain-imucam.yaml`, a FAST-LIO or FAST-LIVO 
 calibrex check my_bag/ --max-duration-s 120 --tf rig.urdf --html check.html
 ```
 
+To give the report to someone else, add `--redact-paths`: every file path keeps only its last part.
+It works for `calibrex estimate` and `calibrex drift` too.
+
 !!! note "The first run is slow, the next ones are not"
     LiDAR and camera pairs register every scan or track every frame: 8.5 min for 40 s of Hesai
     LiDAR + IMU and 28 min for 180 s of Livox MID360 with the lever arm, on a shared CPU

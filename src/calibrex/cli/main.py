@@ -703,6 +703,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     render.add_argument("--output-dir", type=Path)
     render.add_argument("--html", type=Path, help="HTML report path or filename")
+    _add_redact_paths(render)
     render.add_argument("--output", type=Path, help="evidence-card SVG path or filename")
     render.add_argument("--json", action="store_true")
     render.set_defaults(func=_cmd_render)
@@ -3654,6 +3655,7 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         help="also write a self-contained HTML report (evidence links are relative to it)",
     )
+    _add_redact_paths(check)
     check.add_argument("--json", action="store_true", help="emit machine-readable JSON")
     check.add_argument(
         "--quiet",
@@ -3744,6 +3746,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "(file links are relative to it); calibrex render DIR/bag_estimate.json --format html "
         "renders it again later",
     )
+    _add_redact_paths(estimate)
     estimate.add_argument("--json", action="store_true", help="emit machine-readable JSON")
     estimate.add_argument(
         "--quiet",
@@ -3813,6 +3816,7 @@ def _build_parser() -> argparse.ArgumentParser:
     drift.add_argument(
         "--html", type=Path, metavar="FILE", help="write a self-contained HTML report"
     )
+    _add_redact_paths(drift)
     drift.add_argument(
         "--sigma-k",
         type=float,
@@ -4818,7 +4822,9 @@ def _render_check_artifact(args: argparse.Namespace) -> int | None:
     target = args.html or args.result.with_suffix(".html")
     if not target.is_absolute() and target.parent == Path("."):
         target = (args.output_dir or args.result.parent) / target.name
-    write_check_html(artifact, target, artifact_dir=args.result.parent)
+    write_check_html(
+        artifact, target, artifact_dir=args.result.parent, redact_paths=args.redact_paths
+    )
     _emit(
         {
             "status": "ok",
@@ -4854,7 +4860,9 @@ def _render_estimate_artifact(args: argparse.Namespace) -> int | None:
     target = args.html or args.result.with_suffix(".html")
     if not target.is_absolute() and target.parent == Path("."):
         target = (args.output_dir or args.result.parent) / target.name
-    write_estimate_html(artifact, target, artifact_dir=args.result.parent)
+    write_estimate_html(
+        artifact, target, artifact_dir=args.result.parent, redact_paths=args.redact_paths
+    )
     _emit(
         {
             "status": "ok",
@@ -4879,6 +4887,8 @@ def _cmd_render(args: argparse.Namespace) -> int:
         rendered = _render_estimate_artifact(args)
     if rendered is not None:
         return rendered
+    if args.redact_paths:
+        _die("--redact-paths is for the reports of calibrex check and calibrex estimate")
     if args.format == "evidence-card":
         if args.html is not None:
             _die("--html cannot be used with --format evidence-card")
@@ -5241,6 +5251,8 @@ def _cmd_estimate(args: argparse.Namespace) -> int:
     from calibrex.check.runner import CheckRunOptions, parse_frame_map
     from calibrex.core.io import write_mapping
 
+    if args.redact_paths and args.html is None:
+        _die("--redact-paths needs --html FILE: it is about that report")
     pairs = None
     if args.pairs is not None:
         pairs = tuple(item.strip() for item in args.pairs.split(",") if item.strip())
@@ -5302,7 +5314,9 @@ def _cmd_estimate(args: argparse.Namespace) -> int:
     if args.html:
         from calibrex.visualization.estimate_report import write_estimate_html
 
-        write_estimate_html(artifact, args.html, artifact_dir=output_dir)
+        write_estimate_html(
+            artifact, args.html, artifact_dir=output_dir, redact_paths=args.redact_paths
+        )
     if args.json:
         print(json.dumps(payload, indent=2, sort_keys=True))
     else:
@@ -5329,6 +5343,8 @@ def _cmd_drift(args: argparse.Namespace) -> int:
     from calibrex.check.runner import CheckRunOptions, parse_frame_map
     from calibrex.core.io import write_mapping
 
+    if args.redact_paths and args.html is None:
+        _die("--redact-paths needs --html FILE: it is about that report")
     if len(args.bags) < 2:
         raise CalibrexError("calibrex drift needs at least two bags of the same rig")
     pairs = None
@@ -5398,7 +5414,7 @@ def _cmd_drift(args: argparse.Namespace) -> int:
     if args.html:
         from calibrex.visualization.drift_report import write_drift_html
 
-        write_drift_html(artifact, args.html)
+        write_drift_html(artifact, args.html, redact_paths=args.redact_paths)
     if args.json:
         print(json.dumps(payload, indent=2, sort_keys=True))
     else:
@@ -5427,6 +5443,8 @@ def _cmd_check(args: argparse.Namespace) -> int:
     from calibrex.core.calibration_check import CHECK_PAIR_NAMES
     from calibrex.core.io import write_mapping
 
+    if args.redact_paths and args.html is None:
+        _die("--redact-paths needs --html FILE: it is about that report")
     run_options = None
     if not args.plan:
         pairs = None
@@ -5524,7 +5542,10 @@ def _cmd_check(args: argparse.Namespace) -> int:
         from calibrex.visualization.check_report import write_check_html
 
         write_check_html(
-            artifact, args.html, artifact_dir=args.output.parent if args.output else Path.cwd()
+            artifact,
+            args.html,
+            artifact_dir=args.output.parent if args.output else Path.cwd(),
+            redact_paths=args.redact_paths,
         )
     if args.json:
         print(json.dumps(payload, indent=2, sort_keys=True))
@@ -11382,6 +11403,16 @@ def _format_value(value: object) -> str:
     if isinstance(value, list | tuple):
         return "[" + ", ".join(_format_value(item) for item in value) + "]"
     return str(value)
+
+
+def _add_redact_paths(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--redact-paths",
+        action="store_true",
+        help="shorten the file paths in the HTML report to their last part, for a report you "
+        "give to someone else; the names of the bag and the files stay, links to files are "
+        "left out",
+    )
 
 
 def _die(message: str) -> NoReturn:
