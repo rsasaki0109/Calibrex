@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +19,7 @@ from calibrex.check.estimate import (
     ARTIFACT_FILENAME,
     FAST_LIO_FILENAME,
     FRAMES_FILENAME,
+    STD_NOTE,
     build_bag_estimate,
     format_estimate_text,
 )
@@ -445,6 +447,42 @@ def test_pair_that_solved_but_constrained_nothing_keeps_its_axis_stds(
     assert {a.status for a in rotation} == {"unobservable"}
     assert all(a.std == pytest.approx(0.05) and a.value is None for a in rotation)
     assert artifact.frames.entries == []
+
+
+@pytest.mark.parametrize(
+    ("translation", "rotation_observed", "deskew", "noted"),
+    [
+        (False, False, "gyro", True),  # failed: no judgeable axis
+        (True, False, "gyro", True),  # partial: the translation is observed
+        (True, True, "gyro", False),  # every axis observed, as on handheld RTK-SLAM
+        (True, False, "none", False),  # rigid scans were not measured
+    ],
+)
+def test_unobserved_imu_lidar_rotation_warns_about_the_std_of_a_walking_robot(
+    tmp_path: Path,
+    bag: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    translation: bool,
+    rotation_observed: bool,
+    deskew: str,
+    noted: bool,
+) -> None:
+    def adapter(ctx: PairContext) -> EstimatorRun:
+        run = _run(
+            invert_transform(ctx.candidate),
+            translation=translation,
+            rotation_observed=rotation_observed,
+        )
+        return replace(run, deskew=deskew)  # type: ignore[arg-type]
+
+    _install(monkeypatch, {"imu-lidar": adapter})
+    artifact = _estimate(bag, tmp_path / "est")
+    pairs = [p for p in artifact.pairs if p.pair == "imu-lidar" and p.status != "skipped"]
+    assert pairs
+    for pair in pairs:
+        assert sum(note.startswith(STD_NOTE) for note in pair.notes) == int(noted)
+    text = format_estimate_text(artifact, tmp_path / "est")
+    assert text.count("yaw scattered about twice its std") == len(pairs) * int(noted)
 
 
 def test_vehicle_pair_keeps_the_prior_roll_and_is_marked_not_measured() -> None:

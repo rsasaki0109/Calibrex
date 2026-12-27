@@ -188,7 +188,8 @@ and 0.6-1.3 for roll and pitch at both lengths, and at most a tenth of the good 
 
 "Good" means within 0.25° of the mean. None of the four brings yaw under 1.3 at either length, and at
 60 s all four lose too many good axes, so the reported std stays as it is. **Read a yaw std from a walking robot
-as about half of the real one.**
+as about half of the real one.** `calibrex estimate` says so when `imu-lidar` leaves a rotation axis
+unobserved.
 
 The limit of 0.1° does most of the work meanwhile. Of the 25 axes judged in these pieces, none is more than
 0.30° from the mean, while the axes left unjudged are up to 6° away. Only two of the 25 are yaw, so this

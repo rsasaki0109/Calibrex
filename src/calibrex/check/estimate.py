@@ -290,6 +290,31 @@ def outcome_status(outcome: EstimatorRun) -> Literal["estimated", "partial", "fa
     return "estimated" if len(observed) == len(outcome.estimates) else "partial"
 
 
+STD_NOTE = "if the robot walks, "
+"""Start of the note on the reported std (:func:`_walking_std_note`)."""
+
+
+def _walking_std_note(
+    pair: str, outcome: EstimatorRun, attempted: Sequence[EstimateAxis]
+) -> str | None:
+    """Say that a gyro-deskewed ``imu-lidar`` std can be too small, or ``None``.
+
+    On five recordings of a walking robot (GrandTour, 22 pieces of 60 s and 9 of 120 s) yaw
+    scattered 2.3 and 1.9 times its reported std, pitch 1.5 and 1.4 times. Ways to widen the
+    std were tried and not adopted. On four long handheld recordings (RTK-SLAM) the std fits, and
+    every axis is observed; so the note is given only when a rotation axis is not.
+    """
+
+    if pair != "imu-lidar" or outcome.deskew == "none":
+        return None
+    if not any(axis.name in ROTATION_AXES and axis.status == "unobservable" for axis in attempted):
+        return None
+    return (
+        f"{STD_NOTE}the std of roll, pitch and yaw can be too small: on GrandTour's walking "
+        "robot yaw scattered about twice its std and pitch about 1.5 times"
+    )
+
+
 def _pair_record(
     record: CheckPairRecord, outcome: EstimatorRun | None, *, informed: bool
 ) -> tuple[EstimatePairRecord, Relation | None]:
@@ -353,10 +378,15 @@ def _pair_record(
         else "placeholder_identity"
     )
     usable = status in {"estimated", "partial"}
+    std_note = (
+        _walking_std_note(record.pair, outcome, attempted)
+        if usable or reason_code == "no_judgeable_axes"
+        else None
+    )
     pair = EstimatePairRecord.model_validate(
         {
             **base,
-            "notes": [*record.notes, *outcome.notes],
+            "notes": [*record.notes, *outcome.notes, *([std_note] if std_note else [])],
             "status": status,
             "reason_code": reason_code,
             "reason": reason,
@@ -1403,6 +1433,7 @@ def format_estimate_text(artifact: BagEstimateArtifact, output_dir: Path) -> str
         lines.append(label)
         if pair.status in {"skipped", "failed"}:
             lines.append(f"  {pair.reason_code}: {pair.reason}")
+            lines.extend(f"  {note}" for note in pair.notes if note.startswith(STD_NOTE))
             continue
         rows = [
             [
@@ -1426,7 +1457,7 @@ def format_estimate_text(artifact: BagEstimateArtifact, output_dir: Path) -> str
                 f"  time offset {pair.time_offset.estimate_s * 1e3:+.2f}{std} ms "
                 f"({pair.time_offset.status})"
             )
-        lines.extend(f"  {note}" for note in pair.notes if note.startswith(UNIT_NOTE))
+        lines.extend(f"  {note}" for note in pair.notes if note.startswith((UNIT_NOTE, STD_NOTE)))
         if pair.deskew == "none":
             lines.append(
                 "  scans treated as rigid (no per-point time): the time offset includes "
