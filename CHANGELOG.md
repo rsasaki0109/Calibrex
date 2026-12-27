@@ -28,8 +28,9 @@
   pairs of recordings, the yaw of an e-bike. Nothing changes in the rule.
 - `drift` says in the next steps when an `imu-lidar` rotation change is only just beyond the tolerance and
   may be scatter, on a rig that walks or rides a bike. Verdicts and exit codes are unchanged.
-- The camera-IMU page compares the reported std with the scatter between recordings: it fits on most axes,
-  but is about 2.5 times too small for roll on TUM-VI. The `drift` step above covers `camera-imu` too.
+- The camera-IMU page compares the reported std with the scatter between recordings: it fits or is undecided.
+  Roll on TUM-VI looked 2.5 times too small, but the cameras had really moved by about 0.3 deg between the
+  dataset's two days; a second method shows the same. The `drift` step above covers `camera-imu` too.
 
 ## 0.7.5 - 2026-12-26
 

@@ -1,0 +1,274 @@
+{
+ "schema": "calibrex.camera_imu_std_spread_by_day/v0",
+ "post_hoc": true,
+ "source": "docs/assets/camera_imu_std_spread/results.json; TUM-VI (Schubert et al., IROS 2018; CC BY 4.0), https://cdn2.vision.in.tum.de/tumvi/",
+ "criteria": "criteria.md",
+ "recorded": {
+  "magistrale3": "2018-03-08T10:20Z",
+  "magistrale5": "2018-03-08T12:13Z",
+  "slides1": "2018-03-08T14:44Z",
+  "slides2": "2018-03-08T14:52Z",
+  "slides3": "2018-03-08T15:00Z",
+  "calib-cam1": "2018-03-08T16:15Z",
+  "calib-cam2": "2018-03-08T16:18Z",
+  "calib-cam3": "2018-03-08T16:20Z",
+  "calib-cam4": "2018-03-08T16:22Z",
+  "calib-cam5": "2018-03-08T16:28Z",
+  "calib-cam6": "2018-03-08T16:29Z",
+  "calib-imu1": "2018-03-08T16:52Z",
+  "calib-imu2": "2018-03-08T16:53Z",
+  "calib-imu3": "2018-03-08T16:57Z",
+  "calib-imu4": "2018-03-08T16:58Z",
+  "room1": "2018-03-08T17:32Z",
+  "room2": "2018-03-08T17:39Z",
+  "room3": "2018-03-08T17:42Z",
+  "room4": "2018-03-08T17:45Z",
+  "room5": "2018-03-08T17:51Z",
+  "corridor1": "2018-03-08T17:58Z",
+  "calib-cam7": "2018-03-09T14:41Z",
+  "calib-cam8": "2018-03-09T14:42Z",
+  "corridor2": "2018-03-09T17:24Z",
+  "corridor3": "2018-03-09T17:34Z",
+  "room6": "2018-03-09T18:44Z",
+  "corridor4": "2018-03-09T18:46Z",
+  "corridor5": "2018-03-09T19:01Z"
+ },
+ "by_axis": [
+  {
+   "axis": "roll",
+   "ratio_within_day": 1.02,
+   "dof": 28,
+   "cam0": {
+    "mean_deg": {
+     "2018-03-08": -0.009,
+     "2018-03-09": 0.312
+    },
+    "judged": {
+     "2018-03-08": 11,
+     "2018-03-09": 5
+    },
+    "step_deg": 0.321,
+    "step_std_deg": 0.032,
+    "drift_within_day": {
+     "2018-03-08": "stable",
+     "2018-03-09": "stable"
+    }
+   },
+   "cam1": {
+    "mean_deg": {
+     "2018-03-08": 0.082,
+     "2018-03-09": 0.325
+    },
+    "judged": {
+     "2018-03-08": 11,
+     "2018-03-09": 5
+    },
+    "step_deg": 0.243,
+    "step_std_deg": 0.032,
+    "drift_within_day": {
+     "2018-03-08": "stable",
+     "2018-03-09": "stable"
+    }
+   }
+  },
+  {
+   "axis": "pitch",
+   "ratio_within_day": 0.97,
+   "dof": 26,
+   "cam0": {
+    "mean_deg": {
+     "2018-03-08": 0.095,
+     "2018-03-09": 0.026
+    },
+    "judged": {
+     "2018-03-08": 11,
+     "2018-03-09": 5
+    },
+    "step_deg": -0.069,
+    "step_std_deg": 0.055,
+    "drift_within_day": {
+     "2018-03-08": "stable",
+     "2018-03-09": "stable"
+    }
+   },
+   "cam1": {
+    "mean_deg": {
+     "2018-03-08": -0.134,
+     "2018-03-09": -0.166
+    },
+    "judged": {
+     "2018-03-08": 11,
+     "2018-03-09": 3
+    },
+    "step_deg": -0.032,
+    "step_std_deg": 0.075,
+    "drift_within_day": {
+     "2018-03-08": "stable",
+     "2018-03-09": "stable"
+    }
+   }
+  },
+  {
+   "axis": "yaw",
+   "ratio_within_day": 1.18,
+   "dof": 28,
+   "cam0": {
+    "mean_deg": {
+     "2018-03-08": 0.053,
+     "2018-03-09": 0.017
+    },
+    "judged": {
+     "2018-03-08": 11,
+     "2018-03-09": 5
+    },
+    "step_deg": -0.036,
+    "step_std_deg": 0.035,
+    "drift_within_day": {
+     "2018-03-08": "stable",
+     "2018-03-09": "stable"
+    }
+   },
+   "cam1": {
+    "mean_deg": {
+     "2018-03-08": 0.02,
+     "2018-03-09": 0.006
+    },
+    "judged": {
+     "2018-03-08": 11,
+     "2018-03-09": 5
+    },
+    "step_deg": -0.014,
+    "step_std_deg": 0.037,
+    "drift_within_day": {
+     "2018-03-08": "stable",
+     "2018-03-09": "stable"
+    }
+   }
+  }
+ ],
+ "roll_split": {
+  "step_deg": 0.305,
+  "splits_at_least_as_large": 1,
+  "splits": 4368
+ },
+ "roll_correlation_of_cameras_within_day": 0.55,
+ "motion_capture": {
+  "rooms": [
+   {
+    "recording": "room1",
+    "day": "2018-03-08",
+    "gyro_to_mocap_deg_in_cam0_axes": [
+     -0.072,
+     0.009,
+     -0.032
+    ],
+    "std_deg": [
+     0.028,
+     0.021,
+     0.014
+    ],
+    "marker_to_imu_against_room1_deg": 0.0,
+    "marker_to_imu_residual_deg": 0.0
+   },
+   {
+    "recording": "room2",
+    "day": "2018-03-08",
+    "gyro_to_mocap_deg_in_cam0_axes": [
+     -0.135,
+     0.021,
+     0.037
+    ],
+    "std_deg": [
+     0.165,
+     0.075,
+     0.03
+    ],
+    "marker_to_imu_against_room1_deg": 0.0,
+    "marker_to_imu_residual_deg": 0.0
+   },
+   {
+    "recording": "room3",
+    "day": "2018-03-08",
+    "gyro_to_mocap_deg_in_cam0_axes": [
+     -0.095,
+     0.127,
+     0.001
+    ],
+    "std_deg": [
+     0.075,
+     0.017,
+     0.036
+    ],
+    "marker_to_imu_against_room1_deg": 0.0,
+    "marker_to_imu_residual_deg": 0.0
+   },
+   {
+    "recording": "room4",
+    "day": "2018-03-08",
+    "gyro_to_mocap_deg_in_cam0_axes": [
+     -0.086,
+     0.059,
+     -0.035
+    ],
+    "std_deg": [
+     0.068,
+     0.026,
+     0.01
+    ],
+    "marker_to_imu_against_room1_deg": 0.0,
+    "marker_to_imu_residual_deg": 0.0
+   },
+   {
+    "recording": "room5",
+    "day": "2018-03-08",
+    "gyro_to_mocap_deg_in_cam0_axes": [
+     -0.03,
+     0.077,
+     -0.014
+    ],
+    "std_deg": [
+     0.01,
+     0.036,
+     0.015
+    ],
+    "marker_to_imu_against_room1_deg": 0.0,
+    "marker_to_imu_residual_deg": 0.0
+   },
+   {
+    "recording": "room6",
+    "day": "2018-03-09",
+    "gyro_to_mocap_deg_in_cam0_axes": [
+     -0.01,
+     0.032,
+     -0.096
+    ],
+    "std_deg": [
+     0.046,
+     0.056,
+     0.024
+    ],
+    "marker_to_imu_against_room1_deg": 0.0,
+    "marker_to_imu_residual_deg": 0.0
+   }
+  ],
+  "room6_minus_room1_to_5_deg_in_cam0_axes": [
+   0.074,
+   -0.027,
+   -0.087
+  ],
+  "scatter_room1_to_5_deg": [
+   0.038,
+   0.047,
+   0.029
+  ],
+  "camera_imu_roll_room6_minus_room1_to_5_deg": 0.346
+ },
+ "provenance": {
+  "git_base_commit": "b3bd6fa8a14466122e1e28aa571dacf8e563f7b5",
+  "calibrex_version": "0.7.5",
+  "criteria": "criteria.md",
+  "script_sha256": {
+   "by_day.py.txt": "b0e42c73813c97c41c53a979f3cd3e8f507e656c4b6b452b6b4b3c9f38661464"
+  }
+ }
+}

@@ -1,0 +1,37 @@
+"""Finds the AprilGrid corners and reads the gyro of TUM-VI calibration bags (calibrated/512_16). WORK=... python grid.py calib-cam1 ..."""
+import os,sys,struct,mmap,json,numpy as np,cv2
+from concurrent.futures import ProcessPoolExecutor
+D=os.environ["WORK"]+"/"  # b/ holds the bags, d/ gets the detections
+def hdr(b,p,n):
+    o={};e=p+n
+    while p<e: l,=struct.unpack_from("<I",b,p); k,v=bytes(b[p+4:p+4+l]).split(b"=",1); o[k.decode()]=v; p+=4+l
+    return o
+def recs(b,p,end):
+    while p<end:
+        n,=struct.unpack_from("<I",b,p); h=hdr(b,p+4,n); m,=struct.unpack_from("<I",b,p+4+n); yield h,p+8+n,m; p+=8+n+m
+def msgs(path):
+    with open(path,"rb") as f:
+        b=mmap.mmap(f.fileno(),0,access=mmap.ACCESS_READ); con={}
+        for h,o,m in recs(b,13,len(b)):
+            if h["op"]!=b"\x05": continue
+            assert h["compression"]==b"none"
+            for q,p,n in recs(b,o,o+m):
+                if q["op"]==b"\x07": con[q["conn"]]=q["topic"].decode()
+                elif q["op"]==b"\x02": yield con[q["conn"]],b,p,n
+def go(s):
+    cv2.setNumThreads(1); I=[]; O={"cam0":[],"cam1":[]}
+    P=cv2.aruco.DetectorParameters(); P.cornerRefinementMethod=cv2.aruco.CORNER_REFINE_NONE; P.adaptiveThreshWinSizeMax=53; P.markerBorderBits=2; det=cv2.aruco.ArucoDetector(cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_APRILTAG_36h11),P); last={"cam0":0,"cam1":0}; info=None
+    for t,b,p,n in msgs(D+f"b/{s}.bag"):
+        _,sec,ns,l=struct.unpack_from("<IIII",b,p); st=sec*10**9+ns; o=p+16+l
+        if t=="/imu0": I.append((st,*struct.unpack_from("<3d",b,o+32+72))); continue
+        c=t.split("/")[1]
+        if c not in O or st-last[c]<0.19e9: continue
+        last[c]=st; H,W,k=struct.unpack_from("<III",b,o); e=bytes(b[o+12:o+12+k]).decode(); o+=12+k; _,step,m=struct.unpack_from("<BII",b,o); o+=9; a=np.frombuffer(b[o:o+m],np.uint8 if e in("mono8","8UC1") else np.uint16)[:H*W].reshape(H,W); info=(e,H,W)
+        g=a if a.dtype==np.uint8 else np.clip(a/max(np.percentile(a,99.5),1)*255,0,255).astype(np.uint8)
+        C,ids,_=det.detectMarkers(g)
+        if ids is None: O[c].append((st,[],[])); continue
+        F=np.concatenate([x.reshape(4,1,2) for x in C]).astype(np.float32); side=min(np.linalg.norm(x.reshape(4,2)-np.roll(x.reshape(4,2),1,0),axis=1).min() for x in C); w=int(np.clip(side*.15,2,5)); F=cv2.cornerSubPix(g,F,(w,w),(-1,-1),(3,30,.01)); O[c].append((st,ids.ravel().tolist(),F.reshape(-1,8).tolist()))
+    json.dump(dict(imu=I,det=O),open(D+f"d/{s}_grid.json","w")); return s,info,len(I),{c:(len(v),round(float(np.mean([len(x[1]) for x in v])),1)) for c,v in O.items()}
+if __name__=="__main__":
+    with ProcessPoolExecutor(4) as ex:
+        for r in ex.map(go,sys.argv[1:]): print(*r,flush=True)

@@ -645,7 +645,8 @@ largest judged error).
     was judged failed (26 of 26), at 1.56–2.18 deg.
 - **The estimate reads roll 0.27–0.44 deg below Kalibr's** on every corridor case on both
   cameras. This is within the 0.5 deg tolerance, and room6 read the same (0.33, 0.39).
-  No accuracy is claimed.
+  No accuracy is claimed. Later found: [the cameras had moved](#post-hoc-the-tum-vi-cameras-moved-between-the-two-days)
+  by about that much since Kalibr's recordings.
 
 What this means for a user:
 
@@ -724,8 +725,8 @@ The five sequences are spent.
 ## Post hoc: does the reported std fit the scatter
 
 The stored estimates of TUM-VI (16 recordings) and Hilti 2022 (16, counting three parts of exp23) are compared
-between recordings, for the two forward cameras. Both rigs are carried by hand, and their mountings are
-assumed not to have changed. The ratio is the scatter about the weighted mean divided by the reported std.
+between recordings, for the two forward cameras. Both rigs are carried by hand, and their mountings were
+assumed not to have changed. **For TUM-VI that was wrong**, see the [next section](#post-hoc-the-tum-vi-cameras-moved-between-the-two-days). The ratio is the scatter about the weighted mean divided by the reported std.
 Written down before the run: up to 1.3 fits, 1.5 or more is too small. Judged axes, cam0 / cam1:
 
 | Dataset | roll | pitch | yaw |
@@ -733,17 +734,15 @@ Written down before the run: up to 1.3 fits, 1.5 or more is too small. Judged ax
 | TUM-VI | **2.73 / 2.24** | 1.12 / 0.76 | 1.31 / 0.99 |
 | Hilti 2022 | 0.82 / 1.17 | 1.09 / 0.82 | 1.58 / 1.25 (pooled 1.42, undecided) |
 
-- **On TUM-VI the std of roll is about 2.5 times too small.** Roll scatters by 0.18 deg (cam0) and 0.15 deg
-  (cam1) against a std of 0.07-0.08 deg. No estimate is more than 0.31 deg from the mean.
-- **The two cameras err together there:** their roll errors correlate at 0.91, and their difference scatters by
-  only 0.07 deg, about the std of one. So the cause is not the noise of tracking one camera, but something
-  they share: the gyro, the motion, or a real move of the IMU against the cameras. The data do not tell which.
-  This comparison was added after the first result.
-- **The other axes fit or are undecided.** The std is not changed: one axis of one rig is no ground for it.
+- **On TUM-VI roll scatters about 2.5 times as much as its std:** by 0.18 deg (cam0) and 0.15 deg (cam1)
+  against 0.07-0.08 deg. The cause is a real move, not the std.
+- **The two cameras differ together there:** their roll errors correlate at 0.91, and their difference scatters
+  by only 0.07 deg, about the std of one. This comparison was added after the first result.
+- **The other axes fit or are undecided.** The std is not changed.
 
 `calibrex drift` with its own rule calls 2 of 1294 pairs of recordings a change (limit 1 %), but also 2 of the
 12 whole groups (limit 0): TUM-VI cam0 roll, 0.58 deg apart, and Hilti cam0 yaw, 0.61 deg. That limit is not
-met. The rule stays, and `drift` now says for `camera-imu` too that a rotation change of at most 1.5 tolerances
+met, although the TUM-VI one turned out to be right. The rule stays, and `drift` now says for `camera-imu` too that a rotation change of at most 1.5 tolerances
 [may be scatter](drift_real_data.md#false-drift-when-the-std-is-too-small); it does so on both.
 
 The five units of the v2 audit were missed in the first run and added afterwards; the findings stayed the same.
@@ -752,6 +751,49 @@ The estimates come from several versions, 0.4 to 0.6. No verdict of an audit cha
 Records: [`results.json`](../assets/camera_imu_std_spread/results.json),
 [criteria](../assets/camera_imu_std_spread/criteria.md) and
 [script](../assets/camera_imu_std_spread/spread.py.txt).
+
+## Post hoc: the TUM-VI cameras moved between the two days
+
+The image time stamps put the 16 recordings on two days. Roll differs by day on both cameras; pitch and yaw do
+not. Error against Kalibr in deg, weighted mean of the judged recordings:
+
+| Axis | 2018-03-08 (11), cam0 / cam1 | 2018-03-09 (5), cam0 / cam1 | Scatter / std within a day |
+| --- | ---: | ---: | ---: |
+| roll | -0.01 / 0.08 | **0.31 / 0.33** | 1.02 |
+| pitch | 0.10 / -0.13 | 0.03 / -0.17 | 0.97 |
+| yaw | 0.05 / 0.02 | 0.02 / 0.01 | 1.18 |
+
+- **With a mean per day the reported std fits on every axis.** Of the 4368 ways to pick 5 of the 16 recordings,
+  none splits roll as far as the days do.
+- **A second method sees the same move.** TUM-VI's calibration recordings show an AprilGrid. The board's pose in
+  single images, compared with the integrated gyro, uses nothing of the estimator's image tracking. It puts roll
+  at 0.03 deg in calib-cam1 to calib-cam5 (first day) and at 0.41 and 0.32 deg in calib-cam7 and calib-cam8
+  (second day): a step of 0.34 deg with a std of 0.04 deg. In calib-imu1 to calib-imu4 it agrees with Kalibr's
+  roll within 0.03 deg.
+- **The cameras moved, together, and not the IMU against its markers.** The gyro's rotation against the motion
+  capture's marker body changes by 0.07 deg about that axis from room1-room5 to room6 (scatter 0.04 deg), where
+  the cameras change by 0.35 deg. This rests on one room of the second day.
+- **When:** between 17:58 UTC on the first day and 14:41 UTC on the second. Kalibr's calibration is from the
+  first day, so on corridor2 to corridor5 and room6 it is about 0.3 deg off in roll, less than the 0.5 deg
+  tolerance of `check`.
+
+**Not everything fits.** The estimator itself, run on calib-imu1 to calib-imu4, pools to a roll of 0.30 deg with a
+std of 0.09, against the prediction written down before; only this made the second method necessary. The board
+method puts these four at 0.00 to 0.02 deg, so here the estimator is wrong and its std too small: on calib-imu2
+cam1 it reads 1.34 deg with a std of 0.28, and `check` warns on a correct calibration. They are 50 s long and
+look at a flat board. Whether the flat scene is the cause has not been tested.
+
+Left out: calib-cam7 and calib-cam8 for the estimator (4 images a second), calib-cam6 for the board method (the
+rig stood still and the board was moved) and its calib-cam8 cam1 (std of roll 0.14 deg, limit 0.1).
+No verdict of an audit changes.
+
+Records: [criteria](../assets/camera_imu_std_spread/by_day/criteria.md);
+[by day and motion capture](../assets/camera_imu_std_spread/by_day/results.json)
+([script](../assets/camera_imu_std_spread/by_day/by_day.py.txt));
+[board method](../assets/camera_imu_std_spread/by_day/board.json)
+([corners](../assets/camera_imu_std_spread/by_day/grid.py.txt),
+[fit](../assets/camera_imu_std_spread/by_day/gridfit.py.txt));
+[estimator on the calibration recordings](../assets/camera_imu_std_spread/by_day/estimator_on_calibration_recordings.json).
 
 ## Next steps
 

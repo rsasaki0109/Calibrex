@@ -1,0 +1,55 @@
+"""Camera rotation from board poses against the integrated gyro, after grid.py. WORK=... REPO=... python gridfit.py out.json calib-cam1 ..."""
+import os,sys,json,yaml,numpy as np,cv2
+from concurrent.futures import ProcessPoolExecutor
+from scipy.optimize import least_squares
+from scipy.spatial.transform import Rotation as Ro
+D=os.environ["WORK"]+"/"
+K=yaml.safe_load(open(os.environ["REPO"]+"/docs/assets/tumvi_camera_focal/camchain.yaml")); S_=.088; G=S_*1.3
+def board(i,rot):
+    x,y=(i%6)*G,(i//6)*G; c=np.array([[0,S_],[S_,S_],[S_,0],[0,0]]); return np.c_[np.roll(c,rot,0)+[x,y],np.zeros(4)]
+def poses(cam,det,rot):
+    c=K[cam]; f=c["intrinsics"]; A=np.array([[f[0],0,f[2]],[0,f[1],f[3]],[0,0,1.]]); d=np.array(c["distortion_coeffs"]); T,R,E=[],[],[]
+    for t,ids,F in det:
+        ok=[k for k,i in enumerate(ids) if i<36]
+        if len(ok)<8: continue
+        px=np.array([F[k] for k in ok],float).reshape(-1,1,2); r=np.linalg.norm(px[:,0]-f[2:],axis=1)<235; ob=np.concatenate([board(ids[k],rot) for k in ok]); 
+        if r.sum()<24: continue
+        n=cv2.fisheye.undistortPoints(px[r],A,d); n=n.reshape(-1,2); ok2=np.abs(n).max(1)<4
+        s,rv,tv=cv2.solvePnP(ob[r][ok2],n[ok2].reshape(-1,1,2),np.eye(3),None)
+        if not s: continue
+        # minimise in pixels, robustly
+        q=ob[r][ok2]; z=px[r][ok2][:,0]
+        fun=lambda p:(cv2.fisheye.projectPoints(q.reshape(-1,1,3),p[:3].reshape(3,1),p[3:].reshape(3,1),A,d)[0][:,0]-z).ravel()
+        if tv[2]<=0: continue
+        o=least_squares(fun,np.r_[rv.ravel(),tv.ravel()],loss="soft_l1",f_scale=.3); e=np.sqrt(np.median(o.fun**2)*2)
+        T.append(t);R.append(Ro.from_rotvec(o.x[:3]).as_matrix());E.append(e)
+    return np.array(T,dtype=np.int64),np.array(R),np.array(E)
+def go(a):
+    s,cam=a; j=json.load(open(D+f"d/{s}_grid.json")); det=j["det"][cam]; smp=[x for x in det if sum(i<36 for i in x[1])>=8][::10]
+    e=[np.median(poses(cam,smp,r)[2]) if len(smp) else 9 for r in range(4)]; rot=int(np.argmin(e)); T,R,E=poses(cam,det,rot); k=E<1.; T,R=T[k],R[k]
+    I=np.array([x[1:] for x in j["imu"]]); ti=np.array([x[0] for x in j["imu"]],dtype=np.int64); t0=ti[0]; t=(ti-t0)*1e-9; tc=(T-t0)*1e-9
+    w=(I[1:]+I[:-1])/2; h=np.diff(t); b0=np.zeros(3); Rr=np.array(K[cam]["T_cam_imu"])[:3,:3].T; Rr=Ro.from_matrix(Rr)
+    pi,pj=[],[]
+    for g in(.25,.5,1.):
+        q=np.searchsorted(tc,tc+g-.06); ok=q<len(tc); i=np.where(ok)[0]; q=q[ok]; ok=np.abs(tc[q]-tc[i]-g)<.13; pi.append(i[ok]); pj.append(q[ok])
+    pi,pj=np.concatenate(pi),np.concatenate(pj); ok=(tc[pi]>t[0]+.1)&(tc[pj]<t[-1]-.1); pi,pj=pi[ok],pj[ok]; pc=Ro.from_matrix(R[pi]@R[pj].transpose(0,2,1)).as_rotvec(); y=Rr.apply(pc)
+    for it in range(3):
+        st=Ro.from_rotvec((w-b0)*h[:,None]); Q=[np.eye(3)]
+        for m in st.as_matrix(): Q.append(Q[-1]@m)
+        Q=np.array(Q); U,_,V=np.linalg.svd(Q); Q=U@V; M=np.vstack([np.zeros((1,3,3)),np.cumsum((Q[1:]+Q[:-1])/2*h[:,None,None],0)]); om=np.vstack([w-b0,(w-b0)[-1:]])
+        def at(u):
+            k=np.clip(np.searchsorted(t,u)-1,0,len(t)-2); d=(u-t[k])[:,None]; return Q[k]@Ro.from_rotvec(om[k]*d).as_matrix(),M[k]+Q[k]*d[:,:,None]
+        def fun(p,m=slice(None)):
+            A,Ma=at(tc[pi[m]]+p[6]); B,Mb=at(tc[pj[m]]+p[6]); c=np.einsum("nij,j->ni",Mb-Ma,-p[3:6]); g=Ro.from_matrix(np.einsum("nji,njk->nik",A,Ro.from_rotvec(c).as_matrix()@B)).as_rotvec(); return ((Ro.from_rotvec(p[:3]).apply(y[m])-g)/np.radians(.1)).ravel()
+        fit=lambda m,p0:least_squares(fun,p0,args=(m,),loss="soft_l1",x_scale=[.01]*6+[.001]).x
+        p=fit(slice(None),np.zeros(7)); b0=b0+p[3:6]
+    b=np.minimum(((tc[pi]-tc[0])/(tc[-1]-tc[0])*10).astype(int),9); J=[]
+    for k in range(10):
+        m=np.where((b!=k))[0]
+        if len(m)<len(b): J.append(np.degrees(fit(m,p)[:3]))
+    J=np.array(J); n=len(J); sd=((n-1)/n*((J-J.mean(0))**2).sum(0))**.5
+    return dict(recording=s,camera=cam,images=len(tc),pairs=len(pi),reprojection_px=round(float(np.median(E)),3),corner_order=rot,residual_deg=round(float(np.median(np.linalg.norm(fun(p).reshape(-1,3),axis=1)))*.1,3),time_offset_ms=round(p[6]*1e3,2),error_deg=dict(zip(("roll","pitch","yaw"),np.degrees(p[:3]).round(3).tolist())),std_deg=dict(zip(("roll","pitch","yaw"),sd.round(3).tolist())))
+if __name__=="__main__":
+    with ProcessPoolExecutor(4) as ex: r=list(ex.map(go,[(s,c) for s in sys.argv[2:] for c in("cam0","cam1")]))
+    json.dump(r,open(sys.argv[1],"w"),indent=1)
+    for x in r: print(*x.values())

@@ -1,0 +1,555 @@
+{
+ "schema": "calibrex.camera_imu_board_rotation/v0",
+ "post_hoc": true,
+ "method": "AprilGrid pose per image against the integrated gyro; no Calibrex estimator",
+ "summary": {
+  "per_recording_roll_deg": {
+   "calib-imu1": -0.001,
+   "calib-imu2": -0.005,
+   "calib-imu3": -0.015,
+   "calib-imu4": 0.006,
+   "calib-cam7": 0.41,
+   "calib-cam8": 0.323,
+   "calib-cam1": 0.03,
+   "calib-cam2": 0.014,
+   "calib-cam3": 0.026,
+   "calib-cam4": 0.052,
+   "calib-cam5": 0.025
+  },
+  "left_out_roll_std_above_0_1": [
+   [
+    "calib-cam8",
+    "cam1"
+   ],
+   [
+    "calib-cam6",
+    "cam0"
+   ],
+   [
+    "calib-cam6",
+    "cam1"
+   ]
+  ],
+  "day1_calib_cam1_to_5": 0.029,
+  "day2_calib_cam7_8": 0.367,
+  "step_deg": 0.337,
+  "step_std_deg": 0.044,
+  "by_camera": {
+   "cam0": {
+    "day1": 0.005,
+    "day2": 0.359
+   },
+   "cam1": {
+    "day1": 0.053,
+    "day2": 0.427
+   }
+  }
+ },
+ "estimates": [
+  {
+   "recording": "calib-imu1",
+   "camera": "cam0",
+   "images": 254,
+   "pairs": 730,
+   "reprojection_px": 0.103,
+   "corner_order": 2,
+   "residual_deg": 0.152,
+   "time_offset_ms": 0.17,
+   "error_deg": {
+    "roll": -0.01,
+    "pitch": 0.005,
+    "yaw": -0.009
+   },
+   "std_deg": {
+    "roll": 0.018,
+    "pitch": 0.014,
+    "yaw": 0.015
+   }
+  },
+  {
+   "recording": "calib-imu1",
+   "camera": "cam1",
+   "images": 254,
+   "pairs": 731,
+   "reprojection_px": 0.1,
+   "corner_order": 2,
+   "residual_deg": 0.156,
+   "time_offset_ms": 0.17,
+   "error_deg": {
+    "roll": 0.008,
+    "pitch": 0.016,
+    "yaw": -0.006
+   },
+   "std_deg": {
+    "roll": 0.007,
+    "pitch": 0.038,
+    "yaw": 0.014
+   }
+  },
+  {
+   "recording": "calib-imu2",
+   "camera": "cam0",
+   "images": 256,
+   "pairs": 726,
+   "reprojection_px": 0.099,
+   "corner_order": 2,
+   "residual_deg": 0.131,
+   "time_offset_ms": 0.24,
+   "error_deg": {
+    "roll": -0.021,
+    "pitch": 0.035,
+    "yaw": -0.004
+   },
+   "std_deg": {
+    "roll": 0.009,
+    "pitch": 0.025,
+    "yaw": 0.008
+   }
+  },
+  {
+   "recording": "calib-imu2",
+   "camera": "cam1",
+   "images": 257,
+   "pairs": 737,
+   "reprojection_px": 0.101,
+   "corner_order": 2,
+   "residual_deg": 0.139,
+   "time_offset_ms": 0.21,
+   "error_deg": {
+    "roll": 0.011,
+    "pitch": 0.005,
+    "yaw": -0.015
+   },
+   "std_deg": {
+    "roll": 0.008,
+    "pitch": 0.035,
+    "yaw": 0.012
+   }
+  },
+  {
+   "recording": "calib-imu3",
+   "camera": "cam0",
+   "images": 183,
+   "pairs": 427,
+   "reprojection_px": 0.099,
+   "corner_order": 2,
+   "residual_deg": 0.191,
+   "time_offset_ms": 0.28,
+   "error_deg": {
+    "roll": -0.009,
+    "pitch": -0.114,
+    "yaw": -0.031
+   },
+   "std_deg": {
+    "roll": 0.007,
+    "pitch": 0.046,
+    "yaw": 0.043
+   }
+  },
+  {
+   "recording": "calib-imu3",
+   "camera": "cam1",
+   "images": 178,
+   "pairs": 419,
+   "reprojection_px": 0.094,
+   "corner_order": 2,
+   "residual_deg": 0.239,
+   "time_offset_ms": -0.02,
+   "error_deg": {
+    "roll": -0.022,
+    "pitch": -0.095,
+    "yaw": -0.083
+   },
+   "std_deg": {
+    "roll": 0.035,
+    "pitch": 0.099,
+    "yaw": 0.043
+   }
+  },
+  {
+   "recording": "calib-imu4",
+   "camera": "cam0",
+   "images": 177,
+   "pairs": 449,
+   "reprojection_px": 0.083,
+   "corner_order": 2,
+   "residual_deg": 0.188,
+   "time_offset_ms": 0.1,
+   "error_deg": {
+    "roll": -0.014,
+    "pitch": -0.076,
+    "yaw": -0.033
+   },
+   "std_deg": {
+    "roll": 0.012,
+    "pitch": 0.056,
+    "yaw": 0.017
+   }
+  },
+  {
+   "recording": "calib-imu4",
+   "camera": "cam1",
+   "images": 169,
+   "pairs": 417,
+   "reprojection_px": 0.083,
+   "corner_order": 2,
+   "residual_deg": 0.177,
+   "time_offset_ms": 0.05,
+   "error_deg": {
+    "roll": 0.027,
+    "pitch": -0.021,
+    "yaw": -0.011
+   },
+   "std_deg": {
+    "roll": 0.017,
+    "pitch": 0.053,
+    "yaw": 0.022
+   }
+  },
+  {
+   "recording": "calib-cam7",
+   "camera": "cam0",
+   "images": 123,
+   "pairs": 337,
+   "reprojection_px": 0.097,
+   "corner_order": 2,
+   "residual_deg": 0.12,
+   "time_offset_ms": 0.37,
+   "error_deg": {
+    "roll": 0.394,
+    "pitch": -0.002,
+    "yaw": 0.073
+   },
+   "std_deg": {
+    "roll": 0.023,
+    "pitch": 0.026,
+    "yaw": 0.028
+   }
+  },
+  {
+   "recording": "calib-cam7",
+   "camera": "cam1",
+   "images": 122,
+   "pairs": 329,
+   "reprojection_px": 0.108,
+   "corner_order": 2,
+   "residual_deg": 0.131,
+   "time_offset_ms": 0.51,
+   "error_deg": {
+    "roll": 0.427,
+    "pitch": -0.029,
+    "yaw": 0.003
+   },
+   "std_deg": {
+    "roll": 0.015,
+    "pitch": 0.033,
+    "yaw": 0.027
+   }
+  },
+  {
+   "recording": "calib-cam8",
+   "camera": "cam0",
+   "images": 109,
+   "pairs": 280,
+   "reprojection_px": 0.085,
+   "corner_order": 2,
+   "residual_deg": 0.138,
+   "time_offset_ms": 0.02,
+   "error_deg": {
+    "roll": 0.323,
+    "pitch": 0.068,
+    "yaw": -0.014
+   },
+   "std_deg": {
+    "roll": 0.029,
+    "pitch": 0.039,
+    "yaw": 0.014
+   }
+  },
+  {
+   "recording": "calib-cam8",
+   "camera": "cam1",
+   "images": 100,
+   "pairs": 244,
+   "reprojection_px": 0.091,
+   "corner_order": 2,
+   "residual_deg": 0.17,
+   "time_offset_ms": 0.68,
+   "error_deg": {
+    "roll": 0.327,
+    "pitch": 0.086,
+    "yaw": -0.041
+   },
+   "std_deg": {
+    "roll": 0.139,
+    "pitch": 0.071,
+    "yaw": 0.042
+   }
+  },
+  {
+   "recording": "calib-cam1",
+   "camera": "cam0",
+   "images": 260,
+   "pairs": 653,
+   "reprojection_px": 0.11,
+   "corner_order": 2,
+   "residual_deg": 0.205,
+   "time_offset_ms": -0.0,
+   "error_deg": {
+    "roll": -0.007,
+    "pitch": 0.024,
+    "yaw": -0.016
+   },
+   "std_deg": {
+    "roll": 0.031,
+    "pitch": 0.051,
+    "yaw": 0.022
+   }
+  },
+  {
+   "recording": "calib-cam1",
+   "camera": "cam1",
+   "images": 260,
+   "pairs": 677,
+   "reprojection_px": 0.108,
+   "corner_order": 2,
+   "residual_deg": 0.248,
+   "time_offset_ms": -0.08,
+   "error_deg": {
+    "roll": 0.067,
+    "pitch": -0.059,
+    "yaw": 0.034
+   },
+   "std_deg": {
+    "roll": 0.033,
+    "pitch": 0.076,
+    "yaw": 0.032
+   }
+  },
+  {
+   "recording": "calib-cam2",
+   "camera": "cam0",
+   "images": 214,
+   "pairs": 564,
+   "reprojection_px": 0.097,
+   "corner_order": 2,
+   "residual_deg": 0.162,
+   "time_offset_ms": 0.59,
+   "error_deg": {
+    "roll": -0.014,
+    "pitch": -0.006,
+    "yaw": 0.0
+   },
+   "std_deg": {
+    "roll": 0.012,
+    "pitch": 0.035,
+    "yaw": 0.026
+   }
+  },
+  {
+   "recording": "calib-cam2",
+   "camera": "cam1",
+   "images": 210,
+   "pairs": 552,
+   "reprojection_px": 0.107,
+   "corner_order": 2,
+   "residual_deg": 0.152,
+   "time_offset_ms": 0.21,
+   "error_deg": {
+    "roll": 0.042,
+    "pitch": -0.025,
+    "yaw": -0.008
+   },
+   "std_deg": {
+    "roll": 0.033,
+    "pitch": 0.03,
+    "yaw": 0.039
+   }
+  },
+  {
+   "recording": "calib-cam3",
+   "camera": "cam0",
+   "images": 268,
+   "pairs": 719,
+   "reprojection_px": 0.091,
+   "corner_order": 2,
+   "residual_deg": 0.125,
+   "time_offset_ms": 0.11,
+   "error_deg": {
+    "roll": 0.011,
+    "pitch": 0.024,
+    "yaw": 0.007
+   },
+   "std_deg": {
+    "roll": 0.022,
+    "pitch": 0.014,
+    "yaw": 0.011
+   }
+  },
+  {
+   "recording": "calib-cam3",
+   "camera": "cam1",
+   "images": 274,
+   "pairs": 726,
+   "reprojection_px": 0.094,
+   "corner_order": 2,
+   "residual_deg": 0.147,
+   "time_offset_ms": 0.1,
+   "error_deg": {
+    "roll": 0.041,
+    "pitch": -0.011,
+    "yaw": -0.022
+   },
+   "std_deg": {
+    "roll": 0.021,
+    "pitch": 0.032,
+    "yaw": 0.015
+   }
+  },
+  {
+   "recording": "calib-cam4",
+   "camera": "cam0",
+   "images": 198,
+   "pairs": 517,
+   "reprojection_px": 0.086,
+   "corner_order": 2,
+   "residual_deg": 0.084,
+   "time_offset_ms": 0.12,
+   "error_deg": {
+    "roll": 0.029,
+    "pitch": 0.007,
+    "yaw": -0.006
+   },
+   "std_deg": {
+    "roll": 0.007,
+    "pitch": 0.008,
+    "yaw": 0.011
+   }
+  },
+  {
+   "recording": "calib-cam4",
+   "camera": "cam1",
+   "images": 191,
+   "pairs": 496,
+   "reprojection_px": 0.093,
+   "corner_order": 2,
+   "residual_deg": 0.1,
+   "time_offset_ms": 0.1,
+   "error_deg": {
+    "roll": 0.075,
+    "pitch": -0.007,
+    "yaw": -0.001
+   },
+   "std_deg": {
+    "roll": 0.01,
+    "pitch": 0.016,
+    "yaw": 0.014
+   }
+  },
+  {
+   "recording": "calib-cam5",
+   "camera": "cam0",
+   "images": 251,
+   "pairs": 619,
+   "reprojection_px": 0.075,
+   "corner_order": 2,
+   "residual_deg": 0.082,
+   "time_offset_ms": 0.1,
+   "error_deg": {
+    "roll": 0.008,
+    "pitch": 0.008,
+    "yaw": 0.003
+   },
+   "std_deg": {
+    "roll": 0.02,
+    "pitch": 0.029,
+    "yaw": 0.016
+   }
+  },
+  {
+   "recording": "calib-cam5",
+   "camera": "cam1",
+   "images": 252,
+   "pairs": 632,
+   "reprojection_px": 0.085,
+   "corner_order": 2,
+   "residual_deg": 0.107,
+   "time_offset_ms": 0.1,
+   "error_deg": {
+    "roll": 0.041,
+    "pitch": -0.047,
+    "yaw": -0.004
+   },
+   "std_deg": {
+    "roll": 0.03,
+    "pitch": 0.037,
+    "yaw": 0.02
+   }
+  },
+  {
+   "recording": "calib-cam6",
+   "camera": "cam0",
+   "images": 207,
+   "pairs": 522,
+   "reprojection_px": 0.096,
+   "corner_order": 2,
+   "residual_deg": 15.382,
+   "time_offset_ms": -113.8,
+   "error_deg": {
+    "roll": 2.304,
+    "pitch": 2.997,
+    "yaw": -4.846
+   },
+   "std_deg": {
+    "roll": 3.332,
+    "pitch": 4.124,
+    "yaw": 13.917
+   }
+  },
+  {
+   "recording": "calib-cam6",
+   "camera": "cam1",
+   "images": 196,
+   "pairs": 485,
+   "reprojection_px": 0.102,
+   "corner_order": 2,
+   "residual_deg": 15.169,
+   "time_offset_ms": 3.33,
+   "error_deg": {
+    "roll": 1.464,
+    "pitch": 3.198,
+    "yaw": 0.727
+   },
+   "std_deg": {
+    "roll": 6.729,
+    "pitch": 3.691,
+    "yaw": 29.264
+   }
+  }
+ ],
+ "provenance": {
+  "git_base_commit": "b3bd6fa8a14466122e1e28aa571dacf8e563f7b5",
+  "calibrex_version": "0.7.5",
+  "criteria": "criteria.md",
+  "script_sha256": {
+   "grid.py.txt": "766e8a595f0174956ee2ada66e2d58e2556dc09f72d123a2fce557edbd23e383",
+   "gridfit.py.txt": "18615529b79c4e6f5d05ed1a20ea8e8641cb59ac921ddf182debef879a072377"
+  },
+  "source": "https://cdn2.vision.in.tum.de/tumvi/calibrated/512_16/dataset-<recording>_512_16.bag",
+  "license": "TUM-VI, CC BY 4.0",
+  "bag_bytes": {
+   "calib-cam1": 467239716,
+   "calib-cam2": 301101595,
+   "calib-cam3": 361091860,
+   "calib-cam4": 281796518,
+   "calib-cam5": 402880207,
+   "calib-cam6": 379313427,
+   "calib-cam7": 160766695,
+   "calib-cam8": 216498183,
+   "calib-imu1": 1093340412,
+   "calib-imu2": 1116993569,
+   "calib-imu3": 1023839597,
+   "calib-imu4": 925856760
+  }
+ }
+}

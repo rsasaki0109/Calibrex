@@ -1,0 +1,89 @@
+"""TUM-VI camera-imu rotation by recording day, and motion capture against the gyro (post hoc).
+
+fetch: python by_day.py fetch WORK   reads parts of the public files (range requests, about 1 GB)
+run:   python by_day.py run WORK REPO > results.json
+"""
+import glob,itertools,json,re,struct,sys,urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime,timezone
+from pathlib import Path
+B="https://cdn2.vision.in.tum.de/tumvi/"; TAR=B+"exported/euroc/512_16/dataset-%s_512_16.tar"; RAW=B+"raw/dataset-%s.bag"
+ROOMS=[f"room{i}" for i in range(1,7)]; SEQ=ROOMS+[f"corridor{i}" for i in range(1,6)]+["slides1","slides2","slides3","magistrale3","magistrale5"]; CAL=["calib-imu1","calib-imu2","calib-imu3","calib-imu4"]+[f"calib-cam{i}" for i in range(1,9)]
+def rng(u,a,b):
+    for k in range(4):
+        try:
+            x=urllib.request.urlopen(urllib.request.Request(u,headers={"Range":f"bytes={a}-{b}"}),timeout=60); assert x.status==206; return x.read(),int(x.headers["Content-Range"].split("/")[1])
+        except Exception as e: err=e
+    raise err
+def first_image(s):
+    """The earliest of the first image names (time stamps in ns) of the archive, which is not sorted: within its first images, so a recording's length off."""
+    p=0; T=[]
+    for _ in range(9):
+        h,_t=rng(TAR%s,p,p+511); m=re.search(rb"(\d{19})\.png",h[:100]); T+=[int(m[1])] if m else []; p+=512+(int(h[124:136].split(b"\0")[0] or b"0",8)+511)//512*512
+    return s,min(T)
+def tail(s,w):
+    _,tot=rng(TAR%s,0,511); b,_=rng(TAR%s,(tot-45_000_000)//512*512,tot-1)
+    for m in re.finditer(rb"ustar",b):
+        p=m.start()-257
+        if p<0 or p%512: continue
+        n=b[p:p+100].split(b"\0")[0].decode(); z=int(b[p+124:p+136].split(b"\0")[0] or b"0",8)
+        if n.endswith(("dso/imu.txt","dso/gt_imu.csv","dso/camchain.yaml")): (w/f"{s}_{n.rsplit('/',1)[1]}").write_bytes(b[p+512:p+512+z])
+def recs(b,p=0):
+    while p+4<=len(b):
+        n,=struct.unpack_from("<I",b,p)
+        if p+8+n>len(b): return
+        h={}; q=p+4
+        while q<p+4+n: l,=struct.unpack_from("<I",b,q); k,v=b[q+4:q+4+l].split(b"=",1); h[k.decode()]=v; q+=4+l
+        m,=struct.unpack_from("<I",b,p+4+n); d=b[p+8+n:p+8+n+m]
+        if len(d)<m: return
+        yield h,d; p+=8+n+m
+def raw(s,w):
+    b,_=rng(RAW%s,0,120_000_000); con={}; P=[]
+    for h,d in recs(b,13):
+        if h["op"]!=b"\x05": continue
+        assert h["compression"]==b"none"
+        for q,e in recs(d):
+            if q["op"]==b"\x07": con[q["conn"]]=q["topic"]
+            elif q["op"]==b"\x02" and con[q["conn"]]==b"/vrpn_client/raw_transform":
+                _,sec,ns,l=struct.unpack_from("<IIII",e,0); o=16+l; k,=struct.unpack_from("<I",e,o); P.append((sec*10**9+ns,*struct.unpack_from("<7d",e,o+4+k)))
+    (w/f"{s}_raw.json").write_text(json.dumps(P))
+w=Path(sys.argv[2])
+if sys.argv[1]=="fetch":
+    w.mkdir(exist_ok=True)
+    with ThreadPoolExecutor(4) as ex: (w/"times.json").write_text(json.dumps(dict(ex.map(first_image,SEQ+CAL)))); list(ex.map(lambda s:tail(s,w),ROOMS)); list(ex.map(lambda s:raw(s,w),ROOMS))
+    sys.exit()
+import numpy as np,yaml
+from scipy.optimize import least_squares
+from scipy.spatial.transform import Rotation as Ro
+from calibrex.check.drift import DriftOptions,Observation,assess_axis
+T=json.loads((w/"times.json").read_text()); iso=lambda n:datetime.fromtimestamp(n/1e9,timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+src=Path(sys.argv[3])/"docs/assets/camera_imu_std_spread/results.json"; R=[r for r in json.loads(src.read_text())["estimates"] if r["dataset"]=="TUM-VI"]; day={s:iso(T[s])[:10] for s in SEQ}; D=sorted(set(day.values())); assert len(D)==2
+axes=[]
+for a in("roll","pitch","yaw"):
+    C=N=0; cams={}
+    for cam in("cam0","cam1"):
+        g=[]
+        for d in D:
+            z=[r for r in R if (r["axis"],r["camera"],day[r["recording"]])==(a,cam,d) and r["judged"]]; e,s=(np.array([r[k] for r in z]) for k in("error_deg","std_deg")); v=s**-2.; m=(e*v).sum()/v.sum(); C+=(((e-m)/s)**2).sum(); N+=len(e)-1
+            g.append((round(float(m),3),len(e),v.sum()**-.5,assess_axis(a,"deg",[Observation(r["recording"],r["error_deg"],r["std_deg"],"observed") for r in z],DriftOptions()).status))
+        cams[cam]=dict(mean_deg={d:q[0] for d,q in zip(D,g)},judged={d:q[1] for d,q in zip(D,g)},step_deg=round(g[1][0]-g[0][0],3),step_std_deg=round(float(np.hypot(g[0][2],g[1][2])),3),drift_within_day={d:q[3] for d,q in zip(D,g)})
+    axes.append(dict(axis=a,ratio_within_day=round((C/N)**.5,2),dof=N,**cams))
+x=np.array([np.mean([r["error_deg"] for r in R if r["axis"]=="roll" and r["recording"]==s]) for s in SEQ]); two=[i for i,s in enumerate(SEQ) if day[s]==D[1]]; f=lambda I:abs(x[list(I)].mean()-np.delete(x,list(I)).mean()); c=[f(I) for I in itertools.combinations(range(16),len(two))]
+res=np.stack([[r["error_deg"] for r in sorted(R,key=lambda r:r["recording"]) if r["axis"]=="roll" and r["camera"]==cam] for cam in("cam0","cam1")]); lab=np.array([day[s] for s in sorted(SEQ)])
+for d in D: res[:,lab==d]-=res[:,lab==d].mean(1,keepdims=True)
+Tc=Ro.from_matrix(np.array(yaml.safe_load((w/"room1_camchain.yaml").read_text())["cam0"]["T_cam_imu"])[:3,:3]); rooms=[]; H0=None
+for s in ROOMS:
+    I=np.loadtxt(w/f"{s}_imu.txt"); L=[l.split(",") for l in open(w/f"{s}_gt_imu.csv") if l[0]!="#"]; tg=np.array([int(l[0]) for l in L]); M=np.array([[float(q) for q in l[4:8]] for l in L]); q=Ro.from_quat(M[:,[1,2,3,0]])
+    t=(I[:,0]-I[0,0])*1e-9; tm=(tg-I[0,0])*1e-9; g=I[:,1:4]; cw=np.vstack([np.zeros(3),np.cumsum((g[1:]+g[:-1])/2*np.diff(t)[:,None],0)]); i=np.arange(0,len(tm)-6,6); j=i+6
+    ok=(tm[i]>t[0]+.1)&(tm[j]<t[-1]-.1)&(tm[j]-tm[i]<.08); i,j=i[ok],j[ok]; dq=(q[i].inv()*q[j]).as_rotvec(); dt=(tm[j]-tm[i])[:,None]; ok=np.linalg.norm(dq,axis=1)/dt[:,0]<8; i,j,dq,dt=i[ok],j[ok],dq[ok],dt[ok]
+    G=lambda u:np.stack([np.interp(u,t,cw[:,k]) for k in range(3)],1)
+    fun=lambda p,m:((Ro.from_rotvec(p[:3]).apply(G(tm[j[m]]+p[6])-G(tm[i[m]]+p[6])-p[3:6]*dt[m])-dq[m])/.002).ravel()
+    fit=lambda m:least_squares(fun,np.zeros(7),args=(m,),loss="soft_l1",x_scale=[.01]*6+[.001]).x
+    b=np.arange(len(i))*10//len(i); p=fit(b>=0); J=Tc.apply(np.degrees([fit(b!=k)[:3] for k in range(10)])); r=Tc.apply(np.degrees(p[:3]))
+    # the dataset's own rotation from the marker body to the IMU, from equal poses before and after its processing
+    P=json.loads((w/f"{s}_raw.json").read_text()); a=Ro.from_quat([z[4:] for z in P]); k=len(P)-1; tr=np.array([z[0] for z in P[1:]]); assert abs((tr-tr[0])-(tg[:k]-tg[0])).max()<3000
+    a=a[1:]; e=q[:k]; X=np.vstack([(a[:-h].inv()*a[h:]).as_rotvec() for h in(3,10,30)]); Y=np.vstack([(e[:-h].inv()*e[h:]).as_rotvec() for h in(3,10,30)]); Hm,_=Ro.align_vectors(X,Y); H0=H0 or Hm
+    rooms.append(dict(recording=s,day=day[s],gyro_to_mocap_deg_in_cam0_axes=np.round(r,3).tolist(),std_deg=np.round((.9*((J-J.mean(0))**2).sum(0))**.5,3).tolist(),marker_to_imu_against_room1_deg=round(float(np.degrees((H0.inv()*Hm).magnitude())),5),marker_to_imu_residual_deg=round(float(np.degrees(np.linalg.norm(X-Hm.apply(Y),axis=1).max())),5)))
+V=np.array([r["gyro_to_mocap_deg_in_cam0_axes"] for r in rooms])
+cam_room=[round(float(x[5]-x[:5].mean()),3)]
+print(json.dumps(dict(schema="calibrex.camera_imu_std_spread_by_day/v0",post_hoc=True,source="docs/assets/camera_imu_std_spread/results.json; TUM-VI (Schubert et al., IROS 2018; CC BY 4.0), "+B,criteria="criteria.md",recorded={s:iso(T[s]) for s in sorted(T,key=T.get)},by_axis=axes,roll_split=dict(step_deg=round(float(f(two)),3),splits_at_least_as_large=int(sum(q>=f(two)-1e-12 for q in c)),splits=len(c)),roll_correlation_of_cameras_within_day=round(float(np.corrcoef(res)[0,1]),2),motion_capture=dict(rooms=rooms,room6_minus_room1_to_5_deg_in_cam0_axes=np.round(V[5]-V[:5].mean(0),3).tolist(),scatter_room1_to_5_deg=np.round(V[:5].std(0,ddof=1),3).tolist(),camera_imu_roll_room6_minus_room1_to_5_deg=cam_room[0])),indent=1))
