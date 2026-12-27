@@ -39,6 +39,10 @@
   the best five-point sample. On TUM-VI the error per pair falls to a third. On seven TUM-VI and Hilti
   recordings the reported std roughly halves and all 42 axes are judged (35 before). `camera-focal` can now
   warn on a gyro whose scale is off by about 1 %, as on Hilti's rig.
+- When `camera-focal` warns or fails, the next steps say whether the gyro's scale may be the cause: cameras
+  that face along the same gyro axis tell it from a wrong focal length. The steps name `fx` or `fy`, select
+  `camera-imu` with it, and no longer suggest `calibrex estimate`, which cannot estimate this pair or
+  `camera-camera`. Verdicts and exit codes are unchanged.
 
 ## 0.7.5 - 2026-12-26
 

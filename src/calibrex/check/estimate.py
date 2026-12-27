@@ -36,6 +36,7 @@ from calibrex.check.estimators import EstimatorRun, invert_transform, transform_
 from calibrex.check.frame_tree import StaticEdge, StaticFrameTree, normalize_frame_id
 from calibrex.check.hints import (
     LIDAR_LIDAR_PRIOR_HINT,
+    NOT_ESTIMATED_PAIRS,
     acceleration_unit_hints,
     excitation_hints,
     pair_hint,
@@ -100,9 +101,6 @@ PLACEHOLDER_NOTE = (
 )
 NEEDS_INITIAL_GUESS = frozenset({"lidar-lidar", "camera-lidar"})
 """Pairs whose estimator starts from the candidate transform."""
-NOT_ESTIMATED_PAIRS = frozenset({"camera-focal", "camera-camera"})
-"""Pairs with nothing to export: ``camera-focal`` judges intrinsics, ``camera-camera``
-only the rotation of a pair whose translation it cannot see."""
 ESTIMATE_PAIRS: frozenset[str] = frozenset(estimators.WIRED_CHECK_PAIRS - NOT_ESTIMATED_PAIRS)
 
 ROTATION_AXES: tuple[CheckAxisName, ...] = ("roll", "pitch", "yaw")

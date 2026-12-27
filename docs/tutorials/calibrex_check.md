@@ -566,6 +566,16 @@ Decisions:
   rotation artifact to this run's `camera-imu` evidence. Verdict thresholds and
   the candidate extrinsic never miss. A deliberately wrong focal length changes
   the camera model, so it recomputes `camera-imu` and `camera-focal`.
+* **Lens or gyro.** `s` divides the camera's rate by the gyro's, so a gyro whose scale
+  is 1 % off about one axis looks like a 1 % wrong `fx` or `fy`, on every camera that turns
+  about that axis. When the pair warns or fails, the next steps name the gyro axis and
+  look at the cameras that *face along* it: a turn about the optical axis needs no focal
+  length. If they read the same error (same sign, at least half as large and 2 std from 1), the step points to the
+  gyro; if they read 1, and differ from the scale by more than 3 std, to the focal length.
+  Otherwise, or without such a camera, it says that the run cannot tell. The verdict does
+  not change. On [Hilti's exp21](../assets/camera_focal_gyro_cause/exp21_five_cameras.json) with its five
+  cameras, `fy` warns at -0.9 % and -1.0 % on the two forward cameras, and the left and right ones read
+  -0.5 % about the same gyro axis: it points to the gyro.
 * **Detection power.** `detectable_error = tolerance + |s - 1|` (a fractional
   focal error, no re-solve); `detects_perturbation` compares it with a 1 %
   probe.
