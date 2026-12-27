@@ -1,0 +1,41 @@
+import sys,json,time,math,numpy as np
+from pathlib import Path
+from dataclasses import replace
+from scipy.spatial.transform import Rotation as Ro
+from calibrex.check.estimators import detect_point_time,imu_lidar_run_options
+from calibrex.data.livox_ros2 import LivoxStreamProfile,iter_livox_points
+import calibrex.evaluation.imu_lidar_rotation as E
+from calibrex.solvers.imu_lidar_rotation_solver import GyroSeries,gyro_rotation_model
+S=Path(__file__).parent; m,L=sys.argv[1],float(sys.argv[2]); bag=S.parent/"gt"/m/"bag"; tp="/hesai_points"; pt=detect_point_time(bag,tp)
+P=LivoxStreamProfile(name="x",point_topic=tp,imu_topic="",point_time_field=pt[0],point_time_encoding=pt[1],acceleration_unit="mps2")
+g=np.load(S.parent/"gait/trk"/f"{m}_stim320_imu.npz"); o=imu_lidar_run_options("gyro"); M=o.coverage_margin_s; rows=[]
+def piece(k,sc):
+    T=time.time()
+    G=GYRO; col=lambda mo:E.collect_odometry_windows(((a,b.astype(np.float64),c) for a,b,c in sc),o.windowing,covers=lambda x:G.covers(x-M,x+M),rotation_model=mo)
+    sg=col(None); sn=E.scan_gyro_offset(G,sg.windows,o.solver) if o.scan_clock_offset else None; c=0. if sn is None else sn.centre_s; again=False
+    if sn is not None and E.scan_stopped_by_share(sn.record):
+        c=sn.record.time_offset_s; co=col(gyro_rotation_model(G,sn.rotation,np.zeros(3),c)); a=E.scan_gyro_offset(G,co.windows,o.solver)
+        if a is not None and E.corrected_scan_confirms(sn.record,a.record): sg,sn,again=co,a,True
+        c=sn.centre_s
+    ev=E.evaluate_imu_lidar_rotation(G,sg.windows,o,search_centre_s=c); n=0; last=None
+    for _ in range(o.gyro_deskew_passes):
+        p=ev.result
+        if p.rotation is None: break
+        ev=E.evaluate_imu_lidar_rotation(G,col(gyro_rotation_model(G,p.rotation,p.gyro_bias_rps,p.time_offset_s)).windows,o,search_centre_s=c); n+=1
+        last=E._rotation_change_deg(p,ev.result)
+        if last is not None and np.all(last<=o.deskew_convergence_sigma*E._rotation_std_deg(ev)): break
+    f=ev.result
+    if f.rotation is None: rows.append(dict(k=k,failed=f.status)); print(m,L,k,"failed",f.status,flush=True); return
+    pe=Ro.from_rotvec(np.full(3,math.radians(o.feedback_check_deg)/math.sqrt(3))).as_matrix()@f.rotation
+    ck=E.evaluate_imu_lidar_rotation(G,col(gyro_rotation_model(G,pe,f.gyro_bias_rps,f.time_offset_s)).windows,o,search_centre_s=c).result
+    fb=None if ck.rotation is None else math.degrees(Ro.from_matrix(f.rotation.T@ck.rotation).magnitude())/o.feedback_check_deg
+    d={x.name:x for x in ev.records}; A=("roll","pitch","yaw")
+    rows.append(dict(k=k,quat=Ro.from_matrix(f.rotation).as_quat().tolist(),an=[d[a].std_analytic for a in A],jk=[d[a].std_jackknife for a in A],rep=[d[a].std_reported for a in A],status=[d[a].status for a in A],groups=ev.jackknife_fits,train=ev.train_windows,fb=fb,last=None if last is None else last.tolist(),passes=n,dt=f.time_offset_s,policy=ev.policy_status,s=round(time.time()-T)))
+    json.dump(dict(mission=m,seconds=L,rows=rows),open(S/"out"/f"{m}_{int(L)}.json","w")); print(m,L,k,Ro.from_matrix(f.rotation).as_euler("xyz",degrees=True).round(2),np.round(rows[-1]["rep"],3),"fb",fb and round(fb,2),"passes",n,rows[-1]["s"],"s",flush=True)
+GYRO=GyroSeries(g["t"],g["w"]); buf=[];k=0;t0=None
+tm=lambda s:float(s[0])
+for s in iter_livox_points(bag,P,max_seconds=float(sys.argv[3]) if len(sys.argv)>3 else None):
+    t=tm(s); t0=t if t0 is None else t0
+    if t-t0>=(k+1)*L: piece(k,buf); buf=[]; k+=1
+    buf.append((s[0],np.asarray(s[1]).astype(np.float32),s[2]))
+if buf and tm(buf[-1])-(t0+k*L)>=.9*L: piece(k,buf)

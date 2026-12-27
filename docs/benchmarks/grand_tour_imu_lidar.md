@@ -169,3 +169,33 @@ from the tf with a std of 0.49°. The limit of 0.1° keeps that estimate from be
 [criteria](../assets/grand_tour_imu_lidar/longer_recording_criteria.md); scripts:
 [the bags](../assets/grand_tour_imu_lidar/longer_recording_bag.py.txt) and
 [the runs](../assets/grand_tour_imu_lidar/longer_recording_check.py.txt).
+
+## A wider reported std: not adopted
+
+Since the yaw std is too small, four ways to widen it were tried. The five missions were cut into 22 pieces
+of 60 s and 9 of 120 s (Hesai with the STIM320), and each piece was estimated the way `check` does it. All
+pieces share one mounting, so the distance of a piece from the weighted mean of all, divided by its reported
+std, should have an rms near 1. No tf is used. The rule was written down before the runs: 0.7-1.3 for yaw
+and 0.6-1.3 for roll and pitch at both lengths, and at most a tenth of the good judged axes lost.
+
+| Reported std | yaw, 60 s | yaw, 120 s | Good judged axes lost, 60 s | 120 s |
+| --- | ---: | ---: | ---: | ---: |
+| As now | 2.26 | 1.85 | - | - |
+| Divided by 1 - feedback | 1.76 | 1.44 | 6 of 13 | 1 of 11 |
+| Jackknife widened for the few groups (Student's t) | 1.96 | 1.72 | 2 of 13 | 0 of 11 |
+| Both | 1.54 | 1.34 | 6 of 13 | 3 of 11 |
+| Feedback, and the change of the last pass | 1.60 | 1.41 | 6 of 13 | 4 of 11 |
+
+"Good" means within 0.25° of the mean. None of the four brings yaw under 1.3 at either length, and at
+60 s all four lose too many good axes, so the reported std stays as it is. **Read a yaw std from a walking robot
+as about half of the real one.**
+
+The limit of 0.1° does most of the work meanwhile. Of the 25 axes judged in these pieces, none is more than
+0.30° from the mean, while the axes left unjudged are up to 6° away. Only two of the 25 are yaw, so this
+says little about yaw itself. Pitch is also too narrow: 1.47 at 60 s and 1.42 at 120 s. On the four
+RTK-SLAM recordings, carried by hand, no way of widening would have lost an axis.
+
+[Results](../assets/grand_tour_imu_lidar/wider_std.json),
+[criteria](../assets/grand_tour_imu_lidar/wider_std_criteria.md); scripts:
+[the pieces](../assets/grand_tour_imu_lidar/wider_std_pieces.py.txt) and
+[the candidates](../assets/grand_tour_imu_lidar/wider_std_candidates.py.txt).
