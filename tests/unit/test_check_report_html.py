@@ -90,6 +90,19 @@ def test_report_shows_the_notes_of_the_text_summary(
     assert "/home/someone" not in redacted and "clip.mp4" in redacted
 
 
+def test_every_table_cell_names_its_column_for_narrow_screens(
+    tmp_path: Path, bag: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    page = render_check_html(_artifact(tmp_path, bag, monkeypatch))
+    tables = re.findall(r"<table>.*?</table>", page, re.S)
+    assert len(tables) == 5  # pairs, skipped, closure, frames, topics
+    for table in tables:
+        headers = re.findall(r"<th>(.*?)</th>", table)
+        for row in re.findall(r"<tr>(.*?)</tr>", table.split("<tbody>")[1], re.S):
+            assert re.findall(r'<td data-label="(.*?)">', row) == headers
+    assert "@media (max-width: 640px)" in page
+
+
 def test_report_can_redact_absolute_paths(
     tmp_path: Path, bag: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

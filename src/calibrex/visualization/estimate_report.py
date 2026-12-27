@@ -24,7 +24,7 @@ from calibrex.core.bag_estimate import (
     EstimatePairRecord,
 )
 from calibrex.visualization.check_report import _CSS as _CHECK_CSS
-from calibrex.visualization.check_report import _number, _redact
+from calibrex.visualization.check_report import _html_table, _number, _redact
 
 _AXIS_ORDER = ("roll", "pitch", "yaw", "x", "y", "z")
 _STATUS_TEXT = {
@@ -322,17 +322,16 @@ def _frame_tree(artifact: BagEstimateArtifact) -> str:
 
 def _omitted(artifact: BagEstimateArtifact, redact: bool) -> str:
     rows = [
-        f"<tr><td><code>{escape(o.frame)}</code></td><td>{escape(o.pair or '-')}</td>"
-        f"<td>{escape(_redact(o.reason, redact))}</td></tr>"
+        [
+            f"<code>{escape(o.frame)}</code>",
+            escape(o.pair or "-"),
+            escape(_redact(o.reason, redact)),
+        ]
         for o in artifact.frames.omitted
     ]
     if not rows:
         return ""
-    return (
-        "<h3>Omitted frames</h3>"
-        '<div class="tablewrap"><table><thead><tr><th>frame</th><th>pair</th><th>why</th>'
-        "</tr></thead><tbody>" + "".join(rows) + "</tbody></table></div>"
-    )
+    return "<h3>Omitted frames</h3>" + _html_table(("frame", "pair", "why"), rows)
 
 
 def _exports(
@@ -347,15 +346,14 @@ def _exports(
             target = Path(os.path.relpath((artifact_dir / item.path).resolve(), html_dir.resolve()))
             label = f'<a href="{escape(target.as_posix())}">{label}</a>'
         rows.append(
-            f"<tr><td>{label}</td><td>{escape(item.kind)}</td>"
-            f'<td><code class="sha">{item.sha256}</code></td>'
-            f'<td><button type="button" class="copy" data-copy="{item.sha256}">copy</button></td>'
-            "</tr>"
+            [
+                label,
+                escape(item.kind),
+                f'<code class="sha">{item.sha256}</code>',
+                f'<button type="button" class="copy" data-copy="{item.sha256}">copy</button>',
+            ]
         )
-    return (
-        '<div class="tablewrap"><table><thead><tr><th>file</th><th>kind</th><th>sha256</th>'
-        "<th></th></tr></thead><tbody>" + "".join(rows) + "</tbody></table></div>"
-    )
+    return _html_table(("file", "kind", "sha256", ""), rows)
 
 
 def _commands(artifact: BagEstimateArtifact, directory: str) -> str:
