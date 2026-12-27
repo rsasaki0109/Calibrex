@@ -7,6 +7,8 @@
   the other direction. Only the next steps change.
 - The GrandTour IMU-LiDAR page records four ways to widen the reported std of `imu-lidar`, none adopted:
   yaw on a walking robot still spreads about twice as much as reported. Nothing changes in the results.
+- `estimate` says so where it matters: when `imu-lidar` leaves a rotation axis unobserved, a note tells
+  that on a walking robot the std can be too small. The estimates and their std are unchanged.
 
 ## 0.7.5 - 2026-12-26
 
