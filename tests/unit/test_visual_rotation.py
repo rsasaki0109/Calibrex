@@ -325,3 +325,26 @@ def test_near_scene_keeps_its_essential_rotation() -> None:
     assert model == "essential"
     assert inliers.sum() > 300
     assert error < 0.5
+
+
+def test_essential_rotation_is_refit_on_every_feature() -> None:
+    """The five-point sample alone is about 0.2 deg off here; a third of the tracks are wrong."""
+
+    pytest.importorskip("cv2")
+    rng = np.random.default_rng(5)
+    focal = 190.0
+    errors = []
+    for _ in range(15):
+        points = np.column_stack([rng.uniform(-1.2, 1.2, (300, 2)), np.ones(300)])
+        points *= rng.uniform(1.0, 4.0, (300, 1))
+        truth = Rotation.from_rotvec(np.radians(rng.normal(0.0, 3.0, 3))).as_matrix()
+        moved = points @ truth.T + np.array([0.08, -0.03, 0.04])
+        before, after = (
+            p[:, :2] / p[:, 2:] + rng.normal(0.0, 0.3 / focal, (300, 2)) for p in (points, moved)
+        )
+        after[:100] += rng.normal(0.0, 20.0 / focal, (100, 2))
+        result = relative_rotation(before, after, focal, VisualRotationOptions(), rng)
+        assert result is not None and result[1] == "essential"
+        turn = Rotation.from_matrix(result[0] @ truth.T).as_rotvec()
+        errors.append(np.degrees(np.linalg.norm(turn)))
+    assert np.median(errors) < 0.08

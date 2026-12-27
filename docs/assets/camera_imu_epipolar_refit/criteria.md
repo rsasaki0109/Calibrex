@@ -1,0 +1,15 @@
+Written on 2026-12-27 before the runs below. Post hoc, development on spent recordings.
+Seen before: of 335 image pairs more than 1 deg off (of 4554, calib-imu1 to calib-imu4 and the first part of TUM-VI room1), only 36 % have an inlier share below 0.3, so dropping low-support pairs would miss most. OpenCV's RANSAC returns the rotation of five points and nothing refines it on all of its inliers.
+Change to test: keep the model choice as it is, then refine the essential matrix's rotation and translation direction on all tracked features with a robust least squares of the angular epipolar error (one new constant at most: the 1 px threshold that is there, as an angle).
+Step 1, offline on the stored pairs. Go on only if on all 10 cases the median error falls by at least 20 % and the 90th percentile does not rise.
+Step 2, end to end, new code against main (2dc7cdd4) on the same bags. Adopt if all hold:
+ a. calib-imu1 to calib-imu4 (board method as reference): at least as many judged axes as main (13 of 24), RMS of judged errors not above 0.171 deg, none above 0.5 deg or 3 std;
+ b. ordinary recordings TUM-VI room1, room4, corridor4, corridor5, Hilti exp07, exp14, exp21 (as before): not fewer judged axes (35 of 42), no judged axis moves away from its reference by more than 0.15 deg, RMS not above main's by more than 0.01 deg (the last rule of "no rise at all" was finer than the noise), no check verdict gets worse for camera-imu;
+ c. camera-focal on the five recordings used before: no judged fx or fy moves away from 1 by more than 0.005, no verdict gets worse;
+ d. simulated pure rotations: 99th percentile not worse by more than 0.05 deg;
+ e. tracking not slower by more than 20 %.
+
+Found while reading step 2: the board method's errors (used as reference on calib-imu*) were about the IMU's axes, the estimator's about the camera's. On this rig that swaps pitch and yaw. The reference is corrected before step 2 is judged; roll is not affected.
+Seen in step 2: Hilti's focal scales settle at fy 0.988-0.993 and fx 0.993-0.998, with warnings. Test, written before it is run: exp21 with all five cameras (they face forward, down, left and right). For each camera the rate ratios about its x and y axes are assigned to the nearest IMU axis. If the ratios of different cameras about the same IMU axis agree better (smaller weighted chi2 per degree of freedom) than the ratios about the same image axis, the gyro's scale explains them, not the focal lengths. If neither is below 3 per degree of freedom, undecided.
+
+Outcome. a, d and e hold. b: all hold but one, exp14 cam1 pitch moves from -0.10 to -0.50 deg. c fails on Hilti: exp21 cam0 fy goes from 0.997 to 0.991, and exp21 cam1 from pass to warn. The five-camera test: ratios about the same IMU axis agree better (chi2 per degree of freedom 0.21) than about the same image axis (0.77); both are below 3, so the gyro's scale explains them, but the focal lengths are not excluded by the chi2 alone. The left and right cameras read 0.995 about that IMU axis with their optical axes, which no focal length can change.

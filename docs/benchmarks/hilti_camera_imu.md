@@ -809,9 +809,9 @@ construction, so the test held nearly always. In a near scene or in fast motion 
 | Recordings | | Before | After |
 | --- | --- | ---: | ---: |
 | calib-imu1 to 4, first part of room1 | image pairs more than 1 deg off | 17-26 % | 4-14 % |
-| calib-imu1 to 4, against the board method | RMS error of judged axes | 0.41 deg | 0.17 deg |
-| | largest error | 1.33 deg | 0.33 deg |
-| | RMS of error / reported std | 1.82 | 0.92 |
+| calib-imu1 to 4, against the board method | RMS error of judged axes | 0.41 deg | 0.16 deg |
+| | largest error | 1.33 deg | 0.29 deg |
+| | RMS of error / reported std | 1.75 | 0.90 |
 | | judged axes of 24 | 15 | 13 |
 | TUM-VI room1, room4, corridor4, corridor5 | RMS error of judged axes | 0.085 deg | 0.065 deg |
 | | judged axes of 24 | 22 | 22 |
@@ -827,12 +827,53 @@ construction, so the test held nearly always. In a near scene or in fast motion 
   inconclusive: fy is now precise enough to be used and fails the held-out check. This misses the rule that no
   verdict gets worse. No focal length is wrongly failed.
 - Simulated pure rotations, which the test is there to protect, come out the same as before.
-- Still open: 4-14 % of the pairs stay more than 1 deg off, mostly in fast motion where most features are lost.
+- Still open then: 4-14 % of the pairs stay more than 1 deg off. See the [refit](#post-hoc-refitting-the-rotation-on-every-feature).
+- *Corrected later:* the first version of this table had pitch and yaw of the board method swapped (IMU axes
+  instead of camera axes). It read 0.17 deg, 0.33 deg, 1.82 and 0.92. Roll and the conclusions did not change.
 
 The audits above ran with the earlier tracker. Their verdicts are not changed, and they were not run again.
 
 Records: [results](../assets/camera_imu_degenerate_pairs/results.json),
 [criteria](../assets/camera_imu_degenerate_pairs/criteria.md).
+
+## Post hoc: refitting the rotation on every feature
+
+OpenCV returns the essential matrix of the best five-point sample, so each rotation carried the noise of five
+features. The tracker now refits rotation and direction on all tracked features, robustly and with angular errors.
+No setting was added, and the time per image pair stays the same.
+
+| Recordings | | Before | After |
+| --- | --- | ---: | ---: |
+| calib-imu1 to 4, first part of room1 | median error per image pair | 0.18-0.27 deg | 0.05-0.08 deg |
+| | pairs more than 1 deg off | 4-14 % | 2-8 % |
+| calib-imu1 to 4, against the board method | judged axes of 24 | 13 | 16 |
+| | RMS error of judged axes | 0.16 deg | 0.14 deg |
+| | RMS of error / reported std | 0.90 | 1.17 |
+| TUM-VI room1, room4, corridor4, corridor5 | judged axes of 24 | 22 | 24 |
+| | RMS error of the 22 axes judged before | 0.065 deg | 0.043 deg |
+| | median reported std | 0.087 deg | 0.036 deg |
+| Hilti exp07, exp14, exp21 (first 5 GB) | judged axes of 18 | 13 | 18 |
+| | RMS difference from Kalibr | 0.33 deg | 0.24 deg |
+
+- **`check` passes `camera-imu` on all 14 cameras** of the ordinary recordings; exp07 cam0 was inconclusive.
+  The largest error is 0.50 deg.
+- **`camera-focal` agrees with Kalibr within 0.4 %** on the four ordinary TUM-VI recordings, fx and fy, both cameras.
+  All eight pass. Before, fy was often not judged.
+- **On Hilti a steady difference from Kalibr now shows**, about four reported stds in RMS. Pitch reads 0.39-0.50 deg
+  below Kalibr on exp14 and exp21, on both cameras. That is the
+  [offset about the IMU's vertical axis](#a-rig-level-offset-about-the-imu-vertical-axis) found earlier with all
+  five cameras (-0.39 and -0.42 deg). On exp14 cam1 it was hidden before (-0.10 deg, std 0.27).
+- **`camera-focal` warns more on Hilti**: fy scale 0.988-0.991 on four of six cameras. The gyro explains it better
+  than the lenses. On exp21, five cameras that face four ways read 0.991-0.995 about the same IMU axis (y); for the left and
+  right cameras that is the optical axis, where the focal length has no effect. So a warning of about
+  1 % on fy can come from a gyro whose scale is off by that much.
+
+**Rules missed**, of those written down before: exp14 cam1 pitch moved away from Kalibr by 0.40 deg (limit 0.15),
+exp21 cam0 fy moved from 0.997 to 0.991 (limit 0.005), and `camera-focal` on exp21 cam1 went from pass to warn. All three
+are the two Hilti effects above. The earlier audits were not run again, and their verdicts are not changed.
+
+Records: [results](../assets/camera_imu_epipolar_refit/results.json),
+[criteria](../assets/camera_imu_epipolar_refit/criteria.md).
 
 ## Next steps
 

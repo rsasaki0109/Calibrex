@@ -34,7 +34,8 @@
    }
   ],
   "reference": "TUM-VI: Kalibr, plus 0.34 deg of roll on the second day (corridor4, corridor5); calib-imu: board method; Hilti: Kalibr",
-  "after_note": "a docstring line was wrapped after the runs"
+  "after_note": "a docstring line was wrapped after the runs",
+  "correction": "2026-12-27: the board reference of calibration_recordings had pitch and yaw swapped (IMU axes instead of camera axes)"
  },
  "image_pairs_against_gyro": [
   {
@@ -202,15 +203,19 @@
   "summary": {
    "before": {
     "judged": 15,
-    "rms_error_deg": 0.413,
-    "rms_error_over_std": 1.822,
-    "largest_deg": 1.333
+    "of": 24,
+    "rms_error_deg": 0.409,
+    "largest_deg": 1.333,
+    "rms_error_over_std": 1.75,
+    "median_std_deg": 0.198
    },
    "after": {
     "judged": 13,
-    "rms_error_deg": 0.171,
-    "rms_error_over_std": 0.922,
-    "largest_deg": 0.3296
+    "of": 24,
+    "rms_error_deg": 0.162,
+    "largest_deg": 0.288,
+    "rms_error_over_std": 0.9,
+    "median_std_deg": 0.168
    }
   },
   "estimates": [
@@ -234,12 +239,12 @@
     "camera": "cam0",
     "axis": "pitch",
     "before": {
-     "error_deg": 0.1934,
+     "error_deg": 0.2074,
      "std_deg": 0.2142,
      "judged": true
     },
     "after": {
-     "error_deg": 0.0424,
+     "error_deg": 0.0564,
      "std_deg": 0.5508,
      "judged": false
     }
@@ -249,12 +254,12 @@
     "camera": "cam0",
     "axis": "yaw",
     "before": {
-     "error_deg": -0.1042,
+     "error_deg": -0.1182,
      "std_deg": 0.2775,
      "judged": true
     },
     "after": {
-     "error_deg": 0.1168,
+     "error_deg": 0.1028,
      "std_deg": 0.4932,
      "judged": false
     }
@@ -264,12 +269,12 @@
     "camera": "cam1",
     "axis": "roll",
     "before": {
-     "error_deg": 0.4987,
+     "error_deg": 0.4997,
      "std_deg": 0.1975,
      "judged": true
     },
     "after": {
-     "error_deg": 0.0134,
+     "error_deg": 0.0144,
      "std_deg": 0.1905,
      "judged": true
     }
@@ -279,12 +284,12 @@
     "camera": "cam1",
     "axis": "pitch",
     "before": {
-     "error_deg": 0.0549,
+     "error_deg": 0.0769,
      "std_deg": 0.4827,
      "judged": false
     },
     "after": {
-     "error_deg": -0.1388,
+     "error_deg": -0.1168,
      "std_deg": 0.6606,
      "judged": false
     }
@@ -294,12 +299,12 @@
     "camera": "cam1",
     "axis": "yaw",
     "before": {
-     "error_deg": -0.1337,
+     "error_deg": -0.1557,
      "std_deg": 0.1793,
      "judged": true
     },
     "after": {
-     "error_deg": -0.1831,
+     "error_deg": -0.2051,
      "std_deg": 0.1413,
      "judged": true
     }
@@ -309,12 +314,12 @@
     "camera": "cam0",
     "axis": "roll",
     "before": {
-     "error_deg": 0.3429,
+     "error_deg": 0.3439,
      "std_deg": 0.6962,
      "judged": false
     },
     "after": {
-     "error_deg": 0.329,
+     "error_deg": 0.33,
      "std_deg": 0.6366,
      "judged": false
     }
@@ -324,12 +329,12 @@
     "camera": "cam0",
     "axis": "pitch",
     "before": {
-     "error_deg": 0.6114,
+     "error_deg": 0.6494,
      "std_deg": 0.7238,
      "judged": false
     },
     "after": {
-     "error_deg": 0.5528,
+     "error_deg": 0.5908,
      "std_deg": 0.7573,
      "judged": false
     }
@@ -339,12 +344,12 @@
     "camera": "cam0",
     "axis": "yaw",
     "before": {
-     "error_deg": 0.1075,
+     "error_deg": 0.0695,
      "std_deg": 0.1459,
      "judged": true
     },
     "after": {
-     "error_deg": -0.0193,
+     "error_deg": -0.0573,
      "std_deg": 0.1614,
      "judged": true
     }
@@ -369,12 +374,12 @@
     "camera": "cam1",
     "axis": "pitch",
     "before": {
-     "error_deg": -0.6552,
+     "error_deg": -0.6352,
      "std_deg": 0.4399,
      "judged": false
     },
     "after": {
-     "error_deg": -0.4841,
+     "error_deg": -0.4641,
      "std_deg": 0.3569,
      "judged": false
     }
@@ -384,12 +389,12 @@
     "camera": "cam1",
     "axis": "yaw",
     "before": {
-     "error_deg": 0.2274,
+     "error_deg": 0.2074,
      "std_deg": 0.4319,
      "judged": false
     },
     "after": {
-     "error_deg": 0.045,
+     "error_deg": 0.025,
      "std_deg": 0.2487,
      "judged": true
     }
@@ -399,12 +404,12 @@
     "camera": "cam0",
     "axis": "roll",
     "before": {
-     "error_deg": 0.0801,
+     "error_deg": 0.0771,
      "std_deg": 0.1266,
      "judged": true
     },
     "after": {
-     "error_deg": 0.2647,
+     "error_deg": 0.2617,
      "std_deg": 0.2424,
      "judged": true
     }
@@ -414,12 +419,12 @@
     "camera": "cam0",
     "axis": "pitch",
     "before": {
-     "error_deg": 0.3515,
+     "error_deg": 0.2725,
      "std_deg": 0.1148,
      "judged": true
     },
     "after": {
-     "error_deg": 0.3296,
+     "error_deg": 0.2506,
      "std_deg": 0.2511,
      "judged": true
     }
@@ -429,12 +434,12 @@
     "camera": "cam0",
     "axis": "yaw",
     "before": {
-     "error_deg": -0.0878,
+     "error_deg": -0.0058,
      "std_deg": 0.1226,
      "judged": true
     },
     "after": {
-     "error_deg": -0.0047,
+     "error_deg": 0.0773,
      "std_deg": 0.2268,
      "judged": true
     }
@@ -444,12 +449,12 @@
     "camera": "cam1",
     "axis": "roll",
     "before": {
-     "error_deg": 0.1388,
+     "error_deg": 0.1368,
      "std_deg": 0.4551,
      "judged": false
     },
     "after": {
-     "error_deg": 0.2905,
+     "error_deg": 0.2885,
      "std_deg": 0.1684,
      "judged": true
     }
@@ -459,12 +464,12 @@
     "camera": "cam1",
     "axis": "pitch",
     "before": {
-     "error_deg": -0.6422,
+     "error_deg": -0.6552,
      "std_deg": 0.74,
      "judged": false
     },
     "after": {
-     "error_deg": -0.6104,
+     "error_deg": -0.6234,
      "std_deg": 0.9229,
      "judged": false
     }
@@ -474,12 +479,12 @@
     "camera": "cam1",
     "axis": "yaw",
     "before": {
-     "error_deg": 0.0748,
+     "error_deg": 0.0888,
      "std_deg": 0.1187,
      "judged": true
     },
     "after": {
-     "error_deg": -0.1634,
+     "error_deg": -0.1494,
      "std_deg": 0.1174,
      "judged": true
     }
@@ -489,12 +494,12 @@
     "camera": "cam0",
     "axis": "roll",
     "before": {
-     "error_deg": -0.0427,
+     "error_deg": -0.0447,
      "std_deg": 0.2773,
      "judged": true
     },
     "after": {
-     "error_deg": -0.0284,
+     "error_deg": -0.0304,
      "std_deg": 0.1378,
      "judged": true
     }
@@ -504,12 +509,12 @@
     "camera": "cam0",
     "axis": "pitch",
     "before": {
-     "error_deg": 0.5622,
+     "error_deg": 0.5212,
      "std_deg": 0.4352,
      "judged": false
     },
     "after": {
-     "error_deg": 0.1949,
+     "error_deg": 0.1539,
      "std_deg": 0.6992,
      "judged": false
     }
@@ -519,12 +524,12 @@
     "camera": "cam0",
     "axis": "yaw",
     "before": {
-     "error_deg": -0.048,
+     "error_deg": -0.006,
      "std_deg": 0.2323,
      "judged": true
     },
     "after": {
-     "error_deg": -0.0035,
+     "error_deg": 0.0385,
      "std_deg": 0.1032,
      "judged": true
     }
@@ -534,12 +539,12 @@
     "camera": "cam1",
     "axis": "roll",
     "before": {
-     "error_deg": 0.3026,
+     "error_deg": 0.3016,
      "std_deg": 0.1995,
      "judged": true
     },
     "after": {
-     "error_deg": 0.1264,
+     "error_deg": 0.1254,
      "std_deg": 0.1654,
      "judged": true
     }
@@ -549,12 +554,12 @@
     "camera": "cam1",
     "axis": "pitch",
     "before": {
-     "error_deg": -0.4493,
+     "error_deg": -0.4593,
      "std_deg": 0.1852,
      "judged": true
     },
     "after": {
-     "error_deg": -0.2249,
+     "error_deg": -0.2349,
      "std_deg": 0.3597,
      "judged": false
     }
@@ -564,12 +569,12 @@
     "camera": "cam1",
     "axis": "yaw",
     "before": {
-     "error_deg": -0.1056,
+     "error_deg": -0.0966,
      "std_deg": 0.2408,
      "judged": true
     },
     "after": {
-     "error_deg": -0.192,
+     "error_deg": -0.183,
      "std_deg": 0.2059,
      "judged": true
     }
