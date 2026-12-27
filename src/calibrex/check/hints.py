@@ -249,6 +249,11 @@ def _tf_flags(artifact: CalibrationCheckArtifact) -> str:
     return "".join(f" --tf {path}" for path in paths)
 
 
+NOT_ESTIMATED_PAIRS = frozenset({"camera-focal", "camera-camera"})
+"""Pairs with nothing to export: ``camera-focal`` judges intrinsics, ``camera-camera``
+only the rotation of a pair whose translation it cannot see."""
+
+
 def tf_direction_step(artifact: CalibrationCheckArtifact) -> str | None:
     """Says so when a tf source would agree with the recording if it were inverted."""
 
@@ -310,6 +315,105 @@ def lidar_pair_step(artifact: CalibrationCheckArtifact) -> str | None:
     )
 
 
+_FOCAL_CAMERA_AXIS = {"fx": 1, "fy": 0}
+"""The camera axis (x, y, z = 0, 1, 2) whose rotation rate each focal length scales."""
+_ALIGNED_COSINE = 0.9
+"""A camera axis reads the gyro axis it is within about 25 deg of."""
+
+
+def _imu_axis(pair: CheckPairRecord, camera_axis: int) -> int | None:
+    """The IMU axis along a camera axis under the deployed mounting; ``None`` when oblique."""
+
+    transform = pair.candidate_transform
+    if transform is None:
+        return None
+    x, y, z, w = transform.rotation_quat_xyzw
+    row = (
+        (1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)),
+        (2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)),
+        (2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)),
+    )[camera_axis]
+    best = max(range(3), key=lambda axis: abs(row[axis]))
+    return best if abs(row[best]) >= _ALIGNED_COSINE else None
+
+
+def _gyro_or_lens(
+    scales: Sequence[tuple[float, float]], along: Sequence[tuple[str, float, float]], axis: str
+) -> str:
+    """What cameras facing along the gyro axis say: their rotation needs no focal length.
+
+    ``scales`` are the focal scale errors with their stds, ``along`` the optical-axis ratios
+    minus one of the cameras that face along the same axis.
+    """
+
+    if not along:
+        return (
+            f"no camera of this run faces along that axis, so it cannot tell them apart: include "
+            f"one that does, or check the gyro's scale about its {axis} axis"
+        )
+    error, _ = max(scales, key=lambda item: abs(item[0]))
+    noise = max(std for _, std in scales)
+    weights = [1.0 / max(std, 1e-6) ** 2 for _, _, std in along]
+    ratio = sum(w * item[1] for w, item in zip(weights, along, strict=True)) / sum(weights)
+    std = sum(weights) ** -0.5
+    names = " and ".join(name for name, _, _ in along)
+    reads = f"{names} face{'s' if len(along) == 1 else ''} along that axis, where the focal length"
+    reads += f" has no effect, and read{'s' if len(along) == 1 else ''} {100 * ratio:+.1f} %"
+    if ratio * error > 0 and abs(ratio) >= max(2.0 * std, 0.5 * abs(error)):
+        return f"{reads} too: this points to the gyro, not the focal length"
+    if abs(ratio) < 2.0 * std and abs(error - ratio) > 3.0 * float((std**2 + noise**2) ** 0.5):
+        return f"{reads}: this points to the focal length"
+    return f"{reads}, which does not settle it"
+
+
+def focal_cause_steps(artifact: CalibrationCheckArtifact) -> list[str]:
+    """Whether a ``camera-focal`` warning is the lens or the gyro, one step per gyro axis.
+
+    The focal scale is the camera's rotation rate over the gyro's, so a gyro whose scale is off
+    looks like a wrong focal length, on every camera that turns about the same gyro axis.
+    """
+
+    focal = [
+        pair
+        for pair in artifact.pairs
+        if pair.pair == "camera-focal" and pair.focal_scale is not None and len(pair.frames) == 2
+    ]
+    flagged: dict[tuple[str, int | None], list[tuple[str, str, float, float]]] = {}
+    for pair in focal:
+        assert pair.focal_scale is not None
+        for item in pair.focal_scale.components:
+            if item.status in ("warn", "fail"):
+                axis = _imu_axis(pair, _FOCAL_CAMERA_AXIS[item.name])
+                flagged.setdefault((pair.frames[1], axis), []).append(
+                    (pair.frames[0], item.name, item.scale_error, item.scale_std)
+                )
+    steps: list[str] = []
+    for (imu, axis), found in flagged.items():
+        what = ", ".join(f"{name} of {camera} ({100 * e:+.1f} %)" for camera, name, e, _ in found)
+        head = f"camera-focal: {what} may be the gyro's scale and not the lens"
+        if axis is None:
+            steps.append(
+                f"{head}: the camera's rotation rate is compared with the gyro's. Check the "
+                "gyro's scale before changing the intrinsics"
+            )
+            continue
+        along = [
+            (pair.frames[0], scale.optical_axis_ratio - 1.0, scale.optical_axis_ratio_std)
+            for pair in focal
+            if (scale := pair.focal_scale) is not None
+            and pair.frames[1] == imu
+            and scale.optical_axis_ratio is not None
+            and scale.optical_axis_ratio_std is not None
+            and _imu_axis(pair, 2) == axis
+        ]
+        letter = "xyz"[axis]
+        steps.append(
+            f"{head}: a scale error about the {letter} axis of {imu} looks the same; "
+            + _gyro_or_lens([(e, std) for _, _, e, std in found], along, letter)
+        )
+    return steps
+
+
 def verdict_steps(artifact: CalibrationCheckArtifact) -> list[str]:
     """What to do about each pair that warned or failed, as commands to copy.
 
@@ -330,15 +434,21 @@ def verdict_steps(artifact: CalibrationCheckArtifact) -> list[str]:
         label: str = pair.pair
         if ran[pair.pair] > 1 and pair.sensors:  # two LiDARs: say which, as the table does
             label = f"{pair.pair} ({' / '.join(pair.sensors)})"
-        axes = [axis.name for axis in pair.axes if axis.status == pair.status]
+        axes: list[str] = [axis.name for axis in pair.axes if axis.status == pair.status]
+        if pair.focal_scale is not None:
+            axes += [c.name for c in pair.focal_scale.components if c.status == pair.status]
+        # camera-focal reads camera-imu's result, so a check of it alone is skipped
+        selected = "camera-imu,camera-focal" if pair.pair == "camera-focal" else pair.pair
         where = f" on {', '.join(axes)}" if axes else ""
         how_far = "twice its tolerance" if pair.status == "fail" else "its tolerance"
         steps.append(
             f"{label} {pair.status}s{where}: this recording disagrees with the deployed "
             f"calibration beyond {how_far}. Before changing it, check another recording of "
-            f"the same rig (calibrex check OTHER_BAG{tf} --pairs {pair.pair}): a real "
+            f"the same rig (calibrex check OTHER_BAG{tf} --pairs {selected}): a real "
             "error disagrees there too"
         )
+        if pair.pair in NOT_ESTIMATED_PAIRS:
+            continue
         steps.append(
             f"{pair.pair}: if it does, estimate a new value from this recording "
             f"(calibrex estimate {bag}{tf} --pairs {pair.pair} --output estimate/) and "
@@ -373,7 +483,7 @@ def collect_next_steps(
 
     add(tf_direction_step(artifact))  # before the steps that would estimate a new calibration
     add(lidar_pair_step(artifact))
-    for text in verdict_steps(artifact):
+    for text in [*verdict_steps(artifact), *focal_cause_steps(artifact)]:
         add(text)
     # A sensor topic the check cannot read (a missing decompressor, a packet stream) comes
     # before the pairs it leaves without a topic: their "no topic" hints would mislead.

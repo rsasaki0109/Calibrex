@@ -1238,7 +1238,9 @@ def _clip(
 def _axes_with(pair: Any, status: str) -> str:
     """The pair's judged axes with ``status``, or what else gave it that verdict."""
 
-    names = [axis.name for axis in pair.axes if axis.status == status]
+    names: list[str] = [axis.name for axis in pair.axes if axis.status == status]
+    if pair.focal_scale is not None:
+        names += [item.name for item in pair.focal_scale.components if item.status == status]
     return ", ".join(names) if names else "see its reason"
 
 
