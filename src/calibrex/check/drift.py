@@ -655,21 +655,30 @@ def compare_estimates(
 
 
 MARGINAL_RATIO = 1.5
-"""``imu-lidar`` rotation changes up to this many tolerances may be scatter (0.75 deg at the floor).
+"""Rotation changes up to this many tolerances may be scatter (0.75 deg at the 0.5 deg floor).
 
-Yaw scattered by 0.18 deg on Snail-Radar's e-bike, about 3 times its reported std; three sigma of
-the difference of two such estimates is 0.76 deg.
+``imu-lidar`` yaw scattered by 0.18 deg on Snail-Radar's e-bike, about 3 times its reported std,
+and ``camera-imu`` roll by 0.18 deg on TUM-VI's hand-held rig, 2.7 times; three sigma of the
+difference of two such estimates is 0.76 deg.
 """
+
+_MARGINAL_CAUSE = {
+    "imu-lidar": "If the rig walks or rides a bike, the reported std can be too small and this may "
+    "be scatter, not a moved sensor",
+    "camera-imu": "Recordings of hand-held rigs assumed not to have changed differed by up to "
+    "about 0.6 deg, so this may be scatter, not a moved sensor",
+}
 
 
 def _marginal_rotation_step(pair: DriftPairRecord) -> str | None:
-    """Says that a small ``imu-lidar`` rotation drift may be scatter, or ``None``.
+    """Says that a small rotation drift of a measured pair type may be scatter, or ``None``.
 
     Silent when anything else of the pair drifts, when an axis is well beyond its tolerance and
     on rigid scans, whose floor is higher.
     """
 
-    if pair.pair != "imu-lidar":
+    cause = _MARGINAL_CAUSE.get(pair.pair)
+    if cause is None:
         return None
     if pair.time_offset is not None and pair.time_offset.status == "drift":
         return None
@@ -683,9 +692,8 @@ def _marginal_rotation_step(pair: DriftPairRecord) -> str | None:
         f"{a.name} ({max(abs(p.difference) for p in a.pairwise):.2f} deg)" for a in drifting
     )
     return (
-        f"{pair.pair}: {axes} is only just beyond the tolerance. If the rig walks or rides a "
-        "bike, the reported std can be too small and this may be scatter, not a moved sensor; "
-        "add more recordings of the rig before re-mounting or recalibrating"
+        f"{pair.pair}: {axes} is only just beyond the tolerance. {cause}; add more recordings of "
+        "the rig before re-mounting or recalibrating"
     )
 
 

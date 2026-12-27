@@ -1,0 +1,44 @@
+"""Scatter of camera-imu rotation estimates between recordings against their reported std (stored artifacts)."""
+import itertools,json,re,sys
+from collections import defaultdict
+from pathlib import Path
+import numpy as np,yaml
+from calibrex.check.drift import DriftOptions,Observation,assess_axis,compare_pair,next_steps
+A=Path(sys.argv[1]); AX=("roll","pitch","yaw"); O=DriftOptions(); rows=[]; files=[]
+for f in sorted(A.glob("tumvi_camera_*/*/*_kalibr_evidence/camera-imu_cam[01]*.yaml")): files.append(("TUM-VI",f.parent.name.split("_kalibr")[0],f.name[11:15],f))
+for d in("hilti2022_camera_imu","hilti2022_camera_imu_audit","hilti2022_camera_imu_v3/runs","hilti2022_camera_sota/camera_imu_v2/runs"):
+    for f in sorted((A/d).glob("cam[01]_exp*.yaml")): files.append(("Hilti",f.stem.split("_")[1],f.stem[:4],f))
+seen={}; ref=defaultdict(set)
+for ds,rec,cam,f in files:
+    assert (ds,rec,cam) not in seen,(f,seen[ds,rec,cam]); seen[ds,rec,cam]=f; d=yaml.safe_load(open(f)); D={x["name"]:x for x in d["dofs"]}
+    for a in AX:
+        x=D.get(a)
+        if not x or x["error_to_reference"] is None: print("no estimate",ds,rec,cam,a,d["solver_status"],file=sys.stderr); continue
+        ref[ds,cam,a].add(round(x["reference_value"],3)); rows.append(dict(dataset=ds,recording=rec,camera=cam,axis=a,error_deg=x["error_to_reference"],std_deg=x["std_reported"],std_analytic_deg=x["std_analytic"],std_jackknife_deg=x["std_jackknife"],judged=x["status"]=="estimated" and d["policy_status"]!="fail",policy=d["policy_status"]))
+assert all(len(v)==1 for v in ref.values()),ref
+def stat(R):
+    e,s=(np.array([r[k] for r in R]) for k in("error_deg","std_deg")); w=s**-2.; m=(e*w).sum()/w.sum(); c=float((((e-m)/s)**2).sum()); q=np.sort(((e-m)/s)**2)
+    return c,dict(n=len(R),mean_error_deg=round(float(m),3),spread_deg=round(float(e.std(ddof=1)),3),std_rms_deg=round(float(np.sqrt((s**2).mean())),3),ratio=round((c/(len(R)-1))**.5,2),ratio_without_worst=round(float((q[:-1].sum()/(len(R)-2))**.5),2),largest_deviation_deg=round(float(abs(e-m).max()),3))
+out=[]
+for ds in("TUM-VI","Hilti"):
+    for kind in("judged","all"):
+        for a in AX:
+            C=0;N=0
+            for cam in("cam0","cam1"):
+                R=[r for r in rows if (r["dataset"],r["camera"],r["axis"])==(ds,cam,a) and (kind=="all" or r["judged"])]
+                if len(R)<5: continue
+                c,q=stat(R); C+=c;N+=len(R)-1; out.append(dict(dataset=ds,estimates=kind,axis=a,camera=cam,**q))
+            if N: out.append(dict(dataset=ds,estimates=kind,axis=a,camera="pooled",ratio=round((C/N)**.5,2),dof=N))
+tot=[0,0]; g=[]
+for ds,cam,a in itertools.product(("TUM-VI","Hilti"),("cam0","cam1"),AX):
+    R=[r for r in rows if (r["dataset"],r["camera"],r["axis"])==(ds,cam,a) and r["judged"]]
+    dr=lambda q:assess_axis(a,"deg",[Observation(r["recording"],r["error_deg"],r["std_deg"],"observed") for r in q],O).status=="drift"
+    p=list(itertools.combinations(R,2)); k=[q for q in p if dr(q)]; tot[0]+=len(k); tot[1]+=len(p)
+    note=lambda q:any('only just beyond the tolerance' in s for s in next_steps([compare_pair('camera-imu','c','i',[(a,'deg',[Observation(r['recording'],r['error_deg'],r['std_deg'],'observed') for r in q])],[r['recording'] for r in q],O)]))
+    g.append(dict(noted_pairs=sum(note(q) for q in p),whole_group_noted=note(R),dataset=ds,camera=cam,axis=a,n=len(R),drift_pairs=len(k),pairs=len(p),whole_group_drift=dr(R) if len(R)>1 else None,largest_difference_deg=round(max((abs(x["error_deg"]-y["error_deg"]) for x,y in p),default=0),3)))
+both={ds:[dict(axis=a,correlation=round(float(np.corrcoef(*(v:=np.array([[x['error_deg'] for x in rows if (x['dataset'],x['camera'],x['axis'],x['recording'])==(ds,c,a,q)][0] for c in('cam0','cam1') for q in sorted({x['recording'] for x in rows if x['dataset']==ds})]).reshape(2,-1)))[0,1]),2),spread_of_difference_deg=round(float((v[0]-v[1]).std(ddof=1)),3)) for a in AX] for ds in('TUM-VI','Hilti')}
+res=dict(cam0_against_cam1=both,scatter=out,drift_pairs=tot,drift_groups=g,estimates=rows)
+if len(sys.argv)>2: print(json.dumps(res,indent=1))
+else:
+    print(both)
+    for q in out+[tot]+g: print(*(q.values() if isinstance(q,dict) else q))

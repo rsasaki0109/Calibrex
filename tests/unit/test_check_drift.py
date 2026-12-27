@@ -440,12 +440,14 @@ def test_drift_artifact_reports_a_clock_offset_change(tmp_path: Path, bags: list
         ("imu-lidar", 0.51, None, True),  # Snail-Radar's e-bike
         ("imu-lidar", 0.80, None, False),  # beyond 1.5 tolerances
         ("imu-lidar", 0.40, None, False),  # stable
-        ("camera-imu", 0.51, None, False),  # not measured on this pair
+        ("camera-imu", 0.51, None, True),  # TUM-VI and Hilti, hand-held
+        ("camera-imu", 1.00, None, False),
+        ("lidar-lidar", 0.51, None, False),  # not measured on this pair
         ("imu-lidar", 0.51, "axis", False),  # something else moved too
         ("imu-lidar", 0.51, "time", False),
     ],
 )
-def test_a_marginal_imu_lidar_rotation_drift_is_said_to_be_possible_scatter(
+def test_a_marginal_rotation_drift_is_said_to_be_possible_scatter(
     name: str, yaw: float, extra: str | None, noted: bool
 ) -> None:
     axes: list[tuple[Any, Any, list[Observation]]] = [

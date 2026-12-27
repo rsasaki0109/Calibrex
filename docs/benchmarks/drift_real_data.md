@@ -90,7 +90,8 @@ of the 36 control pairs and not on the
 [1 deg remount](../tutorials/calibrex_drift.md#reading-the-output). A small real move gets it too: the
 MTi-3's mount probably moved between the SUV days, and 11 of the 12 pairs called `drift` there have it.
 ([Results](../assets/drift_false_alarms/note.json), [criteria](../assets/drift_false_alarms/note_criteria.md),
-[script](../assets/drift_false_alarms/note.py.txt).)
+[script](../assets/drift_false_alarms/note.py.txt).) `camera-imu` gets the step too, after
+[a similar count](hilti_camera_imu.md#post-hoc-does-the-reported-std-fit-the-scatter) on hand-held rigs.
 
 [Results](../assets/drift_false_alarms/results.json), [criteria](../assets/drift_false_alarms/criteria.md) and
 [script](../assets/drift_false_alarms/false_drift.py.txt).

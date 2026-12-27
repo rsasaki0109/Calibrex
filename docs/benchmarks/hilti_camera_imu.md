@@ -721,6 +721,38 @@ What this means for a user:
 [audit record](../assets/tumvi_camera_imu_v2/audit/tumvi-camera-imu-check-v2_sota_audit.yaml).
 The five sequences are spent.
 
+## Post hoc: does the reported std fit the scatter
+
+The stored estimates of TUM-VI (16 recordings) and Hilti 2022 (16, counting three parts of exp23) are compared
+between recordings, for the two forward cameras. Both rigs are carried by hand, and their mountings are
+assumed not to have changed. The ratio is the scatter about the weighted mean divided by the reported std.
+Written down before the run: up to 1.3 fits, 1.5 or more is too small. Judged axes, cam0 / cam1:
+
+| Dataset | roll | pitch | yaw |
+| --- | ---: | ---: | ---: |
+| TUM-VI | **2.73 / 2.24** | 1.12 / 0.76 | 1.31 / 0.99 |
+| Hilti 2022 | 0.82 / 1.17 | 1.09 / 0.82 | 1.58 / 1.25 (pooled 1.42, undecided) |
+
+- **On TUM-VI the std of roll is about 2.5 times too small.** Roll scatters by 0.18 deg (cam0) and 0.15 deg
+  (cam1) against a std of 0.07-0.08 deg. No estimate is more than 0.31 deg from the mean.
+- **The two cameras err together there:** their roll errors correlate at 0.91, and their difference scatters by
+  only 0.07 deg, about the std of one. So the cause is not the noise of tracking one camera, but something
+  they share: the gyro, the motion, or a real move of the IMU against the cameras. The data do not tell which.
+  This comparison was added after the first result.
+- **The other axes fit or are undecided.** The std is not changed: one axis of one rig is no ground for it.
+
+`calibrex drift` with its own rule calls 2 of 1294 pairs of recordings a change (limit 1 %), but also 2 of the
+12 whole groups (limit 0): TUM-VI cam0 roll, 0.58 deg apart, and Hilti cam0 yaw, 0.61 deg. That limit is not
+met. The rule stays, and `drift` now says for `camera-imu` too that a rotation change of at most 1.5 tolerances
+[may be scatter](drift_real_data.md#false-drift-when-the-std-is-too-small); it does so on both.
+
+The five units of the v2 audit were missed in the first run and added afterwards; the findings stayed the same.
+The estimates come from several versions, 0.4 to 0.6. No verdict of an audit changes.
+
+Records: [`results.json`](../assets/camera_imu_std_spread/results.json),
+[criteria](../assets/camera_imu_std_spread/criteria.md) and
+[script](../assets/camera_imu_std_spread/spread.py.txt).
+
 ## Next steps
 
 - Understand the side-camera errors.
