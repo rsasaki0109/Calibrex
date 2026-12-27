@@ -75,9 +75,8 @@ def _axis_chart(axis: DriftAxisRecord, bag_names: list[str]) -> str:
     def x(value: float) -> float:
         return (value - lo) / (hi - lo) * 100.0
 
-    band = (
-        f'<i class="band" style="left:{x(mean - half):.2f}%;width:{200 * half / (hi - lo):.2f}%">'
-    )
+    left, right = x(mean - half), x(mean + half)
+    band = f'<i class="band" style="left:{left:.2f}%;width:{right - left:.2f}%"></i>'
     rows = []
     for name in bag_names:
         obs = next((o for o in used if o.bag == name), None)
@@ -92,7 +91,7 @@ def _axis_chart(axis: DriftAxisRecord, bag_names: list[str]) -> str:
         rows.append(
             f'<div class="row"><span class="bag">{html.escape(name)}'
             f'<br><span class="muted">{text}</span></span>'
-            f'<span class="track">{band}</i>{mark}</span></div>'
+            f'<span class="track">{band}{mark}</span></div>'
         )
     return (
         f'<div class="chart"><h3>{html.escape(axis.name)}</h3>{"".join(rows)}'
