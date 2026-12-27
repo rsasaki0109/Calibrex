@@ -1194,6 +1194,19 @@ def _rigid_summary(pair: str, artifact: CalibrationCheckArtifact) -> str:
     return f"scans treated as rigid (deskew none): {floors}{clock}"
 
 
+_CLOCK_NOTES = ("external camera", "camera clock + ")
+"""Starts of the notes of a pair whose camera is on another clock than the bag."""
+
+
+def shown_notes(pair: CheckPairRecord, artifact: CalibrationCheckArtifact) -> list[str]:
+    """What the text summary says about how a pair was read; the HTML report shows the same."""
+
+    if pair.status == "skipped":
+        return []
+    rigid = [_rigid_summary(pair.pair, artifact)] if pair.deskew == "none" else []
+    return rigid + [n for n in pair.notes if n.startswith((*_CLOCK_NOTES, UNIT_NOTE))]
+
+
 OVERALL_MEANING: dict[str, str] = {
     "pass": "every pair that ran judged an axis, and every judged axis agrees with this "
     "recording within its tolerance",
@@ -1366,7 +1379,7 @@ def _verdict_lines(
         if pair.deskew == "none":
             lines.append(f"  {label}: {_rigid_summary(pair.pair, artifact)}")
         for note in pair.notes:
-            if note.startswith(("external camera", "camera clock + ")):
+            if note.startswith(_CLOCK_NOTES):
                 lines.append(f"  {pair.pair} ({pair.sensors[0]}): {note}")
             elif note.startswith(UNIT_NOTE):
                 lines.append(f"  {label}: {note}")

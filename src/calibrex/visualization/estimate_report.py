@@ -54,8 +54,6 @@ _CSS = (
 .no_estimate { background: var(--fail-bg); color: var(--fail-fg); }
 .not_estimated { background: var(--inc-bg); color: var(--inc-fg); }
 h3 { font-size: 1rem; margin: 20px 0 4px; }
-.caution { background: var(--warn-bg); color: var(--warn-fg); border-radius: 6px;
-  padding: 6px 10px; margin: 8px 0; font-size: 0.88rem; overflow-wrap: anywhere; }
 .pair { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin: 14px 0; }
 .pair h3 { margin: 0 0 2px; font-size: 1.02rem; }
 .pair.skip { padding: 6px 14px; margin: 8px 0; }
