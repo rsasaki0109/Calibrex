@@ -659,9 +659,9 @@ def compare_estimates(
 MARGINAL_RATIO = 1.5
 """Rotation changes up to this many tolerances may be scatter (0.75 deg at the 0.5 deg floor).
 
-``imu-lidar`` yaw scattered by 0.18 deg on Snail-Radar's e-bike, about 3 times its reported std,
-and ``camera-imu`` roll by 0.18 deg on TUM-VI's hand-held rig, 2.7 times; three sigma of the
-difference of two such estimates is 0.76 deg.
+``imu-lidar`` yaw scattered by 0.18 deg on Snail-Radar's e-bike, about 3 times its reported std;
+three sigma of the difference of two such estimates is 0.76 deg. ``camera-imu`` yaw on Hilti's
+hand-held rig scattered 1.4 times its std, with two recordings 0.61 deg apart.
 """
 
 _MARGINAL_CAUSE = {
