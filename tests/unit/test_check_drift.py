@@ -338,6 +338,27 @@ def test_html_report_tells_the_bags_apart_and_says_what_the_text_says(
     assert all(ref.input_sha256[:12] in page for ref in artifact.bags)
 
 
+def test_next_steps_name_the_lidar_and_give_a_command_per_bag(
+    tmp_path: Path, bags: list[Path]
+) -> None:
+    more = [write_check_bag(tmp_path / f"rec {n}.db3") for n in (4, 5)]
+    good, bad = (0.0, 0.0, 0.0), (0.0, 0.0, 3.0)
+    _set_errors(good, good, good, bad, bad)
+    artifact = _run([*bags, *more], tmp_path / "d")
+    assert [p.deviating_bags for p in artifact.pairs] == [["rec 4.db3", "rec 5.db3"]] * 2
+    steps = [s for s in artifact.next_steps if "disagrees" in s]
+    assert len(steps) == len(set(steps)) == 4  # two LiDARs, two bags
+    for step, (pair, bag) in zip(
+        steps, [(p, b) for p in artifact.pairs for b in more], strict=True
+    ):
+        assert step.startswith(f"imu-lidar (T_{pair.parent_frame}_{pair.child_frame}): {bag.name} ")
+        assert f"calibrex estimate '{bag}' --output DIR" in step  # quoted: the name has a space
+        assert f"calibrex check '{bag}' --tf" in step
+    # one pair of a kind needs no frames
+    (alone,) = next_steps(artifact.pairs[:1])[:1]
+    assert alone.startswith("imu-lidar: rec 4.db3 disagrees")
+
+
 def test_next_steps_for_an_ambiguous_two_bag_drift(tmp_path: Path, bags: list[Path]) -> None:
     _set_errors((0.0, 0.0, 0.0), (0.0, 0.0, 1.5))
     artifact = _run(bags[:2], tmp_path / "d")
