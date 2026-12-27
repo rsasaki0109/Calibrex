@@ -11,6 +11,8 @@
   that the std can be too small if the rig walks or rides a bike. The estimates and their std are unchanged.
 - The Snail-Radar page compares the reported std of `imu-lidar` with the scatter between recordings: too
   small on an e-bike (yaw about 3 times), right on an SUV.
+- The drift page counts how often `drift` calls a change on a mounting assumed not to have moved: 1 of 325
+  pairs of recordings, the yaw of an e-bike. Nothing changes in the rule.
 
 ## 0.7.5 - 2026-12-26
 

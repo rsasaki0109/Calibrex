@@ -1,0 +1,39 @@
+"""How often `calibrex drift`'s rule calls drift on judged imu-lidar rotation axes of an unmoved mounting."""
+import itertools,json,sys
+from pathlib import Path
+import numpy as np
+from scipy.spatial.transform import Rotation as Ro
+from calibrex.check.drift import DriftOptions,Observation,assess_axis
+A=Path(sys.argv[1]); O=DriftOptions(); AX=("roll","pitch","yaw"); G={}
+gt=json.load(open(A/"grand_tour_imu_lidar/wider_std.json"))["pieces"]
+for L in(60,120):
+    R=[(m["mission"],r) for m in gt if m["seconds"]==L for r in m["rows"] if "failed" not in r]
+    Q=Ro.from_quat([r["quat"] for _,r in R]); s=np.array([r["rep"] for _,r in R]); mean=Q.mean()
+    for _ in range(5): e=np.degrees((Q*mean.inv()).as_rotvec()); mean=Ro.from_rotvec(np.radians((e/s**2).sum(0)/(1/s**2).sum(0)))*mean
+    for a,n in enumerate(AX): G[f"A GrandTour {L} s",n]=[(f"{m}#{r['k']}",e[i,a],s[i,a]) for i,(m,r) in enumerate(R) if s[i,a]<=.1]
+S=json.load(open(A/"snail_lidar_imu/post_hoc/std_spread.json"))["axes"]
+pick=lambda f:[(r["sequence"],r["error_deg"],r["std_deg"]) for r in S if f(r)]
+ses=lambda q:q.rsplit("_",1)[0]
+for n in AX:
+    G["B e-bike X36D",n]=pick(lambda r:r["platform"]=="e-bike" and r["imu"]=="x36d" and r["axis"]==n)
+    G["C SUV X36D",n]=pick(lambda r:r["platform"]=="SUV" and r["imu"]=="x36d" and r["axis"]==n)
+    M=pick(lambda r:r["platform"]=="SUV" and r["imu"]!="x36d" and r["axis"]==n)
+    for d in sorted({ses(x[0]) for x in M}): G["D SUV MTi-3 "+d,n]=[x for x in M if ses(x[0])==d]
+    G["x MTi-3 between SUV days",n]=M
+H={n:(pick(lambda r:r["platform"]=="handheld" and r["axis"]==n),G["B e-bike X36D",n]) for n in AX}
+P=(pick(lambda r:r["platform"]=="e-bike" and r["imu"]!="x36d" and r["axis"]=="roll"),pick(lambda r:r["platform"]=="SUV" and r["imu"]!="x36d" and r["axis"]=="roll"))
+def drift(name,xs): return assess_axis(name,"deg",[Observation(b,float(v),float(s),"observed") for b,v,s in xs],O).status=="drift"
+out=[]; tot={k:[0,0] for k in("pairs","triples","groups")}
+for (g,n),xs in G.items():
+    if len(xs)<2: continue
+    c={}
+    for k,N in(("pairs",2),("triples",3)):
+        t=list(itertools.combinations(xs,N)); d=sum(drift(n,q) for q in t); c[k]=[d,len(t)]
+    c["groups"]=[int(drift(n,xs)),1]
+    D=[abs(a[1]-b[1]) for a,b in itertools.combinations(xs,2)]; z=[abs(a[1]-b[1])/np.hypot(a[2],b[2]) for a,b in itertools.combinations(xs,2)]
+    out.append(dict(group=g,axis=n,n=len(xs),drift={k:v for k,v in c.items()},largest_difference_deg=round(float(max(D)),3),pairs_beyond_3_sigma=int(sum(q>3 for q in z)))) 
+    if g[0]!="x":
+        for k,v in c.items(): tot[k]=[tot[k][0]+v[0],tot[k][1]+v[1]]
+cross=lambda n,a,b:[sum(drift(n,[x,y]) for x in a for y in b),len(a)*len(b)]
+r=dict(counted_total_drift_of=tot,positive_control_mti3_roll=cross("roll",*P),handheld_against_ebike={n:cross(n,*v) for n,v in H.items()},groups=out)
+print(json.dumps(r,indent=1) if len(sys.argv)>2 else "\n".join(map(str,[*list(r.items())[:3],*out])))
