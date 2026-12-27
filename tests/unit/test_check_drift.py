@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import json
 import math
 from collections.abc import Callable
@@ -20,7 +21,9 @@ from calibrex.check.drift import (
     Observation,
     assess_axis,
     build_calibration_drift,
+    change_text,
     compare_pair,
+    estimate_text,
     format_drift_text,
     next_steps,
     worst_drift_verdict,
@@ -38,6 +41,7 @@ from calibrex.core.calibration_check import CheckTimeOffset
 from calibrex.core.calibration_drift import CalibrationDriftArtifact
 from calibrex.core.schema_registry import kind_for_schema_version
 from calibrex.core.validation import validate_file
+from calibrex.visualization.drift_report import render_drift_html
 
 OPTIONS = DriftOptions()
 
@@ -294,13 +298,44 @@ def test_cli_exit_codes_files_and_validation(tmp_path: Path, bags: list[Path]) -
     path = out / ARTIFACT_NAME
     assert validate_file(path, "calibration-drift").kind == "calibration-drift"
     assert validate_file(path).kind == "calibration-drift"
-    html = (tmp_path / "r.html").read_text(encoding="utf-8")
-    assert "Calibration drift" in html and "stable" in html
+    page = (tmp_path / "r.html").read_text(encoding="utf-8")
+    assert "Calibration drift" in page and "stable" in page
     _set_errors((0.1, 0.0, 0.2), (0.1, 0.0, 1.5))
     assert main(args) == 1  # drift fails by default
     _set_errors((0.1, 0.0, 0.2), (0.1, 0.0, 1.5))
     assert main([*args, "--fail-on", "never"]) == 0
     assert main(["drift", str(bags[0]), "--output", str(out)]) != 0  # needs two bags
+
+
+def test_html_report_tells_the_bags_apart_and_says_what_the_text_says(
+    tmp_path: Path, bags: list[Path]
+) -> None:
+    names = [f"2026-12-01-office-loop-{part}.db3" for part in ("morning", "evening", "<b>night")]
+    renamed = [bag.rename(bag.with_name(name)) for bag, name in zip(bags, names, strict=True)]
+    _set_errors((0.1, 0.0, 0.2), (0.12, 0.0, 0.18), (0.1, 0.0, 2.2))
+    artifact = _run(renamed, tmp_path / "drift")
+    pair = artifact.pairs[0]
+    pair.reason = "a pair reason"
+    pair.time_offset_skipped = "a skip reason"
+    page = render_drift_html(artifact)
+    text = format_drift_text(artifact, tmp_path / "drift")
+    charts = page.split('<div class="chart">')[1:]
+    assert charts and all(html.escape(name) in chart for chart in charts for name in names)
+    assert "<b>night" not in page
+    yaw = next(a for a in pair.axes if a.name == "yaw")
+    for shown in (
+        pair.reason,
+        pair.time_offset_skipped,
+        change_text(pair.changes[0]),
+        *(
+            estimate_text(o.value, o.std, "deg")
+            for o in yaw.observations
+            if o.value is not None and o.std is not None
+        ),
+    ):
+        assert shown in text and html.escape(shown) in page
+    assert all(html.escape(note) in page for note in artifact.provenance.notes)
+    assert all(ref.input_sha256[:12] in page for ref in artifact.bags)
 
 
 def test_next_steps_for_an_ambiguous_two_bag_drift(tmp_path: Path, bags: list[Path]) -> None:

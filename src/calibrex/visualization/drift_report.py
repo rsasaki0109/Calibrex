@@ -11,7 +11,7 @@ from __future__ import annotations
 import html
 from pathlib import Path
 
-from calibrex.check.drift import unit_scale
+from calibrex.check.drift import change_text, estimate_text, unit_scale
 from calibrex.core.calibration_drift import (
     CalibrationDriftArtifact,
     DriftAxisRecord,
@@ -36,11 +36,29 @@ margin:16px 0}
 table{border-collapse:collapse;width:100%;font-size:.9rem}
 td,th{padding:3px 8px;border-bottom:1px solid var(--line);text-align:right}
 td:first-child,th:first-child{text-align:left}
-svg{max-width:100%;height:auto}
+*{box-sizing:border-box}h1,h2,p,li,.bag{overflow-wrap:anywhere}
+h2{font-size:1.15rem;margin:0 0 6px}h3{font-size:1rem;margin:16px 0 4px}
+.chart .row{display:grid;grid-template-columns:minmax(0,17em) minmax(0,1fr);gap:0 12px;
+font-size:.85rem;line-height:1.3}
+.bag{padding:4px 0}
+.track{position:relative;min-height:22px;overflow:hidden}.track i{position:absolute}
+.band{top:0;bottom:0;background:var(--band)}
+.std{top:50%;height:2px;margin-top:-1px;background:var(--dot)}
+.dot{top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--dot)}
+.scale{display:flex;justify-content:space-between}
+/* a phone: the rows of the table become blocks and the charts go under the bag names */
+@media (max-width:640px){
+table,tbody,tr{display:block}thead{display:none}
+tr{border-bottom:1px solid var(--line);padding:6px 0}
+td{display:inline-block;border:0;padding:0 12px 0 0;text-align:left}
+td:first-child{font-weight:600}
+td[data-label]::before{content:attr(data-label) " ";color:var(--muted)}
+.chart .row{grid-template-columns:minmax(0,1fr)}
+.track{height:22px}}
 """
 
 
-def _axis_svg(axis: DriftAxisRecord, bag_names: list[str]) -> str:
+def _axis_chart(axis: DriftAxisRecord, bag_names: list[str]) -> str:
     used = [o for o in axis.observations if o.used and o.value is not None and o.std is not None]
     if len(used) < 2:
         return ""
@@ -53,40 +71,34 @@ def _axis_svg(axis: DriftAxisRecord, bag_names: list[str]) -> str:
     hi = max(max(highs), mean + half)
     pad = (hi - lo) * 0.08 or 1.0
     lo, hi = lo - pad, hi + pad
-    width, row = 560.0, 22.0
-    height = row * len(bag_names) + 24.0
 
     def x(value: float) -> float:
-        return 110.0 + (value - lo) / (hi - lo) * (width - 130.0)
+        return (value - lo) / (hi - lo) * 100.0
 
-    parts = [
-        f'<svg viewBox="0 0 {width:.0f} {height:.0f}" role="img" '
-        f'aria-label="{html.escape(axis.name)} estimate per bag">',
-        f'<rect x="{x(mean - half):.1f}" y="2" width="{x(mean + half) - x(mean - half):.1f}" '
-        f'height="{row * len(bag_names):.0f}" fill="var(--band)"/>',
-    ]
-    for i, name in enumerate(bag_names):
-        y = 2 + row * i + row / 2
-        parts.append(
-            f'<text x="104" y="{y + 4:.1f}" text-anchor="end" font-size="11" '
-            f'fill="currentColor">{html.escape(name[:16])}</text>'
-        )
-        obs = next((o for o in used if o.bag == name), None)
-        if obs is None:
-            continue
-        v, s = (obs.value or 0.0) * scale, (obs.std or 0.0) * scale
-        parts.append(
-            f'<line x1="{x(v - s):.1f}" x2="{x(v + s):.1f}" y1="{y:.1f}" y2="{y:.1f}" '
-            f'stroke="var(--dot)" stroke-width="2"/>'
-            f'<circle cx="{x(v):.1f}" cy="{y:.1f}" r="4" fill="var(--dot)"/>'
-        )
-    parts.append(
-        f'<text x="110" y="{height - 4:.0f}" font-size="10" fill="currentColor">{lo:.3g}</text>'
-        f'<text x="{width - 20:.0f}" y="{height - 4:.0f}" text-anchor="end" font-size="10" '
-        f'fill="currentColor">{hi:.3g} {unit}; band = minimum detectable change around the '
-        "weighted mean</text></svg>"
+    band = (
+        f'<i class="band" style="left:{x(mean - half):.2f}%;width:{200 * half / (hi - lo):.2f}%">'
     )
-    return "".join(parts)
+    rows = []
+    for name in bag_names:
+        obs = next((o for o in used if o.bag == name), None)
+        text, mark = "not observed", ""
+        if obs is not None and obs.value is not None and obs.std is not None:
+            v, s = obs.value * scale, obs.std * scale
+            text = f"{estimate_text(obs.value, obs.std, axis.unit)} {unit}"
+            mark = (
+                f'<i class="std" style="left:{x(v - s):.2f}%;width:{x(v + s) - x(v - s):.2f}%"></i>'
+                f'<i class="dot" style="left:{x(v):.2f}%"></i>'
+            )
+        rows.append(
+            f'<div class="row"><span class="bag">{html.escape(name)}'
+            f'<br><span class="muted">{text}</span></span>'
+            f'<span class="track">{band}</i>{mark}</span></div>'
+        )
+    return (
+        f'<div class="chart"><h3>{html.escape(axis.name)}</h3>{"".join(rows)}'
+        f'<div class="row muted"><span></span><span class="scale"><span>{lo:.3g}</span>'
+        f"<span>{hi:.3g} {unit}</span></span></div></div>"
+    )
 
 
 def _pair_card(pair: DriftPairRecord, bag_names: list[str]) -> str:
@@ -102,27 +114,30 @@ def _pair_card(pair: DriftPairRecord, bag_names: list[str]) -> str:
         )
         p = "-" if axis.p_value is None else f"{axis.p_value:.2g}"
         rows.append(
-            f"<tr><td>{axis.name} ({unit})</td><td>{axis.bags_observed}</td><td>{diff}</td>"
-            f"<td>{floor}</td><td>{p}</td>"
+            f'<tr><td>{axis.name} ({unit})</td><td data-label="bags">{axis.bags_observed}</td>'
+            f'<td data-label="max |diff|">{diff}</td>'
+            f'<td data-label="min detectable">{floor}</td><td data-label="chi2 p">{p}</td>'
             f'<td class="badge {axis.status}">{axis.status}</td></tr>'
         )
-        charts.append(_axis_svg(axis, bag_names))
+        charts.append(_axis_chart(axis, bag_names))
     detail = ""
     if pair.verdict == "drift":
         who = ", ".join(pair.deviating_bags) or "cannot be attributed to one bag"
         detail = f"<p>Deviating: {html.escape(who)}</p>"
         for change in pair.changes:
-            clock = (
-                f", time offset {change.time_offset_delta_s * 1e3:+.3f} ms"
-                if change.time_offset_delta_s is not None
-                else ""
-            )
-            angle = (
-                f", rotation {change.rotation_delta_deg:.2f} deg"
-                if change.rotation_delta_deg is not None
-                else ""
-            )
-            detail += f"<p class='muted'>{html.escape(change.bag)}{angle}{clock}</p>"
+            detail += f"<p class='muted'>{html.escape(change_text(change))}</p>"
+    if pair.reason:
+        detail += f"<p>{html.escape(pair.reason)}</p>"
+    if pair.time_offset_skipped:
+        detail += (
+            "<p class='muted'>time offset not compared: "
+            f"{html.escape(pair.time_offset_skipped)}</p>"
+        )
+    if any(charts):
+        charts.append(
+            "<p class='muted'>Dot and line: estimate and std. Shaded: minimum detectable change "
+            "around the weighted mean.</p>"
+        )
     frames = (
         f" <span class='muted'>T_{html.escape(pair.parent_frame or '')}_"
         f"{html.escape(pair.child_frame or '')}</span>"
@@ -132,10 +147,10 @@ def _pair_card(pair: DriftPairRecord, bag_names: list[str]) -> str:
     return (
         f'<div class="card"><h2>{html.escape(pair.pair)}: '
         f'<span class="badge {pair.verdict}">{pair.verdict}</span>{frames}</h2>{detail}'
-        "<table><tr><th>axis</th><th>bags</th><th>max |diff|</th><th>min detectable</th>"
-        "<th>chi2 p</th><th>status</th></tr>"
+        "<table><thead><tr><th>axis</th><th>bags</th><th>max |diff|</th><th>min detectable</th>"
+        "<th>chi2 p</th><th>status</th></tr></thead><tbody>"
         + "".join(rows)
-        + "</table>"
+        + "</tbody></table>"
         + "".join(charts)
         + "</div>"
     )
@@ -157,9 +172,18 @@ def render_drift_html(artifact: CalibrationDriftArtifact) -> str:
         f"chi-square p &lt; {artifact.thresholds.chi2_alpha:g}. "
         f"{html.escape(artifact.schema_version)}, calibrex "
         f"{html.escape(artifact.provenance.generator_version)}.</p>"
-        + "".join(_pair_card(p, names) for p in artifact.pairs)
+        + (
+            "".join(_pair_card(p, names) for p in artifact.pairs)
+            or "<p>no pair could be estimated in any bag</p>"
+        )
         + (f"<h3>Next steps</h3><ul>{steps}</ul>" if steps else "")
-        + "</body></html>"
+        + "<h3>Provenance</h3><ul class='muted'>"
+        + "".join(f"<li>{html.escape(n)}</li>" for n in artifact.provenance.notes)
+        + "".join(
+            f"<li>{html.escape(b.name)}: input sha256 {b.input_sha256[:12]}</li>"
+            for b in artifact.bags
+        )
+        + "</ul></body></html>"
     )
 
 

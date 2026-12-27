@@ -902,7 +902,27 @@ def unit_scale(unit: str) -> tuple[float, str]:
     return {"deg": (1.0, "deg"), "m": (100.0, "cm"), "s": (1000.0, "ms")}[unit]
 
 
-def _cell(value: float, std: float, unit: str) -> str:
+def change_text(change: DriftBagChange) -> str:
+    """How far a deviating bag sits from the reference, as one line."""
+
+    angle = (
+        f"; rotation {change.rotation_delta_deg:.2f} deg"
+        if change.rotation_delta_deg is not None
+        else ""
+    )
+    ref = "the other bag" if change.reference == "other_bag" else "the others"
+    deltas = [
+        f"{k} {v:+.3f} deg" if k in ROTATION_AXES else f"{k} {v * 100:+.2f} cm"
+        for k, v in change.axes_delta.items()
+    ]
+    if change.time_offset_delta_s is not None:
+        deltas.append(f"time offset {change.time_offset_delta_s * 1e3:+.3f} ms")
+    return f"{change.bag} vs {ref}: {', '.join(deltas)}{angle}"
+
+
+def estimate_text(value: float, std: float, unit: str) -> str:
+    """An estimate and its std in the display unit of :func:`unit_scale`."""
+
     if unit == "deg":
         return f"{value:+.3f} +- {std:.3f}"
     if unit == "s":
@@ -940,7 +960,7 @@ def format_drift_text(artifact: CalibrationDriftArtifact, output_dir: Path) -> s
             for name in bag_names:
                 obs = next((o for o in axis.observations if o.bag == name), None)
                 if obs is not None and obs.used and obs.value is not None and obs.std is not None:
-                    cells.append(_cell(obs.value, obs.std, axis.unit).rjust(width))
+                    cells.append(estimate_text(obs.value, obs.std, axis.unit).rjust(width))
                 else:
                     cells.append("-".rjust(width))
             diff = (
@@ -957,20 +977,7 @@ def format_drift_text(artifact: CalibrationDriftArtifact, output_dir: Path) -> s
             lines.append(f"  time offset not compared: {pair.time_offset_skipped}")
         if pair.verdict == "drift":
             for change in pair.changes:
-                angle = (
-                    f"; rotation {change.rotation_delta_deg:.2f} deg"
-                    if change.rotation_delta_deg is not None
-                    else ""
-                )
-                ref = "the other bag" if change.reference == "other_bag" else "the others"
-                delta_parts = [
-                    f"{k} {v:+.3f} deg" if k in ROTATION_AXES else f"{k} {v * 100:+.2f} cm"
-                    for k, v in change.axes_delta.items()
-                ]
-                if change.time_offset_delta_s is not None:
-                    delta_parts.append(f"time offset {change.time_offset_delta_s * 1e3:+.3f} ms")
-                deltas = ", ".join(delta_parts)
-                lines.append(f"  {change.bag} vs {ref}: {deltas}{angle}")
+                lines.append(f"  {change_text(change)}")
             if pair.attribution == "ambiguous":
                 lines.append("  deviating bag: cannot be told (two bags, or the bags split)")
             else:
