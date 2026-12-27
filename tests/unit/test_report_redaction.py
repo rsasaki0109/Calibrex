@@ -82,6 +82,17 @@ def test_drift_report_names_no_directory(site: Path, monkeypatch: pytest.MonkeyP
         assert "rec3.db3 disagrees" in page
     assert "calibrex estimate '.../rec3.db3'" in html.unescape(page)
 
+    # the saved artifact gives the same page, without the recordings
+    for bag in bags:
+        bag.unlink()
+    result = str(site / "results-y" / "calibration_drift.json")
+    again = Path("again.html").absolute()
+    assert main(["render", result, "--html", str(again), "--redact-paths"]) == 0
+    assert again.read_text(encoding="utf-8") == page
+    assert main(["render", result]) == 0
+    assert _leaks((site / "results-y" / "calibration_drift.html").read_text(encoding="utf-8"))
+    assert main(["render", result, "--format", "evidence-card"]) != 0
+
 
 def _drift_estimators(monkeypatch: pytest.MonkeyPatch) -> None:
     table: dict[str, Callable[[PairContext], EstimatorRun]] = dict.fromkeys(

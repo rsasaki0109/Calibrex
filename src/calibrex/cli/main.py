@@ -4799,70 +4799,49 @@ def _cmd_evaluate(args: argparse.Namespace) -> int:
     return 1 if result.quality.grade == "fail" else 0
 
 
-def _render_check_artifact(args: argparse.Namespace) -> int | None:
-    """Render a ``slac.calibration_check`` artifact; ``None`` when ``result`` is another kind."""
+def _render_bag_report(args: argparse.Namespace) -> int | None:
+    """Render a saved check, estimate or drift artifact; ``None`` for any other ``result``."""
+    from calibrex.core.bag_estimate import BAG_ESTIMATE_SCHEMA_VERSION, BagEstimateArtifact
     from calibrex.core.calibration_check import (
         CALIBRATION_CHECK_SCHEMA_VERSION,
         CalibrationCheckArtifact,
     )
+    from calibrex.core.calibration_drift import (
+        CALIBRATION_DRIFT_SCHEMA_VERSION,
+        CalibrationDriftArtifact,
+    )
     from calibrex.core.io import read_mapping
     from calibrex.visualization.check_report import write_check_html
-
-    try:
-        payload = read_mapping(args.result)
-    except Exception:
-        return None
-    if not isinstance(payload, dict) or payload.get("schema_version") != (
-        CALIBRATION_CHECK_SCHEMA_VERSION
-    ):
-        return None
-    if args.format != "html":
-        _die("a calibration check artifact renders to --format html only")
-    artifact = CalibrationCheckArtifact.model_validate(payload)
-    target = args.html or args.result.with_suffix(".html")
-    if not target.is_absolute() and target.parent == Path("."):
-        target = (args.output_dir or args.result.parent) / target.name
-    write_check_html(
-        artifact, target, artifact_dir=args.result.parent, redact_paths=args.redact_paths
-    )
-    _emit(
-        {
-            "status": "ok",
-            "command": "render",
-            "render_only": True,
-            "recomputed_metrics": False,
-            "source_result": str(args.result),
-            "output_format": "html",
-            "html_report": str(target),
-        },
-        args.json,
-    )
-    return 0
-
-
-def _render_estimate_artifact(args: argparse.Namespace) -> int | None:
-    """Render a ``slac.bag_estimate`` artifact; ``None`` when ``result`` is another kind."""
-    from calibrex.core.bag_estimate import BAG_ESTIMATE_SCHEMA_VERSION, BagEstimateArtifact
-    from calibrex.core.io import read_mapping
+    from calibrex.visualization.drift_report import write_drift_html
     from calibrex.visualization.estimate_report import write_estimate_html
 
     try:
         payload = read_mapping(args.result)
     except Exception:
         return None
-    if not isinstance(payload, dict) or payload.get("schema_version") != (
-        BAG_ESTIMATE_SCHEMA_VERSION
-    ):
+    version = payload.get("schema_version") if isinstance(payload, dict) else None
+    names = {
+        CALIBRATION_CHECK_SCHEMA_VERSION: "calibration check",
+        BAG_ESTIMATE_SCHEMA_VERSION: "bag estimate",
+        CALIBRATION_DRIFT_SCHEMA_VERSION: "calibration drift",
+    }
+    if version not in names:
         return None
     if args.format != "html":
-        _die("a bag estimate artifact renders to --format html only")
-    artifact = BagEstimateArtifact.model_validate(payload)
+        _die(f"a {names[version]} artifact renders to --format html only")
     target = args.html or args.result.with_suffix(".html")
     if not target.is_absolute() and target.parent == Path("."):
         target = (args.output_dir or args.result.parent) / target.name
-    write_estimate_html(
-        artifact, target, artifact_dir=args.result.parent, redact_paths=args.redact_paths
-    )
+    base, redact = args.result.parent, args.redact_paths
+    if version == CALIBRATION_CHECK_SCHEMA_VERSION:
+        check = CalibrationCheckArtifact.model_validate(payload)
+        write_check_html(check, target, artifact_dir=base, redact_paths=redact)
+    elif version == BAG_ESTIMATE_SCHEMA_VERSION:
+        estimate = BagEstimateArtifact.model_validate(payload)
+        write_estimate_html(estimate, target, artifact_dir=base, redact_paths=redact)
+    else:
+        drift = CalibrationDriftArtifact.model_validate(payload)
+        write_drift_html(drift, target, redact_paths=redact)
     _emit(
         {
             "status": "ok",
@@ -4882,13 +4861,11 @@ def _cmd_render(args: argparse.Namespace) -> int:
     from calibrex.core.result import load_result
     from calibrex.visualization.evidence_card import write_evidence_card
 
-    rendered = _render_check_artifact(args)
-    if rendered is None:
-        rendered = _render_estimate_artifact(args)
+    rendered = _render_bag_report(args)
     if rendered is not None:
         return rendered
     if args.redact_paths:
-        _die("--redact-paths is for the reports of calibrex check and calibrex estimate")
+        _die("--redact-paths is for the reports of calibrex check, estimate and drift")
     if args.format == "evidence-card":
         if args.html is not None:
             _die("--html cannot be used with --format evidence-card")
