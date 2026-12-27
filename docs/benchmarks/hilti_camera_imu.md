@@ -875,6 +875,38 @@ are the two Hilti effects above. The earlier audits were not run again, and thei
 Records: [results](../assets/camera_imu_epipolar_refit/results.json),
 [criteria](../assets/camera_imu_epipolar_refit/criteria.md).
 
+## Post hoc: how long a recording must be
+
+`check` asked for 60 s when a `camera-imu` axis could not be judged. The refit above about halved the std, so
+the advice was measured again. Each of 12 recordings (TUM-VI room1 to room6, corridor2, 4 and 5; Hilti exp07,
+exp14 and exp21; cam0 and cam1) was tracked once and cut into pieces, and each piece was judged as if it were
+the whole recording. Beyond the tolerance means a warning or failure on a calibration that the reference calls right.
+
+| Length | Pieces | Axes judged, TUM-VI | Axes judged, Hilti | Beyond the tolerance | RMS error | Error / std |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 20 s | 160 | 26 % | 21 % | 1 of 124 (a `fail`) | 0.16 deg | 1.9 |
+| 30 s | 100 | 96 % | 83 % | 2 of 286 | 0.12 deg | 2.0 |
+| 40 s | 74 | 97 % | 83 % | 1 of 212 | 0.12 deg | 2.0 |
+| **50 s** | 54 | 100 % | 100 % | 1 of 162 | 0.12 deg | 1.8 |
+| 60 s | 44 | 100 % | 100 % | 0 of 132 | 0.10 deg | 2.0 |
+| 80 s | 28 | 100 % | - | 0 of 84 | 0.08 deg | 1.6 |
+| 120 s | 18 | 100 % | - | 0 of 54 | 0.06 deg | 1.8 |
+
+- **The advice for `camera-imu` is now 50 s.** By the criteria written down before, 50 s is the shortest length
+  that does as well as 60 s; 40 s misses on Hilti's share of judged axes (15 of 18, limit 90 %). `imu-lidar`
+  keeps 60 s. No verdict changes.
+- **30 s is often enough.** On TUM-VI's handheld motion 84 of 92 pieces of 30 s judged all three axes. The low
+  one on Hilti is mainly the exp07 corridor. Only two Hilti pieces are 60 s long, so that comparison is thin.
+- **20 s is not.** Most pieces have fewer than the three 10 s windows the fit needs. One of those that had
+  three failed a calibration that the reference calls right (corridor2 cam0, pitch 1.04 deg, std 0.14).
+- **The std is too small, at every length.** On TUM-VI the estimates scatter 1.3 to 1.7 times their std around
+  their own mean, so the reference is not the cause. The tolerance hides most of it: it is at least 0.5 deg.
+  With three windows the leave-one-out spread is missing altogether. Not repaired here.
+
+Records: [criteria](../assets/camera_imu_recording_length/criteria.md);
+[every piece](../assets/camera_imu_recording_length/results.json)
+([tracking](../assets/camera_imu_recording_length/track.py.txt), [pieces](../assets/camera_imu_recording_length/cut.py.txt)).
+
 ## Next steps
 
 - Understand the side-camera errors.

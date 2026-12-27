@@ -1,0 +1,12 @@
+import sys,pickle,numpy as np
+from pathlib import Path
+from calibrex.check.tf_sources import camchain_entries
+from calibrex.evaluation.visual_rotation import CameraModel,VisualRotationOptions,track_camera_rotations
+from calibrex.evaluation.camera_imu_rotation import camera_frame_interval_s,tracking_stride,load_ros2_imu
+from calibrex.data.ros2_camera_imu import iter_gray_images
+bag,chain,cam,imu,out=sys.argv[1:]
+e=next(e for k,f,e in camchain_entries(Path(chain)) if k==cam); topic="/"+e["rostopic"].lstrip("/")
+stride=tracking_stride(camera_frame_interval_s(bag,topic)); t=track_camera_rotations(iter_gray_images(bag,topic,stride=stride),CameraModel.from_kalibr(e),VisualRotationOptions())
+m=load_ros2_imu(bag,imu,acceleration_unit="mps2")
+np.savez(out,times=t.times_s,rot=t.orientations,seg=t.segment,it=m.times_s,ig=m.gyro_rps,ia=m.accel_mps2,ref=np.array(e["T_cam_imu"],float),stride=stride)
+print(out,"stride",stride,"len %.1f"%(t.times_s[-1]-t.times_s[0]),t.stats,flush=True)
