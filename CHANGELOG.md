@@ -33,8 +33,12 @@
   dataset's two days; a second method shows the same. The `drift` step above covers `camera-imu` too.
 - `camera-imu` and `camera-focal` no longer throw away good rotations of near scenes or
   fast motion as degenerate. On TUM-VI's calibration recordings the largest error falls from 1.33 to
-  0.33 deg, on four ordinary ones the RMS from 0.085 to 0.065 deg; Hilti stays about the same. Estimates
+  0.29 deg, on four ordinary ones the RMS from 0.085 to 0.065 deg; Hilti stays about the same. Estimates
   change slightly, and an axis can go from judged to unchecked or back.
+- `camera-imu` and `camera-focal` refit each image pair's rotation on every tracked feature instead of keeping
+  the best five-point sample. On TUM-VI the error per pair falls to a third. On seven TUM-VI and Hilti
+  recordings the reported std roughly halves and all 42 axes are judged (35 before). `camera-focal` can now
+  warn on a gyro whose scale is off by about 1 %, as on Hilti's rig.
 
 ## 0.7.5 - 2026-12-26
 
