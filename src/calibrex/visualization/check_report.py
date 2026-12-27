@@ -16,7 +16,6 @@ import base64
 import hashlib
 import math
 import os
-import re
 from collections.abc import Sequence
 from html import escape
 from pathlib import Path
@@ -31,15 +30,9 @@ from calibrex.core.calibration_check import (
     CheckPairRecord,
     partial_pass_count,
 )
+from calibrex.visualization.redaction import PathRedactor, argument_paths
 
 ARROW = " \u2192 "
-_ABSOLUTE_PATH = re.compile(
-    r"(?<![\w.|])(?:"
-    r"(?:[A-Za-z]:[\\/]|\\\\|//)"
-    r"(?:(?:[^\r\n'\"<>:|?*\\/]*[^\s'\"<>:|?*\\/])?[\\/])*[^\s'\"<>\\/]+"
-    r"|/(?:[^\s'\"<>/]+/)*[^\s'\"<>/]+)"
-)
-
 _CSS = """
 :root {
   --bg: #fbfbfa; --fg: #1b2127; --muted: #5b6770; --line: #d8dde1; --panel: #f1f3f4;
@@ -132,12 +125,19 @@ details { margin: 8px 0; } summary { cursor: pointer; }
 """
 
 
-def _redact(text: str, enabled: bool) -> str:
-    if not enabled:
-        return text
-    return _ABSOLUTE_PATH.sub(
-        lambda match: ".../" + match.group(0).replace("\\", "/").rsplit("/", 1)[-1], text
-    )
+def _link(
+    label: str, path: str, artifact_dir: Path | None, html_dir: Path | None, redact: PathRedactor
+) -> str:
+    """``label`` (HTML) as a link to a file of the artifact, relative to the page.
+
+    A redacted page gets no link: the way there names the directories, and whoever receives
+    the page does not have the file.
+    """
+
+    if artifact_dir is None or html_dir is None or redact.enabled:
+        return label
+    target = Path(os.path.relpath((artifact_dir / path).resolve(), html_dir.resolve()))
+    return f'<a href="{escape(target.as_posix())}">{label}</a>'
 
 
 def _html_table(headers: Sequence[str], rows: Sequence[Sequence[str]]) -> str:
@@ -199,15 +199,15 @@ def _focal_row(item: CheckFocalComponent) -> str:
     )
 
 
-def _evidence_cell(pair: CheckPairRecord, artifact_dir: Path | None, html_dir: Path | None) -> str:
+def _evidence_cell(
+    pair: CheckPairRecord, artifact_dir: Path | None, html_dir: Path | None, redact: PathRedactor
+) -> str:
     if not pair.evidence:
         return '<span class="note">none</span>'
     items = []
     for ref in pair.evidence:
         label = escape(ref.path.rsplit("/", 1)[-1])
-        if artifact_dir is not None and html_dir is not None:
-            target = Path(os.path.relpath((artifact_dir / ref.path).resolve(), html_dir.resolve()))
-            label = f'<a href="{escape(target.as_posix())}">{label}</a>'
+        label = _link(label, ref.path, artifact_dir, html_dir, redact)
         cached = " (cache)" if ref.from_cache else ""
         items.append(
             f"<div>{label}{cached}<br><code>sha256 {ref.sha256[:12]}</code> "
@@ -220,7 +220,7 @@ def _pair_rows(
     artifact: CalibrationCheckArtifact,
     artifact_dir: Path | None,
     html_dir: Path | None,
-    redact: bool = False,
+    redact: PathRedactor,
 ) -> str:
     rows = []
     for pair in artifact.pairs:
@@ -234,7 +234,7 @@ def _pair_rows(
         axes = "".join(_axis_row(axis) for axis in pair.axes) or '<span class="note">none</span>'
         unchecked = "".join(
             f'<div class="unchecked"><b>{escape(item.name)}</b> unchecked: '
-            f"{escape(item.reason)}</div>"
+            f"{escape(redact(item.reason))}</div>"
             for item in pair.unchecked_axes
         )
         detect = "<br>".join(
@@ -248,7 +248,7 @@ def _pair_rows(
             )
             unchecked = "".join(
                 f'<div class="unchecked"><b>{escape(item.name)}</b> unchecked: '
-                f"{escape(item.reason)}</div>"
+                f"{escape(redact(item.reason))}</div>"
                 for item in focal.unchecked
             )
             if focal.optical_axis_ratio is not None:
@@ -260,9 +260,9 @@ def _pair_rows(
                 f"{escape(item.name)} {_number(item.detectable_error * 100.0)} %"
                 for item in focal.components
             )
-        reason = f'<div class="note">{escape(pair.reason)}</div>' if pair.reason else ""
+        reason = f'<div class="note">{escape(redact(pair.reason))}</div>' if pair.reason else ""
         cautions = "".join(
-            f'<div class="caution">{escape(_redact(note, redact))}</div>'
+            f'<div class="caution">{escape(redact(note))}</div>'
             for note in shown_notes(pair, artifact)
         )
         rows.append(
@@ -272,7 +272,7 @@ def _pair_rows(
                 verdict,
                 f"{axes}{unchecked}{reason}{cautions}",
                 detect or "-",
-                _evidence_cell(pair, artifact_dir, html_dir),
+                _evidence_cell(pair, artifact_dir, html_dir, redact),
             ]
         )
     if not rows:
@@ -299,7 +299,9 @@ def _embedded_image(artifact_dir: Path | None, path: str, sha256: str) -> str | 
     return base64.b64encode(data).decode("ascii")
 
 
-def _overlay_section(artifact: CalibrationCheckArtifact, artifact_dir: Path | None) -> str:
+def _overlay_section(
+    artifact: CalibrationCheckArtifact, artifact_dir: Path | None, redact: PathRedactor
+) -> str:
     figures = []
     for pair in artifact.pairs:
         images = [ref for ref in pair.evidence if ref.schema_version.startswith("image/")]
@@ -312,7 +314,7 @@ def _overlay_section(artifact: CalibrationCheckArtifact, artifact_dir: Path | No
             if encoded is None:
                 panels.append(
                     f'<figure class="overlay"><figcaption>{label}: '
-                    f"<code>{escape(ref.path)}</code> is missing or no longer matches its "
+                    f"<code>{escape(redact(ref.path))}</code> is missing or no longer matches its "
                     "digest</figcaption></figure>"
                 )
                 continue
@@ -348,12 +350,12 @@ def _overlay_section(artifact: CalibrationCheckArtifact, artifact_dir: Path | No
     )
 
 
-def _skipped_rows(artifact: CalibrationCheckArtifact, redact: bool) -> str:
+def _skipped_rows(artifact: CalibrationCheckArtifact, redact: PathRedactor) -> str:
     rows = [
         [
             f"<b>{escape(pair.pair)}</b>",
             escape(pair.reason_code or ""),
-            escape(_redact(pair.reason or "", redact)),
+            escape(redact(pair.reason or "")),
         ]
         for pair in artifact.pairs
         if pair.status == "skipped"
@@ -587,14 +589,25 @@ def render_check_html(
 
     ``artifact_dir`` (where the evidence paths are relative to) and
     ``html_dir`` make the evidence file names links. With ``redact_paths``
-    absolute paths in free text and in the provenance are shortened to their
-    final component, so a report can be published without local paths.
+    the paths in free text and in the provenance are shortened to their final
+    component, so a report can be published without local paths; the names of
+    the bag and of the files themselves stay.
     """
 
     options = artifact.options
     provenance = artifact.provenance
-    command = " ".join(_redact(item, redact_paths) for item in provenance.command)
-    bag_path = _redact(artifact.bag.path, redact_paths)
+    redact = PathRedactor(
+        enabled=redact_paths,
+        paths=[
+            artifact.bag.path,
+            *(source.path or "" for source in artifact.candidate_sources),
+            artifact.evidence_dir or "",
+            *argument_paths(provenance.command),
+        ],
+        keep=[name for t in artifact.topics for name in (t.topic, t.header_frame_id or "")],
+    )
+    command = " ".join(redact(item) for item in provenance.command)
+    bag_path = redact(artifact.bag.path)
     legend = (
         '<p class="legend">Bars show |candidate error| as a fraction of twice the tolerance; the '
         "centre line is the tolerance (pass up to it, fail beyond twice it). tolerance = "
@@ -611,7 +624,7 @@ def render_check_html(
     sources = (
         "".join(
             f"<li><code>{escape(source.kind)}</code> "
-            f"{escape(_redact(source.path or '-', redact_paths))}"
+            f"{escape(redact(source.path or '-'))}"
             f" ({source.frame_count} frames)"
             + (f" <code>sha256 {source.sha256[:12]}</code>" if source.sha256 else "")
             + "</li>"
@@ -647,11 +660,10 @@ def render_check_html(
         _banner(artifact),
         "<h2>Pairs</h2>",
         legend,
-        _pair_rows(artifact, artifact_dir, html_dir, redact_paths)
-        or '<p class="note">No pair ran.</p>',
-        _overlay_section(artifact, artifact_dir),
+        _pair_rows(artifact, artifact_dir, html_dir, redact) or '<p class="note">No pair ran.</p>',
+        _overlay_section(artifact, artifact_dir, redact),
     ]
-    skipped = _skipped_rows(artifact, redact_paths)
+    skipped = _skipped_rows(artifact, redact)
     if skipped:
         parts += ["<h2>Skipped pairs</h2>", skipped]
     parts.append(_closure_section(artifact))
@@ -679,14 +691,12 @@ def render_check_html(
         f"<dt>bag digest</dt><dd><code>{provenance.input_sha256}</code><br>"
         f'<span class="note">scope: {escape(provenance.input_digest_scope)}</span></dd>'
         + (
-            f"<dt>evidence dir</dt><dd><code>{escape(artifact.evidence_dir)}</code></dd>"
+            f"<dt>evidence dir</dt><dd><code>{escape(redact(artifact.evidence_dir))}</code></dd>"
             if artifact.evidence_dir
             else ""
         )
         + "</dl>",
-        "<ul>"
-        + "".join(f"<li>{escape(_redact(n, redact_paths))}</li>" for n in provenance.notes)
-        + "</ul>",
+        "<ul>" + "".join(f"<li>{escape(redact(n))}</li>" for n in provenance.notes) + "</ul>",
         "</main></body></html>",
     ]
     return "\n".join(parts) + "\n"

@@ -17,6 +17,7 @@ from calibrex.core.calibration_drift import (
     DriftAxisRecord,
     DriftPairRecord,
 )
+from calibrex.visualization.redaction import PathRedactor, argument_paths
 
 _STYLE = """
 :root{--bg:#fff;--fg:#1b1f24;--muted:#5b6570;--card:#f6f8fa;--line:#d0d7de;
@@ -100,7 +101,7 @@ def _axis_chart(axis: DriftAxisRecord, bag_names: list[str]) -> str:
     )
 
 
-def _pair_card(pair: DriftPairRecord, bag_names: list[str]) -> str:
+def _pair_card(pair: DriftPairRecord, bag_names: list[str], redact: PathRedactor) -> str:
     rows = []
     charts = []
     for axis in [*pair.axes, *([pair.time_offset] if pair.time_offset is not None else [])]:
@@ -126,11 +127,11 @@ def _pair_card(pair: DriftPairRecord, bag_names: list[str]) -> str:
         for change in pair.changes:
             detail += f"<p class='muted'>{html.escape(change_text(change))}</p>"
     if pair.reason:
-        detail += f"<p>{html.escape(pair.reason)}</p>"
+        detail += f"<p>{html.escape(redact(pair.reason))}</p>"
     if pair.time_offset_skipped:
         detail += (
             "<p class='muted'>time offset not compared: "
-            f"{html.escape(pair.time_offset_skipped)}</p>"
+            f"{html.escape(redact(pair.time_offset_skipped))}</p>"
         )
     if any(charts):
         charts.append(
@@ -155,11 +156,19 @@ def _pair_card(pair: DriftPairRecord, bag_names: list[str]) -> str:
     )
 
 
-def render_drift_html(artifact: CalibrationDriftArtifact) -> str:
-    """The report as one HTML string."""
+def render_drift_html(artifact: CalibrationDriftArtifact, *, redact_paths: bool = False) -> str:
+    """The report as one HTML string.
 
+    With ``redact_paths`` the paths in it are shortened to their last part; the names of the
+    recordings stay.
+    """
+
+    redact = PathRedactor(
+        enabled=redact_paths,
+        paths=[*(b.path for b in artifact.bags), *argument_paths(artifact.provenance.command)],
+    )
     names = [b.name for b in artifact.bags]
-    steps = "".join(f"<li>{html.escape(s)}</li>" for s in artifact.next_steps)
+    steps = "".join(f"<li>{html.escape(redact(s))}</li>" for s in artifact.next_steps)
     return (
         "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
         "<meta name='viewport' content='width=device-width,initial-scale=1'>"
@@ -172,12 +181,12 @@ def render_drift_html(artifact: CalibrationDriftArtifact) -> str:
         f"{html.escape(artifact.schema_version)}, calibrex "
         f"{html.escape(artifact.provenance.generator_version)}.</p>"
         + (
-            "".join(_pair_card(p, names) for p in artifact.pairs)
+            "".join(_pair_card(p, names, redact) for p in artifact.pairs)
             or "<p>no pair could be estimated in any bag</p>"
         )
         + (f"<h3>Next steps</h3><ul>{steps}</ul>" if steps else "")
         + "<h3>Provenance</h3><ul class='muted'>"
-        + "".join(f"<li>{html.escape(n)}</li>" for n in artifact.provenance.notes)
+        + "".join(f"<li>{html.escape(redact(n))}</li>" for n in artifact.provenance.notes)
         + "".join(
             f"<li>{html.escape(b.name)}: input sha256 {b.input_sha256[:12]}</li>"
             for b in artifact.bags
@@ -186,8 +195,10 @@ def render_drift_html(artifact: CalibrationDriftArtifact) -> str:
     )
 
 
-def write_drift_html(artifact: CalibrationDriftArtifact, path: Path) -> None:
+def write_drift_html(
+    artifact: CalibrationDriftArtifact, path: Path, *, redact_paths: bool = False
+) -> None:
     """Write the report to ``path``."""
 
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(render_drift_html(artifact), encoding="utf-8")
+    path.write_text(render_drift_html(artifact, redact_paths=redact_paths), encoding="utf-8")

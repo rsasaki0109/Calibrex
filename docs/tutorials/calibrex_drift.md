@@ -102,7 +102,8 @@ They say so for `camera-imu` as well, whose recordings of one hand-held rig
 per-bag estimate's path and sha256, cache hits and runtime), per pair and axis
 every bag's observation and the tests, the thresholds, the next steps and the
 provenance. `--html FILE` writes a self-contained report with the per-axis
-estimates and the minimum detectable change drawn as a band.
+estimates and the minimum detectable change drawn as a band. It names the recordings by path; add
+`--redact-paths` to a report you give to someone else, and only the last part of each path stays.
 
 ## Known-bad control: a shifted IMU clock
 

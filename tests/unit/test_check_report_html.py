@@ -14,7 +14,8 @@ from calibrex.check.runner import CheckRunOptions, build_calibration_check, form
 from calibrex.cli.main import main
 from calibrex.core.calibration_check import CalibrationCheckArtifact
 from calibrex.data.acceleration_unit import UNIT_NOTE
-from calibrex.visualization.check_report import _redact, render_check_html
+from calibrex.visualization.check_report import render_check_html
+from calibrex.visualization.redaction import PathRedactor
 
 
 @pytest.fixture
@@ -147,8 +148,8 @@ def test_report_can_redact_absolute_paths(
     ],
 )
 def test_redaction_handles_paths_from_either_platform(text: str, expected: str) -> None:
-    assert _redact(text, True) == expected
-    assert _redact(text, False) == text
+    assert PathRedactor()(text) == expected
+    assert PathRedactor(enabled=False)(text) == text
 
 
 def test_cli_writes_the_report_and_render_dispatches_on_the_schema(
