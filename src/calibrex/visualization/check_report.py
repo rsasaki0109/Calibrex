@@ -20,6 +20,7 @@ import re
 from html import escape
 from pathlib import Path
 
+from calibrex.check.runner import shown_notes
 from calibrex.core.calibration_check import (
     CalibrationCheckArtifact,
     CheckAxisJudgement,
@@ -106,6 +107,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   font-variant-numeric: tabular-nums; }
 .note { color: var(--muted); font-size: 0.88rem; }
 .unchecked { color: var(--muted); font-size: 0.88rem; margin: 2px 0; }
+.caution { background: var(--warn-bg); color: var(--warn-fg); border-radius: 6px;
+  padding: 6px 10px; margin: 8px 0; font-size: 0.88rem; overflow-wrap: anywhere; }
 .legend { color: var(--muted); font-size: 0.85rem; }
 ul.tree, ul.tree ul { list-style: none; margin: 0; padding-left: 20px;
   border-left: 1px solid var(--line); }
@@ -185,7 +188,10 @@ def _evidence_cell(pair: CheckPairRecord, artifact_dir: Path | None, html_dir: P
 
 
 def _pair_rows(
-    artifact: CalibrationCheckArtifact, artifact_dir: Path | None, html_dir: Path | None
+    artifact: CalibrationCheckArtifact,
+    artifact_dir: Path | None,
+    html_dir: Path | None,
+    redact: bool = False,
 ) -> str:
     rows = []
     for pair in artifact.pairs:
@@ -226,11 +232,15 @@ def _pair_rows(
                 for item in focal.components
             )
         reason = f'<div class="note">{escape(pair.reason)}</div>' if pair.reason else ""
+        cautions = "".join(
+            f'<div class="caution">{escape(_redact(note, redact))}</div>'
+            for note in shown_notes(pair, artifact)
+        )
         rows.append(
             "<tr>"
             f'<td><b>{escape(pair.pair)}</b><div class="note">{escape(" / ".join(pair.sensors))}'
             f"</div></td><td>{verdict}</td>"
-            f"<td>{axes}{unchecked}{reason}</td>"
+            f"<td>{axes}{unchecked}{reason}{cautions}</td>"
             f"<td>{detect or '-'}</td>"
             f"<td>{_evidence_cell(pair, artifact_dir, html_dir)}</td></tr>"
         )
@@ -596,7 +606,8 @@ def render_check_html(
         _banner(artifact),
         "<h2>Pairs</h2>",
         legend,
-        _pair_rows(artifact, artifact_dir, html_dir) or '<p class="note">No pair ran.</p>',
+        _pair_rows(artifact, artifact_dir, html_dir, redact_paths)
+        or '<p class="note">No pair ran.</p>',
         _overlay_section(artifact, artifact_dir),
     ]
     skipped = _skipped_rows(artifact, redact_paths)

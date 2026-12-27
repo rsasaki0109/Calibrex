@@ -10,6 +10,8 @@
 - `estimate` says so where it matters: when `imu-lidar` leaves a rotation axis unobserved, a note tells
   that the std can be too small if the rig walks or rides a bike. The estimates and their std are unchanged.
   The HTML report shows this note, and the one on the acceleration unit, under the axes instead of folded.
+- The HTML report of `check` shows the notes that only the text output had: the acceleration unit, an
+  external camera with its clock offset, and scans treated as rigid.
 - The Snail-Radar page compares the reported std of `imu-lidar` with the scatter between recordings: too
   small on an e-bike (yaw about 3 times), right on an SUV.
 - The drift page counts how often `drift` calls a change on a mounting assumed not to have moved: 1 of 325

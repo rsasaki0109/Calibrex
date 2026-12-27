@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import re
 from pathlib import Path
 
@@ -9,9 +10,10 @@ import pytest
 from tests.unit.check_fixtures import default_tf, write_check_bag
 from tests.unit.test_check_run import CLOSURE_PAIRS, _closure_run
 
-from calibrex.check.runner import CheckRunOptions, build_calibration_check
+from calibrex.check.runner import CheckRunOptions, build_calibration_check, format_check_table
 from calibrex.cli.main import main
 from calibrex.core.calibration_check import CalibrationCheckArtifact
+from calibrex.data.acceleration_unit import UNIT_NOTE
 from calibrex.visualization.check_report import _redact, render_check_html
 
 
@@ -61,6 +63,31 @@ def test_report_shows_verdict_pairs_closure_tree_and_provenance(
     assert artifact.provenance.generator_version in page
     assert "prefers-color-scheme: dark" in page
     assert "<script" not in page and "http://" not in page and "https://" not in page
+
+
+def test_report_shows_the_notes_of_the_text_summary(
+    tmp_path: Path, bag: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    artifact = _artifact(tmp_path, bag, monkeypatch)
+    pair = next(p for p in artifact.pairs if p.pair == "imu-lidar" and p.status != "skipped")
+    skipped = next(p for p in artifact.pairs if p.status == "skipped")
+    shown = [
+        f"{UNIT_NOTE}detected: a test",
+        "external camera (video): /home/someone/clip.mp4",
+        "camera clock + 1.500 s = IMU clock (given)",
+    ]
+    pair.notes[:] = [*shown, "an ordinary note"]
+    pair.deskew = "none"
+    skipped.notes[:] = [f"{UNIT_NOTE}of a skipped pair"]
+    page = render_check_html(artifact)
+    text = format_check_table(artifact)
+    assert page.count('class="caution"') == 4
+    for note in shown:
+        assert html.escape(note) in page and note in text
+    assert "scans treated as rigid" in page and "scans treated as rigid" in text
+    assert "an ordinary note" not in page and "of a skipped pair" not in page
+    redacted = render_check_html(artifact, redact_paths=True)
+    assert "/home/someone" not in redacted and "clip.mp4" in redacted
 
 
 def test_report_can_redact_absolute_paths(
