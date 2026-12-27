@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `check` advises adding `lidar-lidar` when `imu-lidar` warns or fails without judging every rotation axis
+  and `--pairs` left out a pair of LiDARs: `imu-lidar` alone then cannot show that a tf is written in
+  the other direction. Only the next steps change.
+
 ## 0.7.5 - 2026-12-26
 
 Highlights:

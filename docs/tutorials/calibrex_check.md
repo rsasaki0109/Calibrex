@@ -120,7 +120,12 @@ into the parent frame (p_parent = T p_child)
 It says this only when roll, pitch and yaw of the pair are all judged, every judged axis is within
 its tolerance with the transforms inverted, no other pair they touch disagrees, and the squared
 errors fall at least nine times. The verdict and the result file do not change. A pair with fewer
-judged rotation axes gets no such hint, even when the direction is wrong.
+judged rotation axes gets no such hint, even when the direction is wrong. That is common for
+`imu-lidar`. When it warns or fails like this and `--pairs` left out a pair of LiDARs, the
+`next steps` give the command that also runs `lidar-lidar`, which may tell. On 120 s of the five
+GrandTour missions below (post hoc), `imu-lidar` alone warned on four with the wrong direction, and all
+four got this step; with the right direction none did. The command was run on one of them, and named
+the direction.
 
 Measured post hoc, with criteria written before the first run. The first rule also accepted pairs
 with fewer judged rotation axes, and gave a wrong hint on 43 of the 3,367 stored check results that
