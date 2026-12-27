@@ -60,6 +60,32 @@ ground plane and direction of travel. A roll or pitch change there can be the ch
 attitude (tyres, load, balancing) as well as the sensor mount. For such a pair, the next
 steps now say so and suggest comparing a sensor-to-sensor pair of the same sensor first.
 
+### False drift when the std is too small
+
+On a walking robot and on an e-bike the std of `imu-lidar` is
+[too small](snail_lidar_imu.md#post-hoc-does-the-reported-std-fit), so `drift` could call a change that
+did not happen. The shipped rule was applied, post hoc, to stored rotation estimates of mountings assumed
+not to have moved: pieces of the five GrandTour missions, and Snail-Radar on the e-bike and the SUV. Only
+axes with a std of at most 0.1 deg count, as in `drift`. The limits were written down first.
+
+| Compared | Called `drift` | Limit |
+| --- | ---: | ---: |
+| Two recordings | 1 of 325 (0.3 %) | 1 % |
+| Three recordings | 5 of 967 (0.5 %) | 1 % |
+| All recordings of a group | **1 of 17** | 0 |
+
+**The last limit is not met.** All these calls are the yaw of the e-bike, where two of seven recordings of
+the same day, one in the morning and one in the afternoon, differ by 0.51 deg. Whether the sensor moved in
+between is not known. The other axes differ by at most 0.39 deg.
+
+It is the 0.5 deg floor that prevents most false calls, not the std: 18 of the 325 pairs differ by more than
+three times their std. The more recordings are compared, the likelier one pair passes the floor, so read a
+`drift` just above 0.5 deg on a walking or cycling rig with care. As a control, the MTi-3 that sat about
+5 deg elsewhere in its first session is called `drift` in 36 of 36 pairs.
+
+[Results](../assets/drift_false_alarms/results.json), [criteria](../assets/drift_false_alarms/criteria.md) and
+[script](../assets/drift_false_alarms/false_drift.py.txt).
+
 ## Known-bad control: a remounted IMU
 
 `tools/rotate_imu_in_bag.py` copies a bag and rotates every IMU `angular_velocity` and

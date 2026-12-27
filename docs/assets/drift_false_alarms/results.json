@@ -1,0 +1,450 @@
+{
+ "schema": "calibrex.drift_false_alarms/v0",
+ "post_hoc": true,
+ "outcome": "criteria not met: one whole group (e-bike yaw) is called drift",
+ "calibrex_version": "0.7.5",
+ "git_base_commit": "31583365af7a76e993087663c483c2bbe4f8aa26",
+ "inputs": [
+  "docs/assets/grand_tour_imu_lidar/wider_std.json",
+  "docs/assets/snail_lidar_imu/post_hoc/std_spread.json"
+ ],
+ "inputs_sha256": [
+  "d5f38daae522e2fbb5252aedf8ecf25fb2b620b8c4bfc271c4dd288ace0385b0",
+  "2012039d1a1b7c90a94c89a6b6454d87d0e899cf8dd1a4f8f6419351c7d3f7cf"
+ ],
+ "script_sha256": "a06e0473765f0cb182767cd71aaa093b7cb1ca3baed9a0d2d8a605e1456ee69a",
+ "criteria": "criteria.md",
+ "counted_total_drift_of": {
+  "pairs": [
+   1,
+   325
+  ],
+  "triples": [
+   5,
+   967
+  ],
+  "groups": [
+   1,
+   17
+  ]
+ },
+ "positive_control_mti3_roll": [
+  36,
+  36
+ ],
+ "handheld_against_ebike": {
+  "roll": [
+   0,
+   24
+  ],
+  "pitch": [
+   0,
+   30
+  ],
+  "yaw": [
+   15,
+   21
+  ]
+ },
+ "groups": [
+  {
+   "group": "A GrandTour 60 s",
+   "axis": "roll",
+   "n": 6,
+   "drift": {
+    "pairs": [
+     0,
+     15
+    ],
+    "triples": [
+     0,
+     20
+    ],
+    "groups": [
+     0,
+     1
+    ]
+   },
+   "largest_difference_deg": 0.219,
+   "pairs_beyond_3_sigma": 0
+  },
+  {
+   "group": "A GrandTour 60 s",
+   "axis": "pitch",
+   "n": 7,
+   "drift": {
+    "pairs": [
+     0,
+     21
+    ],
+    "triples": [
+     0,
+     35
+    ],
+    "groups": [
+     0,
+     1
+    ]
+   },
+   "largest_difference_deg": 0.394,
+   "pairs_beyond_3_sigma": 5
+  },
+  {
+   "group": "A GrandTour 120 s",
+   "axis": "roll",
+   "n": 5,
+   "drift": {
+    "pairs": [
+     0,
+     10
+    ],
+    "triples": [
+     0,
+     10
+    ],
+    "groups": [
+     0,
+     1
+    ]
+   },
+   "largest_difference_deg": 0.277,
+   "pairs_beyond_3_sigma": 0
+  },
+  {
+   "group": "A GrandTour 120 s",
+   "axis": "pitch",
+   "n": 5,
+   "drift": {
+    "pairs": [
+     0,
+     10
+    ],
+    "triples": [
+     0,
+     10
+    ],
+    "groups": [
+     0,
+     1
+    ]
+   },
+   "largest_difference_deg": 0.175,
+   "pairs_beyond_3_sigma": 0
+  },
+  {
+   "group": "B e-bike X36D",
+   "axis": "roll",
+   "n": 8,
+   "drift": {
+    "pairs": [
+     0,
+     28
+    ],
+    "triples": [
+     0,
+     56
+    ],
+    "groups": [
+     0,
+     1
+    ]
+   },
+   "largest_difference_deg": 0.265,
+   "pairs_beyond_3_sigma": 6
+  },
+  {
+   "group": "C SUV X36D",
+   "axis": "roll",
+   "n": 16,
+   "drift": {
+    "pairs": [
+     0,
+     120
+    ],
+    "triples": [
+     0,
+     560
+    ],
+    "groups": [
+     0,
+     1
+    ]
+   },
+   "largest_difference_deg": 0.245,
+   "pairs_beyond_3_sigma": 0
+  },
+  {
+   "group": "D SUV MTi-3 20231208",
+   "axis": "roll",
+   "n": 2,
+   "drift": {
+    "pairs": [
+     0,
+     1
+    ],
+    "triples": [
+     0,
+     0
+    ],
+    "groups": [
+     0,
+     1
+    ]
+   },
+   "largest_difference_deg": 0.138,
+   "pairs_beyond_3_sigma": 0
+  },
+  {
+   "group": "D SUV MTi-3 20231213",
+   "axis": "roll",
+   "n": 3,
+   "drift": {
+    "pairs": [
+     0,
+     3
+    ],
+    "triples": [
+     0,
+     1
+    ],
+    "groups": [
+     0,
+     1
+    ]
+   },
+   "largest_difference_deg": 0.04,
+   "pairs_beyond_3_sigma": 0
+  },
+  {
+   "group": "D SUV MTi-3 20240115",
+   "axis": "roll",
+   "n": 2,
+   "drift": {
+    "pairs": [
+     0,
+     1
+    ],
+    "triples": [
+     0,
+     0
+    ],
+    "groups": [
+     0,
+     1
+    ]
+   },
+   "largest_difference_deg": 0.069,
+   "pairs_beyond_3_sigma": 0
+  },
+  {
+   "group": "D SUV MTi-3 20240116_eve",
+   "axis": "roll",
+   "n": 2,
+   "drift": {
+    "pairs": [
+     0,
+     1
+    ],
+    "triples": [
+     0,
+     0
+    ],
+    "groups": [
+     0,
+     1
+    ]
+   },
+   "largest_difference_deg": 0.04,
+   "pairs_beyond_3_sigma": 0
+  },
+  {
+   "group": "x MTi-3 between SUV days",
+   "axis": "roll",
+   "n": 12,
+   "drift": {
+    "pairs": [
+     12,
+     66
+    ],
+    "triples": [
+     87,
+     220
+    ],
+    "groups": [
+     1,
+     1
+    ]
+   },
+   "largest_difference_deg": 0.754,
+   "pairs_beyond_3_sigma": 28
+  },
+  {
+   "group": "B e-bike X36D",
+   "axis": "pitch",
+   "n": 10,
+   "drift": {
+    "pairs": [
+     0,
+     45
+    ],
+    "triples": [
+     0,
+     120
+    ],
+    "groups": [
+     0,
+     1
+    ]
+   },
+   "largest_difference_deg": 0.189,
+   "pairs_beyond_3_sigma": 0
+  },
+  {
+   "group": "C SUV X36D",
+   "axis": "pitch",
+   "n": 10,
+   "drift": {
+    "pairs": [
+     0,
+     45
+    ],
+    "triples": [
+     0,
+     120
+    ],
+    "groups": [
+     0,
+     1
+    ]
+   },
+   "largest_difference_deg": 0.173,
+   "pairs_beyond_3_sigma": 0
+  },
+  {
+   "group": "D SUV MTi-3 20231213",
+   "axis": "pitch",
+   "n": 2,
+   "drift": {
+    "pairs": [
+     0,
+     1
+    ],
+    "triples": [
+     0,
+     0
+    ],
+    "groups": [
+     0,
+     1
+    ]
+   },
+   "largest_difference_deg": 0.041,
+   "pairs_beyond_3_sigma": 0
+  },
+  {
+   "group": "D SUV MTi-3 20240113",
+   "axis": "pitch",
+   "n": 2,
+   "drift": {
+    "pairs": [
+     0,
+     1
+    ],
+    "triples": [
+     0,
+     0
+    ],
+    "groups": [
+     0,
+     1
+    ]
+   },
+   "largest_difference_deg": 0.139,
+   "pairs_beyond_3_sigma": 0
+  },
+  {
+   "group": "D SUV MTi-3 20240115",
+   "axis": "pitch",
+   "n": 2,
+   "drift": {
+    "pairs": [
+     0,
+     1
+    ],
+    "triples": [
+     0,
+     0
+    ],
+    "groups": [
+     0,
+     1
+    ]
+   },
+   "largest_difference_deg": 0.095,
+   "pairs_beyond_3_sigma": 0
+  },
+  {
+   "group": "D SUV MTi-3 20240116_eve",
+   "axis": "pitch",
+   "n": 2,
+   "drift": {
+    "pairs": [
+     0,
+     1
+    ],
+    "triples": [
+     0,
+     0
+    ],
+    "groups": [
+     0,
+     1
+    ]
+   },
+   "largest_difference_deg": 0.141,
+   "pairs_beyond_3_sigma": 0
+  },
+  {
+   "group": "x MTi-3 between SUV days",
+   "axis": "pitch",
+   "n": 10,
+   "drift": {
+    "pairs": [
+     0,
+     45
+    ],
+    "triples": [
+     0,
+     120
+    ],
+    "groups": [
+     0,
+     1
+    ]
+   },
+   "largest_difference_deg": 0.338,
+   "pairs_beyond_3_sigma": 3
+  },
+  {
+   "group": "B e-bike X36D",
+   "axis": "yaw",
+   "n": 7,
+   "drift": {
+    "pairs": [
+     1,
+     21
+    ],
+    "triples": [
+     5,
+     35
+    ],
+    "groups": [
+     1,
+     1
+    ]
+   },
+   "largest_difference_deg": 0.508,
+   "pairs_beyond_3_sigma": 7
+  }
+ ]
+}
