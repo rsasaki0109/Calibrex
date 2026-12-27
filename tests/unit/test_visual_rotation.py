@@ -306,6 +306,7 @@ def test_radtan_normalization_converges_in_the_corners_of_a_strong_barrel_lens()
 def test_near_scene_keeps_its_essential_rotation() -> None:
     """Fast motion past a near scene: part of it fits a turned pure rotation, the scene does not."""
 
+    pytest.importorskip("cv2")
     rng = np.random.default_rng(3)
     focal = 190.0
     points = np.column_stack([rng.uniform(-1.2, 1.2, (400, 2)), np.ones(400)])
