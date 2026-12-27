@@ -781,7 +781,7 @@ not. Error against Kalibr in deg, weighted mean of the judged recordings:
 std of 0.09, against the prediction written down before; only this made the second method necessary. The board
 method puts these four at 0.00 to 0.02 deg, so here the estimator is wrong and its std too small: on calib-imu2
 cam1 it reads 1.34 deg with a std of 0.28, and `check` warns on a correct calibration. They are 50 s long and
-look at a flat board. Whether the flat scene is the cause has not been tested.
+look at a flat board, but the flat scene was not the cause: see the [next section](#post-hoc-good-rotations-taken-for-degenerate-ones).
 
 Left out: calib-cam7 and calib-cam8 for the estimator (4 images a second), calib-cam6 for the board method (the
 rig stood still and the board was moved) and its calib-cam8 cam1 (std of roll 0.14 deg, limit 0.1).
@@ -794,6 +794,41 @@ Records: [criteria](../assets/camera_imu_std_spread/by_day/criteria.md);
 ([corners](../assets/camera_imu_std_spread/by_day/grid.py.txt),
 [fit](../assets/camera_imu_std_spread/by_day/gridfit.py.txt));
 [estimator on the calibration recordings](../assets/camera_imu_std_spread/by_day/estimator_on_calibration_recordings.json).
+
+## Post hoc: good rotations taken for degenerate ones
+
+Following up on calib-imu1 to calib-imu4, every tracked image pair was compared with the gyro. The pairs from the
+essential matrix were as good there as in room1 (median 0.14-0.23 deg), so the flat board is not the cause. The
+pairs replaced by the pure-rotation fit were 2-3 deg off, in room1 too.
+
+The tracker replaces an essential matrix that looks degenerate: far from the pure rotation, although that fits
+the features within half a pixel. The fit was measured on the pure rotation's own inliers, which are within a pixel by
+construction, so the test held nearly always. In a near scene or in fast motion it threw away rotations that some
+300 features agreed on. It is now measured on the features that back the essential matrix. No setting was added.
+
+| Recordings | | Before | After |
+| --- | --- | ---: | ---: |
+| calib-imu1 to 4, first part of room1 | image pairs more than 1 deg off | 17-26 % | 4-14 % |
+| calib-imu1 to 4, against the board method | RMS error of judged axes | 0.41 deg | 0.17 deg |
+| | largest error | 1.33 deg | 0.33 deg |
+| | RMS of error / reported std | 1.82 | 0.92 |
+| | judged axes of 24 | 15 | 13 |
+| TUM-VI room1, room4, corridor4, corridor5 | RMS error of judged axes | 0.085 deg | 0.065 deg |
+| | judged axes of 24 | 22 | 22 |
+| Hilti exp07, exp14, exp21 (first 5 GB) | RMS difference from Kalibr | 0.32 deg | 0.33 deg |
+| | judged axes of 18 | 12 | 13 |
+
+- **Two of the rules written down before were missed.** Two axes fewer are judged on the calibration recordings,
+  because their std is larger and now fits the error. Over the seven ordinary recordings the RMS rose from 0.203
+  to 0.208 deg, all of it from exp14; exp21 is unchanged. No judged axis moved away by more than 0.12 deg.
+- **The verdict of `check` is the same on all 14 cameras** of the seven ordinary recordings.
+- Simulated pure rotations, which the test is there to protect, come out the same as before.
+- Still open: 4-14 % of the pairs stay more than 1 deg off, mostly in fast motion where most features are lost.
+
+The audits above ran with the earlier tracker. Their verdicts are not changed, and they were not run again.
+
+Records: [results](../assets/camera_imu_degenerate_pairs/results.json),
+[criteria](../assets/camera_imu_degenerate_pairs/criteria.md).
 
 ## Next steps
 

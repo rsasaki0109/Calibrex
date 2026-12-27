@@ -19,7 +19,7 @@ degenerate: its per-pair rotation error was typically 0.07 deg in the tests,
 but occasionally several degrees.  An essential-matrix rotation is therefore
 rejected in favour of the pure-rotation fit when the two disagree by more than
 ``degenerate_disagreement_deg`` while the pure-rotation fit leaves sub-pixel
-residuals (``degenerate_parallax_px``): walking translation shifts the
+residuals on the essential fit's own inliers (``degenerate_parallax_px``): walking translation shifts the
 apparent rotation by about a degree, a degenerate solution by more.
 
 A failed frame pair ends the current track segment instead of assuming zero
