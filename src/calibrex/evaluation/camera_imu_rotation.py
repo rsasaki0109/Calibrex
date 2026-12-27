@@ -3,7 +3,7 @@
 Camera rotations come from tracked image features (see
 :mod:`calibrex.evaluation.visual_rotation`), so no calibration target is
 needed.  They are aligned with the gyro by the same held-out evidence as the
-IMU-LiDAR rotation: every third window held out, a window jackknife, and 1 deg
+IMU-LiDAR rotation: every third window held out, a block jackknife, and 1 deg
 and 10 ms known-bad controls that held-out windows must detect.
 
 The result is a ``slac.imu_lidar_rotation/v0.1`` artifact with

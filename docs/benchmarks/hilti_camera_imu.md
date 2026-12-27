@@ -901,11 +901,51 @@ the whole recording. Beyond the tolerance means a warning or failure on a calibr
   three failed a calibration that the reference calls right (corridor2 cam0, pitch 1.04 deg, std 0.14).
 - **The std is too small, at every length.** On TUM-VI the estimates scatter 1.3 to 1.7 times their std around
   their own mean, so the reference is not the cause. The tolerance hides most of it: it is at least 0.5 deg.
-  With three windows the leave-one-out spread is missing altogether. Not repaired here.
+  With three windows the leave-one-out spread is missing altogether. Repaired in the
+  [next section](#post-hoc-a-steadier-std); this table is from before.
 
 Records: [criteria](../assets/camera_imu_recording_length/criteria.md);
 [every piece](../assets/camera_imu_recording_length/results.json)
 ([tracking](../assets/camera_imu_recording_length/track.py.txt), [pieces](../assets/camera_imu_recording_length/cut.py.txt)).
+
+## Post hoc: a steadier std
+
+The std of the previous section was only 10 to 30 % small on average. The larger part of the problem was that it
+jumped from recording to recording: it comes from leaving out one group of 10 s windows at a time, and a short
+recording has few of them (with two training windows, none). Where it came out low by chance, a right
+calibration could warn.
+
+- **Now** the groups are made of 5 s blocks, and one factor (leave-one-out over analytic std, RMS over the three
+  rotation axes) also scales the analytic std. The std is the largest of the analytic, the scaled and the axis's own
+  leave-one-out value. Nothing is fitted to these recordings. The estimated rotation does not change, and `imu-lidar` does not either.
+- The rule was chosen on the recordings of the previous section and tested on recordings not used for that
+  choice (all of them spent before): slides1, corridor3 and the calibration recordings calib-imu1 to calib-imu4.
+
+| Recordings | Length | Error / std, before | after | Axes judged, before | after |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| slides1, corridor3 (test) | 30 s | 1.26 | **1.00** | 96 of 108 | 99 |
+| | 60 s | 1.10 | **1.02** | 48 of 48 | 48 |
+| | 120 s | 1.21 | **1.16** | 24 of 24 | 24 |
+| calib-imu1 to 4 (test) | 44 to 53 s | 1.17 | **0.96** | 16 of 24 | 22 |
+| room1 to 6, corridor2, 4, 5 (selection) | 30 s | 1.60 | 1.12 | 266 of 276 | 264 |
+| | 60 s | 1.47 | 1.17 | 126 of 126 | 126 |
+| | 120 s | 1.78 | 1.34 | 54 of 54 | 54 |
+
+- **False alarms fall from 5 to 2** over all pieces of 20 to 50 s, and the one `fail` is gone. The two left are the
+  same start of Hilti exp14, at 40 and 50 s. Whole recordings had none and have none.
+- **More errors are caught.** With 1 deg added to the deployed rotation, both ways about each axis of 36 whole
+  recordings and cameras, 211 of 216 are caught; before, 198.
+- **One criterion is missed.** It asked that no error caught before be lost. Of these 216, 14 are new and one is lost: exp14 cam1, pitch
+  -1 deg. The estimate sits 0.50 deg from Kalibr there, so the error looks like 0.50 deg, and the tolerance is now
+  just above it (std 0.17 instead of 0.13).
+- **Hilti's error over std stays high** (3.1 instead of 4.7 on whole recordings). It is the offset of about 0.4 deg
+  against Kalibr described above, which no std of the scatter covers. At 120 s the std on TUM-VI is still a little small.
+
+Records: [criteria](../assets/camera_imu_block_jackknife/criteria.md);
+[rules compared](../assets/camera_imu_block_jackknife/selection.json)
+([script](../assets/camera_imu_block_jackknife/selection.py.txt));
+[every estimate](../assets/camera_imu_block_jackknife/results.json)
+([script](../assets/camera_imu_block_jackknife/validation.py.txt)).
 
 ## Next steps
 

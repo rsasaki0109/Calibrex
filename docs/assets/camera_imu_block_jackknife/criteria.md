@@ -12,3 +12,5 @@ On the selection recordings, as a check of the implementation:
  e. whole recordings TUM-VI room1 to room6, corridor2, 4, 5, Hilti exp07, exp14, exp21: every axis judged before stays judged, no camera-imu verdict gets worse;
  f. a 1 deg error of the deployed rotation about each axis is still caught (warn or fail) on every whole recording and axis where it was caught before.
 Adopt if all hold. Otherwise report and ask.
+
+Outcome. a, b, c, d and e hold. f fails once: exp14 cam1, pitch -1 deg, was caught and is not any more (the estimate is 0.50 deg from Kalibr there, the std goes from 0.13 to 0.17 deg). Over all 36 whole recordings and cameras 14 of the 216 errors are newly caught and this one is lost.
