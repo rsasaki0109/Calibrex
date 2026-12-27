@@ -4,7 +4,7 @@
 
 - `check` advises adding `lidar-lidar` when `imu-lidar` warns or fails without judging every rotation axis
   and `--pairs` left out a pair of LiDARs: `imu-lidar` alone then cannot show that a tf is written in
-  the other direction. Only the next steps change.
+  the other direction. It also does when `imu-lidar` judged no axis at all. Only the next steps change.
 - The GrandTour IMU-LiDAR page records four ways to widen the reported std of `imu-lidar`, none adopted:
   yaw on a walking robot still spreads about twice as much as reported. Nothing changes in the results.
 - `estimate` says so where it matters: when `imu-lidar` leaves a rotation axis unobserved, a note tells

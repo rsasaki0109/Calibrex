@@ -196,6 +196,25 @@ def test_a_partly_judged_imu_lidar_error_advises_the_lidar_pair(
     assert "in the other direction: inverted" in collect_next_steps(followed)[0]
 
 
+def test_an_imu_lidar_that_judged_nothing_advises_the_lidar_pair(
+    plan: CalibrationCheckArtifact,
+) -> None:
+    nothing = CheckPairRecord(
+        pair="imu-lidar", status="inconclusive", reason_code="no_judgeable_axes", reason="none"
+    )
+    artifact = _artifact(plan, TRUTH, nothing, nothing, _left_out())
+    step = lidar_pair_step(artifact)
+    assert step is not None and step in collect_next_steps(artifact)
+    assert "no axis could be judged" in step
+    assert "--pairs imu-lidar,lidar-lidar" in step
+    # one of two LiDARs was judged and passed, there is one LiDAR, or the pair already ran
+    passing = _imu_lidar(TRUTH, ("roll", "pitch"))
+    one_lidar = _left_out("missing_topic", ("a",))
+    for others in ((passing, _left_out()), (one_lidar,), (_pair(TRUTH, AXES),)):
+        assert lidar_pair_step(_artifact(plan, TRUTH, nothing, *others)) is None
+    assert lidar_pair_step(_artifact(plan, TRUTH, _left_out())) is None  # imu-lidar did not run
+
+
 def test_the_lidar_pair_is_not_advised_when_it_cannot_help(
     plan: CalibrationCheckArtifact,
 ) -> None:
