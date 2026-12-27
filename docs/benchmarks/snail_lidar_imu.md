@@ -201,6 +201,36 @@ Records: [`gyro_cross_check.txt`](../assets/snail_lidar_imu/post_hoc/gyro_cross_
 scripts beside it. They read the two `imu.txt` files and `tf_static.launch` of the eight
 sequences above again.
 
+## Post hoc: does the reported std fit
+
+One rig was recorded many times, so the estimates of one axis should scatter about as much as their
+reported std. The stored scores (the 30 sequences and the three development ones) allow the test for judged
+axes only, as no std is stored for the others. The ratio is the scatter about the weighted mean divided by the
+std. Written down before the run: up to 1.3 fits, 1.5 or more is too small, with at least five sequences.
+
+| Platform | IMU | roll | pitch | yaw |
+| --- | --- | ---: | ---: | ---: |
+| e-bike | X36D | **2.06** (8) | 1.37 (10) | **3.20** (7) |
+| SUV | X36D | 0.86 (16) | 0.77 (10) | - |
+| SUV | MTi-3 | **3.53** (12) | **1.69** (10) | - |
+
+In brackets: the number of sequences. The hand-held rig has only three, too few to test. The
+scores come from the code of November 2026 (frozen `65e107b1` for the evaluation), not from the present version.
+
+- **On the e-bike the std is too small.** It is also so between sequences of one session, where the mount
+  had little time to move: 2.1 for roll and 2.8 for yaw, but from only 3 and 2 degrees of freedom. The largest
+  deviation of a judged axis is 0.36 deg (yaw), inside the 0.5 deg tolerance.
+- **On the SUV it fits.** The MTi-3 fails the rule above, but only between days: within a day its ratios are
+  0.7 (roll) and 1.1 (pitch). Its roll is near -0.5 deg all through 2023-12-13 and near 0.0 on 2023-12-08,
+  so its mount probably moved again. This split was made after seeing the first result.
+
+`calibrex estimate` names the e-bike in its note on the std. No verdict changes.
+
+Records: [`std_spread.json`](../assets/snail_lidar_imu/post_hoc/std_spread.json),
+[criteria](../assets/snail_lidar_imu/post_hoc/std_spread_criteria.md) and
+[script](../assets/snail_lidar_imu/post_hoc/std_spread.py.txt). The platform of each day is from the
+[dataset's sequence table](https://snail-radar.github.io/).
+
 ## What follows
 
 - **imu-lidar honesty on Snail-Radar is not supported.**

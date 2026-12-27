@@ -1,0 +1,28 @@
+"""Spread of judged imu-lidar rotation errors against their reported std, per Snail-Radar platform."""
+import glob,json,sys,numpy as np
+from pathlib import Path
+D=Path(sys.argv[1]); H={"20230920","20230921"}; E={"20231007","20231019","20231105","20231109"}
+def plat(n): d=n[:8]; return "handheld" if d in H else "e-bike" if d in E else "SUV"
+rows=[]
+for f in sorted([*D.glob("development/*_score.json"),*D.glob("evaluation/*_score.json")]):
+    n=f.name[:-11]
+    for imu,c in (json.load(open(f)).get("reference") or {}).items():
+        for a in("roll","pitch","yaw"):
+            x=(c.get("axes") or {}).get(a)
+            if x: rows.append(dict(sequence=n,platform=plat(n),imu=imu,axis=a,error_deg=x["candidate_error"],std_deg=x["estimate_std"]))
+out=[]
+for p in("handheld","e-bike","SUV"):
+    for i in sorted({r["imu"] for r in rows}):
+        for a in("roll","pitch","yaw"):
+            R=[r for r in rows if (r["platform"],r["imu"],r["axis"])==(p,i,a) and not(i!="x36d" and r["sequence"][:8]<"20231208")]
+            if len(R)<2: continue
+            e,s=(np.array([r[k] for r in R]) for k in("error_deg","std_deg")); w=s**-2.; m=(e*w).sum()/w.sum(); z=(e-m)/s; k=len(R)
+            out.append(dict(platform=p,imu=i,axis=a,n=k,mean_error_deg=round(m,3),spread_deg=round(e.std(ddof=1),3),std_rms_deg=round(float(np.sqrt((s**2).mean())),3),ratio=round(float(np.sqrt((z**2).sum()/(k-1))),2),ratio_without_worst=round(float(np.sqrt((np.sort(z**2)[:-1]).sum()/(k-2))),2) if k>2 else None,largest_deviation_deg=round(float(abs(e-m).max()),3),tested=k>=5))
+day=[]
+for p,i,a in sorted({(r["platform"],r["imu"],r["axis"]) for r in rows}):
+    c=0.; dof=0; R=[r for r in rows if (r["platform"],r["imu"],r["axis"])==(p,i,a)]
+    for d in {r["sequence"].rsplit("_",1)[0] for r in R}:
+        q=[r for r in R if r["sequence"].rsplit("_",1)[0]==d]
+        e,s=(np.array([r[k] for r in q]) for k in("error_deg","std_deg")); w=s**-2.; m=(e*w).sum()/w.sum(); c+=float((((e-m)/s)**2).sum()); dof+=len(q)-1
+    if dof: day.append(dict(platform=p,imu=i,axis=a,ratio=round((c/dof)**.5,2),dof=dof))
+print(json.dumps(dict(groups=out,within_session=day,axes=rows),indent=1)) if len(sys.argv)>2 else [print(*g.values()) for g in out]

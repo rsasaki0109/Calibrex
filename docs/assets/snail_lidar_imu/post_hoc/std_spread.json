@@ -1,0 +1,943 @@
+{
+ "schema": "calibrex.snail_std_spread/v0",
+ "post_hoc": true,
+ "calibrex_version": "0.7.5",
+ "git_base_commit": "57ab61546098a53a711fb79af4c8e4d3f74e8e00",
+ "dataset": "Snail-Radar, stored scores in development/ and evaluation/ (reference candidate, first 300 s)",
+ "platforms_from": "https://snail-radar.github.io/",
+ "criteria": "std_spread_criteria.md",
+ "script_sha256": "5a606830399be65b70779114de8a23352931cd07cf088154506133880ad5b620",
+ "within_session_note": "added after the first result; an afternoon or evening session counts apart",
+ "groups": [
+  {
+   "platform": "handheld",
+   "imu": "x36d",
+   "axis": "roll",
+   "n": 3,
+   "mean_error_deg": -0.24,
+   "spread_deg": 0.022,
+   "std_rms_deg": 0.025,
+   "ratio": 0.9,
+   "ratio_without_worst": 0.78,
+   "largest_deviation_deg": 0.023,
+   "tested": false
+  },
+  {
+   "platform": "handheld",
+   "imu": "x36d",
+   "axis": "pitch",
+   "n": 3,
+   "mean_error_deg": -0.023,
+   "spread_deg": 0.035,
+   "std_rms_deg": 0.022,
+   "ratio": 1.44,
+   "ratio_without_worst": 0.98,
+   "largest_deviation_deg": 0.047,
+   "tested": false
+  },
+  {
+   "platform": "handheld",
+   "imu": "x36d",
+   "axis": "yaw",
+   "n": 3,
+   "mean_error_deg": 0.771,
+   "spread_deg": 0.027,
+   "std_rms_deg": 0.037,
+   "ratio": 0.68,
+   "ratio_without_worst": 0.43,
+   "largest_deviation_deg": 0.037,
+   "tested": false
+  },
+  {
+   "platform": "e-bike",
+   "imu": "x36d",
+   "axis": "roll",
+   "n": 8,
+   "mean_error_deg": -0.395,
+   "spread_deg": 0.079,
+   "std_rms_deg": 0.038,
+   "ratio": 2.06,
+   "ratio_without_worst": 1.25,
+   "largest_deviation_deg": 0.171,
+   "tested": true
+  },
+  {
+   "platform": "e-bike",
+   "imu": "x36d",
+   "axis": "pitch",
+   "n": 10,
+   "mean_error_deg": -0.112,
+   "spread_deg": 0.059,
+   "std_rms_deg": 0.037,
+   "ratio": 1.37,
+   "ratio_without_worst": 1.25,
+   "largest_deviation_deg": 0.131,
+   "tested": true
+  },
+  {
+   "platform": "e-bike",
+   "imu": "x36d",
+   "axis": "yaw",
+   "n": 7,
+   "mean_error_deg": 0.238,
+   "spread_deg": 0.18,
+   "std_rms_deg": 0.062,
+   "ratio": 3.2,
+   "ratio_without_worst": 2.43,
+   "largest_deviation_deg": 0.359,
+   "tested": true
+  },
+  {
+   "platform": "SUV",
+   "imu": "mti3dk",
+   "axis": "roll",
+   "n": 12,
+   "mean_error_deg": -0.376,
+   "spread_deg": 0.245,
+   "std_rms_deg": 0.071,
+   "ratio": 3.53,
+   "ratio_without_worst": 3.12,
+   "largest_deviation_deg": 0.495,
+   "tested": true
+  },
+  {
+   "platform": "SUV",
+   "imu": "mti3dk",
+   "axis": "pitch",
+   "n": 10,
+   "mean_error_deg": -0.074,
+   "spread_deg": 0.106,
+   "std_rms_deg": 0.07,
+   "ratio": 1.69,
+   "ratio_without_worst": 1.48,
+   "largest_deviation_deg": 0.171,
+   "tested": true
+  },
+  {
+   "platform": "SUV",
+   "imu": "x36d",
+   "axis": "roll",
+   "n": 16,
+   "mean_error_deg": -0.288,
+   "spread_deg": 0.06,
+   "std_rms_deg": 0.069,
+   "ratio": 0.86,
+   "ratio_without_worst": 0.69,
+   "largest_deviation_deg": 0.139,
+   "tested": true
+  },
+  {
+   "platform": "SUV",
+   "imu": "x36d",
+   "axis": "pitch",
+   "n": 10,
+   "mean_error_deg": -0.043,
+   "spread_deg": 0.044,
+   "std_rms_deg": 0.064,
+   "ratio": 0.77,
+   "ratio_without_worst": 0.6,
+   "largest_deviation_deg": 0.088,
+   "tested": true
+  }
+ ],
+ "within_session": [
+  {
+   "platform": "SUV",
+   "imu": "mti3dk",
+   "axis": "pitch",
+   "ratio": 1.06,
+   "dof": 4
+  },
+  {
+   "platform": "SUV",
+   "imu": "mti3dk",
+   "axis": "roll",
+   "ratio": 0.71,
+   "dof": 5
+  },
+  {
+   "platform": "SUV",
+   "imu": "x36d",
+   "axis": "pitch",
+   "ratio": 0.66,
+   "dof": 3
+  },
+  {
+   "platform": "SUV",
+   "imu": "x36d",
+   "axis": "roll",
+   "ratio": 0.8,
+   "dof": 8
+  },
+  {
+   "platform": "e-bike",
+   "imu": "mti3dk",
+   "axis": "pitch",
+   "ratio": 0.69,
+   "dof": 2
+  },
+  {
+   "platform": "e-bike",
+   "imu": "mti3dk",
+   "axis": "roll",
+   "ratio": 2.81,
+   "dof": 2
+  },
+  {
+   "platform": "e-bike",
+   "imu": "x36d",
+   "axis": "pitch",
+   "ratio": 1.47,
+   "dof": 5
+  },
+  {
+   "platform": "e-bike",
+   "imu": "x36d",
+   "axis": "roll",
+   "ratio": 2.07,
+   "dof": 3
+  },
+  {
+   "platform": "e-bike",
+   "imu": "x36d",
+   "axis": "yaw",
+   "ratio": 2.82,
+   "dof": 2
+  },
+  {
+   "platform": "handheld",
+   "imu": "x36d",
+   "axis": "pitch",
+   "ratio": 1.94,
+   "dof": 1
+  },
+  {
+   "platform": "handheld",
+   "imu": "x36d",
+   "axis": "roll",
+   "ratio": 1.09,
+   "dof": 1
+  },
+  {
+   "platform": "handheld",
+   "imu": "x36d",
+   "axis": "yaw",
+   "ratio": 0.83,
+   "dof": 1
+  }
+ ],
+ "axes": [
+  {
+   "sequence": "20230921_data4",
+   "platform": "handheld",
+   "imu": "x36d",
+   "axis": "roll",
+   "error_deg": -0.22191896847899356,
+   "std_deg": 0.03020944668560172
+  },
+  {
+   "sequence": "20230921_data4",
+   "platform": "handheld",
+   "imu": "x36d",
+   "axis": "pitch",
+   "error_deg": 0.023790787061818353,
+   "std_deg": 0.026262620681503205
+  },
+  {
+   "sequence": "20230921_data4",
+   "platform": "handheld",
+   "imu": "x36d",
+   "axis": "yaw",
+   "error_deg": 0.8081685990467686,
+   "std_deg": 0.043580616712832046
+  },
+  {
+   "sequence": "20231019_data2",
+   "platform": "e-bike",
+   "imu": "x36d",
+   "axis": "roll",
+   "error_deg": -0.4274994337870095,
+   "std_deg": 0.04656267758413309
+  },
+  {
+   "sequence": "20231019_data2",
+   "platform": "e-bike",
+   "imu": "x36d",
+   "axis": "pitch",
+   "error_deg": -0.08899194839658695,
+   "std_deg": 0.029594670220114666
+  },
+  {
+   "sequence": "20231019_data2",
+   "platform": "e-bike",
+   "imu": "x36d",
+   "axis": "yaw",
+   "error_deg": 0.2501308365040594,
+   "std_deg": 0.05477369037630894
+  },
+  {
+   "sequence": "20240113_data5",
+   "platform": "SUV",
+   "imu": "mti3dk",
+   "axis": "pitch",
+   "error_deg": -0.24124708550890894,
+   "std_deg": 0.05863668545783027
+  },
+  {
+   "sequence": "20240113_data5",
+   "platform": "SUV",
+   "imu": "x36d",
+   "axis": "roll",
+   "error_deg": -0.2969639766968962,
+   "std_deg": 0.08634394627519762
+  },
+  {
+   "sequence": "20240113_data5",
+   "platform": "SUV",
+   "imu": "x36d",
+   "axis": "pitch",
+   "error_deg": -0.12696090484924638,
+   "std_deg": 0.0561818249660995
+  },
+  {
+   "sequence": "20230920_data2",
+   "platform": "handheld",
+   "imu": "x36d",
+   "axis": "roll",
+   "error_deg": -0.2296450384265762,
+   "std_deg": 0.02078261914311584
+  },
+  {
+   "sequence": "20230920_data2",
+   "platform": "handheld",
+   "imu": "x36d",
+   "axis": "pitch",
+   "error_deg": -0.030941149516296354,
+   "std_deg": 0.017527401654104286
+  },
+  {
+   "sequence": "20230920_data2",
+   "platform": "handheld",
+   "imu": "x36d",
+   "axis": "yaw",
+   "error_deg": 0.7626833988508795,
+   "std_deg": 0.02558660939522581
+  },
+  {
+   "sequence": "20230921_data3",
+   "platform": "handheld",
+   "imu": "x36d",
+   "axis": "roll",
+   "error_deg": -0.2631050792346457,
+   "std_deg": 0.02298240682942654
+  },
+  {
+   "sequence": "20230921_data3",
+   "platform": "handheld",
+   "imu": "x36d",
+   "axis": "pitch",
+   "error_deg": -0.04098181519625163,
+   "std_deg": 0.02070046988508362
+  },
+  {
+   "sequence": "20230921_data3",
+   "platform": "handheld",
+   "imu": "x36d",
+   "axis": "yaw",
+   "error_deg": 0.7597742930356499,
+   "std_deg": 0.03904653763402059
+  },
+  {
+   "sequence": "20231007_data2",
+   "platform": "e-bike",
+   "imu": "x36d",
+   "axis": "roll",
+   "error_deg": -0.3620816682787012,
+   "std_deg": 0.03866142434299836
+  },
+  {
+   "sequence": "20231007_data2",
+   "platform": "e-bike",
+   "imu": "x36d",
+   "axis": "pitch",
+   "error_deg": -0.15282630087642246,
+   "std_deg": 0.03343528239483248
+  },
+  {
+   "sequence": "20231007_data2",
+   "platform": "e-bike",
+   "imu": "x36d",
+   "axis": "yaw",
+   "error_deg": 0.03446014140312577,
+   "std_deg": 0.09262959121702503
+  },
+  {
+   "sequence": "20231019_data1",
+   "platform": "e-bike",
+   "imu": "x36d",
+   "axis": "pitch",
+   "error_deg": -0.2423311840947945,
+   "std_deg": 0.06320913673381441
+  },
+  {
+   "sequence": "20231105_aft_data4",
+   "platform": "e-bike",
+   "imu": "x36d",
+   "axis": "roll",
+   "error_deg": -0.5654808056406123,
+   "std_deg": 0.03790718955350531
+  },
+  {
+   "sequence": "20231105_aft_data4",
+   "platform": "e-bike",
+   "imu": "x36d",
+   "axis": "pitch",
+   "error_deg": -0.060912947928119764,
+   "std_deg": 0.043817485050679436
+  },
+  {
+   "sequence": "20231105_aft_data5",
+   "platform": "e-bike",
+   "imu": "mti3dk",
+   "axis": "pitch",
+   "error_deg": 0.017826969183845073,
+   "std_deg": 0.0832255182988956
+  },
+  {
+   "sequence": "20231105_aft_data5",
+   "platform": "e-bike",
+   "imu": "x36d",
+   "axis": "roll",
+   "error_deg": -0.4151982205177998,
+   "std_deg": 0.031962280484688334
+  },
+  {
+   "sequence": "20231105_aft_data5",
+   "platform": "e-bike",
+   "imu": "x36d",
+   "axis": "pitch",
+   "error_deg": -0.05330673478494131,
+   "std_deg": 0.036188943848743965
+  },
+  {
+   "sequence": "20231105_aft_data5",
+   "platform": "e-bike",
+   "imu": "x36d",
+   "axis": "yaw",
+   "error_deg": 0.38682730096671264,
+   "std_deg": 0.04080040134575758
+  },
+  {
+   "sequence": "20231105_data2",
+   "platform": "e-bike",
+   "imu": "mti3dk",
+   "axis": "roll",
+   "error_deg": 5.175142791513172,
+   "std_deg": 0.08971883874622277
+  },
+  {
+   "sequence": "20231105_data2",
+   "platform": "e-bike",
+   "imu": "mti3dk",
+   "axis": "pitch",
+   "error_deg": -0.670374921584975,
+   "std_deg": 0.07213060962394344
+  },
+  {
+   "sequence": "20231105_data2",
+   "platform": "e-bike",
+   "imu": "x36d",
+   "axis": "roll",
+   "error_deg": -0.3430609537619743,
+   "std_deg": 0.0493264723942257
+  },
+  {
+   "sequence": "20231105_data2",
+   "platform": "e-bike",
+   "imu": "x36d",
+   "axis": "pitch",
+   "error_deg": -0.1555022155820727,
+   "std_deg": 0.02682905437022554
+  },
+  {
+   "sequence": "20231105_data2",
+   "platform": "e-bike",
+   "imu": "x36d",
+   "axis": "yaw",
+   "error_deg": 0.05702466044318573,
+   "std_deg": 0.06814201644866458
+  },
+  {
+   "sequence": "20231105_data3",
+   "platform": "e-bike",
+   "imu": "mti3dk",
+   "axis": "roll",
+   "error_deg": 5.086953147888571,
+   "std_deg": 0.04363079206202911
+  },
+  {
+   "sequence": "20231105_data3",
+   "platform": "e-bike",
+   "imu": "mti3dk",
+   "axis": "pitch",
+   "error_deg": -0.7167154474937242,
+   "std_deg": 0.05917040637970881
+  },
+  {
+   "sequence": "20231105_data3",
+   "platform": "e-bike",
+   "imu": "x36d",
+   "axis": "pitch",
+   "error_deg": -0.17812275627406177,
+   "std_deg": 0.044852946533761116
+  },
+  {
+   "sequence": "20231105_data4",
+   "platform": "e-bike",
+   "imu": "x36d",
+   "axis": "roll",
+   "error_deg": -0.38694463987941036,
+   "std_deg": 0.024164685608785333
+  },
+  {
+   "sequence": "20231105_data4",
+   "platform": "e-bike",
+   "imu": "x36d",
+   "axis": "pitch",
+   "error_deg": -0.0817763315754289,
+   "std_deg": 0.024656752189138396
+  },
+  {
+   "sequence": "20231105_data4",
+   "platform": "e-bike",
+   "imu": "x36d",
+   "axis": "yaw",
+   "error_deg": 0.23510487543432715,
+   "std_deg": 0.06272232765873802
+  },
+  {
+   "sequence": "20231105_data5",
+   "platform": "e-bike",
+   "imu": "mti3dk",
+   "axis": "roll",
+   "error_deg": 4.86356058396744,
+   "std_deg": 0.04800625186632385
+  },
+  {
+   "sequence": "20231105_data5",
+   "platform": "e-bike",
+   "imu": "mti3dk",
+   "axis": "pitch",
+   "error_deg": -0.6366181495937491,
+   "std_deg": 0.056418436472720074
+  },
+  {
+   "sequence": "20231105_data5",
+   "platform": "e-bike",
+   "imu": "x36d",
+   "axis": "roll",
+   "error_deg": -0.30056229794018013,
+   "std_deg": 0.03946349452691583
+  },
+  {
+   "sequence": "20231105_data5",
+   "platform": "e-bike",
+   "imu": "x36d",
+   "axis": "pitch",
+   "error_deg": -0.11203136720962029,
+   "std_deg": 0.023699532327786536
+  },
+  {
+   "sequence": "20231105_data5",
+   "platform": "e-bike",
+   "imu": "x36d",
+   "axis": "yaw",
+   "error_deg": -0.12099090763698005,
+   "std_deg": 0.0637304040424645
+  },
+  {
+   "sequence": "20231109_data4",
+   "platform": "e-bike",
+   "imu": "x36d",
+   "axis": "roll",
+   "error_deg": -0.36952002134460016,
+   "std_deg": 0.02591255431798362
+  },
+  {
+   "sequence": "20231109_data4",
+   "platform": "e-bike",
+   "imu": "x36d",
+   "axis": "pitch",
+   "error_deg": -0.10092081080784544,
+   "std_deg": 0.024727450437752267
+  },
+  {
+   "sequence": "20231109_data4",
+   "platform": "e-bike",
+   "imu": "x36d",
+   "axis": "yaw",
+   "error_deg": 0.31317607122281177,
+   "std_deg": 0.03577866153585441
+  },
+  {
+   "sequence": "20231201_data2",
+   "platform": "SUV",
+   "imu": "x36d",
+   "axis": "roll",
+   "error_deg": -0.27853169495049174,
+   "std_deg": 0.05112269683370404
+  },
+  {
+   "sequence": "20231208_data4",
+   "platform": "SUV",
+   "imu": "mti3dk",
+   "axis": "roll",
+   "error_deg": 0.11888003506527231,
+   "std_deg": 0.07814469826088273
+  },
+  {
+   "sequence": "20231208_data4",
+   "platform": "SUV",
+   "imu": "x36d",
+   "axis": "roll",
+   "error_deg": -0.1491488505392022,
+   "std_deg": 0.06649095616738786
+  },
+  {
+   "sequence": "20231208_data4",
+   "platform": "SUV",
+   "imu": "x36d",
+   "axis": "pitch",
+   "error_deg": -0.0638812452494431,
+   "std_deg": 0.07943705016811078
+  },
+  {
+   "sequence": "20231208_data5",
+   "platform": "SUV",
+   "imu": "mti3dk",
+   "axis": "roll",
+   "error_deg": -0.018662407005839925,
+   "std_deg": 0.06509367244836761
+  },
+  {
+   "sequence": "20231208_data5",
+   "platform": "SUV",
+   "imu": "x36d",
+   "axis": "roll",
+   "error_deg": -0.2782023098862817,
+   "std_deg": 0.054566395674471996
+  },
+  {
+   "sequence": "20231213_data2",
+   "platform": "SUV",
+   "imu": "mti3dk",
+   "axis": "pitch",
+   "error_deg": -0.07833499232368472,
+   "std_deg": 0.06276460805749529
+  },
+  {
+   "sequence": "20231213_data2",
+   "platform": "SUV",
+   "imu": "x36d",
+   "axis": "pitch",
+   "error_deg": -0.04765857013314189,
+   "std_deg": 0.07261485760749016
+  },
+  {
+   "sequence": "20231213_data3",
+   "platform": "SUV",
+   "imu": "mti3dk",
+   "axis": "roll",
+   "error_deg": -0.5234762245336776,
+   "std_deg": 0.06490170855495399
+  },
+  {
+   "sequence": "20231213_data3",
+   "platform": "SUV",
+   "imu": "x36d",
+   "axis": "roll",
+   "error_deg": -0.2970694451802677,
+   "std_deg": 0.050990235517582194
+  },
+  {
+   "sequence": "20231213_data4",
+   "platform": "SUV",
+   "imu": "mti3dk",
+   "axis": "roll",
+   "error_deg": -0.5018433653270109,
+   "std_deg": 0.04289231727314798
+  },
+  {
+   "sequence": "20231213_data4",
+   "platform": "SUV",
+   "imu": "mti3dk",
+   "axis": "pitch",
+   "error_deg": -0.037286215975718635,
+   "std_deg": 0.06447002183372934
+  },
+  {
+   "sequence": "20231213_data4",
+   "platform": "SUV",
+   "imu": "x36d",
+   "axis": "roll",
+   "error_deg": -0.26223418338430615,
+   "std_deg": 0.047697950818909506
+  },
+  {
+   "sequence": "20231213_data4",
+   "platform": "SUV",
+   "imu": "x36d",
+   "axis": "pitch",
+   "error_deg": -0.021466786238243447,
+   "std_deg": 0.060493229622712814
+  },
+  {
+   "sequence": "20231213_data5",
+   "platform": "SUV",
+   "imu": "mti3dk",
+   "axis": "roll",
+   "error_deg": -0.4838063337612429,
+   "std_deg": 0.06921622068675076
+  },
+  {
+   "sequence": "20231213_data5",
+   "platform": "SUV",
+   "imu": "x36d",
+   "axis": "roll",
+   "error_deg": -0.25536373864564765,
+   "std_deg": 0.06220172733601094
+  },
+  {
+   "sequence": "20240113_data2",
+   "platform": "SUV",
+   "imu": "x36d",
+   "axis": "roll",
+   "error_deg": -0.26203697165076156,
+   "std_deg": 0.08422375740825197
+  },
+  {
+   "sequence": "20240113_data3",
+   "platform": "SUV",
+   "imu": "mti3dk",
+   "axis": "roll",
+   "error_deg": -0.1318215100928086,
+   "std_deg": 0.07048412005066992
+  },
+  {
+   "sequence": "20240113_data3",
+   "platform": "SUV",
+   "imu": "mti3dk",
+   "axis": "pitch",
+   "error_deg": -0.10215181212798972,
+   "std_deg": 0.09032517439752037
+  },
+  {
+   "sequence": "20240113_data3",
+   "platform": "SUV",
+   "imu": "x36d",
+   "axis": "roll",
+   "error_deg": -0.3008029076468154,
+   "std_deg": 0.06947942758705784
+  },
+  {
+   "sequence": "20240115_data2",
+   "platform": "SUV",
+   "imu": "mti3dk",
+   "axis": "roll",
+   "error_deg": -0.33429282066492166,
+   "std_deg": 0.09978667563813864
+  },
+  {
+   "sequence": "20240115_data2",
+   "platform": "SUV",
+   "imu": "mti3dk",
+   "axis": "pitch",
+   "error_deg": -0.10404822729197517,
+   "std_deg": 0.05870775370758574
+  },
+  {
+   "sequence": "20240115_data2",
+   "platform": "SUV",
+   "imu": "x36d",
+   "axis": "pitch",
+   "error_deg": -0.04009327061897616,
+   "std_deg": 0.05547805672781349
+  },
+  {
+   "sequence": "20240115_data3",
+   "platform": "SUV",
+   "imu": "mti3dk",
+   "axis": "roll",
+   "error_deg": -0.403217597733307,
+   "std_deg": 0.06683375754619125
+  },
+  {
+   "sequence": "20240115_data3",
+   "platform": "SUV",
+   "imu": "mti3dk",
+   "axis": "pitch",
+   "error_deg": -0.19863120092500108,
+   "std_deg": 0.0561347677477124
+  },
+  {
+   "sequence": "20240115_data3",
+   "platform": "SUV",
+   "imu": "x36d",
+   "axis": "roll",
+   "error_deg": -0.3600570770439654,
+   "std_deg": 0.09831477913752353
+  },
+  {
+   "sequence": "20240115_data3",
+   "platform": "SUV",
+   "imu": "x36d",
+   "axis": "pitch",
+   "error_deg": -0.06630640977692072,
+   "std_deg": 0.05272320544846739
+  },
+  {
+   "sequence": "20240116_data2",
+   "platform": "SUV",
+   "imu": "x36d",
+   "axis": "roll",
+   "error_deg": -0.34141350358539607,
+   "std_deg": 0.0805535187582975
+  },
+  {
+   "sequence": "20240116_data2",
+   "platform": "SUV",
+   "imu": "x36d",
+   "axis": "pitch",
+   "error_deg": -0.050894456246885156,
+   "std_deg": 0.07259534155738888
+  },
+  {
+   "sequence": "20240116_data4",
+   "platform": "SUV",
+   "imu": "mti3dk",
+   "axis": "roll",
+   "error_deg": -0.6349407562312636,
+   "std_deg": 0.07974774200068438
+  },
+  {
+   "sequence": "20240116_data4",
+   "platform": "SUV",
+   "imu": "x36d",
+   "axis": "roll",
+   "error_deg": -0.21144079660582688,
+   "std_deg": 0.07165326705722766
+  },
+  {
+   "sequence": "20240116_data5",
+   "platform": "SUV",
+   "imu": "mti3dk",
+   "axis": "pitch",
+   "error_deg": 0.07004723061624404,
+   "std_deg": 0.054571194686159806
+  },
+  {
+   "sequence": "20240116_data5",
+   "platform": "SUV",
+   "imu": "x36d",
+   "axis": "pitch",
+   "error_deg": 0.04561909933410492,
+   "std_deg": 0.05585769658638656
+  },
+  {
+   "sequence": "20240116_eve_data3",
+   "platform": "SUV",
+   "imu": "mti3dk",
+   "axis": "roll",
+   "error_deg": -0.5918009549271684,
+   "std_deg": 0.08100786295794106
+  },
+  {
+   "sequence": "20240116_eve_data3",
+   "platform": "SUV",
+   "imu": "mti3dk",
+   "axis": "pitch",
+   "error_deg": 0.09664273601486205,
+   "std_deg": 0.0956576244046666
+  },
+  {
+   "sequence": "20240116_eve_data3",
+   "platform": "SUV",
+   "imu": "x36d",
+   "axis": "roll",
+   "error_deg": -0.3408545989880849,
+   "std_deg": 0.06775367103938568
+  },
+  {
+   "sequence": "20240116_eve_data4",
+   "platform": "SUV",
+   "imu": "mti3dk",
+   "axis": "roll",
+   "error_deg": -0.552093734024131,
+   "std_deg": 0.05269490000359502
+  },
+  {
+   "sequence": "20240116_eve_data4",
+   "platform": "SUV",
+   "imu": "x36d",
+   "axis": "roll",
+   "error_deg": -0.2992679418693615,
+   "std_deg": 0.05580073509112731
+  },
+  {
+   "sequence": "20240116_eve_data5",
+   "platform": "SUV",
+   "imu": "mti3dk",
+   "axis": "pitch",
+   "error_deg": -0.044428084083290256,
+   "std_deg": 0.0828986639812758
+  },
+  {
+   "sequence": "20240116_eve_data5",
+   "platform": "SUV",
+   "imu": "x36d",
+   "axis": "roll",
+   "error_deg": -0.39396195531723327,
+   "std_deg": 0.08309054584152605
+  },
+  {
+   "sequence": "20240116_eve_data5",
+   "platform": "SUV",
+   "imu": "x36d",
+   "axis": "pitch",
+   "error_deg": -0.009218477487110256,
+   "std_deg": 0.07955061317397465
+  },
+  {
+   "sequence": "20240123_data2",
+   "platform": "SUV",
+   "imu": "mti3dk",
+   "axis": "roll",
+   "error_deg": -0.18406380567430083,
+   "std_deg": 0.06169102782001288
+  },
+  {
+   "sequence": "20240123_data2",
+   "platform": "SUV",
+   "imu": "mti3dk",
+   "axis": "pitch",
+   "error_deg": -0.0011328659090996597,
+   "std_deg": 0.058712429032737
+  },
+  {
+   "sequence": "20240123_data2",
+   "platform": "SUV",
+   "imu": "x36d",
+   "axis": "roll",
+   "error_deg": -0.3521276054185885,
+   "std_deg": 0.05139467821713002
+  },
+  {
+   "sequence": "20240123_data2",
+   "platform": "SUV",
+   "imu": "x36d",
+   "axis": "pitch",
+   "error_deg": -0.041703954758437835,
+   "std_deg": 0.0442212408380417
+  }
+ ]
+}
