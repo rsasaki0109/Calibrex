@@ -123,3 +123,18 @@ def test_a_short_recording_with_the_right_motion_asks_for_more_of_it() -> None:
     assert "not expected to help" not in advice
     long = rotation_axis_advice("roll", "cam0", (12.0, 22.0, 10.0), duration_s=140.0)
     assert "not expected to help" in long
+
+
+def test_a_camera_asks_for_less_time_than_a_lidar() -> None:
+    from calibrex.check.motion_summary import rotation_axis_advice
+
+    moving = (40.0, 50.0, 90.0)
+    assert "about 50 s or more" in motion_note(36.0, moving, camera=True)
+    assert "excitation looks sufficient" in motion_note(55.0, moving, camera=True)
+    assert "about 60 s or more" in motion_note(55.0, moving)
+
+    rates = (12.0, 22.0, 10.0)
+    short = rotation_axis_advice("roll", "cam0", rates, camera=True, duration_s=32.0)
+    assert "record about 50 s or more" in short
+    enough = rotation_axis_advice("roll", "cam0", rates, camera=True, duration_s=55.0)
+    assert "not expected to help" in enough

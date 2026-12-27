@@ -928,7 +928,12 @@ def _run_one(
     if judged.get("reason_code") == "no_judgeable_axes" and record.pair in _MOTION_NOTE_PAIRS:
         imu_topics = sensor_topics.get("imu", ())
         note = (
-            recording_motion_note(bag, imu_topics[0], max_duration_s=controls.max_duration_s)
+            recording_motion_note(
+                bag,
+                imu_topics[0],
+                max_duration_s=controls.max_duration_s,
+                camera=record.pair == "camera-imu",
+            )
             if imu_topics
             else None
         )

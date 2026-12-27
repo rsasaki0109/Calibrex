@@ -43,6 +43,8 @@
   that face along the same gyro axis tell it from a wrong focal length. The steps name `fx` or `fy`, select
   `camera-imu` with it, and no longer suggest `calibrex estimate`, which cannot estimate this pair or
   `camera-camera`. Verdicts and exit codes are unchanged.
+- When a `camera-imu` axis cannot be judged on a short recording, `check` now asks for about 50 s instead of
+  60 s, measured on 12 recordings cut into pieces. `imu-lidar` keeps 60 s. Verdicts are unchanged.
 
 ## 0.7.5 - 2026-12-26
 

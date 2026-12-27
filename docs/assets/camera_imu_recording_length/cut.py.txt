@@ -1,0 +1,48 @@
+"""Camera-imu judgements on pieces of a recording, from one stored track per recording (post hoc)."""
+import json,sys,numpy as np
+from dataclasses import replace
+from pathlib import Path
+from multiprocessing import Pool
+from scipy.spatial.transform import Rotation
+from calibrex.check import estimators as E
+from calibrex.check.verdict import VerdictOptions,judge_axis
+from calibrex.core.imu_lidar_rotation import load_imu_lidar_rotation  # noqa: F401
+from calibrex.evaluation import camera_imu_rotation as C
+from calibrex.evaluation.visual_rotation import CameraRotationTrack,VisualRotationStats
+D=Path(sys.argv[1]); LENGTHS=[int(x) for x in sys.argv[3].split(",")] if len(sys.argv)>3 else [20,30,40,50,60,80,120]
+SECOND_DAY={"corridor2","corridor3","corridor4","corridor5","room6"}; OPT=VerdictOptions()
+def piece(z,a,b,ref):
+    t=z["times"]; m=(t>=a)&(t<b); i=(z["it"]>=a)&(z["it"]<=b)
+    track=CameraRotationTrack(t[m],z["rot"][m],z["seg"][m],VisualRotationStats(segments=len(np.unique(z["seg"][m]))))
+    w=[C.OdometryWindow(f"bag/{x.window_id}",100_000+x.block,x.times_s,x.poses) for x in track.windows()]
+    o=C.CameraImuRunOptions(frame_stride=int(z["stride"])); o=replace(o,evaluation=replace(o.evaluation,scan_clock_offset=True))
+    try: A=C._camera_imu_artifact(C.ImuSamples(times_s=z["it"][i],gyro_rps=z["ig"][i],accel_mps2=z["ia"][i]),w,[track],["piece"],options=o,reference_rotation=ref,reference="Kalibr",command=None,dataset_family="x",dataset_license="x",stream_profile="x",input_sha256="0"*64,input_digest_scope="x")
+    except ValueError as e: return dict(policy="error",why=str(e)[:80],windows=len(w)),[]
+    head=dict(policy=A.policy_status,windows=len(w),train=A.evaluation.train_windows if hasattr(A,"evaluation") else None)
+    if A.rotation_quat_xyzw is None or A.solver_status!="converged": return dict(head,why="no solution"),[]
+    jk={d.name:d.std_jackknife for d in A.dofs}
+    return head,[(e,jk[e.name]) for e in E.with_offset_scan(E.rotation_axis_estimates(A.dofs,ref,Rotation.from_quat(A.rotation_quat_xyzw).as_matrix()),A.offset_scan) if e.unit=="deg"]
+def job(f):
+    z=dict(np.load(f)); rec,cam=f.stem.split("_"); K=z["ref"][:3,:3]; ref=Rotation.from_rotvec([np.radians(.34) if rec in SECOND_DAY else 0,0,0]).as_matrix()@K; out=[]
+    if "kalibr" in sys.argv: ref=K
+    t0=z["times"][0]; total=z["times"][-1]-t0
+    for L in LENGTHS:
+        for k in range(int((total+.2)//L)):
+            head,es=piece(z,t0+k*L,t0+(k+1)*L-(0 if L<total else 0),ref); row=dict(recording=rec,camera=cam,length_s=L,start_s=k*L,**{k_:v for k_,v in head.items() if v is not None},axes=[])
+            for e,jk in es:
+                # a pair that failed the estimator's own check judges nothing
+                on=e.estimated and head["policy"]!="fail"; j=judge_axis(e,OPT)
+                row["axes"].append(dict(axis=e.name,error_deg=round(e.candidate_error,4),std_deg=round(e.std,4),jackknife=jk is not None,judged=on,verdict=j.status if on else None,**({} if e.estimated else dict(why=e.unchecked_code))))
+            out.append(row)
+    return out
+def summary(rows,L,fam=None):
+    R=[r for r in rows if r["length_s"]==L and (fam is None or fam==("Hilti" if r["recording"].startswith("exp") else "TUM-VI"))]
+    J=[a for r in R for a in r["axes"] if a["judged"]]; n=3*len(R)
+    if not n: return None
+    q=np.array([a["error_deg"]/a["std_deg"] for a in J]) if J else np.zeros(0)
+    return dict(length_s=L,data=fam or "all",pieces=len(R),judged=len(J),of=n,judged_share=round(len(J)/n,3),all_axes_judged=sum(len([a for a in r["axes"] if a["judged"]])==3 for r in R),beyond_tolerance=sum(a["verdict"]!="pass" for a in J),beyond_twice=sum(a["verdict"]=="fail" for a in J),rms_error_deg=round(float(np.sqrt(np.mean([a["error_deg"]**2 for a in J]))),3) if J else None,rms_error_over_std=round(float(np.sqrt((q**2).mean())),2) if J else None,median_std_deg=round(float(np.median([a["std_deg"] for a in J])),3) if J else None)
+if __name__=="__main__":
+    with Pool(3) as p: rows=[r for o in p.map(job,sorted(D.glob("*.npz")),chunksize=1) for r in o]
+    S=[s for L in LENGTHS for fam in(None,"TUM-VI","Hilti") if (s:=summary(rows,L,fam))]
+    json.dump(dict(summary=S,pieces=rows),open(sys.argv[2],"w"),indent=1)
+    for s in S: print(*(f"{k}={v}" for k,v in s.items()))

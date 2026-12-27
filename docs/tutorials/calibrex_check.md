@@ -343,7 +343,7 @@ sequence was run twice: without and with the GoPro's readout in the camchain
     +7 ms (mean 0).
 - **The rotation is mostly not judged.** These recordings are 30–45 s, four to six
   10 s windows, so the stds stay over the 0.3 deg bound. Check says so, and asks for
-  60 s or more of the same motion.
+  50 s or more of the same motion ([why 50](../benchmarks/hilti_camera_imu.md#post-hoc-how-long-a-recording-must-be)).
   - Without the readout, rccar_barn1 passed on pitch only (0.77 deg, std 0.29).
   - With it, rccar_barn1's roll std fell below the bound, and check warns at 1.02 deg
     from the authors' rotation. The authors' rotation is reference evidence, not ground
@@ -2344,7 +2344,7 @@ about x and y (vibration), and the NavSatFix path is a straight 97 m diagonal at
 2.7 m/s. `calibrex check` now says so: for `imu-lidar` and `camera-imu` ending
 `no_judgeable_axes` the reason ends with "recording too short or too static: 37 s with
 integrated IMU rotation x ... y ... z ...; need about 60 s or more and turns or tilts
-about the IMU ... axis (at least ~10 deg)" (a heuristic computed from the recording's own
+about the IMU ... axis (at least ~10 deg)", or 50 s for `camera-imu` (a heuristic computed from the recording's own
 gyro).
 
 **Known-bad control (real data).** A `--tf` file perturbing the left or right Velodyne

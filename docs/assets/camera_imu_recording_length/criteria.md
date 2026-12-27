@@ -10,3 +10,5 @@ The advice becomes the shortest length L below 60 s for which L and every tested
  c. pooled, RMS error over std is at most 1.3 times the one at 60 s.
 If no length satisfies them, the advice stays at 60 s. If short pieces fail b or c, say so: the std is then too small there, which is a finding of its own and not repaired in the same step.
 Only the advice for camera pairs may change; verdicts and the imu-lidar advice do not.
+
+Outcome. 50 s satisfies a, b and c. 40 s misses a on Hilti (15 of 18 axes, 0.83; limit 0.90), so the advice for camera pairs becomes 50 s. The two real runs match the first pieces within 0.005 deg. Error over std is 1.8 to 2.0 from 20 s to 60 s alike, so c does not tell short from long, but the std is too small at every length.

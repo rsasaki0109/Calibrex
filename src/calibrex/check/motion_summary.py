@@ -21,6 +21,9 @@ from calibrex.data.rosbag2 import decode_imu, iter_topic_messages, require_cdr_c
 # Heuristic: a rotation axis counts as excited by an excursion of this many degrees.
 EXCITED_EXCURSION_DEG = 10.0
 RECOMMENDED_DURATION_S = 60.0
+CAMERA_RECOMMENDED_DURATION_S = 50.0
+"""camera-imu: from 50 s on every axis was judged on TUM-VI and Hilti, 95 % at 30 and 40 s
+(docs/benchmarks/hilti_camera_imu.md, how long a recording must be)."""
 # Heuristic: an axis counts as rotated about at this RMS angular rate (deg/s).
 EXCITED_RATE_DPS = 5.0
 _AXES = ("x", "y", "z")
@@ -41,9 +44,10 @@ def rotation_excursions_deg(
     return float(t[-1] - t[0]), (float(span[0]), float(span[1]), float(span[2]))
 
 
-def motion_note(duration_s: float, excursions_deg: Sequence[float]) -> str:
+def motion_note(duration_s: float, excursions_deg: Sequence[float], *, camera: bool = False) -> str:
     """Sentence describing the recording's rotation excitation and what to record."""
 
+    recommended = CAMERA_RECOMMENDED_DURATION_S if camera else RECOMMENDED_DURATION_S
     parts = ", ".join(
         f"{axis} {value:.1f} deg" for axis, value in zip(_AXES, excursions_deg, strict=True)
     )
@@ -52,15 +56,15 @@ def motion_note(duration_s: float, excursions_deg: Sequence[float]) -> str:
         for axis, value in zip(_AXES, excursions_deg, strict=True)
         if value < EXCITED_EXCURSION_DEG
     ]
-    if not weak and duration_s >= RECOMMENDED_DURATION_S:
+    if not weak and duration_s >= recommended:
         return (
             f"recording motion: {duration_s:.0f} s, integrated IMU rotation {parts}; the "
             "excitation looks sufficient, so the estimator's own noise (not the length) "
             "limits it"
         )
     needs = []
-    if duration_s < RECOMMENDED_DURATION_S:
-        needs.append(f"about {RECOMMENDED_DURATION_S:.0f} s or more")
+    if duration_s < recommended:
+        needs.append(f"about {recommended:.0f} s or more")
     if weak:
         needs.append(
             f"turns or tilts about the IMU {'/'.join(weak)} "
@@ -107,22 +111,23 @@ def rotation_axis_advice(
     the text says so: the motion is not what is missing, and re-recording the same way for
     the same time is not expected to help. TUM-VI's corridor4 leaves pitch unchecked at 34
     and 27 deg/s about x and z, about what room1 has (42 and 26) with every axis judged. A
-    recording shorter than ``RECOMMENDED_DURATION_S`` is the exception: the same motion for longer
-    narrows every axis (the LiU GoPro sequences are 30 to 45 s). Beyond that a longer one
+    recording shorter than ``RECOMMENDED_DURATION_S`` (``CAMERA_RECOMMENDED_DURATION_S`` for a
+    camera) is the exception: the same motion for longer narrows every axis (the LiU GoPro sequences are 30 to 45 s). Beyond that a longer one
     promises little: on GrandTour, 240 s instead of 120 s took the std of six such
     ``imu-lidar`` axes to 0.79 times (rms), widened two of them and settled none.
     """
 
+    recommended = CAMERA_RECOMMENDED_DURATION_S if camera else RECOMMENDED_DURATION_S
     index = _ROTATION_AXES.index(axis)
     others = [name for k, name in enumerate(_AXES) if k != index]
     offered = ", ".join(f"{name} {rate:.0f}" for name, rate in zip(_AXES, rates_dps, strict=True))
     measured = f"this recording's RMS rotation rate about {frame} was {offered} deg/s"
     excited = max(rate for k, rate in enumerate(rates_dps) if k != index) >= EXCITED_RATE_DPS
-    if excited and duration_s is not None and duration_s < RECOMMENDED_DURATION_S:
+    if excited and duration_s is not None and duration_s < recommended:
         return (
             f"{axis}, record the same motion for longer: the rig did rotate about {others[0]} "
             f"and {others[1]} ({measured}), but only for {duration_s:.0f} s; record about "
-            f"{RECOMMENDED_DURATION_S:.0f} s or more"
+            f"{recommended:.0f} s or more"
         )
     if excited:
         return (
@@ -168,7 +173,7 @@ def read_gyro(
 
 
 def recording_motion_note(
-    bag: Path, imu_topic: str, *, max_duration_s: float | None = None
+    bag: Path, imu_topic: str, *, max_duration_s: float | None = None, camera: bool = False
 ) -> str | None:
     """Read the IMU of ``bag`` and return a :func:`motion_note`, or ``None`` if unreadable."""
 
@@ -176,4 +181,4 @@ def recording_motion_note(
     if gyro is None:
         return None
     duration, excursions = rotation_excursions_deg(*gyro)
-    return motion_note(duration, excursions)
+    return motion_note(duration, excursions, camera=camera)
