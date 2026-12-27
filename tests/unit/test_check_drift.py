@@ -434,6 +434,43 @@ def test_drift_artifact_reports_a_clock_offset_change(tmp_path: Path, bags: list
     assert validate_file(out / ARTIFACT_NAME).kind == "calibration-drift"
 
 
+@pytest.mark.parametrize(
+    ("name", "yaw", "extra", "noted"),
+    [
+        ("imu-lidar", 0.51, None, True),  # Snail-Radar's e-bike
+        ("imu-lidar", 0.80, None, False),  # beyond 1.5 tolerances
+        ("imu-lidar", 0.40, None, False),  # stable
+        ("camera-imu", 0.51, None, False),  # not measured on this pair
+        ("imu-lidar", 0.51, "axis", False),  # something else moved too
+        ("imu-lidar", 0.51, "time", False),
+    ],
+)
+def test_a_marginal_imu_lidar_rotation_drift_is_said_to_be_possible_scatter(
+    name: str, yaw: float, extra: str | None, noted: bool
+) -> None:
+    axes: list[tuple[Any, Any, list[Observation]]] = [
+        ("yaw", "deg", [_obs("a", 0.0, 0.04), _obs("b", yaw, 0.04)])
+    ]
+    if extra == "axis":
+        axes.append(("x", "m", [_obs("a", 0.0, 0.005), _obs("b", 0.1, 0.005)]))
+    offsets = [_obs("a", 0.0, 1e-4), _obs("b", 0.02, 1e-4)] if extra == "time" else None
+    pair = compare_pair(name, None, None, axes, ["a", "b"], OPTIONS, time_offset=offsets)
+    assert pair.verdict == ("drift" if yaw > 0.5 else "stable")
+    steps = [s for s in next_steps([pair]) if "may be scatter" in s]
+    assert len(steps) == int(noted)
+    if noted:
+        assert "yaw (0.51 deg)" in steps[0]
+
+
+def test_a_marginal_drift_of_rigid_scans_gets_no_scatter_note() -> None:
+    axes: list[tuple[Any, Any, list[Observation]]] = [
+        ("yaw", "deg", [_obs("a", 0.0, 0.04), _obs("b", 1.6, 0.04)])
+    ]
+    pair = compare_pair("imu-lidar", None, None, axes, ["a", "b"], OPTIONS, rigid_scan=True)
+    assert pair.verdict == "drift"
+    assert not any("may be scatter" in s for s in next_steps([pair]))
+
+
 def test_vehicle_frame_pairs_name_the_chassis_when_roll_or_pitch_drift() -> None:
     """NCLT's six sessions (spent): lidar-wheel roll and yaw drift between recordings."""
 

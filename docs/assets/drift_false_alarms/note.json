@@ -1,0 +1,48 @@
+{
+ "schema": "calibrex.drift_marginal_note/v0",
+ "post_hoc": true,
+ "calibrex_version": "0.7.5",
+ "git_base_commit": "6378f1b2c5ece66da2b4f891d46be3b9a9e3affe",
+ "drift_py_sha256": "1cba181aac4243231221955be4b922979a30f6e7430c82d1306274f9f3c5df1f",
+ "script_sha256": "3c8e3cb16e79f355b4bb3c8c0a7cf7bf969912bdea56bf67b86004fbea33374a",
+ "criteria": "note_criteria.md",
+ "inputs": "as in results.json; the 1 deg remount is from docs/tutorials/calibrex_drift.md",
+ "cases": {
+  "pairs": {
+   "cases": 325,
+   "drift": 1,
+   "noted": 1,
+   "noted_without_drift": 0
+  },
+  "triples": {
+   "cases": 967,
+   "drift": 5,
+   "noted": 5,
+   "noted_without_drift": 0
+  },
+  "groups": {
+   "cases": 17,
+   "drift": 1,
+   "noted": 1,
+   "noted_without_drift": 0
+  },
+  "control_mti3_5deg": {
+   "cases": 36,
+   "drift": 36,
+   "noted": 0,
+   "noted_without_drift": 0
+  },
+  "control_1deg_remount": {
+   "cases": 3,
+   "drift": 3,
+   "noted": 0,
+   "noted_without_drift": 0
+  },
+  "mti3_between_suv_days_pairs": {
+   "cases": 66,
+   "drift": 12,
+   "noted": 11,
+   "noted_without_drift": 0
+  }
+ }
+}

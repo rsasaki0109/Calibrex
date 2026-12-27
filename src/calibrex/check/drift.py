@@ -654,6 +654,41 @@ def compare_estimates(
 # ------------------------------------------------------------------------- next steps
 
 
+MARGINAL_RATIO = 1.5
+"""``imu-lidar`` rotation changes up to this many tolerances may be scatter (0.75 deg at the floor).
+
+Yaw scattered by 0.18 deg on Snail-Radar's e-bike, about 3 times its reported std; three sigma of
+the difference of two such estimates is 0.76 deg.
+"""
+
+
+def _marginal_rotation_step(pair: DriftPairRecord) -> str | None:
+    """Says that a small ``imu-lidar`` rotation drift may be scatter, or ``None``.
+
+    Silent when anything else of the pair drifts, when an axis is well beyond its tolerance and
+    on rigid scans, whose floor is higher.
+    """
+
+    if pair.pair != "imu-lidar":
+        return None
+    if pair.time_offset is not None and pair.time_offset.status == "drift":
+        return None
+    drifting = [a for a in pair.axes if a.status == "drift"]
+    if not drifting or any(
+        a.floor_source != "rotation" or max(p.ratio for p in a.pairwise) > MARGINAL_RATIO
+        for a in drifting
+    ):
+        return None
+    axes = " and ".join(
+        f"{a.name} ({max(abs(p.difference) for p in a.pairwise):.2f} deg)" for a in drifting
+    )
+    return (
+        f"{pair.pair}: {axes} is only just beyond the tolerance. If the rig walks or rides a "
+        "bike, the reported std can be too small and this may be scatter, not a moved sensor; "
+        "add more recordings of the rig before re-mounting or recalibrating"
+    )
+
+
 def next_steps(pairs: Sequence[DriftPairRecord]) -> list[str]:
     """Actionable text for the drifting and the inconclusive pairs."""
 
@@ -691,6 +726,9 @@ def next_steps(pairs: Sequence[DriftPairRecord]) -> list[str]:
                 "recordings (raise --max-duration-s, rotate and translate the rig) or leave it "
                 "out with --pairs"
             )
+        marginal = _marginal_rotation_step(pair)
+        if marginal is not None:
+            steps.append(marginal)
         tilted = [a.name for a in pair.axes if a.status == "drift" and a.name in ("roll", "pitch")]
         if pair.verdict == "drift" and pair.pair in VEHICLE_FRAME_PAIRS and tilted:
             steps.append(

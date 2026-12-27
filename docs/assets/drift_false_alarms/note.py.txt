@@ -1,0 +1,36 @@
+"""How often `calibrex drift`'s rule calls drift on judged imu-lidar rotation axes of an unmoved mounting."""
+import itertools,json,sys
+from pathlib import Path
+import numpy as np
+from scipy.spatial.transform import Rotation as Ro
+from calibrex.check.drift import DriftOptions,Observation,assess_axis
+A=Path(sys.argv[1]); O=DriftOptions(); AX=("roll","pitch","yaw"); G={}
+gt=json.load(open(A/"grand_tour_imu_lidar/wider_std.json"))["pieces"]
+for L in(60,120):
+    R=[(m["mission"],r) for m in gt if m["seconds"]==L for r in m["rows"] if "failed" not in r]
+    Q=Ro.from_quat([r["quat"] for _,r in R]); s=np.array([r["rep"] for _,r in R]); mean=Q.mean()
+    for _ in range(5): e=np.degrees((Q*mean.inv()).as_rotvec()); mean=Ro.from_rotvec(np.radians((e/s**2).sum(0)/(1/s**2).sum(0)))*mean
+    for a,n in enumerate(AX): G[f"A GrandTour {L} s",n]=[(f"{m}#{r['k']}",e[i,a],s[i,a]) for i,(m,r) in enumerate(R) if s[i,a]<=.1]
+S=json.load(open(A/"snail_lidar_imu/post_hoc/std_spread.json"))["axes"]
+pick=lambda f:[(r["sequence"],r["error_deg"],r["std_deg"]) for r in S if f(r)]
+ses=lambda q:q.rsplit("_",1)[0]
+for n in AX:
+    G["B e-bike X36D",n]=pick(lambda r:r["platform"]=="e-bike" and r["imu"]=="x36d" and r["axis"]==n)
+    G["C SUV X36D",n]=pick(lambda r:r["platform"]=="SUV" and r["imu"]=="x36d" and r["axis"]==n)
+    M=pick(lambda r:r["platform"]=="SUV" and r["imu"]!="x36d" and r["axis"]==n)
+    for d in sorted({ses(x[0]) for x in M}): G["D SUV MTi-3 "+d,n]=[x for x in M if ses(x[0])==d]
+    G["x MTi-3 between SUV days",n]=M
+H={n:(pick(lambda r:r["platform"]=="handheld" and r["axis"]==n),G["B e-bike X36D",n]) for n in AX}
+P=(pick(lambda r:r["platform"]=="e-bike" and r["imu"]!="x36d" and r["axis"]=="roll"),pick(lambda r:r["platform"]=="SUV" and r["imu"]!="x36d" and r["axis"]=="roll"))
+from calibrex.check.drift import compare_pair,next_steps
+MARK='only just beyond the tolerance'
+def both(name,xs):
+    p=compare_pair('imu-lidar','l','i',[(name,'deg',[Observation(b,float(v),float(s),'observed') for b,v,s in xs])],[b for b,_,_ in xs],O); return p.verdict=='drift',any(MARK in t for t in next_steps([p]))
+def count(cases):
+    c=[both(n,xs) for n,xs in cases]; return dict(cases=len(c),drift=sum(d for d,_ in c),noted=sum(k for _,k in c),noted_without_drift=sum(k and not d for d,k in c))
+C={k:[(n,q) for (g,n),xs in G.items() if g[0]!="x" and len(xs)>=N for q in itertools.combinations(xs,N)] for k,N in(("pairs",2),("triples",3))}
+C["groups"]=[(n,xs) for (g,n),xs in G.items() if g[0]!="x" and len(xs)>1]
+C["control_mti3_5deg"]=[("roll",[a,b]) for a in P[0] for b in P[1]]
+C["control_1deg_remount"]=[("yaw",[("a",-.229,.069),("b",-.106,.073),("c",-1.229,.069)]),("yaw",[("b",-.106,.073),("c",-1.229,.069)]),("yaw",[("a",-.229,.069),("c",-1.229,.069)])]
+C["mti3_between_suv_days_pairs"]=[("roll",list(q)) for q in itertools.combinations(G["x MTi-3 between SUV days","roll"],2)]
+print(json.dumps({k:count(v) for k,v in C.items()},indent=1))
