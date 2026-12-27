@@ -44,9 +44,12 @@ For the camera-LiDAR translation, record a checkerboard held still at a dozen po
 --board` judges a deployed one): all six axes, each with its std and whether the poses observed it
 ([camera-LiDAR from a checkerboard](../benchmarks/board_camera_lidar.md), development).
 
-When `imu-lidar` leaves a rotation axis unobserved, a note warns that on a walking robot the std can be too
-small: [on GrandTour](../benchmarks/grand_tour_imu_lidar.md#a-wider-reported-std-not-adopted) yaw scattered
-about twice its std. On four long recordings carried by hand the std fitted; a driven vehicle was not measured.
+When `imu-lidar` leaves a rotation axis unobserved, a note warns that the std can be too small if the rig
+walks or rides a bike. Yaw scattered about twice its std on
+[GrandTour's walking robot](../benchmarks/grand_tour_imu_lidar.md#a-wider-reported-std-not-adopted) and about
+three times on [Snail-Radar's e-bike](../benchmarks/snail_lidar_imu.md#post-hoc-does-the-reported-std-fit).
+On its SUV, and on four long recordings carried by hand, the std fitted. The note cannot tell how the rig
+moved, and it stays silent when every rotation axis is observed.
 
 Real-data results, with the splits, exact commands and the failures (Hilti camera-IMU, Koide
 imu-lidar, KITTI vehicle pairs, RTK-SLAM GNSS pairs):

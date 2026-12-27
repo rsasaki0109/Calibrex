@@ -290,7 +290,7 @@ def outcome_status(outcome: EstimatorRun) -> Literal["estimated", "partial", "fa
     return "estimated" if len(observed) == len(outcome.estimates) else "partial"
 
 
-STD_NOTE = "if the robot walks, "
+STD_NOTE = "if the rig walks or rides a bike, "
 """Start of the note on the reported std (:func:`_walking_std_note`)."""
 
 
@@ -302,7 +302,9 @@ def _walking_std_note(
     On five recordings of a walking robot (GrandTour, 22 pieces of 60 s and 9 of 120 s) yaw
     scattered 2.3 and 1.9 times its reported std, pitch 1.5 and 1.4 times. Ways to widen the
     std were tried and not adopted. On four long handheld recordings (RTK-SLAM) the std fits, and
-    every axis is observed; so the note is given only when a rotation axis is not.
+    every axis is observed; so the note is given only when a rotation axis is not. On Snail-Radar
+    the judged axes scattered 2.1 (roll) and 3.2 (yaw) times their std on an e-bike, and fitted
+    it on an SUV.
     """
 
     if pair != "imu-lidar" or outcome.deskew == "none":
@@ -310,8 +312,8 @@ def _walking_std_note(
     if not any(axis.name in ROTATION_AXES and axis.status == "unobservable" for axis in attempted):
         return None
     return (
-        f"{STD_NOTE}the std of roll, pitch and yaw can be too small: on GrandTour's walking "
-        "robot yaw scattered about twice its std and pitch about 1.5 times"
+        f"{STD_NOTE}the std of roll, pitch and yaw can be too small: yaw scattered about twice "
+        "its std on GrandTour's walking robot and about 3 times on Snail-Radar's e-bike"
     )
 
 

@@ -482,7 +482,7 @@ def test_unobserved_imu_lidar_rotation_warns_about_the_std_of_a_walking_robot(
     for pair in pairs:
         assert sum(note.startswith(STD_NOTE) for note in pair.notes) == int(noted)
     text = format_estimate_text(artifact, tmp_path / "est")
-    assert text.count("yaw scattered about twice its std") == len(pairs) * int(noted)
+    assert text.count("about 3 times on Snail-Radar's e-bike") == len(pairs) * int(noted)
 
 
 def test_vehicle_pair_keeps_the_prior_roll_and_is_marked_not_measured() -> None:
