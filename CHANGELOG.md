@@ -13,6 +13,8 @@
   small on an e-bike (yaw about 3 times), right on an SUV.
 - The drift page counts how often `drift` calls a change on a mounting assumed not to have moved: 1 of 325
   pairs of recordings, the yaw of an e-bike. Nothing changes in the rule.
+- `drift` says in the next steps when an `imu-lidar` rotation change is only just beyond the tolerance and
+  may be scatter, on a rig that walks or rides a bike. Verdicts and exit codes are unchanged.
 
 ## 0.7.5 - 2026-12-26
 

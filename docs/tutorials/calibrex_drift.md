@@ -91,6 +91,10 @@ estimators report them (rotation-vector components in degrees about the parent
 frame's axes), which is exact enough for the sub-degree to few-degree changes
 this is meant for.
 
+On a walking robot or a bike the std of `imu-lidar` can be
+[too small](../benchmarks/drift_real_data.md#false-drift-when-the-std-is-too-small). When only its rotation
+drifts, and by at most 1.5 tolerances, the next steps say that this may be scatter and not a moved sensor.
+
 `drift/calibration_drift.json` is `slac.calibration_drift/v0.1`
 ([schema](../reference/schemas.md)): the bag references (path, digest, the
 per-bag estimate's path and sha256, cache hits and runtime), per pair and axis

@@ -83,6 +83,15 @@ three times their std. The more recordings are compared, the likelier one pair p
 `drift` just above 0.5 deg on a walking or cycling rig with care. As a control, the MTi-3 that sat about
 5 deg elsewhere in its first session is called `drift` in 36 of 36 pairs.
 
+`drift` therefore adds a next step when only rotation axes of `imu-lidar` drift, each by at most 1.5
+tolerances (0.75 deg at the floor): the change may be scatter if the rig walks or rides a bike, so add more
+recordings first. The verdict and the exit status stay. The step appears on every false call above, on none
+of the 36 control pairs and not on the
+[1 deg remount](../tutorials/calibrex_drift.md#reading-the-output). A small real move gets it too: the
+MTi-3's mount probably moved between the SUV days, and 11 of the 12 pairs called `drift` there have it.
+([Results](../assets/drift_false_alarms/note.json), [criteria](../assets/drift_false_alarms/note_criteria.md),
+[script](../assets/drift_false_alarms/note.py.txt).)
+
 [Results](../assets/drift_false_alarms/results.json), [criteria](../assets/drift_false_alarms/criteria.md) and
 [script](../assets/drift_false_alarms/false_drift.py.txt).
 
