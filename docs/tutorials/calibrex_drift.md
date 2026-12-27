@@ -104,6 +104,8 @@ every bag's observation and the tests, the thresholds, the next steps and the
 provenance. `--html FILE` writes a self-contained report with the per-axis
 estimates and the minimum detectable change drawn as a band. It names the recordings by path; add
 `--redact-paths` to a report you give to someone else, and only the last part of each path stays.
+`calibrex render drift/calibration_drift.json --html drift.html` writes the page again later, without the
+recordings.
 
 ## Known-bad control: a shifted IMU clock
 

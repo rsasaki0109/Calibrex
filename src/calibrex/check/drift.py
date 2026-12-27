@@ -927,7 +927,8 @@ def change_text(change: DriftBagChange) -> str:
     ref = "the other bag" if change.reference == "other_bag" else "the others"
     deltas = [
         f"{k} {v:+.3f} deg" if k in ROTATION_AXES else f"{k} {v * 100:+.2f} cm"
-        for k, v in change.axes_delta.items()
+        # a saved artifact has its keys sorted by name
+        for k, v in sorted(change.axes_delta.items(), key=lambda item: _AXIS_ORDER[item[0]])
     ]
     if change.time_offset_delta_s is not None:
         deltas.append(f"time offset {change.time_offset_delta_s * 1e3:+.3f} ms")
