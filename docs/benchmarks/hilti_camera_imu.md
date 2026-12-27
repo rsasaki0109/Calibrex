@@ -818,10 +818,14 @@ construction, so the test held nearly always. In a near scene or in fast motion 
 | Hilti exp07, exp14, exp21 (first 5 GB) | RMS difference from Kalibr | 0.32 deg | 0.33 deg |
 | | judged axes of 18 | 12 | 13 |
 
-- **Two of the rules written down before were missed.** Two axes fewer are judged on the calibration recordings,
+- **Two of the rules for `camera-imu` written down before were missed.** Two axes fewer are judged on the calibration recordings,
   because their std is larger and now fits the error. Over the seven ordinary recordings the RMS rose from 0.203
   to 0.208 deg, all of it from exp14; exp21 is unchanged. No judged axis moved away by more than 0.12 deg.
 - **The verdict of `check` is the same on all 14 cameras** of the seven ordinary recordings.
+- **`camera-focal` uses the same tracker** (five of these recordings, 10 cameras). It now judges fy too in room1
+  and room4, on both cameras, and passes. The only verdict that changes is corridor4 cam0, from a pass on fx to
+  inconclusive: fy is now precise enough to be used and fails the held-out check. This misses the rule that no
+  verdict gets worse. No focal length is wrongly failed.
 - Simulated pure rotations, which the test is there to protect, come out the same as before.
 - Still open: 4-14 % of the pairs stay more than 1 deg off, mostly in fast motion where most features are lost.
 

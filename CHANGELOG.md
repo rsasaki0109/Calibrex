@@ -31,7 +31,7 @@
 - The camera-IMU page compares the reported std with the scatter between recordings: it fits or is undecided.
   Roll on TUM-VI looked 2.5 times too small, but the cameras had really moved by about 0.3 deg between the
   dataset's two days; a second method shows the same. The `drift` step above covers `camera-imu` too.
-- `camera-imu` and the other image-tracked rotations no longer throw away good rotations of near scenes or
+- `camera-imu` and `camera-focal` no longer throw away good rotations of near scenes or
   fast motion as degenerate. On TUM-VI's calibration recordings the largest error falls from 1.33 to
   0.33 deg, on four ordinary ones the RMS from 0.085 to 0.065 deg; Hilti stays about the same. Estimates
   change slightly, and an axis can go from judged to unchecked or back.

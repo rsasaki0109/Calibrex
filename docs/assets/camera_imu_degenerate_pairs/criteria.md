@@ -17,3 +17,7 @@ Added before the regression run: old and new code run on the same spent recordin
 Besides 4: the number of judged axes over all these recordings must not fall, and the RMS of the errors against the reference must not rise. If the number falls here too, the change is not adopted without asking the user. A loss on calib-imu* only is reported with the change.
 
 Outcome of the regression run (TUM-VI room1, room4, corridor4, corridor5; the first 5 GB of Hilti exp07, exp14, exp21): see results.json. Criterion 4 holds (largest move away from the reference 0.12 deg). The number of judged axes does not fall (34 to 35). The RMS of the errors rises from 0.203 to 0.208 deg, so that rule fails as written. Criteria 1 and 3 hold; 2 fails on the number of judged axes. Adoption is therefore the maintainer's decision, not this test's.
+
+Added before running it: `camera-focal` uses the same tracker. Old and new code on TUM-VI room1, room4 and corridor4 and Hilti exp14 and exp21 (first 5 GB). Acceptable if no verdict gets worse and no judged fx or fy moves away from 1 by more than 0.005.
+
+Outcome for `camera-focal`: no judged fx or fy moves away from 1 by more than 0.0015 where it was judged before; fy is judged on 4 rooms' cameras where it was not. One verdict gets worse (corridor4 cam0, pass on fx only to inconclusive: the std of fy fell enough to use it, and its held-out ratio then disagrees by 3.1 std), so the rule on verdicts fails as written.

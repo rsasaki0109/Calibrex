@@ -4,7 +4,7 @@
  "criteria": "criteria.md",
  "provenance": {
   "before_commit": "1f5ac6bc2157fc769c5ae09bdf59fd5ad37775a8",
-  "after_visual_rotation_sha256": "ed7a01fcdd88f34adf019628a330c53b63d591306bfe1106b7e05752e9cd85d5",
+  "after_visual_rotation_sha256": "04fa7a3f87256fdd456e4111f37a75f4ec892781e2f22fc78f943da0812b1870",
   "command": "calibrex check <bag> --tf <Kalibr camchain> --pairs camera-imu --no-cache",
   "tum_vi": "https://cdn2.vision.in.tum.de/tumvi/calibrated/512_16/ (CC BY 4.0); room1part = its first 700 MB",
   "hilti": [
@@ -33,7 +33,8 @@
     "sha256": "1dc4b4354605b1bb590a099e779f88a63211db2dd1589a4242198939c697b9a7"
    }
   ],
-  "reference": "TUM-VI: Kalibr, plus 0.34 deg of roll on the second day (corridor4, corridor5); calib-imu: board method; Hilti: Kalibr"
+  "reference": "TUM-VI: Kalibr, plus 0.34 deg of roll on the second day (corridor4, corridor5); calib-imu: board method; Hilti: Kalibr",
+  "after_note": "a docstring line was wrapped after the runs"
  },
  "image_pairs_against_gyro": [
   {
@@ -1411,6 +1412,311 @@
      "judged": true,
      "pure_rotation_pairs": 57,
      "pairs": 1113
+    }
+   }
+  ]
+ },
+ "camera_focal": {
+  "note": "fx is the ratio about y, fy about x; Kalibr's focal lengths are 1",
+  "estimates": [
+   {
+    "recording": "room1",
+    "camera": "cam0",
+    "before": {
+     "verdict": "pass",
+     "rate_ratio_xyz": [
+      1.0146,
+      1.0004,
+      0.9951
+     ],
+     "std_xyz": [
+      0.0071,
+      0.002,
+      0.005
+     ]
+    },
+    "after": {
+     "verdict": "pass",
+     "rate_ratio_xyz": [
+      1.0056,
+      0.9986,
+      0.9959
+     ],
+     "std_xyz": [
+      0.0026,
+      0.002,
+      0.0044
+     ]
+    }
+   },
+   {
+    "recording": "room1",
+    "camera": "cam1",
+    "before": {
+     "verdict": "pass",
+     "rate_ratio_xyz": [
+      1.0156,
+      0.9995,
+      0.9941
+     ],
+     "std_xyz": [
+      0.0069,
+      0.002,
+      0.0039
+     ]
+    },
+    "after": {
+     "verdict": "pass",
+     "rate_ratio_xyz": [
+      1.0062,
+      1.0,
+      0.9956
+     ],
+     "std_xyz": [
+      0.0028,
+      0.002,
+      0.0027
+     ]
+    }
+   },
+   {
+    "recording": "room4",
+    "camera": "cam0",
+    "before": {
+     "verdict": "pass",
+     "rate_ratio_xyz": [
+      1.0071,
+      1.0025,
+      0.9956
+     ],
+     "std_xyz": [
+      0.0076,
+      0.0043,
+      0.0055
+     ]
+    },
+    "after": {
+     "verdict": "pass",
+     "rate_ratio_xyz": [
+      1.0008,
+      1.0002,
+      0.9939
+     ],
+     "std_xyz": [
+      0.003,
+      0.0048,
+      0.0036
+     ]
+    }
+   },
+   {
+    "recording": "room4",
+    "camera": "cam1",
+    "before": {
+     "verdict": "pass",
+     "rate_ratio_xyz": [
+      1.0018,
+      1.0034,
+      0.997
+     ],
+     "std_xyz": [
+      0.0059,
+      0.0028,
+      0.0025
+     ]
+    },
+    "after": {
+     "verdict": "pass",
+     "rate_ratio_xyz": [
+      0.9962,
+      1.0024,
+      0.9986
+     ],
+     "std_xyz": [
+      0.003,
+      0.0027,
+      0.002
+     ]
+    }
+   },
+   {
+    "recording": "corridor4",
+    "camera": "cam0",
+    "before": {
+     "verdict": "pass",
+     "rate_ratio_xyz": [
+      1.0207,
+      1.0054,
+      1.007
+     ],
+     "std_xyz": [
+      0.0133,
+      0.002,
+      0.0116
+     ]
+    },
+    "after": {
+     "verdict": "inconclusive",
+     "rate_ratio_xyz": [
+      1.0094,
+      1.0045,
+      1.0066
+     ],
+     "std_xyz": [
+      0.0048,
+      0.0023,
+      0.0127
+     ]
+    }
+   },
+   {
+    "recording": "corridor4",
+    "camera": "cam1",
+    "before": {
+     "verdict": "pass",
+     "rate_ratio_xyz": [
+      1.0157,
+      1.0003,
+      0.9973
+     ],
+     "std_xyz": [
+      0.0123,
+      0.0031,
+      0.0036
+     ]
+    },
+    "after": {
+     "verdict": "pass",
+     "rate_ratio_xyz": [
+      1.0057,
+      1.0012,
+      0.9977
+     ],
+     "std_xyz": [
+      0.0071,
+      0.003,
+      0.0025
+     ]
+    }
+   },
+   {
+    "recording": "exp14",
+    "camera": "cam0",
+    "before": {
+     "verdict": "warn",
+     "rate_ratio_xyz": [
+      0.9893,
+      0.989,
+      0.9968
+     ],
+     "std_xyz": [
+      0.0101,
+      0.0027,
+      0.0118
+     ]
+    },
+    "after": {
+     "verdict": "warn",
+     "rate_ratio_xyz": [
+      0.9883,
+      0.9895,
+      0.9993
+     ],
+     "std_xyz": [
+      0.009,
+      0.0026,
+      0.0132
+     ]
+    }
+   },
+   {
+    "recording": "exp14",
+    "camera": "cam1",
+    "before": {
+     "verdict": "pass",
+     "rate_ratio_xyz": [
+      0.9946,
+      0.9972,
+      0.9898
+     ],
+     "std_xyz": [
+      0.0133,
+      0.0046,
+      0.0157
+     ]
+    },
+    "after": {
+     "verdict": "pass",
+     "rate_ratio_xyz": [
+      0.9935,
+      0.9974,
+      0.9938
+     ],
+     "std_xyz": [
+      0.0237,
+      0.0048,
+      0.0179
+     ]
+    }
+   },
+   {
+    "recording": "exp21",
+    "camera": "cam0",
+    "before": {
+     "verdict": "inconclusive",
+     "rate_ratio_xyz": [
+      0.9974,
+      0.9917,
+      0.9964
+     ],
+     "std_xyz": [
+      0.004,
+      0.0057,
+      0.002
+     ]
+    },
+    "after": {
+     "verdict": "inconclusive",
+     "rate_ratio_xyz": [
+      0.9974,
+      0.9917,
+      0.9964
+     ],
+     "std_xyz": [
+      0.004,
+      0.0057,
+      0.002
+     ]
+    }
+   },
+   {
+    "recording": "exp21",
+    "camera": "cam1",
+    "before": {
+     "verdict": "pass",
+     "rate_ratio_xyz": [
+      0.9735,
+      0.9998,
+      0.9991
+     ],
+     "std_xyz": [
+      0.0093,
+      0.003,
+      0.0045
+     ]
+    },
+    "after": {
+     "verdict": "pass",
+     "rate_ratio_xyz": [
+      0.9735,
+      0.9998,
+      0.9991
+     ],
+     "std_xyz": [
+      0.0093,
+      0.003,
+      0.0045
+     ]
     }
    }
   ]
