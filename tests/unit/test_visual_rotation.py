@@ -301,3 +301,26 @@ def test_radtan_normalization_converges_in_the_corners_of_a_strong_barrel_lens()
         np.asarray(camera.distortion),
     )
     np.testing.assert_allclose(projected.reshape(-1, 2), corners, atol=1e-3)
+
+
+def test_near_scene_keeps_its_essential_rotation() -> None:
+    """Fast motion past a near scene: part of it fits a turned pure rotation, the scene does not."""
+
+    rng = np.random.default_rng(3)
+    focal = 190.0
+    points = np.column_stack([rng.uniform(-1.2, 1.2, (400, 2)), np.ones(400)])
+    points *= rng.uniform(1.0, 2.5, (400, 1))
+    # a small wall at one depth: its shift looks like a turn, within a pixel
+    points[:100] = np.column_stack([rng.uniform(-0.15, 0.15, (100, 2)), np.ones(100)])
+    truth = Rotation.from_rotvec(np.radians([2.0, -1.0, 1.5])).as_matrix()
+    moved = points @ truth.T + np.array([0.12, 0.02, 0.0])
+    before, after = (
+        p[:, :2] / p[:, 2:] + rng.normal(0.0, 0.2 / focal, (400, 2)) for p in (points, moved)
+    )
+    result = relative_rotation(before, after, focal, VisualRotationOptions(), rng)
+    assert result is not None
+    rotation, model, inliers = result
+    error = np.degrees(np.linalg.norm(Rotation.from_matrix(rotation @ truth.T).as_rotvec()))
+    assert model == "essential"
+    assert inliers.sum() > 300
+    assert error < 0.5

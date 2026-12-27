@@ -245,6 +245,7 @@ def pure_rotation_ransac(
 
 def _degenerate(
     essential_rotation: FloatArray,
+    essential_inliers: NDArray[np.bool_],
     previous: FloatArray,
     current: FloatArray,
     focal_px: float,
@@ -252,18 +253,23 @@ def _degenerate(
     options: VisualRotationOptions,
     rng: np.random.Generator,
 ) -> bool:
-    """Whether a pure rotation fits sub-pixel yet the essential rotation is far from it."""
+    """Whether a pure rotation fits sub-pixel yet the essential rotation is far from it.
+
+    The residual is measured on the features that back the essential fit. The pure rotation's
+    own inliers are sub-pixel by construction: with them the test held for any part of the
+    scene, and near scenes or fast motion lost their essential rotation to one 2-3 deg off.
+    """
 
     pure = pure_rotation_ransac(
         _bearings(previous), _bearings(current), threshold, options.ransac_iterations, rng
     )
     if pure is None or pure[1].sum() < options.min_inliers:
         return False
-    rotation, inliers = pure
+    rotation = pure[0]
     disagreement = np.degrees(np.linalg.norm(_rotvec(essential_rotation.T @ rotation)))
     if disagreement <= options.degenerate_disagreement_deg:
         return False
-    a, b = _bearings(previous[inliers]), _bearings(current[inliers])
+    a, b = _bearings(previous[essential_inliers]), _bearings(current[essential_inliers])
     parallax = focal_px * float(np.median(np.linalg.norm(np.cross(b, a @ rotation.T), axis=1)))
     return parallax < options.degenerate_parallax_px
 
@@ -300,14 +306,11 @@ def relative_rotation(
         )
         enough = max(options.min_inliers, options.essential_inlier_fraction * len(previous))
         rotation = np.asarray(rotation, dtype=np.float64)
+        inliers = np.asarray(pose_mask).ravel() > 0
         if count >= enough and not _degenerate(
-            rotation, previous, current, focal_px, threshold, options, rng
+            rotation, inliers, previous, current, focal_px, threshold, options, rng
         ):
-            return (
-                rotation,
-                "essential",
-                np.asarray(pose_mask).ravel() > 0,
-            )
+            return rotation, "essential", inliers
     pure = pure_rotation_ransac(
         _bearings(previous), _bearings(current), threshold, options.ransac_iterations, rng
     )
