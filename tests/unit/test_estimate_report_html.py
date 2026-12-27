@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 from pathlib import Path
 
 import pytest
@@ -13,10 +14,11 @@ from tests.unit.test_check_estimate import (
     _run,
 )
 
-from calibrex.check.estimate import ARTIFACT_FILENAME
+from calibrex.check.estimate import ARTIFACT_FILENAME, STD_NOTE
 from calibrex.check.estimators import invert_transform
 from calibrex.cli.main import main
 from calibrex.core.bag_estimate import BagEstimateArtifact
+from calibrex.data.acceleration_unit import UNIT_NOTE
 from calibrex.visualization.estimate_report import render_estimate_html
 
 
@@ -52,6 +54,25 @@ def test_report_has_every_pair_axis_status_and_the_omissions(
     assert "unobservable" in page and "NOT MEASURED" in page
     assert "Omitted frames" in page and "lidar_front" in page
     assert "https://" not in page and "src=" not in page
+
+
+def test_std_and_unit_notes_are_not_hidden_in_the_folded_notes(
+    tmp_path: Path, bag: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    artifact = _partial_artifact(tmp_path, bag, monkeypatch)
+    pair = next(p for p in artifact.pairs if p.status == "partial")
+    std = next(n for n in pair.notes if n.startswith(STD_NOTE))
+    unit = f"{UNIT_NOTE}detected: a test"
+    pair.notes[:] = [std, unit, "an ordinary note"]
+    artifact.pairs[:] = [pair]
+    page = render_estimate_html(artifact)
+    folded = page.index("<summary>notes</summary>")
+    for note in (std, unit):
+        assert page.count(html.escape(note)) == 1
+        assert page.index(html.escape(note)) < folded
+    assert page.index("an ordinary note") > folded
+    pair.notes[:] = [std]
+    assert "<summary>notes</summary>" not in render_estimate_html(artifact)
 
 
 def test_report_lists_exports_with_digests_and_commands(

@@ -16,6 +16,7 @@ import os
 from html import escape
 from pathlib import Path
 
+from calibrex.check.estimate import SHOWN_NOTES
 from calibrex.core.bag_estimate import (
     BagEstimateArtifact,
     EstimateAxis,
@@ -53,6 +54,8 @@ _CSS = (
 .no_estimate { background: var(--fail-bg); color: var(--fail-fg); }
 .not_estimated { background: var(--inc-bg); color: var(--inc-fg); }
 h3 { font-size: 1rem; margin: 20px 0 4px; }
+.caution { background: var(--warn-bg); color: var(--warn-fg); border-radius: 6px;
+  padding: 6px 10px; margin: 8px 0; font-size: 0.88rem; overflow-wrap: anywhere; }
 .pair { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin: 14px 0; }
 .pair h3 { margin: 0 0 2px; font-size: 1.02rem; }
 .pair.skip { padding: 6px 14px; margin: 8px 0; }
@@ -226,6 +229,8 @@ def _pair_block(
             "parent frame's axes, translation in metres</div>"
         )
     parts.append(_axis_rows(pair, redact))
+    shown = [n for n in pair.notes if n.startswith(SHOWN_NOTES)]
+    parts.extend(f'<p class="caution">{escape(_redact(n, redact))}</p>' for n in shown)
     facts = []
     if pair.estimator:
         facts.append(f"estimator <code>{escape(pair.estimator)}</code>")
@@ -262,10 +267,11 @@ def _pair_block(
             )
             + "</ul>"
         )
-    if pair.notes:
+    other_notes = [n for n in pair.notes if n not in shown]
+    if other_notes:
         parts.append(
             "<details><summary>notes</summary><ul>"
-            + "".join(f"<li>{escape(_redact(n, redact))}</li>" for n in pair.notes)
+            + "".join(f"<li>{escape(_redact(n, redact))}</li>" for n in other_notes)
             + "</ul></details>"
         )
     if pair.evidence:

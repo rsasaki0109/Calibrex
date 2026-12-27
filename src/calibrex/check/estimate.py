@@ -293,6 +293,9 @@ def outcome_status(outcome: EstimatorRun) -> Literal["estimated", "partial", "fa
 STD_NOTE = "if the rig walks or rides a bike, "
 """Start of the note on the reported std (:func:`_walking_std_note`)."""
 
+SHOWN_NOTES = (UNIT_NOTE, STD_NOTE)
+"""Starts of the pair notes that the text output and the HTML report show under the axes."""
+
 
 def _walking_std_note(
     pair: str, outcome: EstimatorRun, attempted: Sequence[EstimateAxis]
@@ -1459,7 +1462,7 @@ def format_estimate_text(artifact: BagEstimateArtifact, output_dir: Path) -> str
                 f"  time offset {pair.time_offset.estimate_s * 1e3:+.2f}{std} ms "
                 f"({pair.time_offset.status})"
             )
-        lines.extend(f"  {note}" for note in pair.notes if note.startswith((UNIT_NOTE, STD_NOTE)))
+        lines.extend(f"  {note}" for note in pair.notes if note.startswith(SHOWN_NOTES))
         if pair.deskew == "none":
             lines.append(
                 "  scans treated as rigid (no per-point time): the time offset includes "
