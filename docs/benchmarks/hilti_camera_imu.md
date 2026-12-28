@@ -974,6 +974,32 @@ Records: [criteria](../assets/camera_imu_drift_rescatter/criteria.md);
 [every estimate and comparison](../assets/camera_imu_drift_rescatter/results.json)
 ([script](../assets/camera_imu_drift_rescatter/spread.py.txt)).
 
+## Post hoc: the focal scale's std fits
+
+`camera-focal` warns when a focal length differs from the gyro's by more than 3 std (at least 0.5 %). Does that std cover
+the scatter between recordings of the same camera? The tracks of the previous section were judged again,
+whole recordings, cam0 and cam1, each compared with its own mean, so no reference is needed. Up to 1.3 fits.
+
+| Dataset | Focal length | Recordings judged | Mean scale, cam0 / cam1 | Spread, cam0 / cam1 | Scatter / std | Warnings |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Hilti 2022 | fx | 24 | 0.9987 / 0.9987 | 0.33 / 0.36 % | 1.19 | 0 |
+| | fy | 18 | **0.9924 / 0.9930** | 0.31 / 0.30 % | 1.08 | 6 |
+| TUM-VI | fx | 20 | 1.0004 / 1.0006 | 0.08 / 0.09 % | 0.42 | 0 |
+| | fy | 20 | 0.9989 / 0.9988 | 0.23 / 0.15 % | 0.84 | 0 |
+
+- **The std fits, so nothing is changed.** TUM-VI cut into pieces of 60 and 30 s fits too (at most 1.26), with no warning
+  at 60 s and 5 in 169 at 30 s.
+- **It fits because of its floor of 0.2 %.** Without the floor the ratio on TUM-VI would be 1.68 (fx) and 1.46 (fy).
+- **Hilti's fy is off by the same 0.7 to 0.8 % on both cameras, recording after recording.** Its warnings are therefore not noise.
+  They are what a gyro scale error about the IMU's y axis would give, as the [five cameras of exp21](#post-hoc-refitting-the-rotation-on-every-feature) suggest;
+  the two forward cameras alone cannot tell it from a focal length.
+- The control about the optical axis fits on whole recordings (0.99 and 1.08) and is slightly over on pieces (1.40 at 60 s,
+  1.36 at 30 s). It decides whether the pair is judged at all, not a warning.
+
+Records: [criteria](../assets/camera_focal_std_spread/criteria.md);
+[every estimate](../assets/camera_focal_std_spread/results.json)
+([script](../assets/camera_focal_std_spread/focal.py.txt)).
+
 ## Next steps
 
 - Understand the side-camera errors.
