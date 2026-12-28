@@ -211,7 +211,8 @@
   </section>
 </main>
 
-<script src="check-pool.js"></script>
+<script src="check-pairs.js"></script>
+<script src="check-pool.js?v=2"></script>
 <script src="check-dashboard.js"></script>
 <script src="rig-viewer.js"></script>
 <script src="alignment-demo.js"></script>
@@ -254,12 +255,7 @@ let useSample = false;
 let ready = false, busy = false, version = "";
 let lastArtifact = null, lastCommands = null, lastRun = null, lastPlan = null;
 let planRig = null, resultRig = null;
-// Pairs the estimators can run in the browser (numpy / scipy / the bag only); the camera pairs also
-// load OpenCV (opencv-python of Pyodide, about 50 MB) and are experimental here.
-const BROWSER_PAIRS = ["imu-lidar", "lidar-lidar", "lidar-vehicle", "imu-vehicle", "ins-lidar",
-  "lidar-wheel_odometry", "gnss-lidar", "gnss-imu"];
-const CAMERA_PAIRS = ["camera-imu", "camera-focal"];
-const NOT_ESTIMATED = ["camera-focal"];
+const { BROWSER_PAIRS, CAMERA_PAIRS } = CalibrexPairs;
 let runMode = "check";
 
 const escapeHtml = (text) => String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -458,17 +454,21 @@ function finish(payload) {
 // ---------------------------------------------------------------- run in the browser
 function renderPairChoices() {
   const names = [...BROWSER_PAIRS, ...CAMERA_PAIRS];
-  const records = (name) => lastPlan.pairs.filter((pair) => pair.pair === name);
+  const vehicle = Boolean(request().vehicle_frame);
   $("run-pairs").innerHTML = "<legend>Pairs to run</legend>" + names.map((name) => {
-    const planned = records(name).some((pair) => pair.status === "planned");
-    const estimable = runMode === "estimate" ? !NOT_ESTIMATED.includes(name) : planned;
-    const camera = CAMERA_PAIRS.includes(name);
-    const reason = records(name).find((pair) => pair.status !== "planned");
-    const note = camera ? ' <span class="pill action">experimental: loads OpenCV</span>' : "";
-    const why = !estimable ? ` <span class="muted">${runMode === "estimate" && !planned && !reason ? "" : escapeHtml(reason ? reason.reason_code : "not applicable")}</span>` : "";
-    return `<label class="choice"><input type="checkbox" name="pair" value="${name}" ${estimable && !camera ? "checked" : ""} ${estimable ? "" : "disabled"}> <span class="mono">${name}</span>${note}${why}</label>`;
+    const choice = CalibrexPairs.pairChoice(name, lastPlan.pairs, runMode, vehicle);
+    const note = choice.camera ? ' <span class="pill action">experimental: loads OpenCV</span>' : "";
+    const why = choice.why ? ` <span class="muted">${choice.enabled ? "would be skipped: " : ""}${escapeHtml(choice.why)}</span>` : "";
+    return `<label class="choice"><input type="checkbox" name="pair" value="${name}" ${choice.checked ? "checked" : ""} ${choice.enabled ? "" : "disabled"}> <span class="mono">${name}</span>${note}${why}</label>`;
   }).join("");
 }
+$("sources").addEventListener("click", (event) => {
+  if (!event.target.closest("#estimate-instead")) return;
+  event.preventDefault();
+  $("run-mode").value = "estimate";
+  $("run-mode").dispatchEvent(new Event("change"));
+  $("run-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+});
 $("run-mode").addEventListener("change", () => { runMode = $("run-mode").value; if (lastPlan) renderPairChoices(); refresh(); });
 
 const fmtDur = (seconds) => { const total = Math.max(Math.round(seconds), 0); return total < 60 ? total + " s" : Math.floor(total / 60) + " min " + String(total % 60).padStart(2, "0") + " s"; };
@@ -518,7 +518,9 @@ function onProgress(event) {
 
 async function startRun() {
   const pairs = [...document.querySelectorAll("#run-pairs input[name=pair]:checked")].map((box) => box.value);
-  if (!pairs.length) { $("run-error").hidden = false; $("run-error").textContent = "Select at least one pair."; return; }
+  if (!pairs.length) { $("run-error").hidden = false; $("run-error").textContent = document.querySelector("#run-pairs input[name=pair]:enabled")
+    ? "Select at least one pair."
+    : "This bag has no pair to " + runMode + ": the Sensor pairs table above says what each one needs."; return; }
   const cap = Number($("run-cap").value);
   busy = true; refresh();
   $("run-error").hidden = true; $("run-results").hidden = true;
@@ -586,13 +588,12 @@ function finishRun(payload) {
   if (payload.html) frame.srcdoc = payload.html;
   $("run-text").textContent = payload.text;
   // Pairs the browser could not run (a missing package or an estimator error) get the CLI command.
-  const failing = isCheck ? artifact.pairs.filter((pair) => ["estimator_error", "missing_dependency"].includes(pair.reason_code)).map((pair) => pair.pair) : [];
+  const failing = isCheck ? CalibrexPairs.browserFailures(artifact.pairs) : [];
   const cli = $("run-cli");
   cli.hidden = !failing.length;
   if (failing.length) {
-    const unique = [...new Set(failing)];
-    cli.innerHTML = `<p><b>Run with the CLI:</b> ${unique.map((name) => `<code>${name}</code>`).join(", ")} did not produce a result in the browser (see the reason above). On your machine:</p>` +
-      `<pre class="codeline">${escapeHtml(payload.command.replace(/ --output .*$/, "") + " --pairs " + unique.join(",") + " --output check.json --html check.html")}</pre>`;
+    cli.innerHTML = `<p><b>Run with the CLI:</b> ${failing.map((name) => `<code>${name}</code>`).join(", ")} did not produce a result in the browser (see the reason above). On your machine:</p>` +
+      `<pre class="codeline">${escapeHtml(CalibrexPairs.cliCommand(payload.command, failing))}</pre>`;
   }
   const buttons = [];
   if (isCheck) {
@@ -625,10 +626,12 @@ function render(artifact, command) {
   $("results").hidden = false;
   $("bag-name").textContent = artifact.bag.path;
   const summary = artifact.summary;
+  const counts = CalibrexPairs.planCounts(artifact.pairs);
   const reasons = Object.entries(summary.skipped_by_reason || {});
   $("stats").innerHTML =
-    `<div class="stat ok"><div class="n">${summary.runnable_count}</div><div class="l">can be checked</div></div>` +
-    `<div class="stat"><div class="n">${summary.pair_count - summary.runnable_count}</div><div class="l">skipped</div></div>` +
+    `<div class="stat ok"><div class="n">${counts.runnable}</div><div class="l">can be checked</div></div>` +
+    (counts.slow ? `<div class="stat"><div class="n">${counts.slow}</div><div class="l">sensor too slow</div></div>` : "") +
+    `<div class="stat"><div class="n">${counts.skipped}</div><div class="l">skipped</div></div>` +
     `<div class="stat"><div class="n">${artifact.topics.filter((t) => t.role !== "tf_static").length}</div><div class="l">sensor topics</div></div>` +
     `<div class="stat"><div class="n">${artifact.frame_tree.frames.length}</div><div class="l">frames in the tree</div></div>`;
   $("reasons").innerHTML = reasons.length
@@ -640,14 +643,13 @@ function render(artifact, command) {
         `<li><b>${sourceLabel[source.kind] || escapeHtml(source.kind)}</b> <code>${escapeHtml(source.path || "")}</code>: ${source.frame_count} frame(s)` +
         (source.sha256 ? ` <span class="muted">sha256 ${source.sha256.slice(0, 12)}</span>` : "") +
         (source.notes.length ? `<br><span class="muted">${source.notes.map(escapeHtml).join("; ")}</span>` : "") + "</li>").join("")
-    : `<li class="muted">None: the bag has no <code>/tf_static</code> and no calibration file was given, so no pair can be planned.</li>`;
+    : `<li class="muted">None: the bag has no <code>/tf_static</code> and no calibration file was given, so there is nothing to check yet. Add your calibration file above and plan again, or <a href="#run-panel" id="estimate-instead">estimate one from this bag</a>.</li>`;
 
   renderTree(artifact);
   renderPairs(artifact);
   renderTopics(artifact);
   $("cmd").textContent = command;
-  const wheelVersion = version || "0.5.1";
-  $("install").textContent = `python -m pip install "https://github.com/rsasaki0109/Calibrex/releases/download/v${wheelVersion}/calibrex-${wheelVersion}-py3-none-any.whl"`;
+  $("install").textContent = CalibrexPairs.installCommand(artifact.pairs);
   $("results").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
@@ -676,8 +678,8 @@ function renderPairs(artifact) {
     const sensors = pair.sensors.length ? pair.sensors.map(escapeHtml).join(" / ") : "—";
     if (pair.status === "planned") {
       const t = pair.candidate_transform;
-      return `<tr><td class="mono">${pair.pair}</td><td class="mono">${sensors}</td><td><span class="pill planned">can be checked</span></td>` +
-        `<td class="wrap dim">candidate <span class="mono">T_${escapeHtml(t.parent_frame)}_${escapeHtml(t.child_frame)}</span>, translation <span class="mono nowrap">${fmtXyz(t.translation_m)}</span></td></tr>`;
+      return `<tr><td class="mono">${pair.pair}</td><td class="mono">${sensors}</td><td>${CalibrexPairs.wouldSkip(pair) ? '<span class="pill action">sensor too slow</span>' : '<span class="pill planned">can be checked</span>'}</td>` +
+        `<td class="wrap dim">${pair.reason ? escapeHtml(pair.reason) + "<br>" : ""}candidate <span class="mono">T_${escapeHtml(t.parent_frame)}_${escapeHtml(t.child_frame)}</span>, translation <span class="mono nowrap">${fmtXyz(t.translation_m)}</span></td></tr>`;
     }
     const tone = ACTION_CODES.has(pair.reason_code) ? "action" : "skipped";
     return `<tr><td class="mono">${pair.pair}</td><td class="mono">${sensors}</td>` +

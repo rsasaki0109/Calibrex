@@ -553,3 +553,24 @@ def test_finite_json_replaces_non_finite_floats_with_null() -> None:
     cleaned = _finite_json(value)
     assert cleaned == {"a": [None, 1.5, {"b": None}], "c": [None], "d": "x"}
     json.loads(json.dumps(cleaned), parse_constant=lambda name: pytest.fail(name))
+
+
+def test_the_page_offers_every_wired_pair() -> None:
+    from calibrex.check.browser import BROWSER_CAMERA_PAIRS, BROWSER_RUNNABLE_PAIRS
+    from calibrex.check.estimators import WIRED_CHECK_PAIRS
+    from calibrex.check.hints import NOT_ESTIMATED_PAIRS
+    from calibrex.check.plan_rates import WOULD_SKIP
+
+    app = Path(__file__).resolve().parents[2] / "docs/app"
+    pairs = (app / "check-pairs.js").read_text(encoding="utf-8")
+    worker = (app / "check-worker.js").read_text(encoding="utf-8")
+
+    def listed(source: str, name: str) -> set[str]:
+        return set(json.loads(source.split(f"const {name} = ")[1].split(";")[0]))
+
+    assert set(BROWSER_RUNNABLE_PAIRS) | set(BROWSER_CAMERA_PAIRS) == WIRED_CHECK_PAIRS
+    assert listed(pairs, "BROWSER_PAIRS") == set(BROWSER_RUNNABLE_PAIRS)
+    assert listed(pairs, "CAMERA_PAIRS") == set(BROWSER_CAMERA_PAIRS)
+    assert listed(worker, "CAMERA_PAIRS") == set(BROWSER_CAMERA_PAIRS)
+    assert listed(pairs, "NOT_ESTIMATED") == NOT_ESTIMATED_PAIRS
+    assert f'"{WOULD_SKIP}"' in pairs

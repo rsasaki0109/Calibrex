@@ -2607,7 +2607,8 @@ under [Pyodide](https://pyodide.org) in a Web Worker. In two steps:
 
 1. **Plan.** The candidate sources and the frame tree it read, each sensor topic with its role,
    frame and frame source (and why a topic was ignored), and every sensor pair as *can be
-   checked* or skipped with its reason code (`calibrex check --plan`).
+   checked* or skipped with its reason code (`calibrex check --plan`). A pair whose IMU or
+   camera is too slow is marked *sensor too slow* and left unticked.
 2. **Run in the browser.** Pick the pairs, a duration cap (default 60 s of the bag) and a mode,
    and the pair estimators run in the worker, with a progress bar per pair and per scan
    (the `CheckProgress` events of the run, posted from the worker).
@@ -2638,7 +2639,9 @@ and `opencv-python` 4.10, so every pair can run; the table lists the practical l
 | `gnss-lidar` | LiDAR odometry plus the GNSS track | Matches the CLI on KITTI and on RTK-SLAM. |
 | `gnss-imu` | composes `gnss-lidar` with `imu-lidar` (needs both to solve a lever arm) | Gives the CLI's `missing_dependency` skip on a 30 s RTK-SLAM slice; a solved composition needs the full imu-lidar run (about 90 min natively) and was not run in the browser. |
 | `camera-imu`, `camera-focal` | OpenCV (`opencv-python` 4.10, 50 MB, loaded on demand) | Same verdicts as the CLI on Hilti exp21 (estimates differ by up to 0.18 deg, see below; OpenCV 4.10 against the CLI's 4.14). Use the Camera field for a multi-camera bag. |
-| `camera-lidar` | numpy, scipy (no OpenCV) | Runs the same code as the CLI; it was not compared with the CLI on real data in the page. |
+| `camera-lidar` | numpy, scipy (no OpenCV); Pillow, loaded on demand, for compressed images | Matches the CLI on the KITTI demo bag (`calibrex demo kitti-check`) to better than 1e-12, and on a synthetic bag with PNG images. |
+| `camera-camera` | OpenCV, as for `camera-imu` | Matches the CLI on a synthetic stereo bag (1e-9); not compared on real data in the page. |
+| `radar-imu` | numpy, scipy | Matches the CLI on the `calibrex demo check` bag (2e-7). |
 
 Limits that apply to all of them:
 
@@ -2672,9 +2675,9 @@ Limits that apply to all of them:
   fetch a fresh manifest. A protocol cache key on Worker URLs keeps older workers without
   request IDs from being reused after deployment.
 - **Not available.** ROS 1 `.bag` files, `lz4`-compressed MCAP chunks and the verdict options
-  (`--k`, floors); `--topic-kind` is the Topic kinds box and `--camera` the Camera field. If a
-  pair gives no result in the browser the page shows the exact
-  `calibrex check ... --pairs NAME` command to run it locally.
+  (`--k`, floors); `--topic-kind` is the Topic kinds box and `--camera` the Camera field. If the
+  browser itself cannot run a pair (an estimator error or a missing package) the page shows
+  the exact `calibrex check ... --pairs NAME` command to run it locally.
 
 Verified on a KITTI drive (`k0015`, 545 MB `.db3` picked through the file input, vehicle frame
 `base_link`, first 15 s): the browser and `calibrex check --max-duration-s 15` give the same
