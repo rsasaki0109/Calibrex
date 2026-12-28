@@ -5174,6 +5174,7 @@ def _estimate_plan(args: argparse.Namespace, pairs: tuple[str, ...] | None) -> i
 
     from calibrex.check import build_calibration_check, format_check_table
     from calibrex.check.estimate import ESTIMATE_PAIRS, estimate_plan_artifact, plan_bag_estimate
+    from calibrex.check.plan_rates import would_skip
     from calibrex.check.progress import use_color
     from calibrex.check.roles import parse_topic_kinds
     from calibrex.check.runner import parse_frame_map
@@ -5210,7 +5211,9 @@ def _estimate_plan(args: argparse.Namespace, pairs: tuple[str, ...] | None) -> i
             estimating=True,
         )
     )
-    planned = [pair.pair for pair in shown.pairs if pair.status == "planned"]
+    planned = [
+        pair.pair for pair in shown.pairs if pair.status == "planned" and not would_skip(pair)
+    ]
     if planned:
         print(f"\nestimate would run: {', '.join(dict.fromkeys(planned))}")
     return 0

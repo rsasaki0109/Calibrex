@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
+from calibrex.check.plan_rates import would_skip
 from calibrex.core.calibration_check import CalibrationCheckArtifact
 
 PER_SECOND_RATES: dict[str, tuple[float, float]] = {
@@ -66,7 +67,7 @@ def estimate_pairs(
 
     estimates: list[PairEstimate] = []
     for pair in artifact.pairs:
-        if pair.status != "planned":
+        if pair.status != "planned" or would_skip(pair):
             continue
         if pair.pair in FIXED_SECONDS:
             low, high = FIXED_SECONDS[pair.pair]
@@ -110,7 +111,9 @@ def format_run_estimates(
     others = [
         pair.pair
         for pair in artifact.pairs
-        if pair.status == "planned" and pair.pair not in {item.pair for item in estimates}
+        if pair.status == "planned"
+        and not would_skip(pair)
+        and pair.pair not in {item.pair for item in estimates}
     ]
     if others:
         lines.append(f"  no figure for: {', '.join(others)}")

@@ -46,6 +46,7 @@ from calibrex.check.motion_summary import (
     rotation_axis_advice,
     rotation_rates_dps,
 )
+from calibrex.check.plan_rates import note_slow_sensors
 from calibrex.check.planner import ALL_WIRED_PAIRS, PAIR_SLOTS, plan_pairs, slot_of
 from calibrex.check.progress import CheckProgress, as_progress, paint_verdict
 from calibrex.check.roles import (
@@ -393,6 +394,7 @@ def build_calibration_check(
     attribution: CheckRotationAttribution | None = None
     if run is None:
         notes.insert(0, "plan only; no pair solver was run")
+        pairs = note_slow_sensors(bag_path, pairs, lambda pair: _sensor_topics(pair, topics))
     else:
         topic_types = {connection.topic: connection.message_type for connection, _ in connections}
         topic_types.update({source.topic: EXTERNAL_IMAGE_TYPE for source in externals})
