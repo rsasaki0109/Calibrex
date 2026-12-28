@@ -2607,8 +2607,9 @@ under [Pyodide](https://pyodide.org) in a Web Worker. In two steps:
 
 1. **Plan.** The candidate sources and the frame tree it read, each sensor topic with its role,
    frame and frame source (and why a topic was ignored), and every sensor pair as *can be
-   checked* or skipped with its reason code (`calibrex check --plan`). A pair whose IMU or
-   camera is too slow is marked *sensor too slow* and left unticked.
+   checked* or skipped with its reason code (`calibrex check --plan`). A pair that a
+   run would skip for its data (an IMU or camera that is too slow, no accurate GNSS fix) is
+   marked *would be skipped* and left unticked.
 2. **Run in the browser.** Pick the pairs, a duration cap (default 60 s of the bag) and a mode,
    and the pair estimators run in the worker, with a progress bar per pair and per scan
    (the `CheckProgress` events of the run, posted from the worker).

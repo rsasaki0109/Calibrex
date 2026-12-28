@@ -42,7 +42,7 @@ from calibrex.check.hints import (
     pair_hint,
 )
 from calibrex.check.intrinsics_override import IntrinsicsOverride, match_intrinsics
-from calibrex.check.plan_rates import note_slow_sensors
+from calibrex.check.plan_skips import note_skips
 from calibrex.check.planner import PAIR_SLOTS, plan_pairs, slot_of
 from calibrex.check.progress import CheckProgress, as_progress
 from calibrex.check.roles import image_transport_base, map_topics_to_frames
@@ -1219,7 +1219,7 @@ def estimate_plan_artifact(
         record
         if record.status != "planned" or plan.informed[(record.pair, tuple(record.frames))]
         else record.model_copy(update={"notes": [*record.notes, PLACEHOLDER_NOTE]})
-        for record in note_slow_sensors(
+        for record in note_skips(
             Path(artifact.bag.path),
             [record for record in plan.pairs if record.pair in pairs],
             lambda pair: _sensor_topics(pair, plan.topics),

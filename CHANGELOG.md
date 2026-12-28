@@ -66,15 +66,15 @@ Verdicts and exit codes do not change through these.
     reason. They used to blame the sensor type or a missing package.
   - `camera-imu` on a recording too short to judge asks for a longer one. It used to say that the estimator
     crashed and to ask for a shorter one.
-  - `--plan` says when a run would skip `imu-lidar` or a camera pair because the IMU or the camera is too slow, and
-    leaves the pair out of the run time. It used to promise minutes of work.
+  - `--plan` says when a run would skip a pair because the IMU or the camera is too slow or no GNSS fix is accurate
+    enough, and leaves the pair out of the run time. It used to promise minutes of work.
   - `check` that could run no pair says so, instead of that a pair could not judge any axis.
 - The [bag check page](https://rsasaki0109.github.io/Calibrex/app/check.html):
   - `radar-imu`, `camera-lidar` and `camera-camera` can be run. The plan said that they could be checked, but the
     list of pairs to run did not have them.
   - A bag without a calibration gets a link to estimate one, and an estimate offers only the pairs the bag has
     topics for.
-  - A pair whose IMU or camera is too slow is marked and left unticked.
+  - A pair that a run would skip for such a reason is marked and left unticked.
   - The command line is offered only for a pair the browser itself could not run, with the pairs it depends on.
 
 ### HTML reports

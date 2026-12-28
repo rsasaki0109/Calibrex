@@ -9,7 +9,7 @@
   // These also load OpenCV (opencv-python of Pyodide, about 50 MB) and are experimental here.
   const CAMERA_PAIRS = ["camera-imu", "camera-focal", "camera-camera"];
   const NOT_ESTIMATED = ["camera-focal", "camera-camera"];
-  // How calibrex.check.plan_rates starts the reason of a planned pair that a run would skip.
+  // How calibrex.check.plan_skips starts the reason of a planned pair that a run would skip.
   const WOULD_SKIP = "a run would skip it: ";
   // Pairs that are computed from the result of other pairs of the same run.
   const PREREQUISITES = { "camera-focal": ["camera-imu"], "gnss-imu": ["imu-lidar", "gnss-lidar"] };
