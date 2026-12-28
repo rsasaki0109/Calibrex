@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -879,7 +880,12 @@ def test_the_overall_verdict_names_the_failing_pair_and_axis(
 def test_a_recording_too_short_for_the_camera_is_not_called_a_crash(
     tmp_path: Path, bag: Path, monkeypatch: pytest.MonkeyPatch, message: str, code: str
 ) -> None:
-    pytest.importorskip("cv2")
+    find_spec = importlib.util.find_spec
+    monkeypatch.setattr(  # the tracking is a stub, so the run needs no OpenCV
+        importlib.util,
+        "find_spec",
+        lambda name, *a: object() if name == "cv2" else find_spec(name, *a),
+    )
 
     def track(*args: Any, **kwargs: Any) -> Any:
         raise ValueError(message)
