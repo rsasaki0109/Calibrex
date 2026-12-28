@@ -531,7 +531,8 @@ Decisions:
   `pass` within the tolerance, `fail` beyond twice it, else `warn`; the pair is
   the worst of `fx`, `fy`. The floor is the documented agreement of the Hilti
   forward cameras with Kalibr (within 0.5 %, [benchmark](../benchmarks/hilti_camera_imu.md));
-  a smaller floor would flag Kalibr itself. In practice `k * std` (1.1-1.4 % on
+  a smaller floor would flag Kalibr itself. The std
+  [covers the scatter between recordings](../benchmarks/hilti_camera_imu.md#post-hoc-the-focal-scales-std-fits). In practice `k * std` (1.1-1.4 % on
   the usable cameras) dominates and the floor only binds for a very precise run.
 * **Unchecked focal lengths.** A component whose ratio std exceeds the
   estimator's 0.005 bound is `unchecked` (`unobservable`); if the optical-axis

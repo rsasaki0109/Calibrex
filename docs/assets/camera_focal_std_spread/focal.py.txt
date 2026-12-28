@@ -1,0 +1,46 @@
+"""camera-focal scales of stored tracks compared between recordings (post hoc)."""
+import itertools,json,sys,numpy as np
+from dataclasses import replace
+from pathlib import Path
+from multiprocessing import Pool
+from scipy.spatial.transform import Rotation as Rn
+from calibrex.evaluation import camera_imu_rotation as C
+from calibrex.evaluation.camera_focal import FocalScaleOptions,estimate_focal_scale
+from calibrex.evaluation.visual_rotation import CameraRotationTrack,VisualRotationStats
+from calibrex.solvers.imu_lidar_rotation_solver import GyroSeries
+F=FocalScaleOptions()
+def job(a):
+    f,L,k=a; z=dict(np.load(f)); rec,cam=f.stem.rsplit("_",1); K=z["ref"][:3,:3]; t=z["times"]; s=t[0]+k*(L or 0); m=(t>=s)&(t<s+(L or 1e9)); i=(z["it"]>=s-(1e9 if not L else 0))&(z["it"]<=s+(L or 1e9))
+    track=CameraRotationTrack(t[m],z["rot"][m],z["seg"][m],VisualRotationStats(segments=len(np.unique(z["seg"][m])))); W=track.windows(); w=[C.OdometryWindow(f"bag/{x.window_id}",100_000+x.block,x.times_s,x.poses) for x in W]
+    o=C.CameraImuRunOptions(frame_stride=int(z["stride"])); o=replace(o,evaluation=replace(o.evaluation,scan_clock_offset=True)); base=dict(recording=rec,camera=cam,dataset="Hilti" if rec.startswith("exp") else "TUM-VI",length_s=L,start_s=k*(L or 0))
+    try: A=C._camera_imu_artifact(C.ImuSamples(times_s=z["it"][i],gyro_rps=z["ig"][i],accel_mps2=z["ia"][i]),w,[track],["r"],options=o,reference_rotation=K,reference="Kalibr",command=None,dataset_family="x",dataset_license="x",stream_profile="x",input_sha256="0"*64,input_digest_scope="x")
+    except ValueError as e: return dict(base,why=str(e)[:80])
+    if A.rotation_quat_xyzw is None or A.policy_status=="fail" or max(d.std_reported for d in A.dofs if d.unit=="deg")>.5: return dict(base,why="camera-imu not good enough")
+    G=GyroSeries(z["it"][i],z["ig"][i]); R=Rn.from_quat(A.rotation_quat_xyzw).as_matrix(); b=np.asarray(A.gyro_bias_rps)
+    r=estimate_focal_scale(G,W,R,A.time_offset_s,b,F)
+    if not np.all(np.isfinite(np.r_[r.ratio,r.ratio_std,r.holdout_ratio])): return dict(base,why="incomplete")
+    raw=estimate_focal_scale(G,W,R,A.time_offset_s,b,replace(F,min_ratio_std=0.)).ratio_std
+    return dict(base,ratio=[round(float(x),5) for x in r.ratio],std=[round(float(x),5) for x in r.ratio_std],raw_std=[round(float(x),5) for x in raw],holdout=[round(float(x),5) for x in r.holdout_ratio],status=r.status,judged=[bool(r.status not in("warn","fail") and x<=F.observable_ratio_std) for x in r.ratio_std[:2]])
+def table(R,key="std"):
+    out=[]
+    for ds,L,ax in itertools.product(("Hilti","TUM-VI"),(None,60,30),(1,0,2)):
+        q=d=0; n=0; fl=0; e_=[]; per={}
+        for c in("cam0","cam1"):
+            X=[r for r in R if (r["dataset"],r["length_s"],r["camera"])==(ds,L,c) and "ratio" in r and (r["judged"][ax] if ax<2 else r["std"][2]<=.005)]
+            if len(X)<3: continue
+            v,s=(np.array([r[k][ax] for r in X]) for k in("ratio",key)); w=s**-2.; m=(v*w).sum()/w.sum(); q+=(((v-m)/s)**2).sum(); d+=len(X)-1; n+=len(X); fl+=int((np.array([r["raw_std"][ax] for r in X])<.002).sum()); per[c]=[round(float(m),4),round(float(v.std(ddof=1)),4)]; e_+=[(abs(x-1),y) for x,y in zip(v,s)]
+        if d: out.append(dict(dataset=ds,length_s=L or "whole",scale={1:"fx",0:"fy",2:"optical axis"}[ax],n=n,scatter_over_std=round((q/d)**.5,2),mean_and_spread=per,on_the_floor=fl,warn=sum(bool(e>max(3*s,.005)) for e,s in e_),fail=sum(bool(e>2*max(3*s,.005)) for e,s in e_)))
+    return out
+if __name__=="__main__":
+    J=[]
+    for f in sorted(Path(sys.argv[2]).glob("*.npz")):
+        J.append((f,None,0)); n=np.ptp(np.load(f)["times"])
+        if not f.stem.startswith("exp"):
+            for L in(30,60): J+=[(f,L,k) for k in range(int((n+.2)//L))]
+    with Pool(4) as p: R=p.map(job,J,chunksize=2)
+    T=table(R); json.dump(dict(table=T,estimates=R),open(sys.argv[1],"w"))
+    for x in T: print(*x.values())
+    print([ (r["ratio"],r["std"]) for r in R if (r["recording"],r["camera"])==("exp21","cam0")])
+    from collections import Counter
+    for ds in("Hilti","TUM-VI"):
+        for L in(None,60,30): print(ds,L,Counter(r.get("why") or r["status"] for r in R if (r["dataset"],r["length_s"])==(ds,L)))
