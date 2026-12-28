@@ -700,6 +700,83 @@ def _marginal_rotation_step(pair: DriftPairRecord, label: str) -> str | None:
     )
 
 
+SMALL_MOVE_PAIRS: frozenset[str] = frozenset({"camera-imu"})
+"""Pairs whose rotation std fits the scatter between recordings of an unmoved mounting."""
+SMALL_MOVE_P = 0.001
+SMALL_MOVE_WITHIN_P = 0.01
+SMALL_MOVE_MIN_DEG = 0.2
+
+
+@dataclass(frozen=True)
+class SmallMove:
+    """Two groups of recordings that differ by less than the drift rule can call a change."""
+
+    lower: tuple[str, ...]
+    upper: tuple[str, ...]
+    difference_deg: float
+
+
+def small_move(axis: DriftAxisRecord) -> SmallMove | None:
+    """Two consistent groups of recordings on a ``stable`` rotation axis, or ``None``.
+
+    The recordings as a whole must be inconsistent with one value, those within the groups
+    consistent, and each group needs two of them: one odd recording is no sign of a move.
+    """
+
+    if axis.status != "stable" or axis.unit != "deg" or axis.floor_source != "rotation":
+        return None
+    if axis.p_value is None or axis.p_value >= SMALL_MOVE_P:
+        return None
+    used = sorted(
+        (o.value, max(o.std, _MIN_STD), o.bag)
+        for o in axis.observations
+        if o.used and o.value is not None and o.std is not None
+    )
+    if len(used) < 4:
+        return None
+    values = [value for value, _, _ in used]
+    stds = [std for _, std, _ in used]
+
+    def within(cut: int) -> float:
+        return _chi_square(values[:cut], stds[:cut]) + _chi_square(values[cut:], stds[cut:])
+
+    cut = min(range(2, len(used) - 1), key=within)
+    if float(chi2_distribution.sf(within(cut), len(used) - 2)) < SMALL_MOVE_WITHIN_P:
+        return None
+    low, _ = _weighted_mean(values[:cut], stds[:cut])
+    high, _ = _weighted_mean(values[cut:], stds[cut:])
+    if high - low < SMALL_MOVE_MIN_DEG:
+        return None
+    names = [bag for _, _, bag in used]
+    order = [o.bag for o in axis.observations]
+    return SmallMove(
+        tuple(sorted(names[:cut], key=order.index)),
+        tuple(sorted(names[cut:], key=order.index)),
+        high - low,
+    )
+
+
+def _small_move_steps(pair: DriftPairRecord, label: str) -> list[str]:
+    if pair.pair not in SMALL_MOVE_PAIRS:
+        return []
+    steps = []
+    for axis in pair.axes:
+        move = small_move(axis)
+        if move is None:
+            continue
+        first, second = move.lower, move.upper
+        if axis.observations[0].bag in second:
+            first, second = second, first
+        steps.append(
+            f"{label}: {axis.name} is stable by the rule, but the recordings form two groups "
+            f"{move.difference_deg:.2f} deg apart: {', '.join(first)} and {', '.join(second)}. "
+            f"That is below the {axis.floor:g} deg that can be called a change and more than "
+            "their stds explain. If something happened to the rig between them, the sensor may "
+            "have moved a little"
+        )
+    return steps
+
+
 def next_steps(
     pairs: Sequence[DriftPairRecord], bag_paths: Mapping[str, str] | None = None
 ) -> list[str]:
@@ -752,6 +829,7 @@ def next_steps(
         marginal = _marginal_rotation_step(pair, label)
         if marginal is not None:
             steps.append(marginal)
+        steps += _small_move_steps(pair, label)
         tilted = [a.name for a in pair.axes if a.status == "drift" and a.name in ("roll", "pitch")]
         if pair.verdict == "drift" and pair.pair in VEHICLE_FRAME_PAIRS and tilted:
             steps.append(

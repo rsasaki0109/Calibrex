@@ -968,6 +968,7 @@ std, pooled over cam0 and cam1 (up to 1.3 fits):
 - **1 deg is found** in 1339 of 1370 cases (added to one of the two recordings, both ways).
 - **TUM-VI's real move of 0.34 deg is not found**, in none of the 60 pairs across the days and not with all 11
   recordings. It is below `drift`'s floor of 0.5 deg: "stable" means no change larger than that.
+  A [next step](#post-hoc-a-hint-at-moves-below-the-floor) now points to it.
 - Hilti's exp15 judges no axis on either camera and exp16 none on cam1 in these first 60 s.
 
 Records: [criteria](../assets/camera_imu_drift_rescatter/criteria.md);
@@ -999,6 +1000,34 @@ whole recordings, cam0 and cam1, each compared with its own mean, so no referenc
 Records: [criteria](../assets/camera_focal_std_spread/criteria.md);
 [every estimate](../assets/camera_focal_std_spread/results.json)
 ([script](../assets/camera_focal_std_spread/focal.py.txt)).
+
+## Post hoc: a hint at moves below the floor
+
+`drift` calls every rotation change below 0.5 deg stable. With several recordings a smaller move can still show, now that
+the std fits the scatter. A next step for `camera-imu` names the two groups when at least four recordings
+
+- do not fit one value (chi-square p below 0.001),
+- split into two groups of at least two that each fit one value (p at least 0.01),
+- and the groups are at least 0.2 deg apart.
+
+The rule was written down before it was tried, but the data and their scatter were known. Verdicts and exit codes do not change.
+
+| Recordings | Hint |
+| --- | ---: |
+| TUM-VI roll over both days (moved 0.3 deg), all 11 recordings | both cameras, and the groups are exactly the days |
+| the same, every choice of 3 recordings from each day | 400 of 400, always exactly the days |
+| the same, 2 from each day | 290 of 300, always exactly the days |
+| unmoved: whole groups (Hilti, TUM-VI) | 0 of 22 |
+| unmoved: random subsets of 4 / 6 / 8 recordings | 0.4 / 0.3 / 0.05 % |
+
+- **One criterion is just missed.** No single camera and axis was to give a hint on more than 3 % of its subsets. All
+  false hints are from Hilti cam1 roll: 3.2 % of 500 random subsets of 4. Every subset counted, it is 2.2 % (4), 2.6 % (6) and 0.9 % (8).
+- **`imu-lidar` gets no such hint:** its std can be too small on walking robots and bikes.
+- One rig that moved once is the only real move here.
+
+Records: [criteria](../assets/camera_imu_small_move/criteria.md);
+[results](../assets/camera_imu_small_move/results.json)
+([script](../assets/camera_imu_small_move/simulate.py.txt)).
 
 ## Next steps
 

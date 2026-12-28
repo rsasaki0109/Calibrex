@@ -26,6 +26,7 @@ from calibrex.check.drift import (
     estimate_text,
     format_drift_text,
     next_steps,
+    small_move,
     worst_drift_verdict,
 )
 from calibrex.check.estimators import (
@@ -568,3 +569,74 @@ def test_vehicle_frame_pairs_name_the_chassis_when_roll_or_pitch_drift() -> None
     )
     assert yaw_only.verdict == "drift"
     assert not any("chassis" in s for s in next_steps([yaw_only]))
+
+
+DAY_1 = [("a", 0.00), ("b", 0.02), ("c", -0.03)]
+DAY_2 = [("d", 0.33), ("e", 0.30), ("f", 0.36)]
+
+
+def _roll_pair(name: str, values: list[tuple[str, float]], std: float = 0.04, **kwargs: Any) -> Any:
+    axes: list[tuple[Any, Any, list[Observation]]] = [
+        ("roll", "deg", [_obs(bag, value, std) for bag, value in values])
+    ]
+    return compare_pair(name, None, None, axes, [bag for bag, _ in values], OPTIONS, **kwargs)
+
+
+def test_two_groups_below_the_floor_are_named_as_a_possible_small_move() -> None:
+    interleaved = [DAY_2[0], DAY_1[0], DAY_1[1], DAY_2[1], DAY_1[2], DAY_2[2]]
+    pair = _roll_pair("camera-imu", interleaved)
+    assert pair.verdict == "stable"
+
+    (step,) = [s for s in next_steps([pair]) if "form two groups" in s]
+    assert "roll is stable by the rule" in step
+    assert "0.33 deg apart: d, e, f and a, b, c" in step  # the first recording's group first
+
+
+@pytest.mark.parametrize(
+    ("name", "values", "std"),
+    [
+        ("camera-imu", [*DAY_1, ("d", 0.33)], 0.04),  # one odd recording
+        ("camera-imu", [*DAY_1[:1], DAY_2[0]], 0.04),  # two recordings
+        ("camera-imu", [*DAY_1, *DAY_2], 0.15),  # within the std
+        ("camera-imu", [("a", 0.0), ("b", 0.0), ("c", 0.12), ("d", 0.12)], 0.01),  # tiny
+        ("camera-imu", [("a", 0.0), ("b", 0.15), ("c", 0.3), ("d", 0.45)], 0.03),  # no groups
+        ("imu-lidar", [*DAY_1, *DAY_2], 0.04),  # its std can be too small
+    ],
+)
+def test_no_small_move_without_two_clear_groups(
+    name: str, values: list[tuple[str, float]], std: float
+) -> None:
+    pair = _roll_pair(name, values, std)
+    assert pair.verdict == "stable"
+    assert not any("form two groups" in s for s in next_steps([pair]))
+
+
+def test_a_change_that_is_called_gets_no_small_move_step() -> None:
+    pair = _roll_pair("camera-imu", [("a", 0.0), ("b", 0.0), ("c", 0.8), ("d", 0.8)])
+    assert pair.verdict == "drift"
+    assert not any("form two groups" in s for s in next_steps([pair]))
+
+
+def test_tum_vi_moved_between_its_two_days() -> None:
+    """Post hoc: the cameras moved by 0.3 deg of roll, below what drift can call a change."""
+
+    root = Path(__file__).resolve().parents[2]
+    rows = json.loads((root / "docs/assets/camera_imu_drift_rescatter/results.json").read_text())[
+        "estimates"
+    ]
+    for camera in ("cam0", "cam1"):
+        used = [
+            r
+            for r in rows
+            if r["camera"] == camera and r["axis"] == "roll" and r["group"] != "Hilti"
+        ]
+        axis = assess_axis(
+            "roll",
+            "deg",
+            [_obs(r["recording"], r["error_deg"], r["std_deg"]) for r in used],
+            OPTIONS,
+        )
+        move = small_move(axis)
+        assert move is not None and 0.2 < move.difference_deg < 0.4
+        days = {frozenset(r["recording"] for r in used if r["group"].endswith(day)) for day in "12"}
+        assert {frozenset(move.lower), frozenset(move.upper)} == days
