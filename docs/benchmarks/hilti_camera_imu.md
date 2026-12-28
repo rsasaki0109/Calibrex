@@ -746,7 +746,8 @@ met, although the TUM-VI one turned out to be right. The rule stays, and `drift`
 [may be scatter](drift_real_data.md#false-drift-when-the-std-is-too-small); it does so on both.
 
 The five units of the v2 audit were missed in the first run and added afterwards; the findings stayed the same.
-The estimates come from several versions, 0.4 to 0.6. No verdict of an audit changes.
+The estimates come from several versions, 0.4 to 0.6; [measured again](#post-hoc-how-far-recordings-differ-now) with today's.
+No verdict of an audit changes.
 
 Records: [`results.json`](../assets/camera_imu_std_spread/results.json),
 [criteria](../assets/camera_imu_std_spread/criteria.md) and
@@ -946,6 +947,32 @@ Records: [criteria](../assets/camera_imu_block_jackknife/criteria.md);
 ([script](../assets/camera_imu_block_jackknife/selection.py.txt));
 [every estimate](../assets/camera_imu_block_jackknife/results.json)
 ([script](../assets/camera_imu_block_jackknife/validation.py.txt)).
+
+## Post hoc: how far recordings differ now
+
+`drift` says that a small `camera-imu` change may be scatter, with a number from the old estimates (0.6 deg). The
+comparison between recordings was repeated with today's estimate and std on all 16 Hilti recordings (first 5 GB each, about
+60 s) and 11 of TUM-VI, compared within a day because its cameras moved between the days. Ratio of scatter to
+std, pooled over cam0 and cam1 (up to 1.3 fits):
+
+| Dataset | roll | pitch | yaw | Largest difference | Pairs called a change |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Hilti 2022 | 1.17 | 0.78 | 0.92 | 0.69 deg | 1 of 535 |
+| TUM-VI, same day | 0.57 | 0.87 | 1.00 | 0.37 deg | 0 of 150 |
+
+- **The std fits on every axis**, also Hilti's yaw, which was undecided before (1.42). Single cameras reach 1.44
+  (Hilti cam1 roll). No whole group is called a change; before, 2 of 12 were.
+- **The advice stays, with 0.7 deg.** By the criteria written down before, one false pair is enough to keep it: exp06 and
+  exp23p1, cam1 yaw, 0.52 deg apart. The largest difference, 0.69 deg (exp11 and exp23p1), lies within its own
+  tolerance of 0.72. All six pairs above 90 % of their tolerance for that axis include exp23p1.
+- **1 deg is found** in 1339 of 1370 cases (added to one of the two recordings, both ways).
+- **TUM-VI's real move of 0.34 deg is not found**, in none of the 60 pairs across the days and not with all 11
+  recordings. It is below `drift`'s floor of 0.5 deg: "stable" means no change larger than that.
+- Hilti's exp15 judges no axis on either camera and exp16 none on cam1 in these first 60 s.
+
+Records: [criteria](../assets/camera_imu_drift_rescatter/criteria.md);
+[every estimate and comparison](../assets/camera_imu_drift_rescatter/results.json)
+([script](../assets/camera_imu_drift_rescatter/spread.py.txt)).
 
 ## Next steps
 

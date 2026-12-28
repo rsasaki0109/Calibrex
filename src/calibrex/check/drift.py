@@ -660,15 +660,16 @@ MARGINAL_RATIO = 1.5
 """Rotation changes up to this many tolerances may be scatter (0.75 deg at the 0.5 deg floor).
 
 ``imu-lidar`` yaw scattered by 0.18 deg on Snail-Radar's e-bike, about 3 times its reported std;
-three sigma of the difference of two such estimates is 0.76 deg. ``camera-imu`` yaw on Hilti's
-hand-held rig scattered 1.4 times its std, with two recordings 0.61 deg apart.
+three sigma of the difference of two such estimates is 0.76 deg. ``camera-imu`` fits its std on
+Hilti's hand-held rig, but its recordings still differ by up to 0.69 deg, and 1 of 685 pairs of
+recordings (TUM-VI included) was called a change, at 0.52 deg.
 """
 
 _MARGINAL_CAUSE = {
     "imu-lidar": "If the rig walks or rides a bike, the reported std can be too small and this may "
     "be scatter, not a moved sensor",
     "camera-imu": "Recordings of hand-held rigs assumed not to have changed differed by up to "
-    "about 0.6 deg, so this may be scatter, not a moved sensor",
+    "about 0.7 deg, so this may be scatter, not a moved sensor",
 }
 
 

@@ -8,3 +8,5 @@ Decision for the camera-imu advice in `drift`:
  c. more: it stays with the new number, and the false rate is reported as a problem of its own.
 Reported without a limit: whether TUM-VI's real move of 0.34 deg between the days is found (it is below the 0.5 deg floor, so mostly not expected), and how many pairs catch 1 deg added to one of the two recordings about each axis.
 The rule of `drift` and its floor do not change in this step. If a Hilti recording gives no estimate, it is listed, not replaced.
+
+Outcome: b. 1 of 685 pairs (0.15 %) and no whole group is called a change; the largest difference is 0.69 deg (Hilti cam1 yaw, exp11 and exp23p1). The advice stays with about 0.7 deg. All 16 Hilti recordings gave an estimate.
