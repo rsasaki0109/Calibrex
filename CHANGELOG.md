@@ -48,6 +48,8 @@
 - `camera-imu`'s std is steadier, above all on short recordings: it leaves out 5 s blocks instead of 10 s windows
   and pools the result over the three axes. Verdicts can change; on the recordings tested, false alarms fell from
   5 to 2 and more 1 deg errors are caught. The estimated rotation and `imu-lidar` do not change.
+- `drift`'s advice that a small `camera-imu` change may be scatter now says 0.7 deg instead of 0.6, measured with
+  today's estimates. Its verdicts are unchanged.
 
 ## 0.7.5 - 2026-12-26
 

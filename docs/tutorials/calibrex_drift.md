@@ -95,7 +95,7 @@ On a walking robot or a bike the std of `imu-lidar` can be
 [too small](../benchmarks/drift_real_data.md#false-drift-when-the-std-is-too-small). When only its rotation
 drifts, and by at most 1.5 tolerances, the next steps say that this may be scatter and not a moved sensor.
 They say so for `camera-imu` as well, whose recordings of one hand-held rig
-[differed by up to about 0.6 deg](../benchmarks/hilti_camera_imu.md#post-hoc-does-the-reported-std-fit-the-scatter).
+[differed by up to about 0.7 deg](../benchmarks/hilti_camera_imu.md#post-hoc-how-far-recordings-differ-now).
 
 `drift/calibration_drift.json` is `slac.calibration_drift/v0.1`
 ([schema](../reference/schemas.md)): the bag references (path, digest, the
