@@ -2,57 +2,83 @@
 
 ## Unreleased
 
-- `check` advises adding `lidar-lidar` when `imu-lidar` warns or fails without judging every rotation axis
-  and `--pairs` left out a pair of LiDARs: `imu-lidar` alone then cannot show that a tf is written in
-  the other direction. It also does when `imu-lidar` judged no axis at all. Only the next steps change.
-- The GrandTour IMU-LiDAR page records four ways to widen the reported std of `imu-lidar`, none adopted:
-  yaw on a walking robot still spreads about twice as much as reported. Nothing changes in the results.
-- `estimate` says so where it matters: when `imu-lidar` leaves a rotation axis unobserved, a note tells
-  that the std can be too small if the rig walks or rides a bike. The estimates and their std are unchanged.
-  The HTML report shows this note, and the one on the acceleration unit, under the axes instead of folded.
-- The HTML report of `check` shows the notes that only the text output had: the acceleration unit, an
-  external camera with its clock offset, and scans treated as rigid.
-- The HTML reports of `check` and `estimate` fit a phone: each table row becomes a block whose cells name
-  their column, instead of a table to scroll sideways. On a wider screen nothing changes.
-- The HTML report of `drift` shows each recording's full name and its estimate; names used to be cut at 16
-  characters. It also has the notes that only the text output or the JSON had, and fits a phone.
-- The next steps of `drift` and `check` say which sensors they mean when a pair type ran more than once (two
-  LiDARs). Those of `drift` give one command per deviating recording, with its path instead of its name.
+Highlights:
+
+- **`camera-imu` and `camera-focal` are more accurate.** On TUM-VI the rotation error per image pair falls to a
+  third, and a recording of about 50 s is enough where 60 s were asked for.
+- **Results of these two pairs change.** An axis can go from judged to unchecked or back, and a verdict can change,
+  so a CI gate can too. If you keep their results, run them again. The other pairs' estimates do not change.
+- **`camera-focal` can now warn because of the gyro.** A gyro scale off by about 1 % looks like a wrong focal
+  length. Read the next steps, which say what the run can tell, before you change a focal length.
+- **`drift` hints at small moves.** It names the two groups when a camera's recordings split into two that differ by
+  less than it can call a change.
+- **HTML reports you can pass on.** `--redact-paths` leaves out your folder names, and the reports fit a phone.
+
+Result files are unchanged: 0.7.5 reads them and this version reads those of 0.7.5.
+
+### Results that change
+
+- `camera-imu` and `camera-focal` measure each image pair's rotation better:
+  - Good rotations of near scenes or fast motion are no longer thrown away as degenerate. On TUM-VI's calibration
+    recordings the largest error falls from 1.33 to 0.29 deg.
+  - Each rotation is refit on every tracked feature instead of keeping the best five-point sample. On TUM-VI the
+    error per image pair falls to a third. On seven TUM-VI and Hilti recordings all 42 axes are judged (35 before).
+- `camera-imu`'s std is steadier, above all on short recordings: it leaves out 5 s blocks instead of 10 s windows
+  and pools the result over the three axes. On the recordings tested, false alarms fell from 5 to 2 and more
+  1 deg errors are caught.
+- `camera-focal` can now warn on a gyro whose scale is off by about 1 %, as on Hilti's rig. The next steps say
+  whether the gyro may be the cause (see below).
+
+### New
+
 - `--redact-paths` for `check`, `estimate`, `drift` and `render`: the HTML report keeps only the last part of
   every file path, so it can be given to someone else. The names of the bag and the files stay; links to
   files are left out.
 - `calibrex render` also renders a saved `calibration_drift.json`, without the recordings.
-- The Snail-Radar page compares the reported std of `imu-lidar` with the scatter between recordings: too
-  small on an e-bike (yaw about 3 times), right on an SUV.
-- The drift page counts how often `drift` calls a change on a mounting assumed not to have moved: 1 of 325
-  pairs of recordings, the yaw of an e-bike. Nothing changes in the rule.
-- `drift` says in the next steps when an `imu-lidar` rotation change is only just beyond the tolerance and
-  may be scatter, on a rig that walks or rides a bike. Verdicts and exit codes are unchanged.
-- The camera-IMU page compares the reported std with the scatter between recordings: it fits or is undecided.
-  Roll on TUM-VI looked 2.5 times too small, but the cameras had really moved by about 0.3 deg between the
-  dataset's two days; a second method shows the same. The `drift` step above covers `camera-imu` too.
-- `camera-imu` and `camera-focal` no longer throw away good rotations of near scenes or
-  fast motion as degenerate. On TUM-VI's calibration recordings the largest error falls from 1.33 to
-  0.29 deg, on four ordinary ones the RMS from 0.085 to 0.065 deg; Hilti stays about the same. Estimates
-  change slightly, and an axis can go from judged to unchecked or back.
-- `camera-imu` and `camera-focal` refit each image pair's rotation on every tracked feature instead of keeping
-  the best five-point sample. On TUM-VI the error per pair falls to a third. On seven TUM-VI and Hilti
-  recordings the reported std roughly halves and all 42 axes are judged (35 before). `camera-focal` can now
-  warn on a gyro whose scale is off by about 1 %, as on Hilti's rig.
-- When `camera-focal` warns or fails, the next steps say whether the gyro's scale may be the cause: cameras
-  that face along the same gyro axis tell it from a wrong focal length. The steps name `fx` or `fy`, select
-  `camera-imu` with it, and no longer suggest `calibrex estimate`, which cannot estimate this pair or
-  `camera-camera`. Verdicts and exit codes are unchanged.
-- When a `camera-imu` axis cannot be judged on a short recording, `check` now asks for about 50 s instead of
-  60 s, measured on 12 recordings cut into pieces. `imu-lidar` keeps 60 s. Verdicts are unchanged.
-- `camera-imu`'s std is steadier, above all on short recordings: it leaves out 5 s blocks instead of 10 s windows
-  and pools the result over the three axes. Verdicts can change; on the recordings tested, false alarms fell from
-  5 to 2 and more 1 deg errors are caught. The estimated rotation and `imu-lidar` do not change.
-- `drift`'s advice that a small `camera-imu` change may be scatter now says 0.7 deg instead of 0.6, measured with
-  today's estimates. Its verdicts are unchanged.
-- `drift` names the two groups when four or more recordings of a `stable` `camera-imu` rotation split into two
-  clear groups 0.2 deg or more apart: the sensor may have moved by less than `drift` can call a change. Verdicts and
-  exit codes are unchanged.
+
+### Next steps and notes
+
+Verdicts and exit codes do not change through these.
+
+- `check`:
+  - When `camera-focal` warns or fails, cameras that face along the same gyro axis tell a gyro scale error from a
+    wrong focal length. The steps name `fx` or `fy` and select `camera-imu` with it. They no longer suggest
+    `calibrex estimate` for this pair or `camera-camera`, which it cannot estimate.
+  - When a `camera-imu` axis cannot be judged on a short recording, about 50 s are asked for instead of 60 s.
+    `imu-lidar` keeps 60 s.
+  - `lidar-lidar` is advised when `imu-lidar` judged no axis, or warns or fails without judging every
+    rotation axis, and `--pairs` left out a pair of LiDARs: `imu-lidar` alone cannot show that a tf is
+    written in the other direction.
+- `estimate`: when `imu-lidar` leaves a rotation axis unobserved, a note tells that the std can be too small if the
+  rig walks or rides a bike.
+- `drift`:
+  - When four or more recordings of a `stable` `camera-imu` rotation split into two clear groups 0.2 deg or more
+    apart, the groups are named: the sensor may have moved by less than `drift` can call a change.
+  - When a rotation change of `imu-lidar` (on a rig that walks or rides a bike) or `camera-imu` is only just beyond
+    the tolerance, the steps say that it may be scatter.
+  - One command per deviating recording, with its path instead of its name.
+- `drift` and `check` say which sensors they mean when a pair type ran more than once (two LiDARs).
+
+### HTML reports
+
+- The reports of `check`, `estimate` and `drift` fit a phone: each table row becomes a block whose cells name
+  their column. On a wider screen nothing changes.
+- They show the notes that only the text output or the JSON had: the acceleration unit, an external camera with
+  its clock offset, and scans treated as rigid. `estimate` shows its notes under the axes instead of folded.
+- `drift` shows each recording's full name and its estimate; names used to be cut at 16 characters.
+
+### Measurements
+
+Nothing changes in the results through these.
+
+- [Camera-IMU](docs/benchmarks/hilti_camera_imu.md): how long a recording must be; the std of `camera-imu` and
+  `camera-focal` now fits the scatter between recordings; TUM-VI's cameras really moved by about 0.3 deg between the
+  dataset's two days.
+- [Drift](docs/benchmarks/drift_real_data.md): `drift` called a change on 1 of 325 pairs of recordings of a mounting
+  assumed not to have moved, the yaw of an e-bike.
+- Snail-Radar: the std of `imu-lidar` is too small on an e-bike (yaw about 3 times) and right on an SUV.
+- GrandTour: four ways to widen the std of `imu-lidar` were tried and none adopted. Yaw on a walking robot
+  still spreads about twice as much as reported.
 
 ## 0.7.5 - 2026-12-26
 
