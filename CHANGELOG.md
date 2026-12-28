@@ -67,7 +67,8 @@ Verdicts and exit codes do not change through these.
   - `camera-imu` on a recording too short to judge asks for a longer one. It used to say that the estimator
     crashed and to ask for a shorter one.
   - `--plan` says when a run would skip a pair because the IMU or the camera is too slow or no GNSS fix is accurate
-    enough, and leaves the pair out of the run time. It used to promise minutes of work.
+    enough, and leaves the pair out of the run time. It used to promise minutes of work. It also says when the
+    recording is too short for `camera-imu` to be judged.
   - `check` that could run no pair says so, instead of that a pair could not judge any axis.
 - The [bag check page](https://rsasaki0109.github.io/Calibrex/app/check.html):
   - `radar-imu`, `camera-lidar` and `camera-camera` can be run. The plan said that they could be checked, but the

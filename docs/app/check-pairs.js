@@ -18,6 +18,9 @@
 
   const wouldSkip = (pair) => pair.status === "planned" && (pair.reason || "").startsWith(WOULD_SKIP);
 
+  // Another note on a planned pair: it can be run, but may give no verdict.
+  const uncertain = (pair) => pair.status === "planned" && Boolean(pair.reason) && !wouldSkip(pair);
+
   function planCounts(pairs) {
     const slow = pairs.filter(wouldSkip).length;
     const runnable = pairs.filter((pair) => pair.status === "planned").length - slow;
@@ -30,6 +33,7 @@
     const planned = records.filter((pair) => pair.status === "planned");
     const camera = CAMERA_PAIRS.includes(name);
     const slow = planned.length > 0 && planned.every(wouldSkip);
+    const doubtful = planned.length > 0 && planned.every((pair) => wouldSkip(pair) || uncertain(pair));
     let blocked = null;
     if (mode === "estimate" && NOT_ESTIMATED.includes(name)) blocked = "nothing to estimate";
     else if (!planned.length) {
@@ -39,7 +43,7 @@
       else if (!codes.length || codes.every((code) => NO_ESTIMATE.includes(code))) blocked = codes[0] || "not applicable";
     }
     return { name, camera, enabled: !blocked, checked: !blocked && !camera && !slow,
-      why: blocked || (slow ? planned[0].reason.slice(WOULD_SKIP.length) : "") };
+      why: blocked || (slow ? planned[0].reason.replace(WOULD_SKIP, "would be skipped: ") : doubtful ? planned.find(uncertain).reason : "") };
   }
 
   // Pairs that failed because of the browser: an estimator error or a package it does not have.
@@ -59,6 +63,6 @@
   const installCommand = (pairs) => "python -m pip install " +
     (pairs.some((pair) => pair.pair.startsWith("camera-") && pair.status === "planned") ? "'calibrex[opencv,images]'" : "calibrex");
 
-  globalThis.CalibrexPairs = { BROWSER_PAIRS, CAMERA_PAIRS, NOT_ESTIMATED, WOULD_SKIP, wouldSkip,
+  globalThis.CalibrexPairs = { BROWSER_PAIRS, CAMERA_PAIRS, NOT_ESTIMATED, WOULD_SKIP, wouldSkip, uncertain,
     planCounts, pairChoice, browserFailures, cliCommand, installCommand };
 })();

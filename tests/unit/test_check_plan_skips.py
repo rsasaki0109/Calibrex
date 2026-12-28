@@ -120,3 +120,22 @@ def test_the_start_of_a_longer_recording_only_says_may(tmp_path: Path) -> None:
     assert imu is None
     plan = build_calibration_check(bag)
     assert "gnss-lidar" in "\n".join(format_run_estimates(plan, recording_s=60.0))
+
+
+@pytest.mark.parametrize(("seconds", "noted"), [(15.0, True), (23.0, False), (None, False)])
+def test_a_recording_too_short_for_the_camera_windows_is_named_but_still_runs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, seconds: float | None, noted: bool
+) -> None:
+    bag = write_check_bag(tmp_path / "bag.db3", tf_messages=[default_tf()])
+    _stub_rates(monkeypatch, imu_hz=100.0, camera_hz=10.0)
+    monkeypatch.setattr(plan_skips, "recording_duration_s", lambda bag: seconds)
+    plan = build_calibration_check(bag)
+    reasons = {p.pair: p.reason for p in plan.pairs if p.status == "planned" and p.reason}
+    assert set(reasons) == ({"camera-imu", "camera-focal"} if noted else set())
+    if noted:
+        assert reasons["camera-imu"] == (
+            f"{plan_skips.MAY_NOT_JUDGE}the recording is 15 s long, and camera-imu needs "
+            "3 windows of 10 s (at least about 22 s)"
+        )
+        assert "camera-focal reuses camera-imu" in str(reasons["camera-focal"])
+        assert "camera-imu" in "\n".join(format_run_estimates(plan, recording_s=15.0))

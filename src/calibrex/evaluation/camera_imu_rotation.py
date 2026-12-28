@@ -96,6 +96,8 @@ def default_camera_evaluation_options() -> ImuLidarRunOptions:
 TRACKING_RATE_HZ = 10.0
 """Images are tracked at about this rate: every 4th frame of the 40 Hz Hilti cameras."""
 RATE_PROBE_FRAMES = 41
+MIN_WINDOWS = 3
+"""Camera windows needed for a solve and its held-out check."""
 
 
 def camera_frame_interval_s(bag: str | Path, image_topic: str) -> float | None:
@@ -237,10 +239,10 @@ def _camera_imu_artifact(
     extra: dict[str, object] | None = None,
 ) -> ImuLidarRotationArtifact:
     opts = options
-    if len(windows) < 3:
+    if len(windows) < MIN_WINDOWS:
         raise ValueError(
             f"camera tracking produced {len(windows)} windows of "
-            f"{opts.visual.window_duration_s:g} s; at least 3 are needed"
+            f"{opts.visual.window_duration_s:g} s; at least {MIN_WINDOWS} are needed"
         )
     gyro = GyroSeries(imu.times_s, imu.gyro_rps)
     scan = (

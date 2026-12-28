@@ -458,7 +458,7 @@ function renderPairChoices() {
   $("run-pairs").innerHTML = "<legend>Pairs to run</legend>" + names.map((name) => {
     const choice = CalibrexPairs.pairChoice(name, lastPlan.pairs, runMode, vehicle);
     const note = choice.camera ? ' <span class="pill action">experimental: loads OpenCV</span>' : "";
-    const why = choice.why ? ` <span class="muted">${choice.enabled ? "would be skipped: " : ""}${escapeHtml(choice.why)}</span>` : "";
+    const why = choice.why ? ` <span class="muted">${escapeHtml(choice.why)}</span>` : "";
     return `<label class="choice"><input type="checkbox" name="pair" value="${name}" ${choice.checked ? "checked" : ""} ${choice.enabled ? "" : "disabled"}> <span class="mono">${name}</span>${note}${why}</label>`;
   }).join("");
 }
@@ -678,7 +678,7 @@ function renderPairs(artifact) {
     const sensors = pair.sensors.length ? pair.sensors.map(escapeHtml).join(" / ") : "—";
     if (pair.status === "planned") {
       const t = pair.candidate_transform;
-      return `<tr><td class="mono">${pair.pair}</td><td class="mono">${sensors}</td><td>${CalibrexPairs.wouldSkip(pair) ? '<span class="pill action">would be skipped</span>' : '<span class="pill planned">can be checked</span>'}</td>` +
+      return `<tr><td class="mono">${pair.pair}</td><td class="mono">${sensors}</td><td>${CalibrexPairs.wouldSkip(pair) ? '<span class="pill action">would be skipped</span>' : CalibrexPairs.uncertain(pair) ? '<span class="pill action">may give no verdict</span>' : '<span class="pill planned">can be checked</span>'}</td>` +
         `<td class="wrap dim">${pair.reason ? escapeHtml(pair.reason) + "<br>" : ""}candidate <span class="mono">T_${escapeHtml(t.parent_frame)}_${escapeHtml(t.child_frame)}</span>, translation <span class="mono nowrap">${fmtXyz(t.translation_m)}</span></td></tr>`;
     }
     const tone = ACTION_CODES.has(pair.reason_code) ? "action" : "skipped";
