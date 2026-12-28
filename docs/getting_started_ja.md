@@ -94,7 +94,16 @@ calibrex estimate my_bag/ --output est/ --html est.html
 calibrex check other_bag/ --tf est/frames.yaml --html check.html
 ```
 
-`est/` には、`frames.yaml`、ROS 2 の static transform、URDF の joint が書き出されます。データから求められなかった軸には `NOT MEASURED` と付き、測定値として扱われることはありません。
+`est/` には、`frames.yaml`、ROS 2 の static transform、URDF の joint が書き出されます。
+
+**`est/frames.yaml` ができないときは**、6軸すべてを求められたセンサーが1つもなかったということです。向きしか求められない組み合わせもあるので、よく起こります。残りの軸におおよその値を与えて、もう一度推定してください。
+
+```bash
+calibrex check my_bag/ --plan --write-frames-template rough.yaml   # 記入用のファイルを作る
+calibrex estimate my_bag/ --tf rough.yaml --output est/ --html est.html
+```
+
+`rough.yaml` の `TODO` をすべて書き換え、`schema_version` もファイル内の説明のとおりに変更します。x、y、z は定規で測った値で構いません。クォータニオンの `[0, 0, 0, 1]` は「回転なし」という意味です。記録データから求められた軸は、その値に置き換わります。残りの軸には `NOT MEASURED` と付き、測定値として扱われることはありません。`lidar-lidar` と `camera-lidar` はこの値から計算を始めるため、向きを数度以内の誤差で書いておく必要があります。
 
 ## 4. 結果を読む { #verdicts }
 

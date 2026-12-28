@@ -100,7 +100,19 @@ calibrex check other_bag/ --tf est/frames.yaml --html check.html
 ```
 
 `est/` then holds `frames.yaml`, ROS 2 static transforms and URDF joints.
-Axes the data did not observe are marked `NOT MEASURED`, never written as measured.
+
+**If `est/frames.yaml` is missing**, the recording did not give all six axes of any sensor. That is common:
+several pairs measure only the rotation. Give rough values for the rest and estimate again:
+
+```bash
+calibrex check my_bag/ --plan --write-frames-template rough.yaml   # a file to fill in
+calibrex estimate my_bag/ --tf rough.yaml --output est/ --html est.html
+```
+
+Replace every `TODO` in `rough.yaml` (measure x, y, z with a ruler; the quaternion `[0, 0, 0, 1]` means "not
+turned") and change `schema_version` as the file says. What the recording measures replaces your values. The rest is
+marked `NOT MEASURED`, never written as measured. `lidar-lidar` and `camera-lidar` start from these values,
+so for them the rotation must be right to within a few degrees.
 
 ## 4. Read the result
 

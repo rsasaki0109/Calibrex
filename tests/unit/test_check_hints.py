@@ -17,6 +17,7 @@ from calibrex.check.hints import (
     pair_hint,
     topic_hint,
 )
+from calibrex.check.runner import CheckRunOptions
 from calibrex.cli.main import main
 from calibrex.core.calibration_check import CheckPairRecord, CheckTopicRecord
 from calibrex.core.exceptions import DatasetError
@@ -48,6 +49,10 @@ def test_pair_hint_specifics() -> None:
     )
     classify = pair_hint(_skipped("missing_topic", "no topic for: ins"), [unknown])
     assert classify is not None and "--topic-kind /odom=wheel|ins" in classify
+    slow = pair_hint(_skipped("unsupported_sensor", "/imu runs at about 10.0 Hz"))
+    assert slow == "ins-lidar: skipped, /imu runs at about 10.0 Hz"
+    needs = pair_hint(_skipped("missing_dependency", "camera-imu gave no result"))
+    assert needs == "ins-lidar: skipped, camera-imu gave no result"
     assert pair_hint(_skipped("estimator_failed").model_copy(update={"status": "fail"})) is None
 
 
@@ -72,6 +77,15 @@ def test_plan_text_ends_with_deduplicated_next_steps(tmp_path: Path) -> None:
     assert table.index("next steps:") > table.index("summary:")
     assert "--write-frames-template" in table
     assert "imu_link" in table
+
+
+def test_nothing_checked_is_not_explained_as_a_pair_that_could_not_judge(tmp_path: Path) -> None:
+    bag = write_check_bag(tmp_path / "bag.db3", include_tf_topic=False)
+    artifact = build_calibration_check(bag, run=CheckRunOptions())
+    assert str(artifact.overall_verdict) == "inconclusive"
+    table = format_check_table(artifact)
+    assert "no pair could be checked" in table
+    assert "could not judge any axis" not in table
 
 
 def test_template_round_trip_and_refusal(tmp_path: Path) -> None:

@@ -126,6 +126,10 @@ BOARD_HINT = (
 # ----------------------------------------------------------------------- relations
 
 
+_FILL_WITH_PRIOR = "give a rough --tf prior for the frame to fill them"
+"""Ends the omission reason of a frame that rough values for some axes would complete."""
+
+
 @dataclass(frozen=True)
 class Relation:
     """A pair's estimate as a frame relation ``T_parent_child`` for the export tree."""
@@ -542,7 +546,7 @@ def build_frame_tree(
             if touching is not None and not touching.complete:
                 reason = (
                     f"{touching.pair}: the data did not observe {', '.join(touching.missing)}; "
-                    "give a rough --tf prior for the frame to fill them"
+                    + _FILL_WITH_PRIOR
                 )
             elif touching is not None:
                 reason = f"{touching.pair}: not connected to the root frame '{root}'"
@@ -1066,17 +1070,20 @@ def next_steps(
             "on ROS 1, load it with robot_state_publisher)"
         )
     else:
+        add(f"{FRAMES_FILENAME} was not written: no pair gave all six axes of a frame")
+    fillable = sorted({o.frame for o in frames.omitted if o.reason.endswith(_FILL_WITH_PRIOR)})
+    if fillable:
         add(
-            "no frame could be exported (no pair observed all six axes of a transform); "
-            "give a rough --tf prior for the axes the data cannot observe, then re-run"
+            f"{', '.join(fillable)}: the data observed only some of the six axes. Give rough "
+            "values for the others: calibrex check BAG --plan --write-frames-template rough.yaml "
+            "writes a file to fill in (measure x, y, z with a ruler), then repeat calibrex "
+            "estimate with --tf rough.yaml. What comes from that file is marked NOT MEASURED"
         )
-    if frames.omitted:
+    without = sorted({o.frame for o in frames.omitted} - set(fillable))
+    if without and frames.entries:
         add(
-            "omitted frames ("
-            + ", ".join(sorted({o.frame for o in frames.omitted}))
-            + "): the data observed only some of their axes or no estimate exists; pass a "
-            "rough prior with --tf FILE to fill the unobserved axes (they are then marked "
-            "NOT MEASURED in the YAML)"
+            f"{', '.join(without)}: not in {output_dir / FRAMES_FILENAME}; "
+            "the exported frames section above says why"
         )
     wrong_unit = acceleration_unit_hints(pairs)
     for text in wrong_unit.values():

@@ -112,6 +112,8 @@ REASON_HINTS: dict[str, str] = {
 ALL_REASON_CODES: tuple[str, ...] = get_args(CheckReasonCode)
 NO_ESTIMATE_CODES = frozenset({"estimator_error", "estimator_failed"})
 """Reason codes of a pair that ran and is inconclusive because it produced no estimate."""
+_SAID_BY_THE_REASON = frozenset({"unsupported_sensor", "missing_dependency"})
+"""Codes with many causes (a slow IMU, no RTK fix, no ``camera-imu`` result): the reason says it."""
 OPENCV_PAIRS = frozenset({"camera-imu", "camera-focal"})
 """Pairs a run skips without OpenCV (camera-focal reads camera-imu's result)."""
 
@@ -145,6 +147,8 @@ def pair_hint(pair: CheckPairRecord, topics: Sequence[CheckTopicRecord] = ()) ->
     if pair.status != "skipped" or pair.reason_code is None:
         return None
     template = REASON_HINTS[pair.reason_code]
+    if pair.reason_code in _SAID_BY_THE_REASON and pair.reason:
+        return f"{pair.pair}: skipped, {pair.reason}"
     if pair.reason_code != "missing_topic":
         return template
     names = _missing_slots(pair.reason or "")

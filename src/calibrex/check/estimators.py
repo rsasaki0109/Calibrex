@@ -1519,6 +1519,14 @@ def run_camera_imu(ctx: PairContext) -> EstimatorRun:
     command = ["calibrex", "check", str(ctx.bag), "camera-imu", image_topic, imu_topics[0]]
 
     def compute() -> Any:
+        try:
+            return track_and_fit()
+        except ValueError as exc:
+            if "IMU clock" in str(exc) or "camera tracking produced" in str(exc):
+                raise CheckInconclusiveError("estimator_failed", str(exc)) from exc
+            raise
+
+    def track_and_fit() -> Any:
         if external is None:
             return run_ros2_camera_imu_rotation(
                 [ctx.bag],
@@ -1533,24 +1541,19 @@ def run_camera_imu(ctx: PairContext) -> EstimatorRun:
                 options=run_options,
                 command=command,
             )
-        try:
-            artifact, _alignment = run_external_camera_imu_rotation(
-                ctx.bag,
-                source=external,
-                imu_topic=imu_topics[0],
-                camera=model,
-                dataset_family=DATASET_FAMILY,
-                dataset_license=DATASET_LICENSE,
-                acceleration_unit=assumed_acceleration_unit(ctx.controls.acceleration_unit),
-                reference_rotation=candidate[:3, :3],
-                reference="deployed candidate calibration (T_cam_imu)",
-                options=run_options,
-                command=command,
-            )
-        except ValueError as exc:
-            if "IMU clock" in str(exc):
-                raise CheckInconclusiveError("estimator_failed", str(exc)) from exc
-            raise
+        artifact, _alignment = run_external_camera_imu_rotation(
+            ctx.bag,
+            source=external,
+            imu_topic=imu_topics[0],
+            camera=model,
+            dataset_family=DATASET_FAMILY,
+            dataset_license=DATASET_LICENSE,
+            acceleration_unit=assumed_acceleration_unit(ctx.controls.acceleration_unit),
+            reference_rotation=candidate[:3, :3],
+            reference="deployed candidate calibration (T_cam_imu)",
+            options=run_options,
+            command=command,
+        )
         return artifact
 
     artifact, cached = cached_artifact(

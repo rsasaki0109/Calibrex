@@ -238,7 +238,10 @@ def _camera_imu_artifact(
 ) -> ImuLidarRotationArtifact:
     opts = options
     if len(windows) < 3:
-        raise ValueError(f"camera tracking produced {len(windows)} windows; at least 3 are needed")
+        raise ValueError(
+            f"camera tracking produced {len(windows)} windows of "
+            f"{opts.visual.window_duration_s:g} s; at least 3 are needed"
+        )
     gyro = GyroSeries(imu.times_s, imu.gyro_rps)
     scan = (
         scan_gyro_offset(gyro, windows, opts.evaluation.solver)
