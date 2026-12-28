@@ -1,0 +1,27 @@
+"""drift's small-move step on stored camera-imu estimates of moved and unmoved mountings (post hoc)."""
+import itertools,json,sys,numpy as np
+from math import comb
+from calibrex.check.drift import DriftOptions,Observation,assess_axis,small_move
+O=DriftOptions(); E=[r for r in json.load(open(sys.argv[1]))["estimates"] if r["judged"]]
+def step(R): return small_move(assess_axis(R[0]["axis"],"deg",[Observation(r["recording"],r["error_deg"],r["std_deg"],"observed") for r in R],O))
+G={}
+for r in E:
+    n="Hilti" if r["group"]=="Hilti" else "TUM-VI"
+    if n=="TUM-VI" and r["axis"]!="roll": G.setdefault(("TUM-VI both days",r["camera"],r["axis"]),[]).append(r)
+    G.setdefault((r["group"],r["camera"],r["axis"]),[]).append(r)
+rng=np.random.default_rng(0); rows=[]; whole=[]; pool={}
+for k,R in sorted(G.items()):
+    m=step(R); whole.append(dict(group=k[0],camera=k[1],axis=k[2],n=len(R),step=None if m is None else [m.lower,m.upper,round(m.difference_deg,3)]))
+    for n in(4,6,8):
+        if len(R)<=n: continue
+        S=[list(c) for c in itertools.combinations(R,n)] if comb(len(R),n)<=500 else [[R[i] for i in rng.choice(len(R),n,replace=False)] for _ in range(500)]
+        h=sum(step(s) is not None for s in S); rows.append(dict(group=k[0],camera=k[1],axis=k[2],size=n,subsets=len(S),steps=h)); p=pool.setdefault(n,[0,0]); p[0]+=h; p[1]+=len(S)
+move=[]
+for c in("cam0","cam1"):
+    R=[r for r in E if r["group"]!="Hilti" and r["camera"]==c and r["axis"]=="roll"]; A=[r for r in R if r["group"].endswith("1")]; B=[r for r in R if r["group"].endswith("2")]; d=lambda m,X,Y:{frozenset(m.lower),frozenset(m.upper)}=={frozenset(r["recording"] for r in Z) for Z in(X,Y)}
+    m=step(R); q=dict(camera=c,all_recordings=None if m is None else [m.lower,m.upper,round(m.difference_deg,3)],exactly_the_days=bool(m and d(m,A,B)))
+    for n in(2,3):
+        H=[(step([*x,*y]),x,y) for x in itertools.combinations(A,n) for y in itertools.combinations(B,n)]; q[f"{n}_per_day"]=dict(choices=len(H),steps=sum(h[0] is not None for h in H),exactly_the_days=sum(h[0] is not None and d(*h) for h in H))
+    move.append(q)
+json.dump(dict(unmoved_whole=whole,unmoved_subsets=rows,unmoved_pooled={str(k):dict(steps=v[0],subsets=v[1]) for k,v in pool.items()},real_move=move),open(sys.argv[2],"w"),indent=1)
+print([w for w in whole if w["step"]]); print({k:(v,round(v[0]/v[1],4)) for k,v in pool.items()}); print([r for r in rows if r["steps"]]); print(json.dumps(move,indent=0))

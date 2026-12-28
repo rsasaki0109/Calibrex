@@ -1,0 +1,602 @@
+{
+ "schema": "calibrex.camera_imu_small_move/v0",
+ "post_hoc": true,
+ "criteria": "criteria.md",
+ "provenance": {
+  "base_commit": "ab72f7c188c8ca666d0b90271e78b7aefc09ebef",
+  "script": "simulate.py.txt",
+  "estimates": "../camera_imu_drift_rescatter/results.json",
+  "seed": 0
+ },
+ "unmoved_whole": [
+  {
+   "group": "Hilti",
+   "camera": "cam0",
+   "axis": "pitch",
+   "n": 14,
+   "step": null
+  },
+  {
+   "group": "Hilti",
+   "camera": "cam0",
+   "axis": "roll",
+   "n": 14,
+   "step": null
+  },
+  {
+   "group": "Hilti",
+   "camera": "cam0",
+   "axis": "yaw",
+   "n": 15,
+   "step": null
+  },
+  {
+   "group": "Hilti",
+   "camera": "cam1",
+   "axis": "pitch",
+   "n": 12,
+   "step": null
+  },
+  {
+   "group": "Hilti",
+   "camera": "cam1",
+   "axis": "roll",
+   "n": 14,
+   "step": null
+  },
+  {
+   "group": "Hilti",
+   "camera": "cam1",
+   "axis": "yaw",
+   "n": 14,
+   "step": null
+  },
+  {
+   "group": "TUM-VI both days",
+   "camera": "cam0",
+   "axis": "pitch",
+   "n": 11,
+   "step": null
+  },
+  {
+   "group": "TUM-VI both days",
+   "camera": "cam0",
+   "axis": "yaw",
+   "n": 11,
+   "step": null
+  },
+  {
+   "group": "TUM-VI both days",
+   "camera": "cam1",
+   "axis": "pitch",
+   "n": 11,
+   "step": null
+  },
+  {
+   "group": "TUM-VI both days",
+   "camera": "cam1",
+   "axis": "yaw",
+   "n": 11,
+   "step": null
+  },
+  {
+   "group": "TUM-VI day 1",
+   "camera": "cam0",
+   "axis": "pitch",
+   "n": 6,
+   "step": null
+  },
+  {
+   "group": "TUM-VI day 1",
+   "camera": "cam0",
+   "axis": "roll",
+   "n": 6,
+   "step": null
+  },
+  {
+   "group": "TUM-VI day 1",
+   "camera": "cam0",
+   "axis": "yaw",
+   "n": 6,
+   "step": null
+  },
+  {
+   "group": "TUM-VI day 1",
+   "camera": "cam1",
+   "axis": "pitch",
+   "n": 6,
+   "step": null
+  },
+  {
+   "group": "TUM-VI day 1",
+   "camera": "cam1",
+   "axis": "roll",
+   "n": 6,
+   "step": null
+  },
+  {
+   "group": "TUM-VI day 1",
+   "camera": "cam1",
+   "axis": "yaw",
+   "n": 6,
+   "step": null
+  },
+  {
+   "group": "TUM-VI day 2",
+   "camera": "cam0",
+   "axis": "pitch",
+   "n": 5,
+   "step": null
+  },
+  {
+   "group": "TUM-VI day 2",
+   "camera": "cam0",
+   "axis": "roll",
+   "n": 5,
+   "step": null
+  },
+  {
+   "group": "TUM-VI day 2",
+   "camera": "cam0",
+   "axis": "yaw",
+   "n": 5,
+   "step": null
+  },
+  {
+   "group": "TUM-VI day 2",
+   "camera": "cam1",
+   "axis": "pitch",
+   "n": 5,
+   "step": null
+  },
+  {
+   "group": "TUM-VI day 2",
+   "camera": "cam1",
+   "axis": "roll",
+   "n": 5,
+   "step": null
+  },
+  {
+   "group": "TUM-VI day 2",
+   "camera": "cam1",
+   "axis": "yaw",
+   "n": 5,
+   "step": null
+  }
+ ],
+ "unmoved_subsets": [
+  {
+   "group": "Hilti",
+   "camera": "cam0",
+   "axis": "pitch",
+   "size": 4,
+   "subsets": 500,
+   "steps": 0
+  },
+  {
+   "group": "Hilti",
+   "camera": "cam0",
+   "axis": "pitch",
+   "size": 6,
+   "subsets": 500,
+   "steps": 0
+  },
+  {
+   "group": "Hilti",
+   "camera": "cam0",
+   "axis": "pitch",
+   "size": 8,
+   "subsets": 500,
+   "steps": 0
+  },
+  {
+   "group": "Hilti",
+   "camera": "cam0",
+   "axis": "roll",
+   "size": 4,
+   "subsets": 500,
+   "steps": 0
+  },
+  {
+   "group": "Hilti",
+   "camera": "cam0",
+   "axis": "roll",
+   "size": 6,
+   "subsets": 500,
+   "steps": 0
+  },
+  {
+   "group": "Hilti",
+   "camera": "cam0",
+   "axis": "roll",
+   "size": 8,
+   "subsets": 500,
+   "steps": 0
+  },
+  {
+   "group": "Hilti",
+   "camera": "cam0",
+   "axis": "yaw",
+   "size": 4,
+   "subsets": 500,
+   "steps": 0
+  },
+  {
+   "group": "Hilti",
+   "camera": "cam0",
+   "axis": "yaw",
+   "size": 6,
+   "subsets": 500,
+   "steps": 0
+  },
+  {
+   "group": "Hilti",
+   "camera": "cam0",
+   "axis": "yaw",
+   "size": 8,
+   "subsets": 500,
+   "steps": 0
+  },
+  {
+   "group": "Hilti",
+   "camera": "cam1",
+   "axis": "pitch",
+   "size": 4,
+   "subsets": 495,
+   "steps": 0
+  },
+  {
+   "group": "Hilti",
+   "camera": "cam1",
+   "axis": "pitch",
+   "size": 6,
+   "subsets": 500,
+   "steps": 0
+  },
+  {
+   "group": "Hilti",
+   "camera": "cam1",
+   "axis": "pitch",
+   "size": 8,
+   "subsets": 495,
+   "steps": 0
+  },
+  {
+   "group": "Hilti",
+   "camera": "cam1",
+   "axis": "roll",
+   "size": 4,
+   "subsets": 500,
+   "steps": 16
+  },
+  {
+   "group": "Hilti",
+   "camera": "cam1",
+   "axis": "roll",
+   "size": 6,
+   "subsets": 500,
+   "steps": 15
+  },
+  {
+   "group": "Hilti",
+   "camera": "cam1",
+   "axis": "roll",
+   "size": 8,
+   "subsets": 500,
+   "steps": 2
+  },
+  {
+   "group": "Hilti",
+   "camera": "cam1",
+   "axis": "yaw",
+   "size": 4,
+   "subsets": 500,
+   "steps": 0
+  },
+  {
+   "group": "Hilti",
+   "camera": "cam1",
+   "axis": "yaw",
+   "size": 6,
+   "subsets": 500,
+   "steps": 0
+  },
+  {
+   "group": "Hilti",
+   "camera": "cam1",
+   "axis": "yaw",
+   "size": 8,
+   "subsets": 500,
+   "steps": 0
+  },
+  {
+   "group": "TUM-VI both days",
+   "camera": "cam0",
+   "axis": "pitch",
+   "size": 4,
+   "subsets": 330,
+   "steps": 0
+  },
+  {
+   "group": "TUM-VI both days",
+   "camera": "cam0",
+   "axis": "pitch",
+   "size": 6,
+   "subsets": 462,
+   "steps": 0
+  },
+  {
+   "group": "TUM-VI both days",
+   "camera": "cam0",
+   "axis": "pitch",
+   "size": 8,
+   "subsets": 165,
+   "steps": 0
+  },
+  {
+   "group": "TUM-VI both days",
+   "camera": "cam0",
+   "axis": "yaw",
+   "size": 4,
+   "subsets": 330,
+   "steps": 0
+  },
+  {
+   "group": "TUM-VI both days",
+   "camera": "cam0",
+   "axis": "yaw",
+   "size": 6,
+   "subsets": 462,
+   "steps": 0
+  },
+  {
+   "group": "TUM-VI both days",
+   "camera": "cam0",
+   "axis": "yaw",
+   "size": 8,
+   "subsets": 165,
+   "steps": 0
+  },
+  {
+   "group": "TUM-VI both days",
+   "camera": "cam1",
+   "axis": "pitch",
+   "size": 4,
+   "subsets": 330,
+   "steps": 0
+  },
+  {
+   "group": "TUM-VI both days",
+   "camera": "cam1",
+   "axis": "pitch",
+   "size": 6,
+   "subsets": 462,
+   "steps": 0
+  },
+  {
+   "group": "TUM-VI both days",
+   "camera": "cam1",
+   "axis": "pitch",
+   "size": 8,
+   "subsets": 165,
+   "steps": 0
+  },
+  {
+   "group": "TUM-VI both days",
+   "camera": "cam1",
+   "axis": "yaw",
+   "size": 4,
+   "subsets": 330,
+   "steps": 0
+  },
+  {
+   "group": "TUM-VI both days",
+   "camera": "cam1",
+   "axis": "yaw",
+   "size": 6,
+   "subsets": 462,
+   "steps": 0
+  },
+  {
+   "group": "TUM-VI both days",
+   "camera": "cam1",
+   "axis": "yaw",
+   "size": 8,
+   "subsets": 165,
+   "steps": 0
+  },
+  {
+   "group": "TUM-VI day 1",
+   "camera": "cam0",
+   "axis": "pitch",
+   "size": 4,
+   "subsets": 15,
+   "steps": 0
+  },
+  {
+   "group": "TUM-VI day 1",
+   "camera": "cam0",
+   "axis": "roll",
+   "size": 4,
+   "subsets": 15,
+   "steps": 0
+  },
+  {
+   "group": "TUM-VI day 1",
+   "camera": "cam0",
+   "axis": "yaw",
+   "size": 4,
+   "subsets": 15,
+   "steps": 0
+  },
+  {
+   "group": "TUM-VI day 1",
+   "camera": "cam1",
+   "axis": "pitch",
+   "size": 4,
+   "subsets": 15,
+   "steps": 0
+  },
+  {
+   "group": "TUM-VI day 1",
+   "camera": "cam1",
+   "axis": "roll",
+   "size": 4,
+   "subsets": 15,
+   "steps": 0
+  },
+  {
+   "group": "TUM-VI day 1",
+   "camera": "cam1",
+   "axis": "yaw",
+   "size": 4,
+   "subsets": 15,
+   "steps": 0
+  },
+  {
+   "group": "TUM-VI day 2",
+   "camera": "cam0",
+   "axis": "pitch",
+   "size": 4,
+   "subsets": 5,
+   "steps": 0
+  },
+  {
+   "group": "TUM-VI day 2",
+   "camera": "cam0",
+   "axis": "roll",
+   "size": 4,
+   "subsets": 5,
+   "steps": 0
+  },
+  {
+   "group": "TUM-VI day 2",
+   "camera": "cam0",
+   "axis": "yaw",
+   "size": 4,
+   "subsets": 5,
+   "steps": 0
+  },
+  {
+   "group": "TUM-VI day 2",
+   "camera": "cam1",
+   "axis": "pitch",
+   "size": 4,
+   "subsets": 5,
+   "steps": 0
+  },
+  {
+   "group": "TUM-VI day 2",
+   "camera": "cam1",
+   "axis": "roll",
+   "size": 4,
+   "subsets": 5,
+   "steps": 0
+  },
+  {
+   "group": "TUM-VI day 2",
+   "camera": "cam1",
+   "axis": "yaw",
+   "size": 4,
+   "subsets": 5,
+   "steps": 0
+  }
+ ],
+ "unmoved_pooled": {
+  "4": {
+   "steps": 16,
+   "subsets": 4435
+  },
+  "6": {
+   "steps": 15,
+   "subsets": 4848
+  },
+  "8": {
+   "steps": 2,
+   "subsets": 3655
+  }
+ },
+ "real_move": [
+  {
+   "camera": "cam0",
+   "all_recordings": [
+    [
+     "room1",
+     "room2",
+     "room3",
+     "room4",
+     "room5",
+     "slides1"
+    ],
+    [
+     "corridor2",
+     "corridor3",
+     "corridor4",
+     "corridor5",
+     "room6"
+    ],
+    0.299
+   ],
+   "exactly_the_days": true,
+   "2_per_day": {
+    "choices": 150,
+    "steps": 150,
+    "exactly_the_days": 150
+   },
+   "3_per_day": {
+    "choices": 200,
+    "steps": 200,
+    "exactly_the_days": 200
+   }
+  },
+  {
+   "camera": "cam1",
+   "all_recordings": [
+    [
+     "room1",
+     "room2",
+     "room3",
+     "room4",
+     "room5",
+     "slides1"
+    ],
+    [
+     "corridor2",
+     "corridor3",
+     "corridor4",
+     "corridor5",
+     "room6"
+    ],
+    0.275
+   ],
+   "exactly_the_days": true,
+   "2_per_day": {
+    "choices": 150,
+    "steps": 140,
+    "exactly_the_days": 140
+   },
+   "3_per_day": {
+    "choices": 200,
+    "steps": 200,
+    "exactly_the_days": 200
+   }
+  }
+ ],
+ "hilti_cam1_roll_every_subset": [
+  {
+   "size": 4,
+   "subsets": 1001,
+   "steps": 22
+  },
+  {
+   "size": 6,
+   "subsets": 3003,
+   "steps": 79
+  },
+  {
+   "size": 8,
+   "subsets": 3003,
+   "steps": 26
+  }
+ ]
+}

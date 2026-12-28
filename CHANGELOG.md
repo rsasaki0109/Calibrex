@@ -50,6 +50,9 @@
   5 to 2 and more 1 deg errors are caught. The estimated rotation and `imu-lidar` do not change.
 - `drift`'s advice that a small `camera-imu` change may be scatter now says 0.7 deg instead of 0.6, measured with
   today's estimates. Its verdicts are unchanged.
+- `drift` names the two groups when four or more recordings of a `stable` `camera-imu` rotation split into two
+  clear groups 0.2 deg or more apart: the sensor may have moved by less than `drift` can call a change. Verdicts and
+  exit codes are unchanged.
 
 ## 0.7.5 - 2026-12-26
 

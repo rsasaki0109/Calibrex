@@ -97,6 +97,10 @@ drifts, and by at most 1.5 tolerances, the next steps say that this may be scatt
 They say so for `camera-imu` as well, whose recordings of one hand-held rig
 [differed by up to about 0.7 deg](../benchmarks/hilti_camera_imu.md#post-hoc-how-far-recordings-differ-now).
 
+A `stable` rotation of `camera-imu` can still have moved by less than the floor. When at least four recordings form two
+clear groups 0.2 deg or more apart, the next steps [name the groups](../benchmarks/hilti_camera_imu.md#post-hoc-a-hint-at-moves-below-the-floor).
+The verdict stays `stable`: compare the groups with what you know happened to the rig.
+
 `drift/calibration_drift.json` is `slac.calibration_drift/v0.1`
 ([schema](../reference/schemas.md)): the bag references (path, digest, the
 per-bag estimate's path and sha256, cache hits and runtime), per pair and axis
