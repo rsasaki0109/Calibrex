@@ -9,3 +9,6 @@ The simplest candidate (order P, B, BP) that meets all is adopted, chosen on the
  2. of the axes judged now (std <= 0.1 deg), at most 10 % are lost where the piece is within 0.25 deg of the mean (needless loss).
  3. RTK-SLAM's four sequences keep all judged axes (computed only if 1 and 2 hold).
 Otherwise nothing changes, and it is recorded.
+
+Outcome: the shortcut is accepted (rms z as reported now 1.18, 1.55, 2.48 at 60 s and 1.09, 1.51, 1.72 at 120 s; largest difference 0.22). No candidate meets rule 1: yaw stays at 2.41-2.57 and 1.72. P, B and BP also lose 7, 2 and 5 of 13 good axes at 60 s. Rule 3 was not computed. Nothing changes.
+Not foreseen: at 120 s the 5 s blocks change nothing, because the 8 training windows of 10 s make 16 blocks and the 8 groups are then the windows again.

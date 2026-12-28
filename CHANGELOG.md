@@ -77,7 +77,7 @@ Nothing changes in the results through these.
 - [Drift](docs/benchmarks/drift_real_data.md): `drift` called a change on 1 of 325 pairs of recordings of a mounting
   assumed not to have moved, the yaw of an e-bike.
 - Snail-Radar: the std of `imu-lidar` is too small on an e-bike (yaw about 3 times) and right on an SUV.
-- GrandTour: four ways to widen the std of `imu-lidar` were tried and none adopted. Yaw on a walking robot
+- GrandTour: seven ways to change the std of `imu-lidar` were tried and none adopted. Yaw on a walking robot
   still spreads about twice as much as reported.
 
 ## 0.7.5 - 2026-12-26

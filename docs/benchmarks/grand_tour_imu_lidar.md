@@ -200,3 +200,28 @@ RTK-SLAM recordings, carried by hand, no way of widening would have lost an axis
 [criteria](../assets/grand_tour_imu_lidar/wider_std_criteria.md); scripts:
 [the pieces](../assets/grand_tour_imu_lidar/wider_std_pieces.py.txt) and
 [the candidates](../assets/grand_tour_imu_lidar/wider_std_candidates.py.txt).
+
+### Smaller jackknife blocks: not adopted either
+
+The std of `camera-imu` was [made to fit](hilti_camera_imu.md) by leaving out blocks of 5 s instead of
+windows of 10 s, and by pooling the result over the three axes. The same was tried here on the same 22 and 9 pieces, with
+the rule written down before the run.
+
+| Reported std | yaw, 60 s | yaw, 120 s | Good judged axes lost, 60 s | 120 s |
+| --- | ---: | ---: | ---: | ---: |
+| As now | 2.48 | 1.72 | - | - |
+| Pooled over the axes | 2.41 | 1.72 | 7 of 13 | 0 of 11 |
+| Blocks of 5 s | 2.57 | 1.72 | 2 of 13 | 0 of 11 |
+| Both, as `camera-imu` | 2.51 | 1.72 | 5 of 13 | 0 of 11 |
+
+Yaw stays far above 1.3 in all of them, so nothing changes. That is what an error that the gait repeats in every
+block would give: leaving out a block does not show it. This run does not prove that cause. At 120 s the blocks change
+nothing at all: eight training windows make eight groups either way.
+
+To save time, each piece got one odometry pass corrected with its stored estimate instead of up to five. The first
+row therefore differs a little from the table above (2.26 and 1.85), within the limit set before the run.
+
+[Results](../assets/grand_tour_imu_lidar/block_std.json),
+[criteria](../assets/grand_tour_imu_lidar/block_std_criteria.md); scripts:
+[the pieces](../assets/grand_tour_imu_lidar/block_std_pieces.py.txt) and
+[the summary](../assets/grand_tour_imu_lidar/block_std_summary.py.txt).
