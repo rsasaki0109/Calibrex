@@ -1,0 +1,35 @@
+"""One corrected odometry pass per stored piece; keeps the windows and the std of each candidate."""
+import sys,json,pickle,time,numpy as np
+from pathlib import Path
+from dataclasses import replace
+from scipy.spatial.transform import Rotation as Ro
+from calibrex.check.estimators import detect_point_time,imu_lidar_run_options
+from calibrex.data.livox_ros2 import LivoxStreamProfile,iter_livox_points
+import calibrex.evaluation.imu_lidar_rotation as E
+from calibrex.solvers.imu_lidar_rotation_solver import GyroSeries,gyro_rotation_model
+S=Path(sys.argv[1]); stored=json.load(open(sys.argv[2]))["pieces"]; m=sys.argv[3]; out=Path(sys.argv[4])
+bag=S/"gt"/m/"bag"; tp="/hesai_points"; pt=detect_point_time(bag,tp)
+P=LivoxStreamProfile(name="x",point_topic=tp,imu_topic="",point_time_field=pt[0],point_time_encoding=pt[1],acceleration_unit="mps2")
+g=np.load(S/"gait/trk"/f"{m}_stim320_imu.npz"); G=GyroSeries(g["t"],g["w"]); o=imu_lidar_run_options("gyro"); M=o.coverage_margin_s
+OPT=dict(now={},P=dict(jackknife_pooled_rotation=True),B=dict(jackknife_block_s=5.0),BP=dict(jackknife_block_s=5.0,jackknife_pooled_rotation=True))
+want={p["seconds"]:{r["k"]:r for r in p["rows"] if "failed" not in r} for p in stored if p["mission"]==m}; rows=[]
+def piece(L,k,sc):
+    T=time.time(); r=want[L][k]; R=Ro.from_quat(r["quat"]).as_matrix(); last=None
+    w=E.collect_odometry_windows(((a,b.astype(np.float64),c) for a,b,c in sc),o.windowing,covers=lambda x:G.covers(x-M,x+M),rotation_model=gyro_rotation_model(G,R,np.zeros(3),r["dt"])).windows
+    pickle.dump(w,open(out/f"{m}_{int(L)}_{k}.win","wb")); row=dict(mission=m,seconds=L,k=k)
+    for c,kw in OPT.items():
+        ev=E.evaluate_imu_lidar_rotation(G,w,replace(o,**kw),search_centre_s=r["dt"]); d={x.name:x for x in ev.records}; A=("roll","pitch","yaw")
+        if ev.result.rotation is None: row["failed"]=ev.result.status; break
+        row["quat"]=Ro.from_matrix(ev.result.rotation).as_quat().tolist(); row[c]=dict(rep=[d[a].std_reported for a in A],an=[d[a].std_analytic for a in A],jk=[d[a].std_jackknife for a in A],status=[d[a].status for a in A],groups=ev.jackknife_fits)
+    rows.append(row); json.dump(rows,open(out/f"{m}.json","w")); print(m,L,k,row.get("failed"),{c:np.round(row[c]["rep"],3).tolist() for c in OPT if c in row},"stored",np.round(r["rep"],3),round(time.time()-T),"s",flush=True)
+buf={L:[] for L in want}; k=dict.fromkeys(want,0); t0=None
+for s in iter_livox_points(bag,P):
+    t=float(s[0]); t0=t if t0 is None else t0; q=(s[0],np.asarray(s[1]).astype(np.float32),s[2])
+    for L in want:
+        if t-t0>=(k[L]+1)*L:
+            if k[L] in want[L]: piece(L,k[L],buf[L])
+            buf[L]=[]; k[L]+=1
+        if k[L]<=max(want[L]): buf[L].append(q)
+    if all(k[L]>max(want[L]) for L in want): break
+for L in want:
+    if buf[L] and k[L] in want[L]: piece(L,k[L],buf[L])

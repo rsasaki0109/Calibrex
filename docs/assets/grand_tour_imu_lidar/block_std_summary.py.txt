@@ -1,0 +1,14 @@
+"""rms z of each candidate std over the pieces, as in wider_std_candidates.py.txt."""
+import json,glob,sys,numpy as np
+from scipy.spatial.transform import Rotation as Ro
+A=[r for f in sorted(glob.glob(sys.argv[1]+"/2024*.json")) for r in json.load(open(f))]; out={}
+for L in(60,120):
+    R=[r for r in A if r["seconds"]==L]; bad=[r for r in R if "failed" in r]; R=[r for r in R if "failed" not in r]
+    Q=Ro.from_quat([r["quat"] for r in R]); now=np.array([r["now"]["rep"] for r in R]); w=1/now**2; mean=Q.mean()
+    for _ in range(5): e=np.degrees((Q*mean.inv()).as_rotvec()); mean=Ro.from_rotvec(np.radians((e*w).sum(0)/w.sum(0)))*mean
+    e=np.degrees((Q*mean.inv()).as_rotvec()); o=dict(pieces=len(R),failed=len(bad),spread_deg=e.std(0,ddof=1).round(3).tolist(),candidates={})
+    for c in("now","P","B","BP"):
+        s=np.array([r[c]["rep"] for r in R]); good=(now<=.1)&(abs(e)<=.25)
+        o["candidates"][c]=dict(rms_z=np.sqrt(((e/s)**2).mean(0)).round(2).tolist(),needless_lost=int((good&(s>.1)).sum()),good_judged=int(good.sum()),judged=int((s<=.1).sum()),judged_beyond_05=int(((s<=.1)&(abs(e)>.5)).sum()),judged_largest_error_deg=float(abs(e)[s<=.1].max().round(3)))
+    out[f"{L} s"]=o; print(L,{k:v for k,v in o.items() if k!="candidates"}); [print("  ",c,v) for c,v in o["candidates"].items()]
+json.dump(out,open(sys.argv[2],"w"),indent=1)
