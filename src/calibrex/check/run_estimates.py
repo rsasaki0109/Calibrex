@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from calibrex.check.plan_rates import would_skip
+from calibrex.check.plan_skips import would_skip
 from calibrex.core.calibration_check import CalibrationCheckArtifact
 
 PER_SECOND_RATES: dict[str, tuple[float, float]] = {

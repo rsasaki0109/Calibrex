@@ -451,7 +451,23 @@ def _plan_view(bag: Path) -> dict[str, Any]:
 def test_check_plan_of_a_ros1_bag_matches_the_rosbag2_plan(tmp_path: Path) -> None:
     sqlite_dir = tmp_path / "db3"
     sqlite_dir.mkdir()
-    reference = _plan_view(write_check_bag(sqlite_dir / "ref.db3", tf_messages=[default_tf()]))
+    # The ROS 1 bag holds whole messages: the plan reads its fix, so give the db3 the same one.
+    fix = encode_navsatfix(
+        frame_id="gnss_link",
+        secs=0,
+        nsecs=0,
+        service=0,
+        latitude=0.0,
+        longitude=0.0,
+        altitude=0.0,
+        covariance=(0.0,) * 9,
+        covariance_type=0,
+    )
+    reference = _plan_view(
+        write_check_bag(sqlite_dir / "ref.db3", tf_messages=[default_tf()], navsatfix=fix)
+    )
+    (gnss, *_) = [pair for pair in reference["pairs"] if pair["pair"] == "gnss-lidar"]
+    assert "unknown covariance 1" in gnss["reason"]
     ros1 = _plan_view(_write_ros1_check_bag(tmp_path / "rig.bag", compression="bz2"))
     assert ros1.pop("storage") == "rosbag1"
     assert reference.pop("storage") == "sqlite3"

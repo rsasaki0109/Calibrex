@@ -559,7 +559,7 @@ def test_the_page_offers_every_wired_pair() -> None:
     from calibrex.check.browser import BROWSER_CAMERA_PAIRS, BROWSER_RUNNABLE_PAIRS
     from calibrex.check.estimators import WIRED_CHECK_PAIRS
     from calibrex.check.hints import NOT_ESTIMATED_PAIRS
-    from calibrex.check.plan_rates import WOULD_SKIP
+    from calibrex.check.plan_skips import WOULD_SKIP
 
     app = Path(__file__).resolve().parents[2] / "docs/app"
     pairs = (app / "check-pairs.js").read_text(encoding="utf-8")
