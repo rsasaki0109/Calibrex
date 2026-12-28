@@ -13,7 +13,7 @@
 //        [--run [--cap 60] [--pairs lidar-vehicle,imu-vehicle] [--mode check|estimate]]
 //        [--workers 1|2]
 //
-// Without --bag it clicks "Try a sample bag" and asserts the plan (10 pairs can be checked, 5
+// Without --bag it clicks "Plan the tiny bag" and asserts the plan (10 pairs can be checked, 6
 // skipped), then screenshots the page in light and dark themes and at phone width. With --bag
 // (files of a rosbag2: metadata.yaml and the .db3/.mcap) it uploads them through the file
 // picker, which hands the worker real File objects, so a multi-GB bag exercises WORKERFS lazy
@@ -116,13 +116,13 @@ async function runInPage(mode, capSeconds, pairs) {
 }
 
 if (bagFiles.length === 0) {
-  await page.click("#sample");
+  await page.click("#plan-sample");
   const result = await waitResult();
   if (result) {
     console.log(JSON.stringify(result, null, 1));
     const planned = result.pairs.filter((row) => row.includes("can be checked")).length;
     const skipped = result.pairs.filter((row) => row.includes("skipped")).length;
-    if (planned !== 10 || skipped !== 5) fail(`expected 10 planned and 5 skipped pairs, got ${planned} and ${skipped}`);
+    if (planned !== 10 || skipped !== 6) fail(`expected 10 planned and 6 skipped pairs, got ${planned} and ${skipped}`);
     if (!result.command.startsWith("calibrex check check_sample")) fail("unexpected command " + result.command);
     await page.screenshot({ path: out + "/sample_desktop.png", fullPage: true });
     // Re-plan the sample as a ground vehicle: the vehicle pairs become plannable.

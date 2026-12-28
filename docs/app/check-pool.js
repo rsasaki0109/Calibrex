@@ -96,7 +96,7 @@
 
   class CheckWorkerPool {
     // A protocol cache key bypasses workers cached before request IDs were introduced.
-    constructor({ factory = () => new Worker("check-worker.js?protocol=1"), log = () => {},
+    constructor({ factory = () => new Worker("check-worker.js?protocol=2"), log = () => {},
       ready = () => {}, failed = () => {}, progress = () => {}, baseURL = globalThis.location?.href,
       fetcher = globalThis.fetch?.bind(globalThis) } = {}) {
       this.factory = factory;

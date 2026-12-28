@@ -69,6 +69,13 @@ Verdicts and exit codes do not change through these.
   - `--plan` says when a run would skip `imu-lidar` or a camera pair because the IMU or the camera is too slow, and
     leaves the pair out of the run time. It used to promise minutes of work.
   - `check` that could run no pair says so, instead of that a pair could not judge any axis.
+- The [bag check page](https://rsasaki0109.github.io/Calibrex/app/check.html):
+  - `radar-imu`, `camera-lidar` and `camera-camera` can be run. The plan said that they could be checked, but the
+    list of pairs to run did not have them.
+  - A bag without a calibration gets a link to estimate one, and an estimate offers only the pairs the bag has
+    topics for.
+  - A pair whose IMU or camera is too slow is marked and left unticked.
+  - The command line is offered only for a pair the browser itself could not run, with the pairs it depends on.
 
 ### HTML reports
 

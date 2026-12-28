@@ -26,7 +26,9 @@ const log = (text) => postMessage({ type: "log", text });
 let pyodide = null;
 let mounts = [];
 let opencvLoaded = false;
-const CAMERA_PAIRS = ["camera-imu", "camera-focal"];
+// check-pairs.js lists the pairs; camera-lidar needs a decoder only, for compressed images.
+const CAMERA_PAIRS = ["camera-imu", "camera-focal", "camera-camera"];
+let pillowLoaded = false;
 
 const ready = (async () => {
   try {
@@ -148,6 +150,10 @@ onmessage = async (event) => {
       log("Loading OpenCV for the camera pairs (about 50 MB the first time)…");
       await pyodide.loadPackage("opencv-python");
       opencvLoaded = true;
+    }
+    if (kind === "run" && (message.request.pairs || []).includes("camera-lidar") && !pillowLoaded) {
+      await pyodide.loadPackage("pillow");
+      pillowLoaded = true;
     }
     log("Reading the bag in place (nothing is uploaded)…");
     await new Promise((resolve) => setTimeout(resolve, 20));

@@ -37,7 +37,7 @@ from calibrex.evaluation.edge_preparation_cache import EdgePreparationCache
 STORAGE_SUFFIXES = (".db3", ".mcap")
 
 #: Pairs whose estimator reads only numpy, scipy and the bag, so they run in Pyodide.
-#: camera-imu / camera-focal also need OpenCV (``opencv-python`` ships with Pyodide 0.27).
+#: The camera pairs below also need OpenCV (``opencv-python`` ships with Pyodide 0.27).
 BROWSER_RUNNABLE_PAIRS = (
     "imu-lidar",
     "lidar-lidar",
@@ -48,8 +48,9 @@ BROWSER_RUNNABLE_PAIRS = (
     "lidar-wheel_odometry",
     "gnss-lidar",
     "gnss-imu",
+    "radar-imu",
 )
-BROWSER_CAMERA_PAIRS = ("camera-imu", "camera-focal")
+BROWSER_CAMERA_PAIRS = ("camera-imu", "camera-focal", "camera-camera")
 #: Decoded-scan reuse budget (MB). WebAssembly is 32-bit (4 GB), the native default is 2048.
 BROWSER_SCAN_MEMORY_MB = 512
 BROWSER_NOTE = (
