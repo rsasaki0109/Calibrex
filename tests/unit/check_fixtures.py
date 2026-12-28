@@ -35,8 +35,12 @@ def write_check_bag(
     tf_messages: list[list[Transform]] | None = None,
     include_tf_topic: bool = True,
     sensor_frames: dict[str, tuple[str, str]] | None = None,
+    navsatfix: bytes | None = None,
 ) -> Path:
-    """Write a db3 bag with sensors; ``sensor_frames`` maps topic -> (type, frame_id)."""
+    """Write a db3 bag with sensors; ``sensor_frames`` maps topic -> (type, frame_id).
+
+    Payloads hold a header only; ``navsatfix`` is a whole fix for the NavSatFix topics.
+    """
 
     sensors = sensor_frames or {
         "/imu": (IMU_TYPE, "imu_link"),
@@ -62,6 +66,8 @@ def write_check_bag(
                 position=(0.0, 0.0, 0.0),
                 orientation_xyzw=(0.0, 0.0, 0.0, 1.0),
             )
+        elif message_type == NAVSAT_TYPE and navsatfix is not None:
+            payload = navsatfix
         else:
             payload = header_payload(frame_id)
         messages.append((topic, 2_000 + index, payload))
