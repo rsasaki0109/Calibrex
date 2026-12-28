@@ -1225,6 +1225,12 @@ OVERALL_MEANING: dict[str, str] = {
 }
 """One line under the overall verdict: what it means, and where to look."""
 
+NOTHING_CHECKED = (
+    "no pair could be checked, so this says nothing about the calibration: the next steps say "
+    "what is missing"
+)
+"""Under an ``inconclusive`` overall verdict when every pair was skipped."""
+
 _REASON_LIMIT = 240
 
 
@@ -1415,7 +1421,9 @@ def _verdict_lines(
     lines.append("")
     overall = str(artifact.overall_verdict)
     lines.append(f"overall verdict: {paint_verdict(overall) if color else overall}")
-    if overall in OVERALL_MEANING:
+    if overall == "inconclusive" and all(pair.status == "skipped" for pair in artifact.pairs):
+        lines.append(f"  {NOTHING_CHECKED}")
+    elif overall in OVERALL_MEANING:
         lines.append(f"  {OVERALL_MEANING[overall]}")
     for status in ("fail", "warn"):
         named = [

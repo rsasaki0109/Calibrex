@@ -59,6 +59,15 @@ Verdicts and exit codes do not change through these.
   - One command per deviating recording, with its path instead of its name.
 - `drift` and `check` say which sensors they mean when a pair type ran more than once (two LiDARs).
 
+- Found by following the getting-started page from the start:
+  - `estimate` says that `frames.yaml` was not written, and how to give rough values for the axes the data do not
+    measure. The page has that step too: it used to go on as if the file were always there.
+  - When a pair is skipped for its data (an IMU at 10 Hz, no RTK fix) or for another pair's result, the steps give that
+    reason. They used to blame the sensor type or a missing package.
+  - `camera-imu` on a recording too short to judge asks for a longer one. It used to say that the estimator
+    crashed and to ask for a shorter one.
+  - `check` that could run no pair says so, instead of that a pair could not judge any axis.
+
 ### HTML reports
 
 - The reports of `check`, `estimate` and `drift` fit a phone: each table row becomes a block whose cells name

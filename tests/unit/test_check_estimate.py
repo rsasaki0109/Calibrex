@@ -239,7 +239,9 @@ def test_rotation_only_pair_is_omitted_without_a_prior(
     assert any(o.frame == "lidar_front" and "x, y, z" in o.reason for o in artifact.frames.omitted)
     assert not (out / FRAMES_FILENAME).exists()
     assert artifact.exports == []
-    assert any("prior" in step for step in artifact.next_steps)
+    assert any("frames.yaml was not written" in step for step in artifact.next_steps)
+    (advice,) = [step for step in artifact.next_steps if "--write-frames-template" in step]
+    assert "lidar_front, lidar_rear: the data" in advice and "--tf rough.yaml" in advice
 
 
 def test_prior_supplies_missing_axes_and_the_yaml_says_so(

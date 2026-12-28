@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -21,6 +22,7 @@ from calibrex.check.estimators import (
     EvidenceArtifact,
     PairContext,
 )
+from calibrex.check.hints import collect_next_steps
 from calibrex.check.runner import CheckRunOptions, build_calibration_check, format_check_table
 from calibrex.check.verdict import AxisEstimate, check_exit_status
 from calibrex.cli.main import main
@@ -866,3 +868,41 @@ def test_the_overall_verdict_names_the_failing_pair_and_axis(
     assert "lidar-lidar fails on roll: this recording disagrees" in table
     assert f"calibrex estimate {bag}" in table and "--pairs lidar-lidar" in table
     assert "estimate/frames.yaml" in table
+
+
+@pytest.mark.parametrize(
+    ("message", "code"),
+    [
+        ("camera tracking produced 2 windows of 10 s; at least 3 are needed", "estimator_failed"),
+        ("something unexpected", "estimator_error"),
+    ],
+)
+def test_a_recording_too_short_for_the_camera_is_not_called_a_crash(
+    tmp_path: Path, bag: Path, monkeypatch: pytest.MonkeyPatch, message: str, code: str
+) -> None:
+    find_spec = importlib.util.find_spec
+    monkeypatch.setattr(  # the tracking is a stub, so the run needs no OpenCV
+        importlib.util,
+        "find_spec",
+        lambda name, *a: object() if name == "cv2" else find_spec(name, *a),
+    )
+
+    def track(*args: Any, **kwargs: Any) -> Any:
+        raise ValueError(message)
+
+    monkeypatch.setattr(
+        "calibrex.evaluation.camera_imu_rotation.run_ros2_camera_imu_rotation", track
+    )
+    monkeypatch.setattr(estimators, "require_image_topic", lambda ctx, topics: topics[0])
+    monkeypatch.setattr(
+        estimators, "resolve_camera_intrinsics", lambda ctx, topic, frame: (None, "stub", None)
+    )
+    monkeypatch.setattr(estimators, "camera_tracking_stride", lambda ctx, topic: (1, None))
+    artifact = build_calibration_check(
+        bag, run=CheckRunOptions(evidence_dir=tmp_path / "ev", pairs=("camera-imu",))
+    )
+    camera = _by(artifact, "camera-imu")[0]
+    assert (camera.status, camera.reason_code) == ("inconclusive", code)
+    (step,) = [s for s in collect_next_steps(artifact) if s.startswith("camera-imu:")]
+    assert ("longer --max-duration-s" in step) == (code == "estimator_failed")
+    assert ("report" in step) == (code == "estimator_error")
