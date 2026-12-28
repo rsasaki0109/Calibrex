@@ -475,7 +475,11 @@ def test_check_plan_of_a_ros1_bag_matches_the_rosbag2_plan(tmp_path: Path) -> No
     assert ros1["summary"]["runnable_count"] > 0
 
 
-def test_check_plan_of_an_lz4_mcap_matches_the_rosbag2_plan(tmp_path: Path) -> None:
+def test_check_plan_of_an_lz4_mcap_matches_the_rosbag2_plan(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A bare MCAP file does not say how long it is, so the plan has no note on that for it.
+    monkeypatch.setattr("calibrex.check.plan_skips.recording_duration_s", lambda bag: 0.0)
     pytest.importorskip("lz4.block")
     from tests.unit.test_rosbag2 import _write_mcap_bag
 

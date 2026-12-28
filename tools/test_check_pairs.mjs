@@ -19,8 +19,17 @@ test("a pair a run would skip says why, stays available and is not counted", () 
   const choice = pairChoice("imu-lidar", [slow], "check", false);
   assert.equal(choice.enabled, true);
   assert.equal(choice.checked, false);
-  assert.match(choice.why, /^\/imu runs at about 10/);
+  assert.match(choice.why, /^would be skipped: \/imu runs at about 10/);
   assert.deepEqual(planCounts([slow, planned("radar-imu"), skipped("lidar-lidar", "missing_topic")]), { runnable: 1, slow: 1, skipped: 1 });
+});
+
+test("a pair that may give no verdict keeps its tick and says why", () => {
+  const reason = "a run may skip it: in the first 30 s, /fix: fewer than two usable GNSS fixes";
+  const choice = pairChoice("gnss-lidar", [planned("gnss-lidar", reason)], "check", false);
+  assert.equal(choice.checked, true);
+  assert.equal(choice.why, reason);
+  assert.equal(planCounts([planned("gnss-lidar", reason)]).runnable, 1);
+  assert.equal(pairChoice("gnss-lidar", [planned("gnss-lidar", reason), planned("gnss-lidar")], "check", false).why, "");
 });
 
 test("an estimate needs no calibration, but it needs the topics and the vehicle frame", () => {
