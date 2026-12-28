@@ -1136,7 +1136,8 @@ LiDAR pairs; the KITTI text CLIs repeat it per command
 | vehicle pairs | see [Phase C1](#phase-c1-vehicle-pairs) | | |
 
 Per axis `i` the estimator reports an estimate, a standard deviation `std_i`
-(the larger of its analytic and jackknife values) and whether the axis is
+(the larger of its analytic and jackknife values; `camera-imu` also
+[pools the jackknife over its three axes](../benchmarks/hilti_camera_imu.md#post-hoc-a-steadier-std)) and whether the axis is
 `estimated` or `unobservable`. Only estimated axes are judged; the rest are
 listed as `unchecked_axes` with the reason.
 

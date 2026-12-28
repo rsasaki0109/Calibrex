@@ -1,0 +1,61 @@
+"""Old against new camera-imu std on stored tracks, through the check's own judgement (post hoc)."""
+import json,sys,numpy as np
+from dataclasses import replace
+from pathlib import Path
+from multiprocessing import Pool
+from scipy.spatial.transform import Rotation as Rn
+from calibrex.check import estimators as E
+from calibrex.check.verdict import VerdictOptions,judge_axis
+from calibrex.evaluation import camera_imu_rotation as C
+from calibrex.evaluation.visual_rotation import CameraRotationTrack,VisualRotationStats
+SECOND={"corridor2","corridor3","corridor4","corridor5","room6"}; OPT=VerdictOptions(); AX=("roll","pitch","yaw")
+BOARD={(r["recording"],r["camera"]):[r["error_deg"][a] for a in AX] for r in json.load(open("docs/assets/camera_imu_std_spread/by_day/board.json"))["estimates"]}
+def art(z,a,b,ref,new):
+    t=z["times"]; m=(t>=a)&(t<b); i=(z["it"]>=a)&(z["it"]<=b)
+    track=CameraRotationTrack(t[m],z["rot"][m],z["seg"][m],VisualRotationStats(segments=len(np.unique(z["seg"][m]))))
+    w=[C.OdometryWindow(f"bag/{x.window_id}",100_000+x.block,x.times_s,x.poses) for x in track.windows()]
+    o=C.CameraImuRunOptions(frame_stride=int(z["stride"])); e=replace(o.evaluation,scan_clock_offset=True)
+    if not new: e=replace(e,jackknife_block_s=None,jackknife_pooled_rotation=False)
+    return C._camera_imu_artifact(C.ImuSamples(times_s=z["it"][i],gyro_rps=z["ig"][i],accel_mps2=z["ia"][i]),w,[track],["piece"],options=replace(o,evaluation=e),reference_rotation=ref,reference="Kalibr",command=None,dataset_family="x",dataset_license="x",stream_profile="x",input_sha256="0"*64,input_digest_scope="x")
+def judge(A,cand):
+    est=Rn.from_quat(A.rotation_quat_xyzw).as_matrix(); out=[]
+    for e in E.with_offset_scan(E.rotation_axis_estimates(A.dofs,cand,est),A.offset_scan):
+        if e.unit!="deg": continue
+        on=e.estimated and A.policy_status!="fail"; out.append(dict(axis=e.name,error_deg=round(e.candidate_error,4),std_deg=round(e.std,4),judged=on,verdict=judge_axis(e,OPT).status if on else None))
+    return out
+def job(a):
+    f,L,k=a; z=dict(np.load(f)); rec,cam=f.stem.rsplit("_",1); K=z["ref"][:3,:3]; v=BOARD[rec,cam] if rec.startswith("calib") else [.34 if rec in SECOND else 0,0,0]; ref=Rn.from_rotvec(np.radians(v)).as_matrix()@K; t0=z["times"][0]; r=dict(recording=rec,camera=cam,length_s=L,start_s=k*(L or 0))
+    for n in("before","after"):
+        try: A=art(z,t0+k*(L or 0),t0+(k+1)*L if L else 1e18,ref,n=="after")
+        except ValueError as e: return None
+        r[n]=judge(A,ref) if A.rotation_quat_xyzw is not None else []
+        if not L:
+            # as deployed: Kalibr itself, and with a 1 deg error about each axis
+            r[n+"_kalibr"]=[x["verdict"] for x in judge(A,K)]; r[n+"_caught"]=[any(q["verdict"] in("warn","fail") for q in judge(A,Rn.from_rotvec(np.radians(np.eye(3)[i])*s).as_matrix()@ref)) for i in range(3) for s in(1,-1)]
+    return r
+def show(R):
+    for fam,F in(("TUM-VI selection",lambda r:r["recording"][:4] in("room",) or r["recording"] in("corridor2","corridor4","corridor5")),("Hilti",lambda r:r["recording"][:3]=="exp"),("TUM-VI fresh",lambda r:r["recording"] in("slides1","corridor3")),("calib-imu",lambda r:r["recording"][:5]=="calib")):
+        for L in sorted({r["length_s"] or 0 for r in R if F(r)}):
+            X=[r for r in R if F(r) and (r["length_s"] or 0)==L]
+            for n in("before","after"):
+                A=[a for r in X for a in r[n]]; J=[a for a in A if a["judged"]]; q=np.array([a["error_deg"]/a["std_deg"] for a in J])
+                yield dict(data=fam,length_s=L or "whole",std=n,pieces=len(X),judged=len(J),of=3*len(X),beyond_tolerance=sum(a["verdict"]!="pass" for a in J),beyond_twice=sum(a["verdict"]=="fail" for a in J),rms_error_over_std=round(float(np.sqrt((q**2).mean())),2),over_3_std=int((abs(q)>3).sum()),median_std_deg=round(float(np.median([a["std_deg"] for a in J])),3))
+if __name__=="__main__":
+    J=[]
+    for D in sys.argv[2:]:
+        for f in sorted(Path(D).glob("*.npz")):
+            t=np.load(f)["times"]; n=t[-1]-t[0]; J.append((f,None,0))
+            if not f.stem.startswith("calib"):
+                for L in(20,30,40,50,60,120): J+=[(f,L,k) for k in range(int((n+.2)//L))]
+    with Pool(4) as p: R=[r for r in p.imap(job,J,chunksize=2) if r]
+    S=list(show(R)); json.dump(dict(summary=S,estimates=R),open(sys.argv[1],"w"))
+    for s in S: print(*s.values())
+    for r in R:
+        for n in("before","after"):
+            for a in r[n]:
+                if a["judged"] and a["verdict"]!="pass": print("ALARM",n,r["recording"],r["camera"],r["length_s"],r["start_s"],a)
+        if not r["length_s"]:
+            for i,(b,c) in enumerate(zip(r["before"],r["after"])):
+                if b["judged"]!=c["judged"]: print("JUDGED",r["recording"],r["camera"],b,c)
+            if r["before_kalibr"]!=r["after_kalibr"]: print("VERDICT",r["recording"],r["camera"],r["before_kalibr"],r["after_kalibr"])
+            if r["before_caught"]!=r["after_caught"]: print("CAUGHT",r["recording"],r["camera"],r["before_caught"],r["after_caught"])

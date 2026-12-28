@@ -101,6 +101,12 @@ class ImuLidarRunOptions:
 
     holdout_every: int = 3
     jackknife_groups: int = 8
+    # Leave out blocks of about this length instead of whole windows (None), so that a
+    # recording of a few windows still has enough groups.
+    jackknife_block_s: float | None = None
+    # Also scale the analytic std of the rotation axes by one factor, the RMS over the axes
+    # of jackknife over analytic std: a few groups give each axis a noisy std of its own.
+    jackknife_pooled_rotation: bool = False
     rotation_control_deg: float = 1.0
     time_control_s: float = 0.01
     detection_delta_chi2: float = 9.0
@@ -216,6 +222,7 @@ def evaluate_imu_lidar_rotation(
             excluded,
         )  # fmt: skip
     jackknife, fits = _jackknife(solver, gyro, train, train_ids, opts, result.rotation)
+    inflation = _rotation_inflation(result, jackknife) if opts.jackknife_pooled_rotation else 1.0
     reference = _reference_values(reference_rotation)
     records = tuple(
         _record(
@@ -227,6 +234,7 @@ def evaluate_imu_lidar_rotation(
             reference,
             opts,
             reference_rotation,
+            inflation=inflation if dof.name in _AXES else 1.0,
         )
         for dof in result.dofs
     )
@@ -602,12 +610,17 @@ def _jackknife(
     the spread stays meaningful for mountings near an Euler singularity.
     """
 
-    groups = min(opts.jackknife_groups, len(train_ids))
+    labels: NDArray[np.int64] = train.window_ids
+    members_of: NDArray[np.int64] = train_ids
+    if opts.jackknife_block_s is not None:
+        labels = _block_labels(train, opts.jackknife_block_s)
+        members_of = np.unique(labels)
+    groups = min(opts.jackknife_groups, len(members_of))
     if groups < 3:
         return {}, 0
     samples: dict[str, list[float]] = {name: [] for name in ROTATION_DOFS}
-    for members in np.array_split(train_ids, groups):
-        fit = solver.solve(gyro, train.subset(~np.isin(train.window_ids, members)), opts.solver)
+    for members in np.array_split(members_of, groups):
+        fit = solver.solve(gyro, train.subset(~np.isin(labels, members)), opts.solver)
         if fit.status != "converged" or fit.rotation is None:
             return {}, 0
         local = Rotation.from_matrix(fit.rotation @ full_rotation.T).as_rotvec()
@@ -624,6 +637,33 @@ def _jackknife(
                 math.sqrt((groups - 1) / groups * np.sum((array - array.mean()) ** 2))
             )
     return spread, groups
+
+
+def _block_labels(intervals: RateIntervals, block_s: float) -> NDArray[np.int64]:
+    """Number the blocks of about ``block_s`` that each window's intervals fall into."""
+
+    labels = np.zeros(len(intervals), dtype=np.int64)
+    following = 0
+    for window in np.unique(intervals.window_ids):
+        members = intervals.window_ids == window
+        start = intervals.start_s[members]
+        span = float(np.max(intervals.end_s[members]) - start.min())
+        blocks = max(1, round(span / block_s))
+        index = np.floor((start - start.min()) / span * blocks).astype(np.int64)
+        labels[members] = following + np.minimum(index, blocks - 1)
+        following += blocks
+    return labels
+
+
+def _rotation_inflation(result: RotationResult, jackknife: dict[str, float]) -> float:
+    """RMS over the rotation axes of jackknife over analytic std, at least 1."""
+
+    ratios = [
+        jackknife[dof.name] / dof.std
+        for dof in result.dofs
+        if dof.name in _AXES and dof.name in jackknife and dof.std > 0.0
+    ]
+    return max(1.0, math.sqrt(sum(r**2 for r in ratios) / len(ratios))) if ratios else 1.0
 
 
 def rebase_rotation_reference(
@@ -677,10 +717,12 @@ def _record(
     reference: dict[str, float],
     opts: ImuLidarRunOptions,
     reference_rotation: FloatArray | None = None,
+    *,
+    inflation: float = 1.0,
 ) -> ImuLidarRotationDofRecord:
     dof = result.dof(name)  # type: ignore[arg-type]
     convert = math.degrees if _UNITS[name] == "deg" else (lambda value: value)
-    reported = max(dof.std, jackknife or 0.0)
+    reported = max(dof.std * inflation, jackknife or 0.0)
     threshold = {
         "deg": math.radians(opts.solver.observable_rotation_std_deg),
         "s": opts.solver.observable_time_offset_std_s,

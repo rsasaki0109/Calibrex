@@ -45,6 +45,9 @@
   `camera-camera`. Verdicts and exit codes are unchanged.
 - When a `camera-imu` axis cannot be judged on a short recording, `check` now asks for about 50 s instead of
   60 s, measured on 12 recordings cut into pieces. `imu-lidar` keeps 60 s. Verdicts are unchanged.
+- `camera-imu`'s std is steadier, above all on short recordings: it leaves out 5 s blocks instead of 10 s windows
+  and pools the result over the three axes. Verdicts can change; on the recordings tested, false alarms fell from
+  5 to 2 and more 1 deg errors are caught. The estimated rotation and `imu-lidar` do not change.
 
 ## 0.7.5 - 2026-12-26
 
