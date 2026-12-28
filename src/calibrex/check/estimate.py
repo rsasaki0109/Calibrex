@@ -42,6 +42,7 @@ from calibrex.check.hints import (
     pair_hint,
 )
 from calibrex.check.intrinsics_override import IntrinsicsOverride, match_intrinsics
+from calibrex.check.plan_rates import note_slow_sensors
 from calibrex.check.planner import PAIR_SLOTS, plan_pairs, slot_of
 from calibrex.check.progress import CheckProgress, as_progress
 from calibrex.check.roles import image_transport_base, map_topics_to_frames
@@ -49,6 +50,7 @@ from calibrex.check.runner import (
     INVERTED_CONVENTION_PAIRS,
     CheckRunOptions,
     _run_pairs,
+    _sensor_topics,
     _skipped,
     bag_input_digest,
     classify_bag_topics,
@@ -1217,8 +1219,11 @@ def estimate_plan_artifact(
         record
         if record.status != "planned" or plan.informed[(record.pair, tuple(record.frames))]
         else record.model_copy(update={"notes": [*record.notes, PLACEHOLDER_NOTE]})
-        for record in plan.pairs
-        if record.pair in pairs
+        for record in note_slow_sensors(
+            Path(artifact.bag.path),
+            [record for record in plan.pairs if record.pair in pairs],
+            lambda pair: _sensor_topics(pair, plan.topics),
+        )
     ]
     reasons = Counter(r.reason_code for r in records if r.status == "skipped" and r.reason_code)
     summary = CheckSummary(
