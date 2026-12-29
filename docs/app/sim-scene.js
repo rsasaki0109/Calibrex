@@ -276,7 +276,7 @@
       <span><i style="background:var(--accent)"></i>second LiDAR's scan, true extrinsic</span>
       <span><i style="background:var(--fail)"></i>second LiDAR's scan, deployed extrinsic</span>
       <span><i class="dash" style="--dash:var(--fail)"></i>second LiDAR at the deployed extrinsic</span>`,
-    camera: `<span><i style="background:var(--muted)"></i>LiDAR scan</span>
+    camera: `<span><i style="background:var(--muted)"></i>LiDAR scan<span class="night-only">, coloured by height</span></span>
       <span><i style="background:var(--accent);opacity:.5"></i>camera view, true extrinsic</span>
       <span><i class="dash" style="--dash:var(--fail)"></i>camera view, deployed extrinsic</span>
       <span>Image: <b style="color:var(--accent)">●</b> the scan's depth edges projected with the true extrinsic, <b style="color:var(--fail)">●</b> with the deployed one</span>`,
@@ -293,6 +293,9 @@
   const FOV_LEGEND = `<span><i style="background:var(--accent);opacity:.35"></i>solid-state LiDAR's field of view (dashed red: deployed)</span>`;
   const AXES_LEGEND = `<span><b style="color:#ef4444">x</b> <b style="color:#22c55e">y</b> <b style="color:#3b82f6">z</b> axes · drag to orbit, scroll to zoom</span>`;
 
+  // The palette of the night view; the clouds are coloured by height there, or as below.
+  const NIGHT_COLORS = { "--bg": "#071020", "--panel": "#0b1a2c", "--text": "#dbeafe", "--muted": "#8ba6bd", "--line": "#2b4560", "--accent": "#2dd4bf", "--fail": "#ff5a52" };
+
   class SimScene {
     constructor(root) {
       this.root = root;
@@ -303,6 +306,7 @@
           <button type="button" class="scene-play" aria-label="Play or pause">▶</button>
           <input type="range" class="scene-time" min="0" max="0" value="0" aria-label="Time in the recording">
           <label class="scene-follow"><input type="checkbox" class="scene-follow-box" checked> Follow the rig</label>
+          <label class="scene-follow"><input type="checkbox" class="scene-night-box"> Night view</label>
           <select class="scene-speed" aria-label="Playback speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="5">5×</option></select>
         </div>
         <canvas class="scene-overlay" hidden role="img" aria-label="The camera image with the LiDAR scan projected into it"></canvas>
@@ -326,8 +330,26 @@
         if (this.data) this.view.distance = this.defaultDistance();
         this.draw();
       });
+      // Night view (sim-night.js): the same scene, dark and solid. The choice is kept on this device.
+      this.nightBox = root.querySelector(".scene-night-box");
+      try { this.nightBox.checked = localStorage.getItem("calibrex-sim-night") === "1"; } catch { /* storage is off */ }
+      this.nightBox.addEventListener("change", () => {
+        try { localStorage.setItem("calibrex-sim-night", this.nightBox.checked ? "1" : "0"); } catch { /* storage is off */ }
+        this.setPalette(); this.draw();
+      });
+      this.setPalette();
       this.bindOrbit();
       new ResizeObserver(() => this.draw()).observe(this.canvas);
+    }
+
+    get night() { return this.nightBox.checked && !!window.CalibrexNight; }
+    // The legend's swatches read the same variables as the drawing, so both follow the switch.
+    setPalette() {
+      const legend = { "--accent": NIGHT_COLORS["--accent"], "--fail": NIGHT_COLORS["--fail"], "--text": "#a9c3e4" };  // on the page's own background
+      for (const [el, colors] of [[this.canvas, NIGHT_COLORS], [this.readout, NIGHT_COLORS], [this.legend, legend]]) {
+        for (const name of Object.keys(NIGHT_COLORS)) if (this.night && colors[name]) el.style.setProperty(name, colors[name]); else el.style.removeProperty(name);
+      }
+      this.legend.classList.toggle("night", this.night);
     }
 
     load(simulation) {
@@ -537,7 +559,7 @@
         if (z < 0.05) return null;
         return [width / 2 + focal * (d[0]*r[0] + d[1]*r[1] + d[2]*r[2]) / z, height / 2 - focal * (d[0]*u[0] + d[1]*u[1] + d[2]*u[2]) / z, z];
       };
-      project.eye = eye;
+      project.eye = eye; project.target = c;
       return project;
     }
 
@@ -547,8 +569,9 @@
       if (!width || !height) return;
       if (canvas.width !== Math.round(width * dpr)) { canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr); }
       const g = canvas.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const css = getComputedStyle(this.root), color = (name) => css.getPropertyValue(name).trim();
+      const css = getComputedStyle(canvas), color = (name) => css.getPropertyValue(name).trim();
       g.fillStyle = color("--bg"); g.fillRect(0, 0, width, height);
+      this.solid = null;
       if (!this.data) {
         g.fillStyle = color("--muted"); g.font = "14px Inter, sans-serif"; g.textAlign = "center";
         g.fillText("Run a check to see the rig in 3D.", width / 2, height / 2); this.drawPlot(); return;
@@ -594,9 +617,19 @@
           line(origin, add(origin, scale(apply(R, e), length)), AXIS_COLORS[axis], 1.5);
         }
       };
+      if (this.night) {
+        // The same view through the night renderer: a lit floor, and the hall or room as solids.
+        const { NightRenderer } = window.CalibrexNight, span = 6 * this.extent;
+        const solid = this.nightRenderer || (this.nightRenderer = new NightRenderer(canvas));
+        solid.begin({ eye: project.eye, target: project.target, up: [0, 0, 1], fov: 0.9, haze: Math.max(1, this.view.distance / 8) }, width, height);
+        const inside = !this.previewing && this.mode !== "radar";
+        if (inside) { solid.room(this.room); solid.boxes(this.obstacles, this.data[this.index].p); }
+        else { solid.room([[this.center[0] - span, this.center[1] - span, this.floor], [this.center[0] + span, this.center[1] + span, this.floor + 1]], { walls: false }); solid.solids = []; }
+        this.solid = solid;
+      }
       // Floor grid.
       const step = Math.pow(10, Math.floor(Math.log10(this.extent))) / 2, half = Math.ceil(this.extent / step) * step;
-      for (let s = -half; s <= half + 1e-9; s += step) {
+      if (!this.solid) for (let s = -half; s <= half + 1e-9; s += step) {
         line([this.center[0]+s, this.center[1]-half, this.floor], [this.center[0]+s, this.center[1]+half, this.floor], color("--line"));
         line([this.center[0]-half, this.center[1]+s, this.floor], [this.center[0]+half, this.center[1]+s, this.floor], color("--line"));
       }
@@ -659,12 +692,15 @@
       if (!this.previewing) {
         // The room's outline: walls and the boxes the scans hit.
         const outline = (lo, hi, stroke) => boxEdges({ c: lo.map((v, k) => (v + hi[k]) / 2), h: lo.map((v, k) => (hi[k] - v) / 2) }).forEach(([a, b]) => line(a, b, stroke, 1));
-        outline(this.room[0], this.room[1], color("--line"));
-        this.obstacles.forEach(([lo, hi]) => outline(lo, hi, color("--muted")));
+        if (!this.solid) {
+          outline(this.room[0], this.room[1], color("--line"));
+          this.obstacles.forEach(([lo, hi]) => outline(lo, hi, color("--muted")));
+        }
         // The latest keyframe at or before now, with the reference pose of its own scan.
         keyframe = this.keyframeNow(current);
         const pose = this.data[keyframe.sample], Rw = pose.R, p = pose.p;
         const dots = (points, toWorld, fill, size) => {
+          if (this.solid) { this.solid.cloud(points.map(toWorld), [0, 1], { color: fill, size: 0.012 * size, slack: 0.5 }); return; }
           g.fillStyle = fill;
           for (const q of points) { const s = project(toWorld(q)); if (s) g.fillRect(s[0] - size / 2, s[1] - size / 2, size, size); }
         };
@@ -712,11 +748,15 @@
       const keyframe = this.previewing ? null : this.keyframeNow(current);
       if (keyframe) {
         const outline = (lo, hi, stroke) => boxEdges({ c: lo.map((v, k) => (v + hi[k]) / 2), h: lo.map((v, k) => (hi[k] - v) / 2) }).forEach(([a, b]) => line(a, b, stroke, 1));
-        outline(this.room[0], this.room[1], color("--line"));
-        this.obstacles.forEach(([lo, hi]) => outline(lo, hi, color("--muted")));
+        if (!this.solid) {
+          outline(this.room[0], this.room[1], color("--line"));
+          this.obstacles.forEach(([lo, hi]) => outline(lo, hi, color("--muted")));
+        }
         const pose = this.data[keyframe.sample];
         g.fillStyle = color("--muted");
-        for (const q of keyframe.lidar_points_m) {
+        // At night the scan is coloured by height, and the hall hides what is behind its boxes.
+        if (this.solid) this.solid.cloud(keyframe.lidar_points_m.map((q) => add(pose.p, apply(pose.R, q))), [this.room[0][2], this.room[1][2] * 0.75], { size: 0.03 });
+        else for (const q of keyframe.lidar_points_m) {
           const s = project(add(pose.p, apply(pose.R, q))); if (s) g.fillRect(s[0] - 1, s[1] - 1, 2, 2);
         }
       }

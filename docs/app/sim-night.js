@@ -3,7 +3,7 @@
 // on its image plane. Canvas only, no dependencies; sim-scene.js has the sensor models.
 //
 // Everything is in world coordinates (metres, z up). A view is { eye, target, up, fov } (fov: the
-// vertical field of view in radians).
+// vertical field of view in radians); haze (default 1) stretches how far one sees, for a view from afar.
 "use strict";
 (() => {
   const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -35,7 +35,7 @@
 
     begin(view, width, height) {
       const g = this.g;
-      this.width = width; this.height = height; this.eye = view.eye;
+      this.width = width; this.height = height; this.eye = view.eye; this.haze = view.haze || 1;
       this.forward = unit(sub(view.target, view.eye));
       this.right = unit(cross(this.forward, view.up || [0, 0, 1]));
       this.upward = cross(this.right, this.forward);
@@ -48,7 +48,7 @@
     toScreen(c) { return [this.width / 2 + this.focal * c[0] / c[2], this.height / 2 - this.focal * c[1] / c[2]]; }
     project(p) { const c = this.toCamera(p); return c[2] > NEAR ? [...this.toScreen(c), c[2]] : null; }
     // Fades a colour into the fog with its distance (m).
-    fog(color, distance) { return mixRgb(color, FOG, 1 - Math.exp(-((distance / FOG_M) ** 1.6))); }
+    fog(color, distance) { return mixRgb(color, FOG, 1 - Math.exp(-((distance / (FOG_M * this.haze)) ** 1.6))); }
 
     // A polygon clipped at the near plane, so a floor that runs behind the viewer still draws.
     polygon(points, fill, stroke = null, lineWidth = 1, alpha = 1, dash = null) {
@@ -80,8 +80,8 @@
       g.beginPath(); g.moveTo(s[0], s[1]); g.lineTo(e[0], e[1]); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
     }
 
-    // The hall: a floor with a metre grid and the walls seen from inside.
-    room([lo, hi]) {
+    // The hall: a floor with a metre grid and the walls seen from inside. walls: false draws a floor only.
+    room([lo, hi], { walls = true } = {}) {
       const inside = [
         { points: [[lo[0], lo[1], lo[2]], [hi[0], lo[1], lo[2]], [hi[0], hi[1], lo[2]], [lo[0], hi[1], lo[2]]], normal: [0, 0, 1], color: [20, 36, 54] },
         { points: [[lo[0], lo[1], lo[2]], [lo[0], lo[1], hi[2]], [hi[0], lo[1], hi[2]], [hi[0], lo[1], lo[2]]], normal: [0, 1, 0], color: [22, 38, 58] },
@@ -90,15 +90,21 @@
         { points: [[hi[0], lo[1], lo[2]], [hi[0], hi[1], lo[2]], [hi[0], hi[1], hi[2]], [hi[0], lo[1], hi[2]]], normal: [-1, 0, 0], color: [26, 44, 66] },
       ];
       for (const wall of inside) {
-        if (dot(wall.normal, sub(this.eye, wall.points[0])) <= 0) continue;
-        this.polygon(wall.points, rgb(wall.color), "rgba(120,160,200,.25)", 1);
+        if ((!walls && !wall.normal[2]) || dot(wall.normal, sub(this.eye, wall.points[0])) <= 0) continue;
+        let fill = rgb(wall.color);
+        if (!walls) {   // an open floor fades into the dark around the middle of the picture
+          const { g, width, height } = this;
+          fill = g.createRadialGradient(width / 2, height / 2, 0, width / 2, height / 2, height * 0.95);
+          fill.addColorStop(0, rgb([24, 44, 66])); fill.addColorStop(1, "rgba(7,16,30,0)");
+        }
+        this.polygon(wall.points, fill, walls ? "rgba(120,160,200,.25)" : null, 1);
       }
       if (this.eye[2] <= lo[2]) return;
       const grid = (a, b) => {
         for (let i = 0; i < 12; i++) {
           const p = a.map((v, k) => mix(v, b[k], i / 12)), q = a.map((v, k) => mix(v, b[k], (i + 1) / 12));
           const away = Math.hypot(...sub(scale(add(p, q), 0.5), this.eye));
-          this.line(p, q, "#7fb2dc", 1, 0.3 * Math.exp(-((away / 11) ** 1.5)));
+          this.line(p, q, "#7fb2dc", 1, 0.3 * Math.exp(-((away / (11 * this.haze)) ** 1.5)));
         }
       };
       for (let x = Math.ceil(lo[0]); x <= hi[0]; x++) grid([x, lo[1], lo[2]], [x, hi[1], lo[2]]);
@@ -138,22 +144,31 @@
     }
 
     // Points as [x, y, z] coloured by height; what a solid box hides is left out. style(i) may give a
-    // brightness (0 hides the point), for the wave a new scan arrives with.
-    cloud(points, [zLow, zHigh], { size = 0.022, alpha = 0.8, style = null, stride = 1 } = {}) {
+    // brightness (0 hides the point), for the wave a new scan arrives with. color replaces the height
+    // colours; slack (m) is how far behind a box's face a point still shows, for a cloud placed with a
+    // wrong calibration; cutaway (a room's corners) leaves out the points of the walls seen from outside.
+    cloud(points, [zLow, zHigh], { size = 0.022, alpha = 0.8, style = null, stride = 1, color = null, slack = 0.06, cutaway = null } = {}) {
+      const open = [];
+      if (cutaway) for (let k = 0; k < 3; k++) {
+        if (this.eye[k] < cutaway[0][k]) open.push([k, 1, cutaway[0][k] + 0.5]);
+        if (this.eye[k] > cutaway[1][k]) open.push([k, -1, cutaway[1][k] - 0.5]);
+      }
+      const fixed = color && hex(color);
       const g = this.g, solids = this.solids || [], { eye, forward: f, right: r, upward: u, focal, width, height } = this;
       for (let i = 0; i < points.length; i += stride) {
         const bright = style ? style(i) : 1; if (bright <= 0) continue;
-        const p = points[i], dx = p[0] - eye[0], dy = p[1] - eye[1], dz = p[2] - eye[2];
+        const p = points[i]; if (open.some(([k, side, at]) => side * (p[k] - at) < 0)) continue;
+        const dx = p[0] - eye[0], dy = p[1] - eye[1], dz = p[2] - eye[2];
         const z = dx * f[0] + dy * f[1] + dz * f[2]; if (z < 0.15) continue;
         const x = width / 2 + focal * (dx * r[0] + dy * r[1] + dz * r[2]) / z, y = height / 2 - focal * (dx * u[0] + dy * u[1] + dz * u[2]) / z;
         if (x < -4 || y < -4 || x > width + 4 || y > height + 4) continue;
-        const range = Math.hypot(dx, dy, dz), limit = 1 - 0.06 / range;
+        const range = Math.hypot(dx, dy, dz), limit = 1 - slack / range;
         let hidden = false;
         for (let k = 0; k < solids.length && !hidden; k++) hidden = this.hits(solids[k][0], solids[k][1], eye, p) < limit;
         if (hidden) continue;
         const d = Math.max(1.3, Math.min(7, size * focal / z)) * (bright > 1 ? 1.35 : 1);
-        const c = heightColor((p[2] - zLow) / (zHigh - zLow));
-        g.globalAlpha = Math.min(1, alpha * bright * Math.exp(-((range / 24) ** 2)));
+        const c = fixed || heightColor((p[2] - zLow) / (zHigh - zLow));
+        g.globalAlpha = Math.min(1, alpha * bright * Math.exp(-((range / (24 * this.haze)) ** 2)));
         g.fillStyle = rgb(bright > 1 ? mixRgb(c, [255, 255, 255], Math.min(0.75, bright - 1)) : c);
         g.fillRect(x - d / 2, y - d / 2, d, d);
       }
@@ -195,6 +210,17 @@
         g.drawImage(image, i * w, j * h, w, h, 0, 0, w + wide, h + tall);
       }
       g.restore();
+    }
+    // An arrow from a to b with a flat head of `head` pixels.
+    arrow(a, b, color, lineWidth = 4, head = 16, alpha = 1) {
+      const p = this.project(a), q = this.project(b); if (!p || !q) return;
+      const g = this.g, t = Math.atan2(q[1] - p[1], q[0] - p[0]), long = Math.hypot(q[0] - p[0], q[1] - p[1]), h = Math.min(head, long * 0.6);
+      const x = q[0] - h * 0.8 * Math.cos(t), y = q[1] - h * 0.8 * Math.sin(t);
+      g.globalAlpha = alpha; g.strokeStyle = g.fillStyle = color; g.lineWidth = lineWidth; g.lineCap = "round";
+      g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(x, y); g.stroke();
+      g.beginPath(); g.moveTo(q[0], q[1]);
+      for (const side of [0.45, -0.45]) g.lineTo(q[0] - h * Math.cos(t + side), q[1] - h * Math.sin(t + side));
+      g.closePath(); g.fill(); g.globalAlpha = 1;
     }
     dot(p, radius, color, alpha = 1, glow = 0) {
       const s = this.project(p); if (!s) return;
