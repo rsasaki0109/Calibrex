@@ -482,12 +482,16 @@ def iter_messages(
 
 def list_rosbag2_connections(
     path: str | Path,
+    *,
+    check_data: bool = True,
 ) -> list[tuple[Rosbag2Connection, int | None]]:
     """List ``(connection, message_count)`` per topic without reading messages.
 
     SQLite bags read the ``topics`` table; ``metadata.yaml`` (when present)
-    supplies message counts. MCAP bags without metadata read the channels from the
-    summary at the file's end; a file without one is scanned, which reads it once.
+    supplies message counts. MCAP bags without metadata are scanned for their
+    channel records, which reads the file once and checks every chunk's CRC; with
+    ``check_data=False`` the summary at the file's end is used instead when it is
+    complete, and damaged chunks are found only by reading their messages.
     The count is ``None`` when it is not cheaply known.
     """
 
@@ -516,7 +520,9 @@ def list_rosbag2_connections(
         connections = _sqlite_connections(storage_path)
     elif storage_id == "mcap":
         connections = (
-            list(metadata_topics.values()) if metadata_topics else _mcap_connections(storage_path)
+            list(metadata_topics.values())
+            if metadata_topics
+            else _mcap_connections(storage_path, check_data=check_data)
         )
     else:
         msg = f"unsupported rosbag2 storage identifier: {storage_id!r}"
@@ -593,8 +599,8 @@ def _sqlite_connections(db_path: Path) -> list[Rosbag2Connection]:
     ]
 
 
-def _mcap_connections(mcap_path: Path) -> list[Rosbag2Connection]:
-    index = _mcap_index(mcap_path)
+def _mcap_connections(mcap_path: Path, *, check_data: bool) -> list[Rosbag2Connection]:
+    index = None if check_data else _mcap_index(mcap_path)
     if index is not None:
         return [index.channels[channel_id] for channel_id in sorted(index.channels)]
     channels: dict[int, Rosbag2Connection] = {}

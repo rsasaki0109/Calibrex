@@ -75,7 +75,7 @@ def load_bag_tf_static(bag: str | Path) -> LoadedSource | None:
 
     topics = [
         (connection, count)
-        for connection, count in list_rosbag2_connections(bag)
+        for connection, count in list_rosbag2_connections(bag, check_data=False)
         if connection.message_type == TF_MESSAGE_TYPE
         and connection.topic.rstrip("/").endswith("tf_static")
     ]

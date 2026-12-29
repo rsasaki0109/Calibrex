@@ -918,8 +918,9 @@ def test_an_indexed_mcap_lists_its_topics_without_reading_its_messages(
     with monkeypatch.context() as patch:
         patch.setattr(rosbag2, "_mcap_index", lambda _path: None)
         whole = list_rosbag2_connections(path)
-    monkeypatch.setattr(rosbag2, "_iter_mcap_records", None)
     assert list_rosbag2_connections(path) == whole
+    monkeypatch.setattr(rosbag2, "_iter_mcap_records", None)
+    assert list_rosbag2_connections(path, check_data=False) == whole
     assert [c.message_type for c, _n in whole] == [
         "test/msg/T3",  # by topic: /camera, /gnss, /imu, /points
         "test/msg/T4",
@@ -936,7 +937,26 @@ def test_an_mcap_whose_summary_leaves_records_out_is_read_whole(
     indexed, whole, opened = _read_both_ways(path, {"/gnss"}, monkeypatch)
     assert indexed == whole and len(whole) == 1
     assert opened == len(GROUPS)
-    assert [c.topic for c, _n in list_rosbag2_connections(path)] == sorted(MCAP_TOPICS)
+    for check_data in (True, False):
+        listed = list_rosbag2_connections(path, check_data=check_data)
+        assert [c.topic for c, _n in listed] == sorted(MCAP_TOPICS)
+
+
+def test_listing_topics_checks_the_chunks_of_an_indexed_mcap_unless_told_not_to(
+    tmp_path: Path,
+) -> None:
+    path = _indexed_mcap(tmp_path / "rig.mcap", GROUPS)
+    whole = list_rosbag2_connections(path)
+    content = bytearray(path.read_bytes())
+    chunk = content.rindex(struct.pack("<QQ", 31, 32), 0, content.index(b"3:31"))  # /camera only
+    struct.pack_into("<I", content, chunk + 24, 1)  # not the CRC of its records
+    path.write_bytes(content)
+    with pytest.raises(DatasetError, match="MCAP chunk CRC mismatch"):
+        list_rosbag2_connections(path)
+    assert list_rosbag2_connections(path, check_data=False) == whole
+    assert len(list(iter_messages(path, topics={"/gnss"}))) == 1
+    with pytest.raises(DatasetError, match="MCAP chunk CRC mismatch"):
+        list(iter_messages(path, topics={"/camera"}))
 
 
 def test_an_mcap_index_that_does_not_fit_the_file_is_not_followed(
@@ -1037,4 +1057,6 @@ def test_an_mcap_of_the_mcap_library_reads_the_same_through_its_index(
         assert opened["/log"] == 1 and opened["/gnss"] <= 8 < opened["/camera"]
     else:
         assert len(set(opened.values())) == 1
-    assert [c.topic for c, _n in list_rosbag2_connections(path)] == sorted([*MCAP_TOPICS, "/log"])
+    for check_data in (True, False):
+        listed = list_rosbag2_connections(path, check_data=check_data)
+        assert [c.topic for c, _n in listed] == sorted([*MCAP_TOPICS, "/log"])

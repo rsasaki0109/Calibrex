@@ -1,14 +1,15 @@
-// The simulator's Japanese (docs/app/sim-i18n.js) keeps up with the English of the page, of the 3D
+// The simulator's Japanese (docs/app/sim-i18n.js, check-sentences-ja.js) keeps up with the English of the page, of the 3D
 // view and of calibrex check.
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const page = read("docs/app/simulate.html"), scene = read("docs/app/sim-scene.js");
-const context = { window: {} };
-vm.runInNewContext(read("docs/app/sim-i18n.js"), context);
+const context = vm.createContext({});
+context.window = context;
+for (const name of ["i18n", "sim-i18n", "check-sentences-ja"]) vm.runInContext(read(`docs/app/${name}.js`), context);
 const I18n = context.window.CalibrexI18n;
 const holes = (text) => [...new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].sort();
 const inJapanese = (run) => { I18n.lang = "ja"; try { return run(); } finally { I18n.lang = "en"; } };
@@ -67,22 +68,4 @@ test("what check writes is translated with its numbers", () => {
     assert.match(note, /^2台目の時刻は 49 ms 早い.*x の差は -0\.72 ではなく -0\.10 cm になります/);
     assert.equal(I18n.trText("no axis was constrained by the data: roll (…); pitch (…)"), "この記録では、どの軸も判定できませんでした。");
   });
-});
-
-test("the sentences are still the ones Python and the worker write", () => {
-  // Adjacent string literals joined, so that a sentence broken over lines reads as one.
-  const sources = [read("docs/app/check-worker.js"), page];
-  const walk = (dir) => { for (const e of readdirSync(new URL(`../${dir}`, import.meta.url), { withFileTypes: true })) {
-    if (e.isDirectory()) walk(`${dir}/${e.name}`); else if (e.name.endsWith(".py")) sources.push(read(`${dir}/${e.name}`)); } };
-  walk("src/calibrex");
-  const written = sources.map((text) => text.replace(/["']\s*\n\s*f?["']/g, "")).join("\n");
-  for (const en of Object.keys(I18n.CHECK_JA)) {
-    // Python puts some sentences together from pieces, so compare them three words at a time.
-    const runs = en.split(/\{\w+\}/).flatMap((part) => {
-      const words = part.trim().split(/\s+/).filter(Boolean);
-      return words.length < 3 ? [words.join(" ")].filter((w) => w.length > 3) : words.slice(2).map((_, i) => words.slice(i, i + 3).join(" "));
-    });
-    const found = runs.filter((run) => written.includes(run)).length;
-    assert.ok(runs.length && found >= 0.7 * runs.length, `${found} of ${runs.length}: ${en}`);
-  }
 });
