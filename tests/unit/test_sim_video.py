@@ -67,7 +67,7 @@ def test_the_simulator_offers_the_night_view_and_keeps_the_day_view_as_default()
     page = (REPO / "docs/app/simulate.html").read_text(encoding="utf-8")
     assert '<script src="sim-night.js"></script>' in page
     scene = (REPO / "docs/app/sim-scene.js").read_text(encoding="utf-8")
-    assert '<input type="checkbox" class="scene-night-box"> Night view' in scene
+    assert '<input type="checkbox" class="scene-night-box"> <span data-i18n>Night view' in scene
 
 
 RECORDS = {
@@ -127,8 +127,8 @@ def test_the_docs_play_the_video() -> None:
 
 def test_the_simulator_offers_full_screen_and_an_auto_camera_that_starts_off() -> None:
     scene = (REPO / "docs/app/sim-scene.js").read_text(encoding="utf-8")
-    assert '<input type="checkbox" class="scene-tour-box"> Auto camera' in scene
-    assert '<button type="button" class="scene-full-button">Full screen</button>' in scene
+    assert '<input type="checkbox" class="scene-tour-box"> <span data-i18n>Auto camera' in scene
+    assert 'class="scene-full-button" data-i18n>Full screen</button>' in scene
     page = (REPO / "docs/app/simulate.html").read_text(encoding="utf-8")
     # Without the browser's full screen (iPhones), the page's own style fills the window.
     assert ".scene-full { position: fixed; inset: 0;" in page

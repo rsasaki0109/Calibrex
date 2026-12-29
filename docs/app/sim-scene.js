@@ -267,31 +267,33 @@
     const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(Math.min(255, v * factor)));
     return `rgb(${c[0]},${c[1]},${c[2]})`;
   };
+  // The page's language (sim-i18n.js); English where a page does not load it, as in the videos.
+  const tr = (text, values = {}) => window.CalibrexI18n ? window.CalibrexI18n.tr(text, values) : text.replace(/\{(\w+)\}/g, (_, name) => values[name]);
   const LEGENDS = {
-    radar: `<span><i style="background:var(--accent)"></i>radar velocity, true mounting</span>
-      <span><i style="background:var(--fail)"></i>radar velocity, deployed mounting</span>
-      <span><i class="dash" style="--dash:var(--fail)"></i>radar at the deployed mounting</span>
-      <span><i style="background:var(--accent);opacity:.35"></i>radar field of view</span>`,
-    lidar: `<span><i style="background:var(--text)"></i>first LiDAR's scan</span>
-      <span><i style="background:var(--accent)"></i>second LiDAR's scan, true extrinsic</span>
-      <span><i style="background:var(--fail)"></i>second LiDAR's scan, deployed extrinsic</span>
-      <span><i class="dash" style="--dash:var(--fail)"></i>second LiDAR at the deployed extrinsic</span>`,
-    camera: `<span><i style="background:var(--muted)"></i>LiDAR scan<span class="night-only">, coloured by height</span></span>
-      <span><i style="background:var(--accent);opacity:.5"></i>camera view, true extrinsic</span>
-      <span><i class="dash" style="--dash:var(--fail)"></i>camera view, deployed extrinsic</span>
-      <span>Image: <b style="color:var(--accent)">●</b> the scan's depth edges projected with the true extrinsic, <b style="color:var(--fail)">●</b> with the deployed one</span>`,
+    radar: () => `<span><i style="background:var(--accent)"></i>${tr("radar velocity, true mounting")}</span>
+      <span><i style="background:var(--fail)"></i>${tr("radar velocity, deployed mounting")}</span>
+      <span><i class="dash" style="--dash:var(--fail)"></i>${tr("radar at the deployed mounting")}</span>
+      <span><i style="background:var(--accent);opacity:.35"></i>${tr("radar field of view")}</span>`,
+    lidar: () => `<span><i style="background:var(--text)"></i>${tr("first LiDAR's scan")}</span>
+      <span><i style="background:var(--accent)"></i>${tr("second LiDAR's scan, true extrinsic")}</span>
+      <span><i style="background:var(--fail)"></i>${tr("second LiDAR's scan, deployed extrinsic")}</span>
+      <span><i class="dash" style="--dash:var(--fail)"></i>${tr("second LiDAR at the deployed extrinsic")}</span>`,
+    camera: () => `<span><i style="background:var(--muted)"></i>${tr("LiDAR scan")}<span class="night-only">${tr(", coloured by height")}</span></span>
+      <span><i style="background:var(--accent);opacity:.5"></i>${tr("camera view, true extrinsic")}</span>
+      <span><i class="dash" style="--dash:var(--fail)"></i>${tr("camera view, deployed extrinsic")}</span>
+      <span>${tr("Image: {teal} the scan's depth edges projected with the true extrinsic, {red} with the deployed one", { teal: '<b style="color:var(--accent)">●</b>', red: '<b style="color:var(--fail)">●</b>' })}</span>`,
   };
   // Before a run there are no scans or arrows: just the sensors and the deployed mounting.
   const PREVIEW_LEGENDS = {
-    radar: `<span><i style="background:var(--accent);opacity:.35"></i>radar field of view, true mounting</span>
-      <span><i class="dash" style="--dash:var(--fail)"></i>radar and its field of view at the deployed mounting</span>`,
-    lidar: `<span><i class="dash" style="--dash:var(--fail)"></i>second LiDAR at the deployed extrinsic</span>`,
-    camera: `<span><i style="background:var(--accent);opacity:.5"></i>camera view, true extrinsic</span>
-      <span><i class="dash" style="--dash:var(--fail)"></i>camera view, deployed extrinsic</span>`,
+    radar: () => `<span><i style="background:var(--accent);opacity:.35"></i>${tr("radar field of view, true mounting")}</span>
+      <span><i class="dash" style="--dash:var(--fail)"></i>${tr("radar and its field of view at the deployed mounting")}</span>`,
+    lidar: () => `<span><i class="dash" style="--dash:var(--fail)"></i>${tr("second LiDAR at the deployed extrinsic")}</span>`,
+    camera: () => `<span><i style="background:var(--accent);opacity:.5"></i>${tr("camera view, true extrinsic")}</span>
+      <span><i class="dash" style="--dash:var(--fail)"></i>${tr("camera view, deployed extrinsic")}</span>`,
   };
   // Added to the lidar legends when the second LiDAR is a solid-state one.
-  const FOV_LEGEND = `<span><i style="background:var(--accent);opacity:.35"></i>solid-state LiDAR's field of view (dashed red: deployed)</span>`;
-  const AXES_LEGEND = `<span><b style="color:#ef4444">x</b> <b style="color:#22c55e">y</b> <b style="color:#3b82f6">z</b> axes · drag to orbit, scroll to zoom</span>`;
+  const FOV_LEGEND = () => `<span><i style="background:var(--accent);opacity:.35"></i>${tr("solid-state LiDAR's field of view (dashed red: deployed)")}</span>`;
+  const AXES_LEGEND = () => `<span><b style="color:#ef4444">x</b> <b style="color:#22c55e">y</b> <b style="color:#3b82f6">z</b> ${tr("axes · drag to orbit, scroll to zoom")}</span>`;
 
   // The palette of the night view; the clouds are coloured by height there, or as below.
   const NIGHT_COLORS = { "--bg": "#071020", "--panel": "#0b1a2c", "--text": "#dbeafe", "--muted": "#8ba6bd", "--line": "#2b4560", "--accent": "#2dd4bf", "--fail": "#ff5a52" };
@@ -300,19 +302,19 @@
     constructor(root) {
       this.root = root;
       root.innerHTML = `
-        <div class="scene-wrap"><canvas class="scene-canvas" role="img" aria-label="3D view of the simulated rig"></canvas>
+        <div class="scene-wrap"><canvas class="scene-canvas" role="img" data-i18n-aria aria-label="3D view of the simulated rig"></canvas>
           <div class="scene-readout" aria-live="off"></div>
-          <button type="button" class="scene-full-button">Full screen</button></div>
+          <button type="button" class="scene-full-button" data-i18n>Full screen</button></div>
         <div class="scene-controls">
-          <button type="button" class="scene-play" aria-label="Play or pause">▶</button>
-          <input type="range" class="scene-time" min="0" max="0" value="0" aria-label="Time in the recording">
-          <label class="scene-follow"><input type="checkbox" class="scene-follow-box" checked> Follow the rig</label>
-          <label class="scene-follow"><input type="checkbox" class="scene-tour-box"> Auto camera</label>
-          <label class="scene-follow"><input type="checkbox" class="scene-night-box"> Night view</label>
-          <select class="scene-speed" aria-label="Playback speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="5">5×</option></select>
+          <button type="button" class="scene-play" data-i18n-aria aria-label="Play or pause">▶</button>
+          <input type="range" class="scene-time" min="0" max="0" value="0" data-i18n-aria aria-label="Time in the recording">
+          <label class="scene-follow"><input type="checkbox" class="scene-follow-box" checked> <span data-i18n>Follow the rig</span></label>
+          <label class="scene-follow"><input type="checkbox" class="scene-tour-box"> <span data-i18n>Auto camera</span></label>
+          <label class="scene-follow"><input type="checkbox" class="scene-night-box"> <span data-i18n>Night view</span></label>
+          <select class="scene-speed" data-i18n-aria aria-label="Playback speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="5">5×</option></select>
         </div>
-        <canvas class="scene-overlay" hidden role="img" aria-label="The camera image with the LiDAR scan projected into it"></canvas>
-        <canvas class="scene-plot" height="70" role="img" aria-label="How far apart the two placements are over the recording"></canvas>
+        <canvas class="scene-overlay" hidden role="img" data-i18n-aria aria-label="The camera image with the LiDAR scan projected into it"></canvas>
+        <canvas class="scene-plot" height="70" role="img" data-i18n-aria aria-label="How far apart the two placements are over the recording"></canvas>
         <div class="scene-legend"></div>`;
       this.canvas = root.querySelector(".scene-canvas");
       this.plot = root.querySelector(".scene-plot");
@@ -324,7 +326,7 @@
       this.speed = root.querySelector(".scene-speed");
       this.view = { yaw: -0.9, pitch: 0.55, distance: 6 };
       this.index = 0; this.playing = false; this.data = null; this.mode = "radar";
-      this.legend.innerHTML = LEGENDS.radar + AXES_LEGEND;
+      this.setLegend();
       this.time.addEventListener("input", () => { this.index = Number(this.time.value); this.target = null; this.draw(); });
       this.playButton.addEventListener("click", () => this.setPlaying(!this.playing));
       this.follow = root.querySelector(".scene-follow-box");
@@ -365,6 +367,17 @@
       this.root.classList.toggle("scene-night", this.night);  // the page's own colours change in full screen only
     }
 
+    setLegend() {
+      const legends = this.previewing ? PREVIEW_LEGENDS : LEGENDS;
+      this.legend.innerHTML = legends[this.mode]() + (this.mode === "lidar" && this.fovDeg ? FOV_LEGEND() : "") + AXES_LEGEND();
+    }
+    // Another language: the page writes its marked texts, and this the rest of the view.
+    relabel() {
+      this.setLegend();
+      this.fullButton.textContent = this.full ? tr("Exit full screen") : tr("Full screen");
+      this.draw();
+    }
+
     load(simulation) {
       const s = simulation.scene, truth = simulation.truth, deployed = simulation.deployed;
       this.setPreviewing(false); this.pair = simulation.pair;
@@ -373,7 +386,7 @@
       this.mode = { lidar_clouds: "lidar", camera_lidar: "camera" }[s.kind] || "radar";
       if (this.mode === "lidar") this.loadLidar(s); else if (this.mode === "camera") this.loadCamera(s); else this.loadRadar(s);
       this.overlay.hidden = this.mode !== "camera";
-      this.legend.innerHTML = LEGENDS[this.mode] + (this.mode === "lidar" && this.fovDeg ? FOV_LEGEND : "") + AXES_LEGEND;
+      this.setLegend();
       this.view.distance = this.defaultDistance(); this.target = null;
       if (!this.touring) this.pull = this.follow.checked ? 0 : 1;
       this.time.max = String(this.data.length - 1);
@@ -390,7 +403,7 @@
         return { t, p, R, path: add(p, apply(R, this.lever)), vTrue, vDep, value: angleDeg(vTrue, vDep), speed: norm(v) };
       });
       this.series = this.data.map((d) => [d.t, d.value]);
-      this.plotLabel = (max) => `angle between the arrows (0 – ${max.toFixed(1)}°) over the recording`;
+      this.plotLabel = (max) => tr("angle between the arrows (0 – {max}°) over the recording", { max: max.toFixed(1) });
       const lo = [0, 1, 2].map((k) => Math.min(...this.data.map((d) => d.p[k])));
       const hi = [0, 1, 2].map((k) => Math.max(...this.data.map((d) => d.p[k])));
       this.center = lo.map((v, k) => (v + hi[k]) / 2);
@@ -419,7 +432,7 @@
         return { ...k, sample, value: 100 * gaps.reduce((a, b) => a + b, 0) / (gaps.length || 1) };
       });
       this.series = this.keyframes.map((k) => [k.time_s, k.value]);
-      this.plotLabel = (max) => `how far the deployed extrinsic moves the second LiDAR's points (0 – ${max.toFixed(1)} cm, mean per keyframe)`;
+      this.plotLabel = (max) => tr("how far the deployed extrinsic moves the second LiDAR's points (0 – {max} cm, mean per keyframe)", { max: max.toFixed(1) });
       this.room = s.room; this.obstacles = s.obstacles;
       const [lo, hi] = s.room;
       this.center = lo.map((v, k) => (v + hi[k]) / 2);
@@ -470,7 +483,7 @@
           value: gaps.reduce((a, b) => a + b, 0) / (gaps.length || 1) };
       });
       this.series = this.keyframes.map((k) => [k.time_s, k.value]);
-      this.plotLabel = (max) => `edge points moved by the deployed extrinsic (0 – ${max.toFixed(1)} px, mean per keyframe)`;
+      this.plotLabel = (max) => tr("edge points moved by the deployed extrinsic (0 – {max} px, mean per keyframe)", { max: max.toFixed(1) });
       this.room = s.room; this.obstacles = s.obstacles;
       const [lo, hi] = s.room;
       this.center = lo.map((v, k) => (v + hi[k]) / 2);
@@ -504,7 +517,7 @@
         this.mountTrue = cameraMount(this.Rtrue, this.lever); this.mountDep = cameraMount(this.Rdep, this.leverDeployed);
       }
       if (mode === "lidar") this.fovDeg = rig.scanner2 === "solid-state" ? rig.fov_deg : null;
-      this.legend.innerHTML = PREVIEW_LEGENDS[mode] + (mode === "lidar" && this.fovDeg ? FOV_LEGEND : "") + AXES_LEGEND;
+      this.setLegend();
       if (fresh) { this.view.distance = this.defaultDistance(); this.target = null; }
       this.draw();
     }
@@ -576,7 +589,7 @@
       if (on === this.full) return;
       this.root.classList.toggle("scene-full", on);
       document.documentElement.classList.toggle("scene-full-open", on);
-      this.fullButton.textContent = on ? "Exit full screen" : "Full screen";
+      this.fullButton.textContent = on ? tr("Exit full screen") : tr("Full screen");
       if (on && this.root.requestFullscreen) this.root.requestFullscreen().catch(() => { /* fills the window */ });
       if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => { /* already out */ });
       this.draw();
@@ -644,7 +657,7 @@
       this.solid = null;
       if (!this.data) {
         g.fillStyle = color("--muted"); g.font = "14px Inter, sans-serif"; g.textAlign = "center";
-        g.fillText("Run a check to see the rig in 3D.", width / 2, height / 2); this.drawPlot(); return;
+        g.fillText(tr("Run a check to see the rig in 3D."), width / 2, height / 2); this.drawPlot(); return;
       }
       const project = this.camera(width, height);
       const line = (a, b, stroke, lineWidth = 1, dash = []) => {
@@ -715,8 +728,8 @@
       else if (this.mode === "camera") { this.drawCamera(context); if (!this.previewing) this.drawOverlay(); }
       else this.drawRadar(context);
       if (this.previewing) {
-        this.readout.innerHTML = `Preview · dashed red: the deployed mounting the sliders set<br>` +
-          `<span style="opacity:.7">run the check to simulate the recording</span>`;
+        this.readout.innerHTML = tr("Preview · dashed red: the deployed mounting the sliders set") + "<br>" +
+          `<span style="opacity:.7">${tr("run the check to simulate the recording")}</span>`;
       }
       this.drawPlot();
     }
@@ -753,8 +766,8 @@
       if (this.previewing) return;
       arrow(radar, current.vDep, color("--fail"));
       arrow(radar, current.vTrue, color("--accent"));
-      this.readout.innerHTML = `t = ${current.t.toFixed(1)} s · radar speed ${current.speed.toFixed(2)} m/s<br>` +
-        `angle between the arrows <b>${current.value.toFixed(2)}°</b><br><span style="opacity:.7">sensors and lever arm drawn ×${k}</span>`;
+      this.readout.innerHTML = tr("t = {t} s · radar speed {speed} m/s", { t: current.t.toFixed(1), speed: current.speed.toFixed(2) }) + "<br>" +
+        `${tr("angle between the arrows <b>{angle}°</b>", { angle: current.value.toFixed(2) })}<br><span style="opacity:.7">${tr("sensors and lever arm drawn ×{k}", { k })}</span>`;
     }
 
     drawLidar({ g, line, polygon, addModel, paintModels, ghost, axes, color, project, current }) {
@@ -803,8 +816,8 @@
       axes(current.p, current.R, this.axisLength);
       axes(p2, R2, this.axisLength);
       if (!keyframe) return;
-      this.readout.innerHTML = `t = ${current.t.toFixed(1)} s · clouds of the scan at ${keyframe.time_s.toFixed(1)} s<br>` +
-        `deployed extrinsic moves the second LiDAR's points by <b>${keyframe.value.toFixed(1)} cm</b> (mean)<br><span style="opacity:.7">sensors at real size</span>`;
+      this.readout.innerHTML = tr("t = {t} s · clouds of the scan at {at} s", { t: current.t.toFixed(1), at: keyframe.time_s.toFixed(1) }) + "<br>" +
+        `${tr("deployed extrinsic moves the second LiDAR's points by <b>{cm} cm</b> (mean)", { cm: keyframe.value.toFixed(1) })}<br><span style="opacity:.7">${tr("sensors at real size")}</span>`;
     }
 
     // The keyframe at or before the shown time.
@@ -848,8 +861,8 @@
       axes(current.p, current.R, this.axisLength);
       axes(camTrue.p, camTrue.R, this.axisLength);
       if (!keyframe) return;
-      this.readout.innerHTML = `t = ${current.t.toFixed(1)} s · image and scan at ${keyframe.time_s.toFixed(1)} s<br>` +
-        `deployed extrinsic moves the edges by <b>${keyframe.value.toFixed(1)} px</b> (mean)<br><span style="opacity:.7">sensors at real size; camera axes: z forward</span>`;
+      this.readout.innerHTML = tr("t = {t} s · image and scan at {at} s", { t: current.t.toFixed(1), at: keyframe.time_s.toFixed(1) }) + "<br>" +
+        `${tr("deployed extrinsic moves the edges by <b>{px} px</b> (mean)", { px: keyframe.value.toFixed(1) })}<br><span style="opacity:.7">${tr("sensors at real size; camera axes: z forward")}</span>`;
     }
 
     // The keyframe image with the scan projected into it (faint), and its depth-edge points: teal with
@@ -872,7 +885,7 @@
       dots(keyframe.uvTrue, css.getPropertyValue("--accent").trim(), 3.5);
       g.fillStyle = "rgba(15,23,42,.7)"; g.fillRect(0, 0, width, 22);
       g.fillStyle = "#fff"; g.font = "12px Inter, sans-serif";
-      g.fillText(`camera image at ${keyframe.time_s.toFixed(1)} s · LiDAR scan (faint) and its depth edges projected into it`, 8, 15);
+      g.fillText(tr("camera image at {t} s · LiDAR scan (faint) and its depth edges projected into it", { t: keyframe.time_s.toFixed(1) }), 8, 15);
     }
 
     // The plotted series over the recording, with the cursor at the shown time.
