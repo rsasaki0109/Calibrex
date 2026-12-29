@@ -207,7 +207,8 @@ def compose(shape: str, lang: str, picture: Image.Image, scene: str, k: int, sai
     if shape == "wide":
         _text(draw, (1880, 1050), words["credit"], 30, lang, False, MUTED, "rs")
     else:
-        _text(draw, (70, 1700), words["credit"], 36, lang, False, MUTED, "ls")
+        credit = words["credit"].replace(" · ", "\n").replace("）・", "）\n")
+        _text(draw, (70, 1690), credit, 36, lang, False, MUTED, "ls")
     return image
 
 
