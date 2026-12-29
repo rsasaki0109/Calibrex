@@ -42,7 +42,7 @@ GENERATORS = (
     "docs/app/sim-scene.js",
 )
 PROVENANCE_SCHEMA = "calibrex.simulation_video/v0"
-WIDTH, HEIGHT, CRF = 1920, 1080, 26
+WIDTH, HEIGHT, CRF = 1920, 1080, 30
 WORKERS = 3
 
 
@@ -67,7 +67,7 @@ def capture(base: str, data: Path, frames_dir: Path, lang: str) -> dict[str, Any
 def encode(frames_dir: Path, fps: int, output: Path) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
     command = ["ffmpeg", "-nostdin", "-y", "-loglevel", "error", "-framerate", str(fps)]
-    command += ["-i", str(frames_dir / "%05d.jpg"), "-c:v", "libx264", "-preset", "medium"]
+    command += ["-i", str(frames_dir / "%05d.jpg"), "-c:v", "libx264", "-preset", "slow"]
     command += ["-crf", str(CRF), "-pix_fmt", "yuv420p", "-movflags", "+faststart"]
     command += ["-metadata", "title=Calibrex: calibration errors in 3D (simulation)", str(output)]
     subprocess.run(command, check=True)
