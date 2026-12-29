@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 import sys
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from calibrex.check.simulate import SimulationSettings
 
@@ -65,3 +68,58 @@ def test_the_simulator_offers_the_night_view_and_keeps_the_day_view_as_default()
     assert '<script src="sim-night.js"></script>' in page
     scene = (REPO / "docs/app/sim-scene.js").read_text(encoding="utf-8")
     assert '<input type="checkbox" class="scene-night-box"> Night view' in scene
+
+
+RECORDS = {
+    "en": REPO / "docs/assets/calibrex-simulation.json",
+    "ja": REPO / "docs/assets/calibrex-simulation-ja.json",
+}
+
+
+@pytest.mark.parametrize("lang", sorted(RECORDS))
+def test_the_video_matches_its_provenance(lang: str) -> None:
+    record = json.loads(RECORDS[lang].read_text(encoding="utf-8"))
+    assert record["schema"] == "calibrex.simulation_video/v0"
+    assert record["captions"] == lang
+    for file, digest in (("video", "sha256"), ("poster", "poster_sha256")):
+        content = (REPO / record[file]).read_bytes()
+        assert hashlib.sha256(content).hexdigest() == record[digest]
+    assert len(record["git_commit"]) == 40
+    assert "not accuracy evidence" in record["data"]
+    assert [scene["name"] for scene in record["scenes"]] == [
+        "camera",
+        "lidars",
+        "radar",
+        "corridor",
+        "clock",
+        "end",
+    ]
+
+
+@pytest.mark.parametrize("lang", sorted(RECORDS))
+def test_the_video_shows_what_the_checks_said(lang: str) -> None:
+    checks = json.loads(RECORDS[lang].read_text(encoding="utf-8"))["checks_shown"]
+    assert {name: check["request"] for name, check in checks.items()} == video.CHECKS
+    for name, axis, error in (("camera", "pitch", 4), ("lidars", "yaw", 4), ("radar", "pitch", 10)):
+        off = {a["name"]: a for a in checks[f"{name}_off"]["axes"]}
+        assert checks[f"{name}_off"]["verdict"] == "fail"
+        assert [a for a in off if off[a]["status"] == "fail"] == [axis]
+        assert abs(off[axis]["error"] - error) < 0.2
+        assert checks[f"{name}_right"]["verdict"] == "pass"
+    # the captions: 5 of 6 axes judged, and a clock offset the check does not pass over
+    assert checks["corridor"]["verdict"] == "pass"
+    assert len(checks["corridor"]["axes"]) == 5
+    assert checks["corridor"]["not_judged"] == ["x"]
+    assert checks["clock"]["verdict"] == "inconclusive"
+    assert round(1000 * checks["clock"]["time_offset"]["estimate_s"]) == 99
+    assert "yaw error reads +0.00 deg instead of -0.70" in checks["clock"]["time_offset"]["note"]
+
+
+def test_the_docs_play_the_video() -> None:
+    home = (REPO / "docs/index.md").read_text(encoding="utf-8")
+    assert '<source src="assets/calibrex-simulation.mp4" type="video/mp4">' in home
+    assert 'poster="assets/calibrex-simulation-poster.jpg"' in home
+    japanese = (REPO / "docs/getting_started_ja.md").read_text(encoding="utf-8")
+    assert '<source src="../assets/calibrex-simulation-ja.mp4" type="video/mp4">' in japanese
+    readme = (REPO / "README.md").read_text(encoding="utf-8")
+    assert "Calibrex/#calibrex-in-a-minute" in readme

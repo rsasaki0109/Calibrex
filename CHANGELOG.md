@@ -38,7 +38,8 @@ Result files are unchanged: 0.7.5 reads them and this version reads those of 0.7
 - The browser simulator has a **Night view** switch: the same 3D scene on a dark background, with solid walls and
   boxes, and the camera rig's scan coloured by height. The bright view stays the default.
 - `tools/sim_video.py` records a 3D video of the simulated rigs (camera + LiDAR, two LiDARs, radar + IMU, an empty
-  corridor, a clock offset). It draws the simulator's own data and shows the verdicts of real checks on it.
+  corridor, a clock offset). It draws the simulator's own data and shows the verdicts of real checks on it. The
+  docs home page and the Japanese getting-started page play it; the earlier screen recording is linked below it.
 
 ### Next steps and notes
 

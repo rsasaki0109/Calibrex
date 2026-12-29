@@ -11,9 +11,9 @@ Calibrex は、ロボットに設定されているセンサーのキャリブ�
 
 コマンドの出力と、このページ以外のほとんどのドキュメントは英語です。
 
-<div class="cx-visual"><video controls muted playsinline preload="none" poster="../assets/calibrex-promo-ja-poster.jpg" aria-label="Calibrex の1分紹介動画(日本語字幕)"><source src="../assets/calibrex-promo-ja.mp4" type="video/mp4"></video></div>
+<div class="cx-visual"><video controls muted playsinline preload="none" poster="../assets/calibrex-simulation-ja-poster.jpg" aria-label="Calibrex の1分紹介動画(日本語字幕)。キャリブレーションのずれが 3D でどう見えるかと、calibrex check の判定"><source src="../assets/calibrex-simulation-ja.mp4" type="video/mp4"></video></div>
 
-<p class="cx-caption">1分の紹介動画(日本語字幕)。シミュレーションデータに対する実際の <code>calibrex check</code> の結果で、精度を示すものではありません。待ち時間は短縮しています。</p>
+<p class="cx-caption">1分の紹介動画(日本語字幕)。シミュレーションした記録と、それに対する実際の <code>calibrex check</code> の結果です。精度を示すものではありません。ブラウザのシミュレーターを操作する様子は<a href="../assets/calibrex-promo-ja.mp4">こちらの動画</a>にあります。</p>
 
 **どこから始めるか:**
 
