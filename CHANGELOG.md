@@ -35,6 +35,8 @@ Result files are unchanged: 0.7.5 reads them and this version reads those of 0.7
   every file path, so it can be given to someone else. The names of the bag and the files stay; links to
   files are left out.
 - `calibrex render` also renders a saved `calibration_drift.json`, without the recordings.
+- A bare `.mcap` file without `metadata.yaml` now tells its length from the statistics at its end, without reading the
+  messages. `--plan` can then say that a recording is too short, and estimate the time from its length.
 - The browser simulator has a **Night view** switch: the same 3D scene on a dark background, with solid walls and
   boxes, and the camera rig's scan coloured by height. The bright view stays the default.
 - The simulator's 3D view opens in **full screen**, with its controls and the camera's image. **Auto camera** circles

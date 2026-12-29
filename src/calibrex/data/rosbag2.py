@@ -94,6 +94,7 @@ OP_SCHEMA = 0x03
 OP_CHANNEL = 0x04
 OP_MESSAGE = 0x05
 OP_CHUNK = 0x06
+OP_STATISTICS = 0x0B
 OP_DATA_END = 0x0F
 
 POINTCLOUD2_TYPE = "sensor_msgs/msg/PointCloud2"
@@ -522,8 +523,9 @@ def recording_duration_s(path: str | Path) -> float | None:
     """Seconds between the bag's first and last message, when cheaply known.
 
     rosbag2 bags read ``metadata.yaml`` (or, for SQLite, the message table's time
-    range); ROS 1 bags read their index. ``None`` when it is not cheaply known (an
-    MCAP file without metadata, an unindexed ROS 1 bag) or the bag cannot be read.
+    range, and for MCAP, the statistics at the file's end); ROS 1 bags read their
+    index. ``None`` when it is not cheaply known (an MCAP file whose recording was cut
+    off or that is compressed as a whole, an unindexed ROS 1 bag) or the bag cannot be read.
     """
 
     try:
@@ -548,6 +550,8 @@ def recording_duration_s(path: str | Path) -> float | None:
                 conn.close()
             if first is not None and last is not None:
                 return max(int(last) - int(first), 0) / 1e9
+        if storage_id == "mcap" and storage_path.suffix.lower() != ".zstd":
+            return _mcap_duration_s(storage_path)
     except (DatasetError, OSError, sqlite3.Error, ValueError):
         return None
     return None
@@ -603,6 +607,39 @@ def _mcap_connections(mcap_path: Path) -> list[Rosbag2Connection]:
             if opcode in {OP_FOOTER, OP_DATA_END}:
                 break
     return list(channels.values())
+
+
+def _mcap_duration_s(mcap_path: Path) -> float | None:
+    """Seconds between the first and last message by the summary's Statistics record.
+
+    The footer says where the summary starts; its other records are stepped over, so
+    the messages are not read. ``None`` without a footer, a summary or statistics.
+    """
+
+    footer_size = 9 + 20 + len(MCAP_MAGIC)  # the last record, then the closing magic
+    with mcap_path.open("rb") as source:
+        size = source.seek(0, io.SEEK_END)
+        if size < len(MCAP_MAGIC) + footer_size:
+            return None
+        footer_start = source.seek(size - footer_size)
+        footer = source.read(footer_size)
+        if footer[:9] != struct.pack("<BQ", OP_FOOTER, 20) or not footer.endswith(MCAP_MAGIC):
+            return None
+        (position,) = struct.unpack_from("<Q", footer, 9)
+        if position < len(MCAP_MAGIC):
+            return None  # 0: the file has no summary
+        while position + 9 <= footer_start:
+            source.seek(position)
+            opcode, length = struct.unpack("<BQ", source.read(9))
+            position += 9 + length
+            if opcode != OP_STATISTICS:
+                continue
+            if length < 42 or position > footer_start:
+                return None
+            # message, schema, channel, attachment, metadata and chunk counts; first, last time
+            messages, *_, first, last = struct.unpack("<QHIIIIQQ", source.read(42))
+            return (last - first) / 1e9 if messages and last >= first else None
+    return None
 
 
 def iter_topic_messages(
