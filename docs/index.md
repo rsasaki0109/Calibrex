@@ -79,7 +79,7 @@ RTK-SLAM sweep is bent by the sensor's own motion. The radar, the two LiDARs see
 <p class="cx-caption">Drawn from the browser simulator's own rigs and scans: every verdict is a real <code>calibrex check</code>
 run on the recording shown (simulated data, not accuracy evidence). Rebuilt with <code>tools/sim_video.py</code>.
 Japanese captions: <a href="assets/calibrex-simulation-ja.mp4">日本語字幕版</a>.
-Try it yourself in the <a href="app/simulate.html">simulator</a>; its <b>Night view</b> looks like the video.<br>
+Try it yourself in the <a href="app/simulate.html">simulator</a>; its <b>Night view</b>, <b>Auto camera</b> and full screen look like the video.<br>
 The simulator page in use, with a sweep of 25 checks: <a href="assets/calibrex-promo.mp4">56-second screen recording</a>
 (<a href="assets/calibrex-promo-ja.mp4">日本語版</a>).<br>
 On real recordings, in 30 seconds: <a href="tutorials/calibrex_check/#clock-offsets-beyond-the-search">sensors whose clocks are 0.8 s apart</a>

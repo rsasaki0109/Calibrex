@@ -301,11 +301,13 @@
       this.root = root;
       root.innerHTML = `
         <div class="scene-wrap"><canvas class="scene-canvas" role="img" aria-label="3D view of the simulated rig"></canvas>
-          <div class="scene-readout" aria-live="off"></div></div>
+          <div class="scene-readout" aria-live="off"></div>
+          <button type="button" class="scene-full-button">Full screen</button></div>
         <div class="scene-controls">
           <button type="button" class="scene-play" aria-label="Play or pause">▶</button>
           <input type="range" class="scene-time" min="0" max="0" value="0" aria-label="Time in the recording">
           <label class="scene-follow"><input type="checkbox" class="scene-follow-box" checked> Follow the rig</label>
+          <label class="scene-follow"><input type="checkbox" class="scene-tour-box"> Auto camera</label>
           <label class="scene-follow"><input type="checkbox" class="scene-night-box"> Night view</label>
           <select class="scene-speed" aria-label="Playback speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="5">5×</option></select>
         </div>
@@ -323,10 +325,14 @@
       this.view = { yaw: -0.9, pitch: 0.55, distance: 6 };
       this.index = 0; this.playing = false; this.data = null; this.mode = "radar";
       this.legend.innerHTML = LEGENDS.radar + AXES_LEGEND;
-      this.time.addEventListener("input", () => { this.index = Number(this.time.value); this.draw(); });
+      this.time.addEventListener("input", () => { this.index = Number(this.time.value); this.target = null; this.draw(); });
       this.playButton.addEventListener("click", () => this.setPlaying(!this.playing));
       this.follow = root.querySelector(".scene-follow-box");
+      // Where the view looks: 0 at the rig, 1 at the middle of the scene. The auto camera moves between.
+      this.pull = 0; this.target = null; this.touring = false;
       this.follow.addEventListener("change", () => {
+        const follow = this.follow.checked;
+        this.setTouring(false); this.follow.checked = follow; this.pull = follow ? 0 : 1; this.target = null;
         if (this.data) this.view.distance = this.defaultDistance();
         this.draw();
       });
@@ -338,6 +344,12 @@
         this.setPalette(); this.draw();
       });
       this.setPalette();
+      this.tourBox = root.querySelector(".scene-tour-box");
+      this.tourBox.addEventListener("change", () => this.setTouring(this.tourBox.checked));
+      this.fullButton = root.querySelector(".scene-full-button");
+      this.fullButton.addEventListener("click", () => this.setFull(!this.full));
+      document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) this.setFull(false); });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && this.full) this.setFull(false); });
       this.bindOrbit();
       new ResizeObserver(() => this.draw()).observe(this.canvas);
     }
@@ -350,6 +362,7 @@
         for (const name of Object.keys(NIGHT_COLORS)) if (this.night && colors[name]) el.style.setProperty(name, colors[name]); else el.style.removeProperty(name);
       }
       this.legend.classList.toggle("night", this.night);
+      this.root.classList.toggle("scene-night", this.night);  // the page's own colours change in full screen only
     }
 
     load(simulation) {
@@ -361,10 +374,12 @@
       if (this.mode === "lidar") this.loadLidar(s); else if (this.mode === "camera") this.loadCamera(s); else this.loadRadar(s);
       this.overlay.hidden = this.mode !== "camera";
       this.legend.innerHTML = LEGENDS[this.mode] + (this.mode === "lidar" && this.fovDeg ? FOV_LEGEND : "") + AXES_LEGEND;
-      this.view.distance = this.defaultDistance();
+      this.view.distance = this.defaultDistance(); this.target = null;
+      if (!this.touring) this.pull = this.follow.checked ? 0 : 1;
       this.time.max = String(this.data.length - 1);
       this.index = Math.min(this.index, this.data.length - 1);
       this.time.value = String(this.index);
+      if (this.touring) this.setPlaying(true);
       this.draw();
     }
 
@@ -490,7 +505,7 @@
       }
       if (mode === "lidar") this.fovDeg = rig.scanner2 === "solid-state" ? rig.fov_deg : null;
       this.legend.innerHTML = PREVIEW_LEGENDS[mode] + (mode === "lidar" && this.fovDeg ? FOV_LEGEND : "") + AXES_LEGEND;
-      if (fresh) this.view.distance = this.defaultDistance();
+      if (fresh) { this.view.distance = this.defaultDistance(); this.target = null; }
       this.draw();
     }
     setPreviewing(on) {
@@ -504,19 +519,67 @@
     setPlaying(on) {
       this.playing = on && !!this.data;
       this.playButton.textContent = this.playing ? "❚❚" : "▶";
-      if (!this.playing) return;
-      let last = performance.now(), clock = this.data[this.index].t;
+      if (this.playing) { this.clock = this.data[this.index].t; this.run(); }
+    }
+
+    // The auto camera circles the rig, rises over the whole scene and comes back, as in the videos.
+    // Taking the view in hand (drag, wheel, pinch) ends it where it is.
+    setTouring(on) {
+      if (on === this.touring) return;
+      this.touring = on; this.tourBox.checked = on;
+      if (!on) { this.follow.checked = this.pull < 0.5; return; }
+      this.tour = { seconds: 0, from: { ...this.view, pull: this.pull } };
+      if (!this.previewing) this.setPlaying(true);
+      this.run();
+    }
+    tourStep(dt) {
+      const tour = this.tour; tour.seconds += dt;
+      const wave = (1 - Math.cos(2 * Math.PI * tour.seconds / 24)) / 2, ease = (x) => { const c = Math.min(1, Math.max(0, x)); return c * c * (3 - 2 * c); };
+      const near = this.defaultDistance(true), far = this.previewing ? 1.5 * near : this.defaultDistance(false);
+      const arrive = ease(tour.seconds / 2), mix = (a, b, t) => a + (b - a) * t;
+      this.view.yaw += 0.16 * dt;
+      this.view.pitch = mix(tour.from.pitch, mix(0.32, 0.95, wave), arrive);
+      this.view.distance = Math.exp(mix(Math.log(tour.from.distance), mix(Math.log(near), Math.log(far), wave), arrive));
+      this.pull = mix(tour.from.pull, wave, arrive);
+      // Follow a smoothed rig, so its sway does not shake the picture.
+      const goal = this.goal(), k = 1 - Math.exp(-dt / 0.4);
+      this.target = (this.target || goal).map((v, axis) => v + (goal[axis] - v) * k);
+    }
+
+    // One loop drives the playback and the auto camera.
+    run() {
+      if (this.running) return;
+      this.running = true;
+      let last = performance.now();
       const step = (now) => {
-        if (!this.playing) return;
-        clock += (now - last) / 1000 * Number(this.speed.value); last = now;
-        if (clock > this.data[this.data.length - 1].t) clock = this.data[0].t;
-        while (this.index < this.data.length - 1 && this.data[this.index + 1].t <= clock) this.index++;
-        if (this.data[this.index].t > clock) this.index = 0;
-        this.time.value = String(this.index);
+        if (!this.playing && !this.touring) { this.running = false; return; }
+        const dt = Math.max(0, now - last) / 1000; last = now;
+        if (this.playing) {
+          this.clock += dt * Number(this.speed.value);
+          if (this.clock > this.data[this.data.length - 1].t) { this.clock = this.data[0].t; this.target = null; }
+          while (this.index < this.data.length - 1 && this.data[this.index + 1].t <= this.clock) this.index++;
+          if (this.data[this.index].t > this.clock) this.index = 0;
+          this.time.value = String(this.index);
+        }
+        if (this.touring && this.data) this.tourStep(Math.min(dt, 0.1));
+        else this.target = null;
         this.draw();
         requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
+    }
+
+    // Full screen: the 3D view with its controls. Where the browser has no full screen for a page's
+    // part (iPhones), the view fills the window instead.
+    get full() { return this.root.classList.contains("scene-full"); }
+    setFull(on) {
+      if (on === this.full) return;
+      this.root.classList.toggle("scene-full", on);
+      document.documentElement.classList.toggle("scene-full-open", on);
+      this.fullButton.textContent = on ? "Exit full screen" : "Full screen";
+      if (on && this.root.requestFullscreen) this.root.requestFullscreen().catch(() => { /* fills the window */ });
+      if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => { /* already out */ });
+      this.draw();
     }
 
     bindOrbit() {
@@ -529,6 +592,7 @@
           const [a, b] = [...pointers.values()], d = Math.hypot(a[0]-b[0], a[1]-b[1]);
           if (pinch) this.zoom(pinch / d); pinch = d; return;
         }
+        this.setTouring(false);
         this.view.yaw -= (e.clientX - x0) * 0.01;
         this.view.pitch = Math.max(-1.45, Math.min(1.45, this.view.pitch + (e.clientY - y0) * 0.01));
         this.draw();
@@ -537,17 +601,23 @@
       this.canvas.addEventListener("pointerup", up); this.canvas.addEventListener("pointercancel", up);
       this.canvas.addEventListener("wheel", (e) => { e.preventDefault(); this.zoom(Math.exp(e.deltaY * 0.001)); }, { passive: false });
     }
-    defaultDistance() {
+    defaultDistance(near = this.follow.checked) {
       if (this.previewing) return { radar: 0.55, lidar: 1.3, camera: 1.0 }[this.mode];
-      if (this.mode === "lidar") return this.follow.checked ? 0.7 : 1.1 * this.extent;
-      if (this.mode === "camera") return this.follow.checked ? 0.75 : 1.1 * this.extent;
-      return this.follow.checked ? 0.45 * this.modelScale : 1.25 * this.extent + 0.6;
+      if (this.mode === "lidar") return near ? 0.7 : 1.1 * this.extent;
+      if (this.mode === "camera") return near ? 0.75 : 1.1 * this.extent;
+      return near ? 0.45 * this.modelScale : 1.25 * this.extent + 0.6;
     }
-    zoom(factor) { this.view.distance = Math.max(0.15, Math.min(60, this.view.distance * factor)); this.draw(); }
+    zoom(factor) { this.setTouring(false); this.view.distance = Math.max(0.15, Math.min(60, this.view.distance * factor)); this.draw(); }
 
+    // The point the view turns about, before the auto camera's smoothing.
+    goal() {
+      const middle = this.center || [0, 0, 0];
+      if (!this.data || this.previewing) return middle;
+      return this.data[this.index].p.map((v, axis) => v + (middle[axis] - v) * this.pull);
+    }
     camera(width, height) {
       const { yaw, pitch, distance } = this.view;
-      const c = this.follow.checked && this.data && !this.previewing ? this.data[this.index].p : this.center || [0, 0, 0];
+      const c = this.target || this.goal();
       const eye = [c[0] + distance * Math.cos(pitch) * Math.cos(yaw), c[1] + distance * Math.cos(pitch) * Math.sin(yaw), c[2] + distance * Math.sin(pitch)];
       const f = [c[0]-eye[0], c[1]-eye[1], c[2]-eye[2]], fl = norm(f); const fw = scale(f, 1 / fl);
       let r = [fw[1], -fw[0], 0]; const rl = norm(r) || 1; r = scale(r, 1 / rl);
@@ -567,7 +637,7 @@
       const canvas = this.canvas, dpr = window.devicePixelRatio || 1;
       const width = canvas.clientWidth, height = canvas.clientHeight;
       if (!width || !height) return;
-      if (canvas.width !== Math.round(width * dpr)) { canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr); }
+      if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) { canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr); }
       const g = canvas.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
       const css = getComputedStyle(canvas), color = (name) => css.getPropertyValue(name).trim();
       g.fillStyle = color("--bg"); g.fillRect(0, 0, width, height);
