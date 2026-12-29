@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="app.css?v=a720b87fd81d">
+<link rel="stylesheet" href="app.css?v=7252442a4f86">
 </head>
 <body class="bag-app sample-workspace">
 <header class="site-header">
@@ -19,10 +19,11 @@
     <a class="nav current" href="check.html" aria-current="page">Check a bag</a>
     <a class="nav" href="./">Calibrate an IMU</a>
     <a class="nav" href="simulate.html">Simulate</a>
-    <a class="nav" href="../getting_started/">Get started</a>
+    <a class="nav" id="nav-start" href="../getting_started/">Get started</a>
     <a class="nav" href="../benchmarks/sota_leaderboard/">Leaderboard</a>
     <a class="nav" href="../">Docs</a>
     <a class="nav" href="https://github.com/rsasaki0109/Calibrex">GitHub</a>
+    <button id="lang" type="button" lang="ja" data-verbatim>日本語</button>
   </div>
 </header>
 <main>
@@ -211,6 +212,9 @@
   </section>
 </main>
 
+<script src="i18n.js"></script>
+<script src="check-i18n.js"></script>
+<script src="check-sentences-ja.js"></script>
 <script src="check-pairs.js"></script>
 <script src="check-pool.js?v=2"></script>
 <script src="check-dashboard.js"></script>
@@ -259,7 +263,7 @@ const { BROWSER_PAIRS, CAMERA_PAIRS } = CalibrexPairs;
 let runMode = "check";
 
 const escapeHtml = (text) => String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const log = (text) => { $("log").textContent += "\n" + text; $("log").scrollTop = 1e9; };
+const log = (text) => { $("log").append("\n" + text); $("log").scrollTop = 1e9; };
 function formatSize(bytes) {
   if (bytes < 1024) return bytes + " B";
   const units = ["KiB", "MiB", "GiB", "TiB"];
@@ -706,7 +710,8 @@ function renderTopics(artifact) {
   $("topic-note").textContent = hidden > 0 ? `${hidden} other topic(s) of the bag have no sensor role and are not listed.` : "";
 }
 
-$("open-vehicle").addEventListener("click", (event) => {
+$("vehicle-hint").addEventListener("click", (event) => {
+  if (!event.target.closest("#open-vehicle")) return;
   event.preventDefault();
   $("vehicle-details").open = true;
   $("vehicle-frame").scrollIntoView({ behavior: "smooth", block: "center" });
@@ -720,9 +725,10 @@ async function copy(text, button) {
     const area = Object.assign(document.createElement("textarea"), { value: text });
     document.body.appendChild(area); area.select(); document.execCommand("copy"); area.remove();
   }
-  const label = button.textContent;
-  button.textContent = "Copied";
-  setTimeout(() => { button.textContent = label; }, 1200);
+  if (button.dataset.copied) return;
+  const label = [...button.childNodes];
+  button.dataset.copied = "yes"; button.replaceChildren("Copied");
+  setTimeout(() => { button.replaceChildren(...label); delete button.dataset.copied; }, 1200);
 }
 $("copy-cmd").addEventListener("click", (event) => copy($("cmd").textContent, event.currentTarget));
 $("copy-install").addEventListener("click", (event) => copy($("install").textContent, event.currentTarget));
@@ -732,7 +738,20 @@ $("download").addEventListener("click", () => {
   download("check_plan.json", JSON.stringify(lastArtifact, null, 2) + "\n", "application/json");
 });
 
+// ---------------------------------------------------------------- language
+// Everything above writes English; CalibrexI18n.watch() shows it in Japanese (check-i18n.js). Pair
+// and frame names, verdicts, commands, the text summary, the report and the JSON stay as they are.
+function showLanguage() {
+  CalibrexI18n.page();
+  CalibrexI18n.watch(document.body);
+  const other = CalibrexI18n.lang === "ja" ? ["en", "English"] : ["ja", "日本語"];
+  $("lang").lang = other[0]; $("lang").textContent = other[1];
+  $("nav-start").href = CalibrexI18n.lang === "ja" ? "../getting_started_ja/" : "../getting_started/";
+}
+$("lang").addEventListener("click", () => { CalibrexI18n.choose(CalibrexI18n.lang === "ja" ? "en" : "ja"); showLanguage(); });
+
 refresh();
+showLanguage();
 </script>
 </body>
 </html>

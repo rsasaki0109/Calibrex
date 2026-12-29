@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="app.css?v=a720b87fd81d">
+<link rel="stylesheet" href="app.css?v=7252442a4f86">
 <style>
 .sim { display: grid; grid-template-columns: minmax(280px, 360px) 1fr; gap: 24px; align-items: start; }
 @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
@@ -124,8 +124,6 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
 .sweep-summary { margin: 0 0 8px; }
 #sweep-count { color: var(--muted); }
 html[lang=ja] .pair-switch span { word-break: keep-all; overflow-wrap: anywhere; }
-#lang { font: inherit; font-size: .85rem; color: #e2e8f0; background: none; border: 1px solid #475569; border-radius: 8px; padding: 3px 10px; cursor: pointer; }
-#lang:hover { color: #2dd4bf; border-color: #2dd4bf; }
 </style>
 </head>
 <body>
@@ -262,7 +260,9 @@ html[lang=ja] .pair-switch span { word-break: keep-all; overflow-wrap: anywhere;
     </div>
   </div>
 </main>
+<script src="i18n.js"></script>
 <script src="sim-i18n.js"></script>
+<script src="check-sentences-ja.js"></script>
 <script src="sim-scene.js"></script>
 <script src="sim-night.js"></script>
 <script>
