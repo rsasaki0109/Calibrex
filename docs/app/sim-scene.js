@@ -785,5 +785,7 @@
       g.fillText(`${t0.toFixed(0)} s`, pad, height - 2); g.textAlign = "right"; g.fillText(`${t1.toFixed(0)} s`, width - pad, height - 2); g.textAlign = "left";
     }
   }
+  // The sensor models, for the night renderer (sim-night.js) and the videos.
+  SimScene.MODELS = { lidar: LIDAR_MODEL, solidState: SOLID_STATE_MODEL, camera: CAMERA_MODEL, imu: IMU_MODEL, radar: RADAR_MODEL };
   window.CalibrexSimScene = SimScene;
 })();
