@@ -73,12 +73,14 @@ RTK-SLAM sweep is bent by the sensor's own motion. The 25-cell sweep is simulate
 
 ## Calibrex in a minute
 
-<div class="cx-visual"><video controls muted playsinline preload="none" poster="assets/calibrex-promo-poster.jpg" aria-label="Calibrex in a minute: a cold open (a 4 degree tilt, caught, 25 of 25 right), then the browser simulator opens a camera and LiDAR rig in 3D, the deployed camera is tilted by 4 degrees, the real calibrex check fails pitch and the page grades it as caught, the simulated recording replays, a 5 by 5 pitch and yaw sweep is graded 25 of 25 right against the injected truth, two LiDARs (one solid-state) appear in 3D, an empty corridor leaves the axis along it not judged, and a 100 ms clock offset is named as the cause of a yaw error"><source src="assets/calibrex-promo.mp4" type="video/mp4"></video></div>
+<div class="cx-visual"><video controls muted playsinline preload="none" poster="assets/calibrex-simulation-poster.jpg" aria-label="Calibrex in a minute, in 3D: a camera and a LiDAR cross a hall, a 4 degree calibration error slides the LiDAR's points off the outlines in the camera picture, calibrex check fails it and passes the corrected one; with two LiDARs a 4 degree error doubles the walls; with a radar and an IMU a 10 degree error turns the measured velocity off the path; in an empty corridor the axis along it is left not judged; and a 100 ms clock offset is reported instead of a pass"><source src="assets/calibrex-simulation.mp4" type="video/mp4"></video></div>
 
-<p class="cx-caption">Recorded from the <a href="app/simulate.html">browser simulator</a>: every verdict is a real
-<code>calibrex check</code> run under Pyodide, on simulated data (not accuracy evidence); the waits are
-sped up, with the real run times in the captions, or cut (the two-LiDAR scenes). Rebuilt with <code>tools/promo_video.py</code>.
-Japanese captions: <a href="assets/calibrex-promo-ja.mp4">日本語字幕版</a>.<br>
+<p class="cx-caption">Drawn from the browser simulator's own rigs and scans: every verdict is a real <code>calibrex check</code>
+run on the recording shown (simulated data, not accuracy evidence). Rebuilt with <code>tools/sim_video.py</code>.
+Japanese captions: <a href="assets/calibrex-simulation-ja.mp4">日本語字幕版</a>.
+Try it yourself in the <a href="app/simulate.html">simulator</a>; its <b>Night view</b> looks like the video.<br>
+The simulator page in use, with a sweep of 25 checks: <a href="assets/calibrex-promo.mp4">56-second screen recording</a>
+(<a href="assets/calibrex-promo-ja.mp4">日本語版</a>).<br>
 On real recordings, in 30 seconds: <a href="tutorials/calibrex_check/#clock-offsets-beyond-the-search">sensors whose clocks are 0.8 s apart</a>
 (<a href="assets/clock_offset_video/calibrex-0.7.4-ja.mp4">日本語版</a>).</p>
 

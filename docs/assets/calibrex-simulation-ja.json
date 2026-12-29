@@ -1,0 +1,458 @@
+{
+  "schema": "calibrex.simulation_video/v0",
+  "video": "docs/assets/calibrex-simulation-ja.mp4",
+  "sha256": "c2c3e68a7f9e5d21e89ea0ef216bcc126bc6b064ef3f34ba2f466d7e8c2521b4",
+  "size_bytes": 13818480,
+  "captions": "ja",
+  "poster": "docs/assets/calibrex-simulation-ja-poster.jpg",
+  "poster_sha256": "f08496e898e465b2a841ab5f8769de44913abe31ba600ea0233544c4ce60595c",
+  "generator": "tools/sim_video.py",
+  "generator_sha256": {
+    "tools/sim_video.py": "df767b521905309f6002a67c992b95d152e83026dd65fb40ff72347607359d45",
+    "tools/sim_video_scene.py": "cd70ea0a95403306ded23e8ad87fcbc728ddd291a8aa7f740dfbc428150b10e5",
+    "tools/sim_video_stage.html": "cfe56cd9c9f79dd8945fd963c2651f2b8f87a640fb1a4bd79ce42230b8347af8",
+    "tools/sim_video_capture.mjs": "a6e0111b1fe9d2dacbaa50fbcf13bc33d14d6c4e1b5b5adacb82b987da4e14e1",
+    "docs/app/sim-night.js": "52804d0881a5b8c7f6ec6b35a36ba2884538807a7220bd80ecd9aef2d7aeaf88",
+    "docs/app/sim-scene.js": "cc0a4d1714972f60b04ba564c183f16e9d0a39eb8e7d3a519a8017bb75bddff5"
+  },
+  "git_commit": "f60b27a5efb31c57a37f7ce2f8404b5e05ed1100",
+  "calibrex_version": "0.7.5",
+  "data": "simulated (calibrex.check.camera_rig, lidar_rig, demo); not accuracy evidence. The camera's pictures are rendered again from the same scene, larger and at every frame",
+  "video_format": {
+    "codec": "h264",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "crf": 30
+  },
+  "duration_s": 68.7,
+  "scenes": [
+    {
+      "name": "camera",
+      "start_s": 0
+    },
+    {
+      "name": "lidars",
+      "start_s": 16.9
+    },
+    {
+      "name": "radar",
+      "start_s": 31.47
+    },
+    {
+      "name": "corridor",
+      "start_s": 46.37
+    },
+    {
+      "name": "clock",
+      "start_s": 54.87
+    },
+    {
+      "name": "end",
+      "start_s": 63.7
+    }
+  ],
+  "checks_shown": {
+    "camera_off": {
+      "request": {
+        "pair": "camera-lidar",
+        "duration_s": 20.0,
+        "pitch_error_deg": 4.0
+      },
+      "verdict": "fail",
+      "axes": [
+        {
+          "name": "roll",
+          "unit": "deg",
+          "status": "pass",
+          "error": 3.682921641524146e-15,
+          "std": 0.10704360482220943,
+          "tolerance": 0.5
+        },
+        {
+          "name": "pitch",
+          "unit": "deg",
+          "status": "fail",
+          "error": 3.999999999999998,
+          "std": 0.025,
+          "tolerance": 0.5
+        },
+        {
+          "name": "yaw",
+          "unit": "deg",
+          "status": "pass",
+          "error": -3.349142021193996e-15,
+          "std": 0.025,
+          "tolerance": 0.5
+        }
+      ],
+      "not_judged": [
+        "x",
+        "y",
+        "z"
+      ],
+      "time_offset": {}
+    },
+    "camera_right": {
+      "request": {
+        "pair": "camera-lidar",
+        "duration_s": 20.0
+      },
+      "verdict": "pass",
+      "axes": [
+        {
+          "name": "roll",
+          "unit": "deg",
+          "status": "pass",
+          "error": 1.285271272172691e-14,
+          "std": 0.08333333333333334,
+          "tolerance": 0.5
+        },
+        {
+          "name": "pitch",
+          "unit": "deg",
+          "status": "pass",
+          "error": -1.2057853716323152e-14,
+          "std": 0.025,
+          "tolerance": 0.5
+        },
+        {
+          "name": "yaw",
+          "unit": "deg",
+          "status": "pass",
+          "error": -1.1243467706238897e-14,
+          "std": 0.025,
+          "tolerance": 0.5
+        }
+      ],
+      "not_judged": [
+        "x",
+        "y",
+        "z"
+      ],
+      "time_offset": {}
+    },
+    "lidars_off": {
+      "request": {
+        "pair": "lidar-lidar",
+        "duration_s": 20.0,
+        "yaw_error_deg": 4.0
+      },
+      "verdict": "fail",
+      "axes": [
+        {
+          "name": "roll",
+          "unit": "deg",
+          "status": "pass",
+          "error": 0.012438413623193293,
+          "std": 0.025079223858672187,
+          "tolerance": 0.5
+        },
+        {
+          "name": "pitch",
+          "unit": "deg",
+          "status": "pass",
+          "error": 0.08900155298423357,
+          "std": 0.043087088064836826,
+          "tolerance": 0.5
+        },
+        {
+          "name": "yaw",
+          "unit": "deg",
+          "status": "fail",
+          "error": 4.008787783871837,
+          "std": 0.001809755160252347,
+          "tolerance": 0.5
+        },
+        {
+          "name": "x",
+          "unit": "m",
+          "status": "pass",
+          "error": -0.0004796870542540521,
+          "std": 0.0003273777334789618,
+          "tolerance": 0.03
+        },
+        {
+          "name": "y",
+          "unit": "m",
+          "status": "pass",
+          "error": 0.00033696573170777233,
+          "std": 0.00013262732120089167,
+          "tolerance": 0.03
+        },
+        {
+          "name": "z",
+          "unit": "m",
+          "status": "pass",
+          "error": 0.0004454142346024259,
+          "std": 0.0002480643410950019,
+          "tolerance": 0.03
+        }
+      ],
+      "not_judged": [],
+      "time_offset": {
+        "estimate_s": -0.0010863685410243465,
+        "std_s": 0.004099050666248075,
+        "note": "reported only; not judged"
+      }
+    },
+    "lidars_right": {
+      "request": {
+        "pair": "lidar-lidar",
+        "duration_s": 20.0
+      },
+      "verdict": "pass",
+      "axes": [
+        {
+          "name": "roll",
+          "unit": "deg",
+          "status": "pass",
+          "error": 0.015534022260297625,
+          "std": 0.02507897861140748,
+          "tolerance": 0.5
+        },
+        {
+          "name": "pitch",
+          "unit": "deg",
+          "status": "pass",
+          "error": 0.08849515764789453,
+          "std": 0.0430870574483843,
+          "tolerance": 0.5
+        },
+        {
+          "name": "yaw",
+          "unit": "deg",
+          "status": "pass",
+          "error": 0.008788649932430911,
+          "std": 0.0018097161796102404,
+          "tolerance": 0.5
+        },
+        {
+          "name": "x",
+          "unit": "m",
+          "status": "pass",
+          "error": -0.00047967786427877135,
+          "std": 0.000327368543555584,
+          "tolerance": 0.03
+        },
+        {
+          "name": "y",
+          "unit": "m",
+          "status": "pass",
+          "error": 0.00033697376854324723,
+          "std": 0.0001326244828362711,
+          "tolerance": 0.03
+        },
+        {
+          "name": "z",
+          "unit": "m",
+          "status": "pass",
+          "error": 0.0004453856422556579,
+          "std": 0.0002480589988056989,
+          "tolerance": 0.03
+        }
+      ],
+      "not_judged": [],
+      "time_offset": {
+        "estimate_s": -0.0010863685410245686,
+        "std_s": 0.004099050666247711,
+        "note": "reported only; not judged"
+      }
+    },
+    "radar_off": {
+      "request": {
+        "pair": "radar-imu",
+        "duration_s": 60.0,
+        "pitch_error_deg": 10.0
+      },
+      "verdict": "fail",
+      "axes": [
+        {
+          "name": "roll",
+          "unit": "deg",
+          "status": "pass",
+          "error": -0.025440111371431665,
+          "std": 0.19190978116306712,
+          "tolerance": 0.5757293434892014
+        },
+        {
+          "name": "pitch",
+          "unit": "deg",
+          "status": "fail",
+          "error": 9.856293748949572,
+          "std": 0.18910325784206997,
+          "tolerance": 0.5673097735262099
+        },
+        {
+          "name": "yaw",
+          "unit": "deg",
+          "status": "pass",
+          "error": -0.006250208720802151,
+          "std": 0.21739293237229154,
+          "tolerance": 0.6521787971168747
+        }
+      ],
+      "not_judged": [],
+      "time_offset": {
+        "estimate_s": 0.013021515532547028,
+        "std_s": 0.0017568901537578473,
+        "note": "reported only; not judged"
+      }
+    },
+    "radar_right": {
+      "request": {
+        "pair": "radar-imu",
+        "duration_s": 60.0
+      },
+      "verdict": "pass",
+      "axes": [
+        {
+          "name": "roll",
+          "unit": "deg",
+          "status": "pass",
+          "error": -0.02476800311463425,
+          "std": 0.19190978116306712,
+          "tolerance": 0.5757293434892014
+        },
+        {
+          "name": "pitch",
+          "unit": "deg",
+          "status": "pass",
+          "error": -0.1437060771037428,
+          "std": 0.18910325784206997,
+          "tolerance": 0.5673097735262099
+        },
+        {
+          "name": "yaw",
+          "unit": "deg",
+          "status": "pass",
+          "error": -0.008433271414901041,
+          "std": 0.21739293237229154,
+          "tolerance": 0.6521787971168747
+        }
+      ],
+      "not_judged": [],
+      "time_offset": {
+        "estimate_s": 0.013021515532547028,
+        "std_s": 0.0017568901537578473,
+        "note": "reported only; not judged"
+      }
+    },
+    "corridor": {
+      "request": {
+        "pair": "lidar-lidar",
+        "duration_s": 20.0,
+        "place": "corridor"
+      },
+      "verdict": "pass",
+      "axes": [
+        {
+          "name": "roll",
+          "unit": "deg",
+          "status": "pass",
+          "error": -0.05548817420346797,
+          "std": 0.008434887968591051,
+          "tolerance": 0.5
+        },
+        {
+          "name": "pitch",
+          "unit": "deg",
+          "status": "pass",
+          "error": 0.007572205864456429,
+          "std": 0.08134660785339881,
+          "tolerance": 0.5
+        },
+        {
+          "name": "yaw",
+          "unit": "deg",
+          "status": "pass",
+          "error": -0.001885606687632932,
+          "std": 0.0054346844603222234,
+          "tolerance": 0.5
+        },
+        {
+          "name": "y",
+          "unit": "m",
+          "status": "pass",
+          "error": 0.0009132588172191536,
+          "std": 0.005188616551713987,
+          "tolerance": 0.03
+        },
+        {
+          "name": "z",
+          "unit": "m",
+          "status": "pass",
+          "error": 0.00011793028207454648,
+          "std": 0.013972413551903429,
+          "tolerance": 0.041917240655710286
+        }
+      ],
+      "not_judged": [
+        "x"
+      ],
+      "time_offset": {
+        "estimate_s": -0.0080831286953469,
+        "std_s": 0.02113576548447118,
+        "note": "reported only; not judged. A clock offset under about 70 ms would not show in this recording: record while the rig turns to check the clocks"
+      }
+    },
+    "clock": {
+      "request": {
+        "pair": "lidar-lidar",
+        "duration_s": 20.0,
+        "offset_s": 0.1
+      },
+      "verdict": "inconclusive",
+      "axes": [
+        {
+          "name": "roll",
+          "unit": "deg",
+          "status": "pass",
+          "error": -0.251305332856622,
+          "std": 0.00973712468421489,
+          "tolerance": 0.5
+        },
+        {
+          "name": "pitch",
+          "unit": "deg",
+          "status": "pass",
+          "error": 0.1157459879655181,
+          "std": 0.02711125217207376,
+          "tolerance": 0.5
+        },
+        {
+          "name": "yaw",
+          "unit": "deg",
+          "status": "warn",
+          "error": -0.6978950836712757,
+          "std": 0.010806099435313,
+          "tolerance": 0.5
+        },
+        {
+          "name": "x",
+          "unit": "m",
+          "status": "pass",
+          "error": 0.008820171255841669,
+          "std": 0.00037066664348973027,
+          "tolerance": 0.03
+        },
+        {
+          "name": "z",
+          "unit": "m",
+          "status": "pass",
+          "error": 0.004772135793725235,
+          "std": 0.001048024377641038,
+          "tolerance": 0.03
+        }
+      ],
+      "not_judged": [
+        "y"
+      ],
+      "time_offset": {
+        "estimate_s": 0.09862450010240716,
+        "std_s": 0.0037617721490075104,
+        "note": "reported only; not judged. The target's stamps look 99 ms early, and the axes trust them: with that corrected, the yaw error reads +0.00 deg instead of -0.70. Check the clocks and the stamping (a sweep read as one rigid scan can look up to half a sweep early) before changing the mounting"
+      }
+    }
+  }
+}

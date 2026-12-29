@@ -1,0 +1,387 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Calibrex 3D simulation video stage</title>
+<style>
+  body { margin: 0; background: #050a14; overflow: hidden; font-family: Inter, "Noto Sans CJK JP", "IPAPGothic", sans-serif; color: #f1f5f9; }
+  #stage { position: relative; width: 1920px; height: 1080px; }
+  canvas { position: absolute; inset: 0; }
+  .shade { position: absolute; left: 0; right: 0; bottom: 0; height: 360px; background: linear-gradient(transparent, rgba(3,8,16,.88)); }
+  #say { position: absolute; left: 84px; bottom: 70px; }
+  #say h1 { font-size: 62px; margin: 0 0 12px; letter-spacing: -.01em; }
+  #say p { font-size: 31px; margin: 0; color: #a5c4dc; }
+  #note { position: absolute; right: 44px; top: 34px; font-size: 22px; color: #b6cbdc; text-shadow: 0 0 8px #050a14, 0 0 3px #050a14; }
+  #brand { position: absolute; left: 44px; top: 30px; font-size: 28px; font-weight: 700; color: #5eead4; }
+  #card { position: absolute; right: 84px; top: 262px; width: 440px; padding: 34px 38px; border-radius: 26px; background: rgba(6,14,26,.86); border: 1px solid rgba(148,190,220,.25); }
+  #card .cmd { font: 25px "JetBrains Mono", "DejaVu Sans Mono", monospace; color: #a5c4dc; }
+  #card .verdict { display: inline-block; margin: 20px 0 22px; padding: 6px 30px; border-radius: 18px; font-size: 84px; font-weight: 800; letter-spacing: .01em; color: #fff; }
+  .fail { background: #dc2626; } .pass { background: #16a34a; } .inconclusive { background: #b45309; font-size: 46px !important; }
+  #card div.axis { display: flex; justify-content: space-between; font-size: 28px; padding: 7px 0; color: #dbe7f1; font-variant-numeric: tabular-nums; }
+  #card div.axis b.bad { color: #fca5a5; } #card div.axis b.good { color: #86efac; } #card div.axis b.none { color: #fcd34d; }
+  #key { position: absolute; right: 84px; top: 112px; padding: 14px 26px; border-radius: 16px; background: rgba(6,14,26,.86); border: 1px solid rgba(148,190,220,.25); font-size: 24px; color: #dbe7f1; font-variant-numeric: tabular-nums; }
+  #key i { display: inline-block; width: 18px; height: 18px; border-radius: 9px; margin: 0 12px 0 0; }
+  #key span { display: block; } #key span + span { margin-top: 8px; }
+  #title { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; background: rgba(3,8,16,.55); }
+  #title h1 { font-size: 92px; line-height: 1.22; margin: 0; letter-spacing: -.01em; white-space: pre-line; }
+  #title p { font-size: 36px; color: #cfe3f2; margin: 30px 0 0; white-space: pre-line; }
+  #title .url { display: inline-block; justify-self: center; margin-top: 40px; padding: 16px 36px; border-radius: 16px; background: #14b8a6; color: #04211e; font-size: 40px; font-weight: 700; }
+  #fade { position: absolute; inset: 0; background: #030810; opacity: 0; }
+</style>
+<div id="stage"><canvas id="view" width="1920" height="1080"></canvas><div class="shade"></div>
+  <div id="brand">◈ Calibrex</div><div id="note"></div><div id="key"></div><div id="card"></div><div id="say"><h1></h1><p></p></div>
+  <div id="title"><h1></h1><p></p><span class="url"></span></div><div id="fade"></div></div>
+<script src="/app/sim-scene.js"></script>
+<script src="/app/sim-night.js"></script>
+<script>
+// The 3D simulation video, one frame at a time: setup(lang), then render(frame). The data is
+// tools/sim_video_scene.py's: the simulator's rigs and scans, and the verdicts of real checks.
+"use strict";
+const W = 1920, H = 1080, TEAL = "#2dd4bf", RED = "#ff5a52", PALE = "#dbeafe";
+const SITE = "rsasaki0109.github.io/Calibrex/sim/";
+const dotted = (color, words) => `<span><i style="background:${color}"></i>${words}</span>`;
+const TEXT = {
+  ja: {
+    note: (k) => `シミュレーション（センサーは ${k} 倍で表示）`,
+    open: ["そのキャリブレーション、\nまだ合っていますか？", ""],
+    camera: {
+      walk: ["カメラと LiDAR が、ホールを歩く", "LiDAR の点群と、カメラの画像。同じ場所を見ている"],
+      off: ["キャリブレーションが、4° ずれていたら？", "LiDAR の点が、柱や箱の輪郭から外れる"],
+      fail: ["見抜いた。", "本物の calibrex check を、この記録に実行した結果"],
+      fix: ["正しい値に直すと、輪郭に戻る", "ずれを 4° から 0° へ"],
+      pass: ["今度は、合格。", "同じ記録、正しいキャリブレーション"],
+      key: (e) => dotted(e > 0.05 ? RED : TEAL, `LiDAR が見つけた輪郭の点 · ずれ ${e.toFixed(1)}°`),
+    },
+    lidars: {
+      walk: ["LiDAR が 2 台なら", "2 つの点群が、1 つの部屋になる"],
+      off: ["4° ずれると、壁が二重になる", "片方の点群が、もう片方から離れていく"],
+      fail: ["これも、見抜いた。", "本物の calibrex check の結果"],
+      fix: ["直すと、また 1 つの部屋に", "ずれを 4° から 0° へ"],
+      pass: ["合格。", "同じ記録、正しいキャリブレーション"],
+      key: (e) => dotted(PALE, "1 台目の点群") + dotted(e > 0.05 ? RED : TEAL, `2 台目の点群 · ずれ ${e.toFixed(1)}°`),
+    },
+    radar: {
+      walk: ["レーダーと IMU。画像も点群もない", "矢印：レーダーが測った速度。動いた道すじに沿う"],
+      off: ["10° ずれると、矢印が道すじから外れる", "取り付けの向きを間違えたまま、速度を読んでいる"],
+      fail: ["動きだけで、見抜いた。", "本物の calibrex check の結果"],
+      fix: ["直すと、道すじに戻る", "ずれを 10° から 0° へ"],
+      pass: ["合格。", "同じ記録、正しいキャリブレーション"],
+      key: (e) => dotted(e > 0.05 ? RED : TEAL, `レーダーが測った速度 · ずれ ${e.toFixed(1)}°`),
+    },
+    corridor: {
+      walk: ["難しい場所もある。何もない、長い廊下", "壁も床も天井も、どこまでも同じ"],
+      slide: (cm) => [`前後に ${cm} cm ずらしても、ぴったり重なる`, "だから、前後のずれは点群からは分からない"],
+      unseen: (n, of) => ["見えない軸は、判定しない。", `${of} 軸のうち ${n} 軸だけを判定。当てずっぽうの合格は出さない`],
+      key: (cm) => dotted(PALE, "1 台目の点群") + dotted(TEAL, `2 台目の点群 · 前後に ${cm} cm`),
+    },
+    clock: {
+      walk: ["取り付けは正しい。なのに、合わない", "動いている間、2 台目の点群だけがずれて見える"],
+      found: (ms) => ["ずれていたのは、時計。", `check は合格にせず、${ms} ms の時刻のずれを知らせる`],
+      fix: (ms) => [`${ms} ms 直すと、重なる`, "キャリブレーションは、変えなくてよかった"],
+      key: (ms) => dotted(PALE, "1 台目の点群") + dotted(ms > 0 ? RED : TEAL, `2 台目の点群 · 時刻のずれ ${ms} ms`),
+    },
+    end: ["信じる前に、\n確かめる。", "カメラ · LiDAR · レーダー · IMU\nブラウザで、そのまま試せる"],
+    skipped: "判定しない", offset: "時刻のずれ", corrected: "直すと",
+  },
+  en: {
+    note: (k) => `simulation (sensors drawn at ${k}×)`,
+    open: ["Is your calibration\nstill right?", ""],
+    camera: {
+      walk: ["A camera and a LiDAR cross a hall", "the LiDAR's points and the camera's picture show the same place"],
+      off: ["What if the calibration is 4° off?", "the LiDAR's points leave the outlines of pillars and crates"],
+      fail: ["Caught.", "a real calibrex check, run on this recording"],
+      fix: ["Correct it, and they fall back into place", "the error goes from 4° to 0°"],
+      pass: ["Now it passes.", "the same recording, the right calibration"],
+      key: (e) => dotted(e > 0.05 ? RED : TEAL, `outline points seen by the LiDAR · ${e.toFixed(1)}° off`),
+    },
+    lidars: {
+      walk: ["With two LiDARs", "two point clouds make one room"],
+      off: ["4° off, and the walls double", "one cloud turns away from the other"],
+      fail: ["Caught, too.", "the result of a real calibrex check"],
+      fix: ["Correct it, and it is one room again", "the error goes from 4° to 0°"],
+      pass: ["Pass.", "the same recording, the right calibration"],
+      key: (e) => dotted(PALE, "first LiDAR") + dotted(e > 0.05 ? RED : TEAL, `second LiDAR · ${e.toFixed(1)}° off`),
+    },
+    radar: {
+      walk: ["Radar and IMU: no picture, no cloud", "arrows: the velocity the radar measured, along the path it took"],
+      off: ["10° off, and the arrows leave the path", "the velocity is read with the wrong mounting angle"],
+      fail: ["Caught from motion alone.", "the result of a real calibrex check"],
+      fix: ["Correct it, and they follow the path", "the error goes from 10° to 0°"],
+      pass: ["Pass.", "the same recording, the right calibration"],
+      key: (e) => dotted(e > 0.05 ? RED : TEAL, `velocity measured by the radar · ${e.toFixed(1)}° off`),
+    },
+    corridor: {
+      walk: ["Some places are hard: a long, empty corridor", "walls, floor and ceiling, the same all the way"],
+      slide: (cm) => [`Slide one cloud ${cm} cm, and it still fits`, "so the points cannot tell an error along the corridor"],
+      unseen: (n, of) => ["What it can't see, it won't judge.", `${n} of ${of} axes judged; no pass by guessing`],
+      key: (cm) => dotted(PALE, "first LiDAR") + dotted(TEAL, `second LiDAR · slid ${cm} cm`),
+    },
+    clock: {
+      walk: ["The mounting is right, yet they don't match", "while the rig moves, the second cloud lands beside the first"],
+      found: (ms) => ["It was the clocks.", `the check does not pass it, and reports a ${ms} ms clock offset`],
+      fix: (ms) => [`Undo ${ms} ms, and they match`, "the calibration never needed changing"],
+      key: (ms) => dotted(PALE, "first LiDAR") + dotted(ms > 0 ? RED : TEAL, `second LiDAR · clock ${ms} ms off`),
+    },
+    end: ["Check it\nbefore you trust it.", "camera · LiDAR · radar · IMU\ntry it in your browser"],
+    skipped: "not judged", offset: "clock offset", corrected: "corrected",
+  },
+};
+const quatToR = ([x, y, z, w]) => [1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w), 2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w), 2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)];
+const mul = (A, B) => Array.from({ length: 9 }, (_, n) => { const i = Math.floor(n / 3), j = n % 3; return A[3*i]*B[j] + A[3*i+1]*B[3+j] + A[3*i+2]*B[6+j]; });
+const tr = (R) => [R[0], R[3], R[6], R[1], R[4], R[7], R[2], R[5], R[8]];
+const app = (R, v) => [R[0]*v[0] + R[1]*v[1] + R[2]*v[2], R[3]*v[0] + R[4]*v[1] + R[5]*v[2], R[6]*v[0] + R[7]*v[1] + R[8]*v[2]];
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], scl = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const mix = (a, b, t) => (Array.isArray(a) ? a.map((v, i) => v + (b[i] - v) * t) : a + (b - a) * t);
+const clamp = (t) => Math.max(0, Math.min(1, t)), ease = (t) => { t = clamp(t); return t * t * t * (t * (6 * t - 15) + 10); };
+const span = (f, a, b) => ease((f - a) / (b - a));
+const between = (a, b, t) => ({ eye: mix(a.eye, b.eye, t), target: mix(a.target, b.target, t), up: mix(a.up, b.up, t), fov: mix(a.fov, b.fov, t) });
+const orbit = (target, distance, azimuth, elevation, fov) => ({ eye: [target[0] + distance * Math.cos(elevation) * Math.cos(azimuth), target[1] + distance * Math.cos(elevation) * Math.sin(azimuth), target[2] + distance * Math.sin(elevation)], target, up: [0, 0, 1], fov });
+// From a view near the rig up to a floor plan: straight above, through a long lens, so each wall is a line.
+// from and to: { target, half (m: half the picture's height), azimuth, elevation, fov }.
+const rise = (from, to, t) => {
+  const m = (k) => mix(from[k], to[k], t), fov = from.fov * (to.fov / from.fov) ** t, distance = m("half") / Math.tan(fov / 2);
+  return { ...orbit(m("target"), distance, m("azimuth"), m("elevation"), fov), haze: Math.max(1, distance / 9) };
+};
+const turn = (axis, deg) => {
+  const c = Math.cos(deg * Math.PI / 180), s = Math.sin(deg * Math.PI / 180);
+  return axis === "y" ? [c, 0, s, 0, 1, 0, -s, 0, c] : [c, -s, 0, s, c, 0, 0, 0, 1];
+};
+const smoothed = (list, pick, n) => list.map((_, i) => { let s = [0, 0, 0]; for (let k = -n; k <= n; k++) s = add(s, pick(list[Math.max(0, Math.min(list.length - 1, i + k))])); return scl(s, 1 / (2 * n + 1)); });
+const $ = (id) => document.getElementById(id);
+const night = new CalibrexNight.NightRenderer($("view")), M = CalibrexSimScene.MODELS;
+let data, text, scenes;
+
+// The mounting each scene draws while the calibration is off. It must be the one the check ran on.
+const DEPLOYED = {
+  camera: (s, deg) => mul(turn("y", deg), s.truthR),            // pitch, about the camera's axes
+  lidars: (s, deg) => mul(turn("z", deg), s.truthR),            // yaw, about the first LiDAR's axes
+  radar: (s, deg) => mul(s.truthR, tr(turn("y", deg))),         // pitch, about the radar's axes
+};
+async function setup(lang) {
+  data = await (await fetch("/stage-data.json")).json(); text = TEXT[lang];
+  for (const name of ["camera", "lidars", "radar", "corridor", "clock"]) {
+    const s = data[name]; s.truthR = quatToR(s.truth.quat_xyzw); s.lever = s.truth.translation_m;
+    if (DEPLOYED[name]) {
+      const checked = quatToR(s.deployed_quat_xyzw), drawn = DEPLOYED[name](s, s.error_deg);
+      if (drawn.some((v, k) => Math.abs(v - checked[k]) > 1e-9)) throw new Error(`${name}: the drawn error is not the one the check was run with`);
+    }
+    for (const q of [...(s.poses || []), ...s.scans.flatMap((c) => c.poses || (c.quat_xyzw ? [c] : []))]) { q.R = quatToR(q.quat_xyzw); q.p = q.position_m; }
+  }
+  const c = data.camera, back = tr(c.truthR);
+  c.pictures = await Promise.all(c.pictures.map(async (b) => { const i = new Image(); i.src = "data:image/jpeg;base64," + b; await i.decode(); return i; }));
+  c.poses = c.times_s.map((t, i) => {
+    const R = quatToR(c.lidar_quat_xyzw[i]), p = c.lidar_position_m[i];
+    return { t, R, p, camR: mul(R, back), cam: add(p, app(R, scl(app(back, c.lever), -1))) };
+  });
+  // The chase view follows a smoothed rig, so its sway does not shake the picture.
+  c.smoothP = smoothed(c.poses, (q) => q.p, 30); c.smoothF = smoothed(c.poses, (q) => [q.R[0], q.R[3], 0], 40);
+  for (const s of [data.corridor, data.radar, data.lidars, data.clock]) s.smoothP = smoothed(s.poses, (q) => q.p, 25);
+  scenes = [
+    { name: "camera", ...story(c.poses.length, 75), draw: drawCamera, zoom: 1.5 },
+    { name: "lidars", ...story(data.lidars.poses.length, 45), draw: drawLidars, zoom: 1.5 },
+    { name: "radar", ...story(data.radar.poses.length - 60, 45), draw: drawRadar, zoom: 3 },
+    { name: "corridor", cut: { slide: 80, unseen: 165, end: 255 }, draw: drawCorridor, zoom: 1.5 },
+    { name: "clock", cut: { found: 90, fix: 170, fixed: 215, end: 265 }, draw: drawClock, zoom: 1.5 },
+    { name: "end", cut: { end: 150 }, draw: drawEnd, zoom: null },
+  ];
+  let start = 0;
+  for (const s of scenes) { s.start = start; start += s.cut.end; }
+  return { frames: start, poster: scenes[0].cut.fail + 30, scenes: scenes.map((s) => ({ name: s.name, start_s: +(s.start / data.fps).toFixed(2) })) };
+}
+// The arc of a scene that breaks the calibration: walk, the error, FAIL, the fix, PASS, pull back.
+const story = (walk, tail) => ({ cut: { walk, off: walk + 60, fail: walk + 100, fix: walk + 172, fixed: walk + 212, pass: walk + 220, back: walk + 262, end: walk + 262 + tail } });
+const errorAt = (s, cut, f) => s.error_deg * span(f, cut.walk + 38, cut.off + 25) * (1 - span(f, cut.fix, cut.fixed));
+
+function render(frame) {
+  const s = scenes.findLast((x) => frame >= x.start), f = frame - s.start;
+  for (const id of ["say", "key", "card", "title"]) $(id).style.opacity = 0;
+  $("brand").style.opacity = 1; $("note").textContent = s.zoom ? text.note(s.zoom) : ""; $("title").children[2].style.display = "none";
+  s.draw(f, s.cut);
+  const first = s === scenes[0], last = s === scenes[scenes.length - 1];
+  $("fade").style.opacity = Math.max(first ? 0 : 1 - span(f, 0, 9), last ? 0 : span(f, s.cut.end - 9, s.cut.end - 1));
+}
+
+// ---- captions, legend, verdict card
+function say(f, parts) {
+  const now = parts.find(([, a, b]) => f >= a && f < b); if (!now) return;
+  const [[title, sub], a, b] = now, el = $("say");
+  el.children[0].textContent = title; el.children[1].textContent = sub;
+  el.style.opacity = Math.min(span(f, a, a + 10), 1 - span(f, b - 8, b)); el.style.transform = `translateX(${(1 - span(f, a, a + 12)) * -36}px)`;
+}
+function big([title, sub], show, url = "") {
+  const el = $("title"); el.style.opacity = show; el.children[0].textContent = title; el.children[1].textContent = sub;
+  el.children[2].style.display = url ? "" : "none"; el.children[2].textContent = url;
+}
+function key(html, show) { $("key").innerHTML = html; $("key").style.opacity = show; }
+const signed = (v, digits) => { const x = Math.abs(v) < 0.5 * 10 ** -digits ? 0 : v; return `${x < 0 ? "−" : "+"}${Math.abs(x).toFixed(digits)}`; };
+const axisRow = (a) => {
+  const [value, std] = a.unit === "m" ? [`${signed(100 * a.error, 1)}`, `±${(100 * a.std).toFixed(1)} cm`] : [`${signed(a.error, 2)}°`, `±${a.std.toFixed(a.std < 0.005 ? 3 : 2)}°`];
+  return row(a.name, `${value} ${std}`, a.status === "pass" ? "good" : a.status === "fail" ? "bad" : "none");
+};
+const row = (name, value, kind) => `<div class="axis"><span>${name}</span><b class="${kind}">${value}</b></div>`;
+function card(f, from, until, check, rows) {
+  const el = $("card");
+  el.innerHTML = `<div class="cmd">$ calibrex check</div><div class="verdict ${check.verdict}">${check.verdict.toUpperCase()}</div>` + rows;
+  el.style.opacity = Math.min(span(f, from - 4, from + 6), 1 - span(f, until - 6, until)); el.style.transform = `scale(${1 + 0.18 * (1 - span(f, from - 4, from + 7))})`;
+}
+// Captions and cards every breaking scene shares.
+function tell(name, f, cut, error, walkFrom = 8) {
+  const t = text[name], rows = (c) => c.axes.filter((a) => a.unit === "deg").map(axisRow).join("");
+  say(f, [[t.walk, walkFrom, cut.walk + 12], [t.off, cut.walk + 26, cut.fail - 4], [t.fail, cut.fail, cut.fix - 8], [t.fix, cut.fix - 4, cut.pass - 4], [t.pass, cut.pass, cut.end + 40]]);
+  const off = data.checks[`${name}_off`], right = data.checks[`${name}_right`];
+  if (f < cut.fix) card(f, cut.fail, cut.fix - 2, off, rows(off)); else card(f, cut.pass, cut.end + 40, right, rows(right));
+  key(t.key(error), span(f, cut.walk + 24, cut.walk + 38) * (1 - span(f, cut.back, cut.back + 10)));
+}
+
+// ---- 1. camera + LiDAR
+function plateOf(c, pose, depth) {
+  return [[0, 0], [c.width, 0], [c.width, c.height], [0, c.height]].map(([u, v]) => add(pose.cam, app(pose.camR, scl([(u - 0.5 - c.cx) / c.f, (v - 0.5 - c.cy) / c.f, 1], depth))));
+}
+function chase(s, i) {
+  const p = s.smoothP[i], f = s.smoothF[i], n = Math.hypot(...f) || 1, d = [f[0] / n, f[1] / n], q = [-d[1], d[0]];
+  const t = i / s.poses.length, away = mix(2.3, 1.15, ease(t)), side = mix(-1.7, -1.25, t);
+  return { eye: [p[0] - d[0] * away + q[0] * side, p[1] - d[1] * away + q[1] * side, p[2] + mix(0.95, 0.55, t)], target: [p[0] + d[0] * 0.9, p[1] + d[1] * 0.9, p[2] - 0.12], up: [0, 0, 1], fov: 0.86 };
+}
+function inside(pose) {
+  // The view from the robot's own camera, a little to the right: the picture stands left of the card.
+  const col = (k) => [pose.camR[k], pose.camR[k + 3], pose.camR[k + 6]];
+  return { eye: pose.cam, target: add(pose.cam, add(col(2), scl(col(0), 0.25))), up: scl(col(1), -1), fov: 1.2 };
+}
+const HALL = { eye: [1.0, 7.4, 4.5], target: [10.5, 6.2, 0.4], up: [0, 0, 1], fov: 0.95 };
+// The hall's map builds up scan by scan; each new scan arrives as a wave from the LiDAR.
+function hallCloud(s, seconds, dim) {
+  const z = [s.room[0][2], s.room[1][2] * 0.75];
+  s.scans.forEach((scan, k) => {
+    const age = seconds - scan.time_s; if (age < 0) return;
+    const last = k === s.scans.length - 1 || seconds < s.scans[k + 1].time_s + 0.6, front = age * 14;
+    const style = age < 1.8 ? (j) => { const r = Math.hypot(...sub(scan.world[j], scan.origin)); return r > front ? 0 : 1 + 0.9 * Math.exp(-(front - r) / 1.3); } : null;
+    night.cloud(scan.world, z, { alpha: dim * (last ? 0.95 : 0.6), style, stride: last ? 1 : 3, size: 0.02 });
+  });
+}
+function drawCamera(f, cut) {
+  const s = data.camera, n = s.poses.length, i = Math.min(f, n - 1), pose = s.poses[i];
+  const into = span(f, cut.walk - 8, cut.off + 5), out = span(f, cut.back, cut.back + 62), near = into * (1 - out);
+  let view = between(chase(s, i), inside(pose), into);
+  if (out > 0) view = between(view, HALL, out);
+  night.begin(view, W, H); night.room(s.room); night.boxes(s.boxes, near > 0.5 ? null : pose.p);
+  hallCloud(s, pose.t + Math.max(0, f - n + 1) / data.fps * 1.4, mix(1, 0.3, near));
+  for (let k = 3; k <= i; k += 3) night.line(s.poses[k - 3].p, s.poses[k].p, "#e2e8f0", 2.5, 0.75 * (1 - near) * Math.min(1, 0.25 + k / Math.max(i, 1)));
+  const rig = 1 - span(f, cut.walk + 14, cut.walk + 40) * (1 - out);
+  if (rig > 0.02) {
+    night.line([pose.p[0], pose.p[1], 0], pose.p, "#94a3b8", 1.5, 0.5 * rig, [4, 7]);
+    night.line(pose.p, pose.cam, "#94a3b8", 7, rig);
+    night.models([{ model: M.lidar, origin: pose.p, R: pose.R, size: 1.5 }, { model: M.camera, origin: pose.cam, R: pose.camR, size: 1.5 }], rig);
+  }
+  // The camera's picture on its image plane.
+  const depth = 1.0, plate = plateOf(s.camera, pose, depth);
+  for (const corner of plate) night.line(pose.cam, corner, TEAL, 1.6, 0.6 * (1 - near) + 0.02);
+  night.picture(s.pictures[i], plate);
+  night.polygon(plate, null, "#5eead4", mix(2, 3, near), 1);
+  // The outline points the LiDAR found, put into the picture with the deployed calibration.
+  const error = errorAt(s, cut, f), Rcl = DEPLOYED.camera(s, error), latest = s.scans.filter((x) => x.time_s <= pose.t + 1e-6).pop();
+  const c = s.camera, back = tr(pose.R), color = error > 0.05 ? RED : TEAL;
+  for (const j of latest.edge) {
+    const q = add(app(Rcl, app(back, sub(latest.world[j], pose.p))), s.lever);
+    if (q[2] < 0.3) continue;
+    const u = q[0] / q[2], v = q[1] / q[2];
+    if (Math.abs(u) * c.f > c.width / 2 || Math.abs(v) * c.f > c.height / 2) continue;
+    const at = add(pose.cam, app(pose.camR, scl([u, v, 1], depth * 0.999))), p = night.project(at);
+    if (p) night.dot(at, Math.max(1.4, 0.0066 * night.focal / p[2]), color, mix(0.75, 1, near), 2.1);
+  }
+  $("brand").style.opacity = 1 - near;
+  tell("camera", f, cut, error, 84);
+  if (f < 80) big(text.open, 1 - span(f, 62, 78));
+}
+
+// ---- two LiDARs (scenes 2, 4 and 5)
+function lidarPair(pose, s, R, alpha = 1) {
+  const p2 = add(pose.p, app(pose.R, s.lever));
+  night.line([pose.p[0], pose.p[1], 0], pose.p, "#94a3b8", 1.5, 0.5 * alpha, [4, 7]);
+  night.line(pose.p, p2, "#94a3b8", 6, alpha);
+  night.models([{ model: M.lidar, origin: pose.p, R: pose.R, size: 1.5 }, { model: M.lidar, origin: p2, R: mul(pose.R, R), size: 1.5 }], alpha);
+}
+// The last `keep` scans up to `seconds`: the first LiDAR's cloud, and the second's through R (and moved).
+function lidarClouds(s, seconds, R, { keep = 4, color = TEAL, step = 0, shift = [0, 0, 0], cutaway = null, slack = 0.5, size = 0.024 } = {}) {
+  const shown = s.scans.filter((x) => x.time_s <= seconds + 1e-6).slice(-keep);
+  shown.forEach((scan, k) => {
+    const newest = k === shown.length - 1, age = seconds - scan.time_s, fade = newest ? 1 : 0.62, a = scan.poses[0], b = scan.poses[Math.min(step, scan.poses.length - 1)];
+    const wave = newest && seconds < s.times_s[s.times_s.length - 1] ? clamp(0.45 + age * 1.6) : 1;
+    night.cloud(scan.first.map((q) => add(a.p, app(a.R, q))), [0, 1], { color: PALE, alpha: 0.72 * fade * wave, cutaway, size, stride: newest ? 1 : 2 });
+    night.cloud(scan.second.map((q) => add(shift, add(b.p, app(b.R, add(app(R, q), s.lever))))), [0, 1], { color, alpha: 0.85 * fade * wave, cutaway, slack, size, stride: newest ? 1 : 2 });
+  });
+}
+function drawLidars(f, cut) {
+  const s = data.lidars, i = Math.min(f, s.poses.length - 1), pose = s.poses[i], p = s.smoothP[i], error = errorAt(s, cut, f), R = DEPLOYED.lidars(s, error);
+  const up = span(f, cut.walk - 25, cut.off + 20), drift = f / cut.end;
+  const near = { target: add(p, [1.2, 0, -0.2]), half: 1.85, azimuth: Math.PI + 0.75 + 0.5 * drift, elevation: 0.3, fov: 0.95 };
+  const plan = { target: [9.35, 2.95, 0.8], half: 5.6 - 0.2 * drift, azimuth: 1.5 * Math.PI, elevation: 1.47, fov: 0.2 };
+  night.begin(rise(near, plan, up), W, H); night.room(s.room); night.boxes(s.boxes.filter(([lo]) => up < 0.3 || lo[2] < 2), pose.p);
+  for (let k = 3; k <= i; k += 3) night.line(s.poses[k - 3].p, s.poses[k].p, "#e2e8f0", 2, 0.6);
+  lidarClouds(s, s.times_s[i], R, { color: error > 0.05 ? RED : TEAL, cutaway: s.room, size: mix(0.024, 0.04, up) });
+  lidarPair(pose, s, R);
+  tell("lidars", f, cut, error);
+}
+function drawCorridor(f, cut) {
+  const s = data.corridor, i = Math.min(Math.round(f * 0.55), s.poses.length - 1), pose = s.poses[i], p = s.smoothP[i];
+  // Out to 60 cm, back past the start, and home: the clouds keep fitting all the way.
+  const t = clamp((f - cut.slide - 10) / (cut.unseen - cut.slide - 14)), slid = 0.6 * Math.sin(2 * Math.PI * t) * (t < 1 ? 1 : 0), cm = Math.round(slid * 100);
+  const back = span(f, cut.slide - 40, cut.slide + 30), aside = span(f, cut.unseen - 25, cut.unseen + 10);
+  const view = { eye: [p[0] - mix(2.5, 3.1, back), mix(0.55, 0.7, back), mix(2.15, 2.45, back)], target: [p[0] + 2.2, 1.25 - 0.55 * aside, 1.15], up: [0, 0, 1], fov: 1.0 };
+  night.begin(view, W, H); night.room(s.room);
+  lidarClouds(s, s.times_s[i], s.truthR, { keep: 3, shift: [slid, 0, 0], cutaway: s.room });
+  lidarPair(pose, s, s.truthR);
+  const c = data.checks.corridor, n = c.axes.length, of = n + c.not_judged.length;
+  say(f, [[text.corridor.walk, 8, cut.slide - 2], [text.corridor.slide(60), cut.slide + 2, cut.unseen - 4], [text.corridor.unseen(n, of), cut.unseen, cut.end + 40]]);
+  key(text.corridor.key(cm > 0 ? `+${cm}` : cm < 0 ? `−${-cm}` : 0), span(f, cut.slide, cut.slide + 10) * (1 - span(f, cut.unseen - 8, cut.unseen)));
+  card(f, cut.unseen, cut.end + 40, c, c.axes.map(axisRow).join("") + c.not_judged.map((a) => row(a, text.skipped, "none")).join(""));
+}
+function drawClock(f, cut) {
+  const s = data.clock, i = Math.min(f, s.poses.length - 1), pose = s.poses[i], c = data.checks.clock, ms = Math.round(1000 * c.time_offset.estimate_s);
+  const undone = span(f, cut.fix, cut.fixed), steps = s.scans[0].poses.length - 1, step = Math.round(undone * steps), left = Math.round(ms * (1 - step / steps));
+  const drift = f / cut.end, up = span(f, 20, 80);
+  const near = { target: add(s.smoothP[i], [1.0, 0, 0]), half: 1.9, azimuth: Math.PI + 0.5, elevation: 0.45, fov: 0.9 };
+  const plan = { target: [11.8, 4.6, 0.8], half: 2.75 - 0.15 * drift, azimuth: 1.5 * Math.PI, elevation: 1.49, fov: 0.2 };
+  night.begin(rise(near, plan, up), W, H); night.room(s.room); night.boxes(s.boxes.filter(([lo]) => up < 0.3 || lo[2] < 2), pose.p);
+  lidarClouds(s, s.times_s[i], s.truthR, { keep: 2, color: left > 0 ? RED : TEAL, step, cutaway: s.room, size: 0.034 });
+  lidarPair(pose, s, s.truthR);
+  // The note of the check: "the yaw error reads +0.00 deg instead of -0.70".
+  const [, axis, now, was] = c.time_offset.note.match(/the (\w+) error reads ([+-][\d.]+) deg instead of ([+-][\d.]*\d)/);
+  say(f, [[text.clock.walk, 8, cut.found - 6], [text.clock.found(ms), cut.found, cut.fix - 6], [text.clock.fix(ms), cut.fix - 2, cut.end + 40]]);
+  key(text.clock.key(left), span(f, 14, 26));
+  card(f, cut.found, cut.end + 40, c, row(text.offset, `${ms} ms`, "none") + row(axis, `${signed(+was, 2)}°`, "none") + row(text.corrected, `${signed(+now, 2)}°`, "good"));
+}
+
+// ---- 3. radar + IMU
+function drawRadar(f, cut) {
+  const s = data.radar, zoom = 3, i = Math.min(f, cut.walk, s.poses.length - 1), error = errorAt(s, cut, f), color = error > 0.05 ? RED : TEAL;
+  const pose = s.poses[i], t = s.times_s[i], at = (q) => add(q.p, app(q.R, s.lever)), R = DEPLOYED.radar(s, error);
+  const near = span(f, cut.walk - 10, cut.off), drift = f / cut.end, here = at(pose), c = s.smoothP[i];
+  const wide = orbit([c[0] * 0.5, c[1] * 0.5, -0.1], 3.9, -1.1 + 0.9 * drift, 0.42, 0.72), close = orbit(here, 2.2, -1.1 + 0.9 * drift, 0.62, 0.72);
+  // Close up, the rig stands left of the card.
+  const view = between(wide, close, near * (1 - span(f, cut.back, cut.end)));
+  const look = sub(view.target, view.eye), n = Math.hypot(look[0], look[1]), aside = scl([look[1] / n, -look[0] / n, 0], 0.34 * near);
+  view.eye = add(view.eye, aside); view.target = add(view.target, aside);
+  night.begin(view, W, H); night.room([[-14, -14, -1.0], [14, 14, 3]], { walls: false }); night.solids = [];
+  for (let k = 1; k <= i; k++) night.line(at(s.poses[k - 1]), at(s.poses[k]), "#e2e8f0", 3, 0.2 + 0.7 * k / i);
+  night.line([here[0], here[1], -1.0], here, "#94a3b8", 1.5, 0.5, [4, 7]);
+  // Every scan's velocity, turned into the world with the drawn mounting; the newest one large.
+  const past = s.scans.filter((x) => x.time_s <= t + 1e-6);
+  past.forEach((x, k) => {
+    if (k % 2 !== (past.length - 1) % 2) return;
+    const from = at(x), v = app(x.R, app(R, x.velocity_mps));
+    night.arrow(from, add(from, scl(v, 0.42)), color, 3, 13, 0.35 + 0.55 * k / past.length);
+  });
+  const Rr = mul(pose.R, s.truthR), imu = sub(here, scl(app(pose.R, s.lever), zoom));
+  night.line(imu, here, "#94a3b8", 8);
+  night.models([{ model: M.imu, origin: imu, R: pose.R, size: zoom }, { model: M.radar, origin: here, R: Rr, size: zoom }]);
+  const latest = past[past.length - 1], v = app(latest.R, app(R, latest.velocity_mps));
+  night.arrow(here, add(here, scl(v, 1.1)), color, 9, 34);
+  tell("radar", f, cut, error);
+}
+
+function drawEnd(f, cut) {
+  const s = data.camera, a = span(f, 0, cut.end * 1.4);
+  night.begin(between(HALL, { eye: [2.5, 10.5, 4.3], target: [11, 6.0, 0.6], up: [0, 0, 1], fov: 0.95 }, a), W, H);
+  night.room(s.room); night.boxes(s.boxes); hallCloud(s, 1e3, 1);
+  $("brand").style.opacity = 0;
+  big(text.end, span(f, 6, 24), SITE);
+}
+</script>

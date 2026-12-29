@@ -88,6 +88,7 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
 .scene-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .78rem; color: var(--muted); margin-top: 6px; }
 .scene-legend i { display: inline-block; width: 14px; height: 4px; vertical-align: 3px; margin-right: 5px; border-radius: 2px; }
 .scene-legend i.dash { background: repeating-linear-gradient(90deg, var(--dash, var(--muted)) 0 4px, transparent 4px 7px); }
+.scene-legend:not(.night) .night-only { display: none; }
 .scene-follow { font-size: .85rem; white-space: nowrap; display: flex; align-items: center; gap: 4px; }
 .scene-note { font-size: .85rem; color: var(--muted); margin: 0 0 10px; }
 .sweep-box { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
@@ -242,6 +243,7 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
   </div>
 </main>
 <script src="sim-scene.js"></script>
+<script src="sim-night.js"></script>
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);

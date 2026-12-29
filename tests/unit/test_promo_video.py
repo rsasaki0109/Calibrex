@@ -1,4 +1,4 @@
-"""The committed promo video matches its provenance, and the docs home page plays it."""
+"""The committed promo video matches its provenance, and the docs home page links it."""
 
 from __future__ import annotations
 
@@ -85,13 +85,10 @@ def test_the_promo_sweep_stays_clear_of_the_verdict_boundaries(lang: str) -> Non
             assert status == _band(value), row
 
 
-def test_the_docs_home_page_embeds_the_promo_video() -> None:
+def test_the_docs_home_page_links_the_promo_video() -> None:
     home = (REPO / "docs/index.md").read_text(encoding="utf-8")
-    assert '<source src="assets/calibrex-promo.mp4" type="video/mp4">' in home
-    assert 'poster="assets/calibrex-promo-poster.jpg"' in home
+    assert '<a href="assets/calibrex-promo.mp4">' in home
     assert '<a href="assets/calibrex-promo-ja.mp4">' in home
-    readme = (REPO / "README.md").read_text(encoding="utf-8")
-    assert "Calibrex/#calibrex-in-a-minute" in readme
 
 
 def test_the_promo_cards_show_no_made_up_verdicts() -> None:
