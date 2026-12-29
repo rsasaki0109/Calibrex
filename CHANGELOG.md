@@ -35,7 +35,6 @@ Result files are unchanged: 0.7.5 reads them and this version reads those of 0.7
   every file path, so it can be given to someone else. The names of the bag and the files stay; links to
   files are left out.
 - `calibrex render` also renders a saved `calibration_drift.json`, without the recordings.
-
 - The browser simulator has a **Night view** switch: the same 3D scene on a dark background, with solid walls and
   boxes, and the camera rig's scan coloured by height. The bright view stays the default.
 - `tools/sim_video.py` records a 3D video of the simulated rigs (camera + LiDAR, two LiDARs, radar + IMU, an empty
