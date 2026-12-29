@@ -9,7 +9,7 @@ description: Calibrex のインストールから、最初のチェック、結�
 
 Calibrex は、ロボットに設定されているセンサーのキャリブレーションが今も正しいかを、記録データ(bag)と比べて判定するツールです。ここでいう**キャリブレーション**とは、センサー同士の位置関係のことで、向き(roll、pitch、yaw)と位置(x、y、z)からなります。必要なのは Python 3.10 以降だけで、ROS は要りません。
 
-コマンドの出力と、このページ以外のほとんどのドキュメントは英語です。
+コマンドの出力と、このページと[シミュレーター](app/simulate.html?lang=ja)以外のほとんどのドキュメントは英語です。
 
 <div class="cx-visual"><video controls muted playsinline preload="none" poster="../assets/calibrex-simulation-ja-poster.jpg" aria-label="Calibrex の1分紹介動画(日本語字幕)。キャリブレーションのずれが 3D でどう見えるかと、calibrex check の判定"><source src="../assets/calibrex-simulation-ja.mp4" type="video/mp4"></video></div>
 
@@ -19,7 +19,7 @@ Calibrex は、ロボットに設定されているセンサーのキャリブ�
 
 | 手元にあるもの | 始め方 | 時間の目安 |
 |---|---|---|
-| まだ何もない。まず見てみたい | [ブラウザのシミュレーター](app/simulate.html)(インストール不要)か、[デモ](#demo) | 1分 |
+| まだ何もない。まず見てみたい | [ブラウザのシミュレーター](app/simulate.html?lang=ja)(日本語表示、インストール不要)か、[デモ](#demo) | 1分 |
 | bag **と**キャリブレーション(`/tf_static`、URDF、Kalibr、FAST-LIO の設定) | [自分の bag をチェックする](#check) | 確認は数秒、実行は数分から |
 | bag はあるが、キャリブレーションが**ない** | [bag から推定する](#estimate) | 数分から |
 | 同じロボットの bag が複数ある | [`calibrex drift`](tutorials/calibrex_drift.md) | bag 1つにつき数分から |

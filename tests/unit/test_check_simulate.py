@@ -855,7 +855,7 @@ def test_the_page_opens_on_a_worked_example() -> None:
     assert params.pop("pair") == "camera-lidar"
     assert params and all(f'id="{name}"' in page for name in params)
     shortcut = (REPO_ROOT / "docs/sim/index.html").read_text(encoding="utf-8")
-    assert 'location.replace("../app/simulate.html" + location.hash)' in shortcut
+    assert 'location.replace("../app/simulate.html" + location.search + location.hash)' in shortcut
 
 
 def test_the_3d_preview_mounts_the_sensors_as_python_does() -> None:

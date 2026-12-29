@@ -123,6 +123,9 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
 #sweep-table td.v.pass { color: var(--pass); } #sweep-table td.v.warn { color: var(--warn); } #sweep-table td.v.fail { color: var(--fail); } #sweep-table td.v.inconclusive { color: var(--inconclusive); }
 .sweep-summary { margin: 0 0 8px; }
 #sweep-count { color: var(--muted); }
+html[lang=ja] .pair-switch span { word-break: keep-all; overflow-wrap: anywhere; }
+#lang { font: inherit; font-size: .85rem; color: #e2e8f0; background: none; border: 1px solid #475569; border-radius: 8px; padding: 3px 10px; cursor: pointer; }
+#lang:hover { color: #2dd4bf; border-color: #2dd4bf; }
 </style>
 </head>
 <body>
@@ -130,139 +133,147 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
   <div class="bar">
     <img src="../assets/brand/logo.svg" alt="">
     <a class="brand" href="../">Calibrex</a>
-    <a class="nav" href="check.html">Check a bag</a>
-    <a class="nav" href="./">Calibrate an IMU</a>
-    <a class="nav current" href="simulate.html" aria-current="page">Simulate</a>
-    <a class="nav" href="../getting_started/">Get started</a>
-    <a class="nav" href="../">Docs</a>
+    <a class="nav" href="check.html" data-i18n>Check a bag</a>
+    <a class="nav" href="./" data-i18n>Calibrate an IMU</a>
+    <a class="nav current" href="simulate.html" aria-current="page" data-i18n>Simulate</a>
+    <a class="nav" id="nav-start" href="../getting_started/" data-i18n>Get started</a>
+    <a class="nav" href="../" data-i18n>Docs</a>
     <a class="nav" href="https://github.com/rsasaki0109/Calibrex">GitHub</a>
+    <button id="lang" type="button" lang="ja">日本語</button>
   </div>
 </header>
 <main>
   <div class="intro">
     <div class="eyebrow">CALIBREX / SIMULATOR</div>
-    <h1>Break the calibration. Watch the check catch it.</h1>
-    <p>Pick a simulated sensor pair, turn or shift the deployed mounting away from the truth, shorten the
+    <h1 data-i18n>Break the calibration. Watch the check catch it.</h1>
+    <p data-i18n>Pick a simulated sensor pair, turn or shift the deployed mounting away from the truth, shorten the
       recording, add noise or change the motion, then run the real <code>calibrex check</code> on it. It runs
       here under Pyodide; nothing is uploaded.</p>
   </div>
 
   <div class="sim">
     <section class="card" aria-labelledby="settings-title">
-      <h2 id="settings-title">Settings</h2>
-      <div class="pair-switch" role="radiogroup" aria-label="Sensor pair">
-        <label><input type="radio" name="pair" value="radar-imu" checked><span>IMU + 4D radar</span></label>
-        <label><input type="radio" name="pair" value="lidar-lidar"><span>Two LiDARs</span></label>
-        <label><input type="radio" name="pair" value="camera-lidar"><span>Camera + LiDAR</span></label>
+      <h2 id="settings-title" data-i18n>Settings</h2>
+      <div class="pair-switch" role="radiogroup" data-i18n-aria aria-label="Sensor pair">
+        <label><input type="radio" name="pair" value="radar-imu" checked><span data-i18n>IMU + 4D radar</span></label>
+        <label><input type="radio" name="pair" value="lidar-lidar"><span data-i18n>Two LiDARs</span></label>
+        <label><input type="radio" name="pair" value="camera-lidar"><span data-i18n>Camera + LiDAR</span></label>
       </div>
       <p class="pair-note" id="pair-note"></p>
-      <div class="presets" id="presets" role="group" aria-label="Presets"></div>
+      <div class="presets" id="presets" role="group" data-i18n-aria aria-label="Presets"></div>
       <div class="scanner-switch" data-pairs="lidar-lidar">
-        <h3>Second LiDAR</h3>
-        <div class="pair-switch" role="radiogroup" aria-label="Second LiDAR">
-          <label><input type="radio" name="scanner2" value="spinning" checked><span>Spinning, 16 beams</span></label>
-          <label><input type="radio" name="scanner2" value="solid-state"><span>Solid-state, 70° view</span></label>
+        <h3 data-i18n>Second LiDAR</h3>
+        <div class="pair-switch" role="radiogroup" data-i18n-aria aria-label="Second LiDAR">
+          <label><input type="radio" name="scanner2" value="spinning" checked><span data-i18n>Spinning, 16 beams</span></label>
+          <label><input type="radio" name="scanner2" value="solid-state"><span data-i18n>Solid-state, 70° view</span></label>
         </div>
-        <h3>Place</h3>
-        <div class="pair-switch" role="radiogroup" aria-label="Place">
-          <label><input type="radio" name="place" value="room" checked><span>Furnished room</span></label>
-          <label><input type="radio" name="place" value="corridor"><span>Empty 80 m corridor</span></label>
+        <h3 data-i18n>Place</h3>
+        <div class="pair-switch" role="radiogroup" data-i18n-aria aria-label="Place">
+          <label><input type="radio" name="place" value="room" checked><span data-i18n>Furnished room</span></label>
+          <label><input type="radio" name="place" value="corridor"><span data-i18n>Empty 80 m corridor</span></label>
         </div>
-        <h3>One scan takes</h3>
-        <div class="pair-switch" role="radiogroup" aria-label="One scan takes">
-          <label><input type="radio" name="sweep_s" value="0" checked><span>No time (a snapshot)</span></label>
-          <label><input type="radio" name="sweep_s" value="0.1"><span>0.1 s, with point times</span></label>
+        <h3 data-i18n>One scan takes</h3>
+        <div class="pair-switch" role="radiogroup" data-i18n-aria aria-label="One scan takes">
+          <label><input type="radio" name="sweep_s" value="0" checked><span data-i18n>No time (a snapshot)</span></label>
+          <label><input type="radio" name="sweep_s" value="0.1"><span data-i18n>0.1 s, with point times</span></label>
         </div>
         <div id="deskew-box" hidden>
-          <h3>Sweep correction</h3>
-          <div class="pair-switch" role="radiogroup" aria-label="Sweep correction">
-            <label><input type="radio" name="deskew" value="auto" checked><span>Odometry only</span></label>
-            <label><input type="radio" name="deskew" value="both"><span>Every point</span></label>
+          <h3 data-i18n>Sweep correction</h3>
+          <div class="pair-switch" role="radiogroup" data-i18n-aria aria-label="Sweep correction">
+            <label><input type="radio" name="deskew" value="auto" checked><span data-i18n>Odometry only</span></label>
+            <label><input type="radio" name="deskew" value="both"><span data-i18n>Every point</span></label>
           </div></div></div>
 
-      <h3>Deployed calibration error</h3>
-      <div class="control"><label for="roll_error_deg">Roll error</label><output for="roll_error_deg"></output>
+      <h3 data-i18n>Deployed calibration error</h3>
+      <div class="control"><label for="roll_error_deg" data-i18n>Roll error</label><output for="roll_error_deg"></output>
         <input id="roll_error_deg" type="range" min="-10" max="10" step="0.1" value="0" data-unit="°"></div>
-      <div class="control"><label for="pitch_error_deg">Pitch error</label><output for="pitch_error_deg"></output>
+      <div class="control"><label for="pitch_error_deg" data-i18n>Pitch error</label><output for="pitch_error_deg"></output>
         <input id="pitch_error_deg" type="range" min="-10" max="10" step="0.1" value="0" data-unit="°"></div>
-      <div class="control"><label for="yaw_error_deg">Yaw error</label><output for="yaw_error_deg"></output>
+      <div class="control"><label for="yaw_error_deg" data-i18n>Yaw error</label><output for="yaw_error_deg"></output>
         <input id="yaw_error_deg" type="range" min="-10" max="10" step="0.1" value="0" data-unit="°">
         <small id="error-note"></small></div>
-      <div class="control" data-pairs="lidar-lidar"><label for="x_error_m">x shift</label><output for="x_error_m"></output>
+      <div class="control" data-pairs="lidar-lidar"><label for="x_error_m" data-i18n>x shift</label><output for="x_error_m"></output>
         <input id="x_error_m" type="range" min="-0.3" max="0.3" step="0.005" value="0" data-unit=" cm" data-scale="100"></div>
-      <div class="control" data-pairs="lidar-lidar"><label for="y_error_m">y shift</label><output for="y_error_m"></output>
+      <div class="control" data-pairs="lidar-lidar"><label for="y_error_m" data-i18n>y shift</label><output for="y_error_m"></output>
         <input id="y_error_m" type="range" min="-0.3" max="0.3" step="0.005" value="0" data-unit=" cm" data-scale="100"></div>
-      <div class="control" data-pairs="lidar-lidar"><label for="z_error_m">z shift</label><output for="z_error_m"></output>
+      <div class="control" data-pairs="lidar-lidar"><label for="z_error_m" data-i18n>z shift</label><output for="z_error_m"></output>
         <input id="z_error_m" type="range" min="-0.3" max="0.3" step="0.005" value="0" data-unit=" cm" data-scale="100"></div>
 
-      <h3>Recording</h3>
-      <div class="control"><label for="duration_s">Length</label><output for="duration_s"></output>
+      <h3 data-i18n>Recording</h3>
+      <div class="control"><label for="duration_s" data-i18n>Length</label><output for="duration_s"></output>
         <input id="duration_s" type="range" min="10" max="180" step="5" value="60" data-unit=" s">
         <small id="duration-note"></small></div>
-      <div class="control"><label for="excitation">Motion</label><output for="excitation"></output>
+      <div class="control"><label for="excitation" data-i18n>Motion</label><output for="excitation"></output>
         <input id="excitation" type="range" min="0" max="2" step="0.05" value="1" data-unit="×">
         <small id="excitation-note"></small></div>
-      <div class="control" data-pairs="radar-imu"><label for="noise_mps">Radar Doppler noise</label><output for="noise_mps"></output>
+      <div class="control" data-pairs="radar-imu"><label for="noise_mps" data-i18n>Radar Doppler noise</label><output for="noise_mps"></output>
         <input id="noise_mps" type="range" min="0" max="0.5" step="0.005" value="0.01" data-unit=" m/s"></div>
-      <div class="control" data-pairs="lidar-lidar camera-lidar"><label for="noise_m">LiDAR range noise</label><output for="noise_m"></output>
+      <div class="control" data-pairs="lidar-lidar camera-lidar"><label for="noise_m" data-i18n>LiDAR range noise</label><output for="noise_m"></output>
         <input id="noise_m" type="range" min="0" max="0.1" step="0.002" value="0.01" data-unit=" cm" data-scale="100"></div>
-      <div class="control"><label for="offset_s">Clock offset</label><output for="offset_s"></output>
+      <div class="control"><label for="offset_s" data-i18n>Clock offset</label><output for="offset_s"></output>
         <input id="offset_s" type="range" min="-0.2" max="0.2" step="0.001" value="0.012" data-unit=" ms" data-scale="1000">
         <small id="offset-note"></small></div>
-      <div class="control"><label for="seed">Random seed</label><output for="seed"></output>
+      <div class="control"><label for="seed" data-i18n>Random seed</label><output for="seed"></output>
         <input id="seed" type="range" min="0" max="20" step="1" value="0" data-unit=""></div>
 
       <button id="run" class="primary big" type="button" disabled>Loading Python…</button>
-      <div class="link-row"><button id="copy-link" type="button">Copy link</button>
-        <small>The link opens these settings and runs the check.</small></div>
+      <div class="link-row"><button id="copy-link" type="button" data-i18n>Copy link</button>
+        <small data-i18n>The link opens these settings and runs the check.</small></div>
       <div id="status" role="status" aria-live="polite">Loading Python and Calibrex (about 30 MB the first time)…</div>
 
       <details class="sweep-box" id="sweep-box">
-        <summary>Sweep an error</summary>
-        <p class="pair-note">Run the check at evenly spaced errors on one axis, or on a grid of two, from zero up to a limit, keeping every
+        <summary data-i18n>Sweep an error</summary>
+        <p class="pair-note" data-i18n>Run the check at evenly spaced errors on one axis, or on a grid of two, from zero up to a limit, keeping every
           other setting above. The recording is simulated once and reused, so only the deployed calibration changes.</p>
-        <div class="sweep-row"><label for="sweep-axis">Axis</label><select id="sweep-axis"></select>
-          <label for="sweep-max">up to</label><input id="sweep-max" type="number" step="any"><span id="sweep-unit"></span></div>
-        <div class="sweep-row"><label for="sweep-axis2">and</label><select id="sweep-axis2"></select>
-          <span id="sweep-second" hidden><label for="sweep-max2">up to</label><input id="sweep-max2" type="number" step="any"><span id="sweep-unit2"></span></span></div>
-        <div class="sweep-row"><label for="sweep-steps">Steps</label>
+        <div class="sweep-row"><label for="sweep-axis" data-i18n>Axis</label><select id="sweep-axis"></select>
+          <label for="sweep-max" data-i18n>up to</label><input id="sweep-max" type="number" step="any"><span id="sweep-unit"></span></div>
+        <div class="sweep-row"><label for="sweep-axis2" data-i18n>and</label><select id="sweep-axis2"></select>
+          <span id="sweep-second" hidden><label for="sweep-max2" data-i18n>up to</label><input id="sweep-max2" type="number" step="any"><span id="sweep-unit2"></span></span></div>
+        <div class="sweep-row"><label for="sweep-steps" data-i18n>Steps</label>
           <select id="sweep-steps"><option>5</option><option selected>7</option><option>9</option><option>11</option></select>
           <small id="sweep-count"></small></div>
-        <div class="sweep-buttons"><button id="sweep-run" type="button" disabled>Run sweep</button>
-          <button id="sweep-stop" type="button" hidden>Stop</button>
-          <button id="sweep-link" type="button">Copy link</button></div>
+        <div class="sweep-buttons"><button id="sweep-run" type="button" disabled data-i18n>Run sweep</button>
+          <button id="sweep-stop" type="button" hidden data-i18n>Stop</button>
+          <button id="sweep-link" type="button" data-i18n>Copy link</button></div>
       </details>
     </section>
 
     <div>
       <section class="card" aria-labelledby="result-title">
-        <h2 id="result-title">Result</h2>
-        <div id="result"><p class="empty">Choose settings and press <b>Run check</b>.</p></div>
+        <h2 id="result-title" data-i18n>Result</h2>
+        <div id="result"><p class="empty" data-i18n>Choose settings and press <b>Run check</b>.</p></div>
       </section>
       <section class="card" id="sweep-card" aria-labelledby="sweep-title" style="margin-top:18px" hidden>
-        <h2 id="sweep-title">Sweep</h2>
+        <h2 id="sweep-title" data-i18n>Sweep</h2>
         <p class="sweep-summary" id="sweep-summary"></p>
         <div id="sweep-plot"></div>
-        <table id="sweep-table"><thead><tr><th>Injected</th><th>Measured ± 1σ</th><th>Axis</th><th>Verdict</th></tr></thead><tbody></tbody></table>
+        <table id="sweep-table"><thead><tr><th data-i18n>Injected</th><th data-i18n>Measured ± 1σ</th><th data-i18n>Axis</th><th data-i18n>Verdict</th></tr></thead><tbody></tbody></table>
       </section>
       <section class="card" aria-labelledby="scene-title" style="margin-top:18px">
-        <h2 id="scene-title">3D view</h2>
+        <h2 id="scene-title" data-i18n>3D view</h2>
         <p class="scene-note" id="scene-note"></p>
         <div id="scene"></div>
       </section>
       <section class="card" id="history" aria-labelledby="history-title" style="margin-top:18px">
-        <h2 id="history-title">Runs</h2>
-        <p class="empty" id="history-empty">Each run is listed here, so you can compare settings. Click a row to load its settings.</p>
-        <table hidden><thead><tr><th>#</th><th>Pair</th><th>Error</th><th>Length</th><th>Motion</th><th>Noise</th><th>Verdict</th></tr></thead><tbody></tbody></table>
+        <h2 id="history-title" data-i18n>Runs</h2>
+        <p class="empty" id="history-empty" data-i18n>Each run is listed here, so you can compare settings. Click a row to load its settings.</p>
+        <table hidden><thead><tr><th>#</th><th data-i18n>Pair</th><th data-i18n>Error</th><th data-i18n>Length</th><th data-i18n>Motion</th><th data-i18n>Noise</th><th data-i18n>Verdict</th></tr></thead><tbody></tbody></table>
       </section>
     </div>
   </div>
 </main>
+<script src="sim-i18n.js"></script>
 <script src="sim-scene.js"></script>
 <script src="sim-night.js"></script>
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
+// tr(text, {name: value}) gives the page's text in the chosen language; trText translates a sentence
+// that calibrex check wrote. Every text here has its Japanese in sim-i18n.js (tools/test_sim_i18n.mjs).
+const { tr, trText } = CalibrexI18n;
+// The status line, kept as a function so that another language can write it again.
+let statusText = null;
+function setStatus(make) { statusText = make; $("status").textContent = make(); }
 const PAIRS = {
   "radar-imu": {
     label: "IMU + radar",
@@ -381,17 +392,21 @@ function setPair(next) {
   const spec = PAIRS[pair];
   document.querySelector(`input[name=pair][value="${pair}"]`).checked = true;
   document.querySelectorAll("[data-pairs]").forEach((el) => { el.hidden = !el.dataset.pairs.split(" ").includes(pair); });
-  $("error-note").textContent = spec.errorNote;
   const [min, max, step] = spec.duration;
   Object.assign($("duration_s"), { min, max, step });
-  $("pair-note").innerHTML = spec.note;
-  $("duration-note").textContent = spec.durationNote;
-  $("excitation-note").textContent = spec.excitationNote;
-  $("offset-note").textContent = spec.offsetNote;
-  $("scene-note").textContent = spec.sceneNote;
-  $("presets").innerHTML = Object.keys(spec.presets).map((name) => `<button type="button">${esc(name)}</button>`).join("");
+  showPairText();
+  $("scene-note").textContent = tr(spec.sceneNote);
+}
+function showPairText() {
+  const spec = PAIRS[pair];
+  $("error-note").textContent = tr(spec.errorNote);
+  $("pair-note").innerHTML = tr(spec.note);
+  $("duration-note").textContent = tr(spec.durationNote);
+  $("excitation-note").textContent = tr(spec.excitationNote);
+  $("offset-note").textContent = tr(spec.offsetNote);
+  $("presets").innerHTML = Object.keys(spec.presets).map((name) => `<button type="button" data-preset="${esc(name)}">${esc(tr(name))}</button>`).join("");
   $("presets").querySelectorAll("button").forEach((button) =>
-    button.addEventListener("click", () => apply(spec.presets[button.textContent])));
+    button.addEventListener("click", () => apply(spec.presets[button.dataset.preset])));
 }
 function apply(values) {
   const spec = PAIRS[pair];
@@ -424,30 +439,31 @@ const runs = [];
 function setBusy(value) {
   busy = value;
   $("run").disabled = !ready || busy;
-  $("run").textContent = !ready ? (pendingRun ? (showingExample ? "Loading Python… then an example run" : `Loading Python… then the link's ${pendingRun}`) : "Loading Python…") : busy ? "Running…" : "Run check";
+  $("run").textContent = !ready ? (pendingRun ? (showingExample ? tr("Loading Python… then an example run") : pendingRun === "sweep" ? tr("Loading Python… then the link's sweep") : tr("Loading Python… then the link's check")) : tr("Loading Python…")) : busy ? tr("Running…") : tr("Run check");
   $("sweep-run").disabled = !ready || busy;
 }
 worker.onmessage = (event) => {
   const message = event.data;
-  if (message.type === "log") $("status").textContent = message.text;
+  if (message.type === "log") setStatus(() => trText(message.text));
   else if (message.type === "ready") {
-    ready = true; $("status").textContent = "Calibrex " + message.version + " ready."; setBusy(false);
+    ready = true; setStatus(() => tr("Calibrex {version} ready.", { version: message.version })); setBusy(false);
     if (pendingRun) startRun(pendingRun);
   }
-  else if (message.type === "failed") $("status").textContent = message.text;
+  else if (message.type === "failed") setStatus(() => trText(message.text));
   else if (message.type === "progress") {
     const e = message.event;
-    if (e && e.text) $("status").textContent = "check: " + e.text;
-    else if (e && e.event === "pair_started") $("status").textContent = "check: running " + e.label + "…";
+    if (e && e.text) setStatus(() => "check: " + trText(e.text));
+    else if (e && e.event === "pair_started") setStatus(() => tr("check: running {label}…", { label: e.label }));
   } else if (message.type === "result" && waiting.has(message.id)) {
     const resolve = waiting.get(message.id); waiting.delete(message.id); resolve(message.payload);
   } else if (message.type === "result") {
     setBusy(false);
     const payload = message.payload;
-    if (!payload.ok) { $("status").textContent = "Failed: " + payload.error; return; }
-    $("status").textContent = showingExample
-      ? `Example: a ${payload.simulation.settings.pitch_error_deg}° pitch error in the camera's deployed mounting, done in ${payload.seconds.toFixed(1)} s. Change any setting and press Run check.`
-      : "Done in " + payload.seconds.toFixed(1) + " s.";
+    if (!payload.ok) { setStatus(() => tr("Failed: {error}", { error: payload.error })); return; }
+    const seconds = payload.seconds.toFixed(1), example = showingExample;
+    setStatus(() => example
+      ? tr("Example: a {deg}° pitch error in the camera's deployed mounting, done in {seconds} s. Change any setting and press Run check.", { deg: payload.simulation.settings.pitch_error_deg, seconds })
+      : tr("Done in {seconds} s.", { seconds }));
     showingExample = false;
     runs.push(payload);
     renderResult(payload);
@@ -457,10 +473,11 @@ worker.onmessage = (event) => {
 $("run").addEventListener("click", () => {
   if (!ready || busy) return;
   setBusy(true);
-  $("status").textContent = {
-    "lidar-lidar": "Ray-casting both LiDARs and writing their bag…",
-    "camera-lidar": "Rendering the camera, ray-casting the LiDAR and writing their bag…",
-  }[pair] || "Simulating the rig and writing its bag…";
+  const started = pair;
+  setStatus(() => ({
+    "lidar-lidar": tr("Ray-casting both LiDARs and writing their bag…"),
+    "camera-lidar": tr("Rendering the camera, ray-casting the LiDAR and writing their bag…"),
+  })[started] || tr("Simulating the rig and writing its bag…"));
   worker.postMessage({ id: nextId++, type: "simulate", request: settings() });
 });
 
@@ -481,7 +498,7 @@ function axisSvg(axis, injected) {
   const x = (v) => W / 2 + (Math.max(-span, Math.min(span, v)) / span) * (W / 2 - 8);
   const band = (from, to, color, opacity) =>
     `<rect x="${x(from)}" y="8" width="${x(to) - x(from)}" height="${H - 16}" fill="${color}" opacity="${opacity}" rx="3"/>`;
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(axis.name)}: injected ${fmt(injected)}${unitOf(axis)}, check measured ${fmt(delta)}${unitOf(axis)}, tolerance ${tol.toFixed(2)}${unitOf(axis)}">
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(tr("{axis}: injected {injected}, check measured {measured}, tolerance {tolerance}", { axis: axis.name, injected: fmt(injected) + unitOf(axis), measured: fmt(delta) + unitOf(axis), tolerance: tol.toFixed(2) + unitOf(axis) }))}">
     ${band(-2 * tol, 2 * tol, "var(--warn)", 0.18)}${band(-tol, tol, "var(--pass)", 0.28)}
     <line x1="${x(0)}" x2="${x(0)}" y1="4" y2="${H - 4}" stroke="var(--muted)" stroke-width="1"/>
     <line x1="${x(delta - std)}" x2="${x(delta + std)}" y1="${mid}" y2="${mid}" stroke="var(--text)" stroke-width="2"/>
@@ -508,7 +525,7 @@ function truthCheck(payload) {
   const over = axes.filter((a) => a.truth !== "pass"), verdict = item.verdict;
   const unseen = (item.unchecked_axes || []).filter((a) => injected[a.name]).map((a) => ({ name: a.name, value: injected[a.name], unit: unitOf(a) }));
   const kind = verdict === "inconclusive" ? "declined" : verdict === "pass" ? (over.length ? "missed" : unseen.length ? "unseen" : "passed") : (over.length ? "caught" : "strict");
-  const sim = payload.simulation, total = `${sim.injected_error_angle_deg.toFixed(2)}°` + (sim.injected_error_m ? ` and ${(sim.injected_error_m * 100).toFixed(1)} cm` : "");
+  const sim = payload.simulation, total = `${sim.injected_error_angle_deg.toFixed(2)}°` + (sim.injected_error_m ? tr(" and {cm} cm", { cm: (sim.injected_error_m * 100).toFixed(1) }) : "");
   return { kind, axes, over, unseen, verdict, anyError: axes.some((a) => a.value), total };
 }
 // The axes a pair sets out to judge are the ones the page can inject an error on. When this recording
@@ -521,36 +538,35 @@ function coverageOf(payload) {
   const missing = names.filter((name) => !seen.includes(name));
   return { missing, share: missing.length && item.verdict !== "inconclusive" ? `${seen.length}/${names.length}` : "" };
 }
-const verdictText = (verdict, share) => esc(verdict) + (share ? ` · ${share} axes` : "");
+const verdictText = (verdict, share) => esc(verdict) + (share ? tr(" · {share} axes", { share }) : "");
 const TRUTH_WORDS = { caught: "caught the injected error", passed: "rightly passed", missed: "missed the injected error", strict: "stricter than the truth", declined: "no verdict", unseen: "error on an unjudged axis" };
-const TRUTH_LEGEND = `<p class="sweep-summary" style="font-size:.85rem;color:var(--muted)">✓ the verdict is right: an injected error beyond tolerance was flagged, or one within it passed ·
-  ✗ missed · ! stricter than the truth · hover a cell or step for the measurements</p>`;
+const truthLegend = () => `<p class="sweep-summary" style="font-size:.85rem;color:var(--muted)">${tr("✓ the verdict is right: an injected error beyond tolerance was flagged, or one within it passed · ✗ missed · ! stricter than the truth · hover a cell or step for the measurements")}</p>`;
 // One line over a sweep's runs: how many verdicts the injected truth bears out.
 function gradeTally(items) {
   if (!items.length) return "";
   const n = (kinds) => items.filter((p) => kinds.includes(p.truth)).length;
-  const parts = [`<b style="color:var(--pass)">✓ ${n(["caught", "passed"])} of ${items.length} right</b>`];
-  if (n(["missed"])) parts.push(`<b style="color:var(--fail)">✗ ${n(["missed"])} missed</b>`);
-  if (n(["strict"])) parts.push(`<b style="color:var(--warn)">! ${n(["strict"])} stricter than the truth</b>`);
-  if (n(["declined"])) parts.push(`– ${n(["declined"])} without a verdict`);
-  if (n(["unseen"])) parts.push(`– ${n(["unseen"])} with the error on an unjudged axis`);
+  const parts = [`<b style="color:var(--pass)">${tr("✓ {right} of {all} right", { right: n(["caught", "passed"]), all: items.length })}</b>`];
+  if (n(["missed"])) parts.push(`<b style="color:var(--fail)">${tr("✗ {n} missed", { n: n(["missed"]) })}</b>`);
+  if (n(["strict"])) parts.push(`<b style="color:var(--warn)">${tr("! {n} stricter than the truth", { n: n(["strict"]) })}</b>`);
+  if (n(["declined"])) parts.push(tr("– {n} without a verdict", { n: n(["declined"]) }));
+  if (n(["unseen"])) parts.push(tr("– {n} with the error on an unjudged axis", { n: n(["unseen"]) }));
   return `<div class="truth ${n(["missed"]) ? "missed" : "caught"}" style="margin-bottom:8px">${parts.join(" · ")}</div>`;
 }
 const TRUTH_MARK = { caught: "✓", passed: "✓", missed: "✗", strict: "!", declined: "", unseen: "–" };
 function truthBanner(g) {
-  const list = (axes) => axes.map((a) => `${Math.abs(a.value).toFixed(2)}${a.unit.trim()} in ${a.name} (tolerance ${a.tolerance.toFixed(2)}${a.unit.trim()})`).join(", ");
+  const list = (axes) => axes.map((a) => tr("{error} in {axis} (tolerance {tolerance})", { error: Math.abs(a.value).toFixed(2) + a.unit.trim(), axis: a.name, tolerance: a.tolerance.toFixed(2) + a.unit.trim() })).join(", ");
   const V = g.verdict.toUpperCase();
   const text = {
-    caught: `<b>✓ Caught it.</b> The deployed calibration was off by ${list(g.over)}, and the check flagged it: ${V} is the right answer here.`,
-    passed: `<b>✓ Right call.</b> ${g.anyError ? "The injected error is within every judged axis's tolerance" : "No error was injected"}, and the check passed it.`,
-    missed: `<b>✗ Missed.</b> The deployed calibration was off by ${list(g.over)}, but the check passed it.`,
-    strict: `<b>! Stricter than the truth.</b> The injected error is within every judged axis's tolerance, but the measured difference went over it on ${esc(g.axes.filter((a) => a.status !== "pass").map((a) => a.name).join(", "))}.`,
-    unseen: `<b>– Not judged where the error is.</b> The deployed calibration was off by ` +
-      `${g.unseen.map((a) => `${Math.abs(a.value).toFixed(2)}${a.unit.trim()} in ${a.name}`).join(", ")}, an axis this recording cannot see, so the check left it unjudged: ` +
-      `its pass covers only ${esc(g.axes.map((a) => a.name).join(", "))}.`,
-    declined: `<b>– No verdict.</b> The check declined to judge rather than pass a calibration it could not see: inconclusive is never a pass.` +
-      ` The injected error was ${g.total} in total.`,
-  }[g.kind];
+    caught: () => tr("<b>✓ Caught it.</b> The deployed calibration was off by {errors}, and the check flagged it: {verdict} is the right answer here.", { errors: list(g.over), verdict: V }),
+    passed: () => g.anyError ? tr("<b>✓ Right call.</b> The injected error is within every judged axis's tolerance, and the check passed it.")
+      : tr("<b>✓ Right call.</b> No error was injected, and the check passed it."),
+    missed: () => tr("<b>✗ Missed.</b> The deployed calibration was off by {errors}, but the check passed it.", { errors: list(g.over) }),
+    strict: () => tr("<b>! Stricter than the truth.</b> The injected error is within every judged axis's tolerance, but the measured difference went over it on {axes}.",
+      { axes: esc(g.axes.filter((a) => a.status !== "pass").map((a) => a.name).join(", ")) }),
+    unseen: () => tr("<b>– Not judged where the error is.</b> The deployed calibration was off by {errors}, an axis this recording cannot see, so the check left it unjudged: its pass covers only {axes}.",
+      { errors: g.unseen.map((a) => tr("{error} in {axis}", { error: Math.abs(a.value).toFixed(2) + a.unit.trim(), axis: a.name })).join(", "), axes: esc(g.axes.map((a) => a.name).join(", ")) }),
+    declined: () => tr("<b>– No verdict.</b> The check declined to judge rather than pass a calibration it could not see: inconclusive is never a pass. The injected error was {total} in total.", { total: g.total }),
+  }[g.kind]();
   return `<div class="truth ${g.kind}">${text}</div>`;
 }
 
@@ -564,19 +580,22 @@ function clockNote(payload, coverage) {
   let measured = "";
   if (found) {
     const own = (found.note || "").replace(/^reported only; not judged\.? ?/, "");
-    measured = `<p class="synthetic">Clock offset: true ${ms(truth)} ms, estimated ${ms(found.estimate_s)} ± ${ms(found.std_s || 0)} ms (${esc(found.status)}; reported, not judged).` +
-      (own ? ` <b>What check says:</b> ${esc(own)}.` : "") + "</p>";
+    const clocks = { true: ms(truth), estimated: ms(found.estimate_s), std: ms(found.std_s || 0) };
+    measured = `<p class="synthetic">${found.status === "estimated" ? tr("Clock offset: true {true} ms, estimated {estimated} ± {std} ms (estimated; reported, not judged).", clocks)
+      : tr("Clock offset: true {true} ms, estimated {estimated} ± {std} ms (unobservable; reported, not judged).", clocks)}` +
+      (own ? " " + tr("<b>What check says:</b> {note}.", { note: esc(trText(own)) }) : "") + "</p>";
   }
   if (!truth || sim.pair === "radar-imu") return measured;
   const kind = truthCheck(payload).kind, strict = kind === "strict", lost = coverage.missing.length;
   const failed = kind === "declined" && !lost;
   const effect = [
-    strict ? "The mounting is within tolerance, so the flag above can be the offset passing for a mounting error." : "",
-    lost ? `The offset can be what left ${esc(coverage.missing.join(", "))} unjudged.` : "",
-    failed ? "The offset can be what made the estimate fail its own held-out check." : "",
-    !strict && !lost && !failed ? "Every axis is still judged, but the measured differences above include whatever the offset adds." : "",
-  ].filter(Boolean).join(" ") + " Set it to 0 to compare.";
-  return `<div class="not-judged${strict || lost || failed ? " unseen" : ""}"><b>The clocks are ${ms(truth)} ms apart</b>, and this pair's axes trust the stamps. ${effect}</div>` + measured;
+    strict ? tr("The mounting is within tolerance, so the flag above can be the offset passing for a mounting error.") : "",
+    lost ? tr("The offset can be what left {axes} unjudged.", { axes: esc(coverage.missing.join(", ")) }) : "",
+    failed ? tr("The offset can be what made the estimate fail its own held-out check.") : "",
+    !strict && !lost && !failed ? tr("Every axis is still judged, but the measured differences above include whatever the offset adds.") : "",
+  tr("Set it to 0 to compare."),
+  ].filter(Boolean).join(" ");
+  return `<div class="not-judged${strict || lost || failed ? " unseen" : ""}">${tr("<b>The clocks are {ms} ms apart</b>, and this pair's axes trust the stamps.", { ms: ms(truth) })} ${effect}</div>` + measured;
 }
 
 // How far the estimate is from the truth (measured minus injected), axis by axis, with the sweeps
@@ -591,16 +610,17 @@ function sweepNote(payload) {
   const key = (run) => JSON.stringify({ ...run.simulation.settings, deskew: "" });
   const other = runs.findLast((run) => key(run) === key(payload) && run.simulation.settings.deskew !== s.deskew);
   const by = { [s.deskew]: estimateErrors(payload), ...(other && { [other.simulation.settings.deskew]: estimateErrors(other) }) };
-  const cell = (mode, axis) => by[mode] ? by[mode][axis] || "not judged" : "–";
+  const cell = (mode, axis) => by[mode] ? by[mode][axis] || tr("not judged") : "–";
   const rows = judgedByDesign("lidar-lidar").map((axis) => `<tr><td>${axis}</td><td>${cell("auto", axis)}</td><td>${cell("both", axis)}</td></tr>`).join("");
-  return `<div class="not-judged"><b>Sweep correction</b>: how far the estimate is from the truth on this recording.
-    <table class="deskew-table"><thead><tr><th>Axis</th><th>Odometry only</th><th>Every point</th></tr></thead><tbody>${rows}</tbody></table>
-    ${other ? "" : `<button type="button" id="deskew-other">Run the same recording with ${s.deskew === "both" ? "odometry only" : "every point corrected"}</button>`}
-    <p class="synthetic">The simulator knows every pose and point time. On <a href="../benchmarks/grand_tour_lidar_lidar_dev/#post-hoc-checks-sweep-correction-and-clock-note">five real recordings</a>
-    the gain was small, so correcting every point stays an option: <code>--lidar-lidar-deskew both</code>.</p></div>`;
+  return `<div class="not-judged">${tr("<b>Sweep correction</b>: how far the estimate is from the truth on this recording.")}
+    <table class="deskew-table"><thead><tr><th>${tr("Axis")}</th><th>${tr("Odometry only")}</th><th>${tr("Every point")}</th></tr></thead><tbody>${rows}</tbody></table>
+    ${other ? "" : `<button type="button" id="deskew-other">${s.deskew === "both" ? tr("Run the same recording with odometry only") : tr("Run the same recording with every point corrected")}</button>`}
+    <p class="synthetic">${tr('The simulator knows every pose and point time. On <a href="../benchmarks/grand_tour_lidar_lidar_dev/#post-hoc-checks-sweep-correction-and-clock-note">five real recordings</a> the gain was small, so correcting every point stays an option: <code>--lidar-lidar-deskew both</code>.')}</p></div>`;
 }
 
-function renderResult(payload) {
+let shownRun = null;
+function renderResult(payload, again = false) {
+  shownRun = payload;
   const sim = payload.simulation, item = pairOf(payload), s = sim.settings;
   const injected = {
     roll: s.roll_error_deg, pitch: s.pitch_error_deg, yaw: s.yaw_error_deg,
@@ -608,55 +628,56 @@ function renderResult(payload) {
   };
   const verdict = item.verdict;
   const summary = {
-    pass: "Every judged axis is within tolerance of what the recording itself says.",
-    warn: "At least one axis is beyond its tolerance, but within twice it.",
-    fail: "At least one axis is beyond twice its tolerance: the deployed calibration disagrees with the recording.",
-    inconclusive: "The recording could not judge the calibration. Inconclusive is not a pass.",
+    pass: tr("Every judged axis is within tolerance of what the recording itself says."),
+    warn: tr("At least one axis is beyond its tolerance, but within twice it."),
+    fail: tr("At least one axis is beyond twice its tolerance: the deployed calibration disagrees with the recording."),
+    inconclusive: tr("The recording could not judge the calibration. Inconclusive is not a pass."),
   }[verdict] || "";
-  const shift = sim.injected_error_m ? ` and ${(sim.injected_error_m * 100).toFixed(1)} cm` : "";
+  const shift = sim.injected_error_m ? tr(" and {cm} cm", { cm: (sim.injected_error_m * 100).toFixed(1) }) : "";
   const graded = truthCheck(payload), coverage = coverageOf(payload);
   let html = truthBanner(graded) + `<div class="headline"><span class="verdict-badge ${esc(verdict)}${coverage.share ? " partial" : ""}">${verdictText(verdict, coverage.share)}</span>
-    <p>${summary}${coverage.share ? ` <b>Not judged: ${esc(coverage.missing.join(", "))}.</b>` : ""}<br>${esc(PAIRS[sim.pair].label)} · injected error: ${sim.injected_error_angle_deg.toFixed(2)}°${shift} in total.</p></div>`;
+    <p>${summary}${coverage.share ? " " + tr("<b>Not judged: {axes}.</b>", { axes: esc(coverage.missing.join(", ")) }) : ""}<br>${esc(tr(PAIRS[sim.pair].label))} · ${tr("injected error: {total} in total.", { total: sim.injected_error_angle_deg.toFixed(2) + "°" + shift })}</p></div>`;
   if (item.axes && item.axes.length) {
     for (const axis of item.axes) {
       const u = unitOf(axis);
       const truth = graded.axes.find((a) => a.name === axis.name).truth;
-      const mark = truth === axis.status ? `<em class="truth-mark ok">✓ as the truth says</em>` : `<em class="truth-mark">the injected error alone is a ${esc(truth)}</em>`;
+      const mark = truth === axis.status ? `<em class="truth-mark ok">${tr("✓ as the truth says")}</em>` : `<em class="truth-mark">${tr("the injected error alone is a {verdict}", { verdict: esc(truth) })}</em>`;
       html += `<div class="axis"><div class="axis-head"><b>${esc(axis.name)} — ${esc(axis.status)}</b>${mark}
-        <span>injected ${fmt(injected[axis.name])}${u} · measured ${fmt(shown(axis, axis.candidate_error))} ± ${shown(axis, axis.estimate_std).toFixed(2)}${u} · tolerance ${shown(axis, axis.tolerance).toFixed(2)}${u}</span></div>
+        <span>${tr("injected {injected} · measured {measured} · tolerance {tolerance}", { injected: fmt(injected[axis.name]) + u,
+          measured: `${fmt(shown(axis, axis.candidate_error))} ± ${shown(axis, axis.estimate_std).toFixed(2)}${u}`, tolerance: shown(axis, axis.tolerance).toFixed(2) + u })}</span></div>
         ${axisSvg(axis, injected[axis.name])}</div>`;
     }
-    html += `<div class="legend"><span><i style="background:var(--pass);opacity:.5"></i>pass (within tolerance)</span>
-      <span><i style="background:var(--warn);opacity:.4"></i>warn (within twice it)</span>
-      <span><i style="border:2.5px solid var(--accent);border-radius:50%"></i>injected error (truth)</span>
-      <span><i style="background:var(--text);border-radius:50%"></i>check's measured difference ± 1σ</span></div>`;
+    html += `<div class="legend"><span><i style="background:var(--pass);opacity:.5"></i>${tr("pass (within tolerance)")}</span>
+      <span><i style="background:var(--warn);opacity:.4"></i>${tr("warn (within twice it)")}</span>
+      <span><i style="border:2.5px solid var(--accent);border-radius:50%"></i>${tr("injected error (truth)")}</span>
+      <span><i style="background:var(--text);border-radius:50%"></i>${tr("check's measured difference ± 1σ")}</span></div>`;
   }
   // Axes left unjudged, one line per reason ("x, y, z: ..."). Axes this recording could not show
   // limit the verdict; axes the pair never judges are a design note.
   const reasonList = (axes) => {
     const byReason = new Map();
     for (const a of axes) byReason.set(a.reason, [...(byReason.get(a.reason) || []), a.name]);
-    return byReason.size ? `<ul>${[...byReason].map(([reason, names]) => `<li><b>${esc(names.join(", "))}</b>: ${esc(reason)}</li>`).join("")}</ul>` : "";
+    return byReason.size ? `<ul>${[...byReason].map(([reason, names]) => `<li><b>${esc(names.join(", "))}</b>: ${esc(trText(reason))}</li>`).join("")}</ul>` : "";
   };
   const unchecked = item.unchecked_axes || [];
   if (verdict === "inconclusive") {
-    html += `<div class="reason"><b>Why no verdict:</b> ${esc(item.reason || "")}${reasonList(unchecked)}</div>`;
+    html += `<div class="reason">${tr("<b>Why no verdict:</b>")} ${esc(trText(item.reason || ""))}${reasonList(unchecked)}</div>`;
   } else {
     const unseen = reasonList(unchecked.filter((a) => coverage.missing.includes(a.name)));
     const byDesign = reasonList(unchecked.filter((a) => !coverage.missing.includes(a.name)));
-    if (unseen) html += `<div class="not-judged unseen"><b>Not judged on this recording</b>: the verdict does not cover it${unseen}</div>`;
-    if (byDesign) html += `<div class="not-judged"><b>Not judged by this pair</b> (by design, not an error)${byDesign}</div>`;
+    if (unseen) html += `<div class="not-judged unseen">${tr("<b>Not judged on this recording</b>: the verdict does not cover it")}${unseen}</div>`;
+    if (byDesign) html += `<div class="not-judged">${tr("<b>Not judged by this pair</b> (by design, not an error)")}${byDesign}</div>`;
   }
   html += sweepNote(payload);
   html += clockNote(payload, coverage);
-  html += `<div class="downloads"><button type="button" id="dl-report">Download check report (HTML)</button>
-    <button type="button" id="dl-json">Download result JSON</button>
-    <button type="button" id="dl-frames">Download deployed frames.yaml</button></div>
-    <details><summary>calibrex check output</summary><pre>${esc(payload.text || "")}</pre></details>
-    <p class="synthetic">${esc(sim.note)} Calibrex ${esc(sim.provenance.calibrex_version)}, schema ${esc(sim.schema_version)}.</p>`;
+  html += `<div class="downloads"><button type="button" id="dl-report">${tr("Download check report (HTML)")}</button>
+    <button type="button" id="dl-json">${tr("Download result JSON")}</button>
+    <button type="button" id="dl-frames">${tr("Download deployed frames.yaml")}</button></div>
+    <details><summary>${tr("calibrex check output")}</summary><pre>${esc(payload.text || "")}</pre></details>
+    <p class="synthetic">${esc(trText(sim.note))} Calibrex ${esc(sim.provenance.calibrex_version)}, schema ${esc(sim.schema_version)}.</p>`;
   $("result").innerHTML = html;
-  $("scene-note").textContent = PAIRS[sim.pair].sceneNote;
-  scene.load(sim);
+  $("scene-note").textContent = tr(PAIRS[sim.pair].sceneNote);
+  if (!again) scene.load(sim);  // again: the same run in another language
   const save = (name, text, type) => {
     const url = URL.createObjectURL(new Blob([text], { type }));
     const a = Object.assign(document.createElement("a"), { href: url, download: name });
@@ -693,7 +714,7 @@ function setSweepMax() {
   setLimit($("sweep-axis").value, "sweep-max", "sweep-unit");
   const select = $("sweep-axis2"), previous = select.value;
   const others = sweepAxes().filter((f) => f !== $("sweep-axis").value);
-  select.innerHTML = `<option value="">— (one axis)</option>` + others.map((f) => `<option value="${f}">${axisName(f)}</option>`).join("");
+  select.innerHTML = `<option value="">${tr("— (one axis)")}</option>` + others.map((f) => `<option value="${f}">${axisName(f)}</option>`).join("");
   if (others.includes(previous)) select.value = previous;
   setSecondAxis();
 }
@@ -714,7 +735,7 @@ function setSecondAxis() {
 }
 function setSweepCount() {
   const n = Number($("sweep-steps").value);
-  $("sweep-count").textContent = $("sweep-axis2").value ? `${n} × ${n} = ${n * n} runs` : `${n} runs`;
+  $("sweep-count").textContent = $("sweep-axis2").value ? tr("{n} × {n} = {all} runs", { n, all: n * n }) : tr("{n} runs", { n });
   writeHash();
 }
 $("sweep-axis").addEventListener("change", setSweepMax);
@@ -723,7 +744,7 @@ $("sweep-steps").addEventListener("change", setSweepCount);
 document.querySelectorAll("input[name=pair]").forEach((radio) => radio.addEventListener("change", setSweepAxes));
 for (const [id, event] of [["sweep-max", "input"], ["sweep-max2", "input"], ["sweep-box", "toggle"]]) $(id).addEventListener(event, () => writeHash());
 
-let sweepStop = false;
+let sweepStop = false, drawSweep = null;  // drawSweep: draws the sweep on show again
 const request = (settingsObject) => new Promise((resolve) => {
   const id = nextId++; waiting.set(id, resolve);
   worker.postMessage({ id, type: "simulate", request: settingsObject });
@@ -735,27 +756,31 @@ $("sweep-run").addEventListener("click", async () => {
   const field = $("sweep-axis").value, shift = isShift(field), steps = Number($("sweep-steps").value);
   const input = $(field), scaleBack = shift ? 0.01 : 1;
   const limit = Math.min(Number($("sweep-max").value) || 0, Number($("sweep-max").max));
-  if (!(limit > 0)) { $("status").textContent = "Set a sweep limit above zero."; return; }
+  if (!(limit > 0)) { setStatus(() => tr("Set a sweep limit above zero.")); return; }
   const values = Array.from({ length: steps }, (_, i) => Number((limit * i / (steps - 1) * scaleBack).toFixed(6)))
     .map((v) => Math.min(v, Number(input.max)));
   const base = settings(), sweep = { pair, field, axis: axisName(field), shift, base, points: [], limit: values[values.length - 1] / scaleBack };
   setBusy(true); sweepStop = false;
   $("sweep-stop").hidden = false; $("sweep-stop").disabled = false;
-  $("sweep-card").hidden = false; renderSweep(sweep, values.length);
+  drawSweep = () => renderSweep(sweep, values.length);
+  $("sweep-card").hidden = false; drawSweep();
   const started = performance.now();
+  let failed = false;
   for (const [i, value] of values.entries()) {
     if (sweepStop) break;
-    $("status").textContent = `Sweep: ${sweep.axis} = ${shift ? (value * 100).toFixed(1) + " cm" : value.toFixed(2) + "°"} (${i + 1} of ${values.length})…`;
+    setStatus(() => tr("Sweep: {at} ({n} of {all})…", { at: `${sweep.axis} = ${shift ? (value * 100).toFixed(1) + " cm" : value.toFixed(2) + "°"}`, n: i + 1, all: values.length }));
     const payload = await request({ ...base, [field]: value });
-    if (!payload.ok) { $("status").textContent = "Sweep failed: " + payload.error; break; }
+    if (!payload.ok) { setStatus(() => tr("Sweep failed: {error}", { error: payload.error })); failed = true; break; }
     sweep.points.push({ ...sweepPoint(payload, sweep, value), share: coverageOf(payload).share, truth: truthCheck(payload).kind });
-    renderSweep(sweep, values.length);
+    drawSweep();
   }
   setBusy(false); $("sweep-stop").hidden = true;
-  if (!$("status").textContent.startsWith("Sweep failed")) {
-    $("status").textContent = `Sweep ${sweepStop ? "stopped" : "done"}: ${sweep.points.length} run(s) in ${((performance.now() - started) / 1000).toFixed(1)} s.`;
-  }
+  if (!failed) sweepEnded(sweep.points.length, started);
 });
+function sweepEnded(n, started) {
+  const stopped = sweepStop, seconds = ((performance.now() - started) / 1000).toFixed(1);
+  setStatus(() => stopped ? tr("Sweep stopped: {n} run(s) in {seconds} s.", { n, seconds }) : tr("Sweep done: {n} run(s) in {seconds} s.", { n, seconds }));
+}
 
 // The values one axis takes in a sweep: zero to its limit (in the shown unit) in even steps, in the
 // setting's own unit (degrees, or metres for a shift), within its slider.
@@ -771,28 +796,30 @@ function sweepValues(field, maxInput, steps) {
 async function runGrid() {
   const fields = [$("sweep-axis").value, $("sweep-axis2").value], steps = Number($("sweep-steps").value);
   const values = [sweepValues(fields[0], "sweep-max", steps), sweepValues(fields[1], "sweep-max2", steps)];
-  if (!values[0] || !values[1]) { $("status").textContent = "Set both sweep limits above zero."; return; }
+  if (!values[0] || !values[1]) { setStatus(() => tr("Set both sweep limits above zero.")); return; }
   const base = settings();
   const axes = fields.map((field, k) => ({ field, axis: axisName(field), shift: isShift(field), values: values[k] }));
   const grid = { pair, base, axes, cells: [] };
   setBusy(true); sweepStop = false;
   $("sweep-stop").hidden = false; $("sweep-stop").disabled = false;
-  $("sweep-card").hidden = false; renderGrid(grid);
+  drawSweep = () => renderGrid(grid);
+  $("sweep-card").hidden = false; drawSweep();
   const started = performance.now(), shown = (a, v) => a.shift ? (v * 100).toFixed(1) + " cm" : v.toFixed(2) + "°";
   let failed = false;
   outer: for (const [j, b] of values[1].entries()) {
     for (const [i, a] of values[0].entries()) {
       if (sweepStop) break outer;
-      $("status").textContent = `Sweep: ${axes[0].axis} = ${shown(axes[0], a)}, ${axes[1].axis} = ${shown(axes[1], b)} (${grid.cells.length + 1} of ${steps * steps})…`;
+      const n = grid.cells.length + 1;
+      setStatus(() => tr("Sweep: {at} ({n} of {all})…", { at: `${axes[0].axis} = ${shown(axes[0], a)}, ${axes[1].axis} = ${shown(axes[1], b)}`, n, all: steps * steps }));
       const payload = await request({ ...base, [fields[0]]: a, [fields[1]]: b });
-      if (!payload.ok) { $("status").textContent = "Sweep failed: " + payload.error; failed = true; break outer; }
+      if (!payload.ok) { setStatus(() => tr("Sweep failed: {error}", { error: payload.error })); failed = true; break outer; }
       grid.cells.push({ i, j, verdict: pairOf(payload).verdict, share: coverageOf(payload).share, truth: truthCheck(payload).kind,
         points: axes.map((ax, k) => sweepPoint(payload, ax, k ? b : a)) });
-      renderGrid(grid);
+      drawSweep();
     }
   }
   setBusy(false); $("sweep-stop").hidden = true;
-  if (!failed) $("status").textContent = `Sweep ${sweepStop ? "stopped" : "done"}: ${grid.cells.length} run(s) in ${((performance.now() - started) / 1000).toFixed(1)} s.`;
+  if (!failed) sweepEnded(grid.cells.length, started);
 }
 
 function renderGrid(grid) {
@@ -801,41 +828,41 @@ function renderGrid(grid) {
   const counts = {};
   for (const c of grid.cells) counts[c.verdict] = (counts[c.verdict] || 0) + 1;
   const tally = ["pass", "warn", "fail", "inconclusive"].filter((v) => counts[v]).map((v) => `${counts[v]} ${v}`).join(" · ");
-  $("sweep-summary").innerHTML = gradeTally(grid.cells) + `${esc(PAIRS[grid.pair].label)} · <b>${esc(ax.axis)}</b> × <b>${esc(ay.axis)}</b> · ` +
-    `${grid.cells.length} of ${total} run(s)` + (tally ? `<br>${esc(tally)}` : "");
+  $("sweep-summary").innerHTML = gradeTally(grid.cells) + `${esc(tr(PAIRS[grid.pair].label))} · <b>${esc(ax.axis)}</b> × <b>${esc(ay.axis)}</b> · ` +
+    tr("{n} of {all} run(s)", { n: grid.cells.length, all: total }) + (tally ? `<br>${esc(tally)}` : "");
   // Cells: x the first axis, y the second (zero at the bottom), each the pair's verdict.
   const W = 600, H = 420, L = 60, R = 12, T = 12, B = 46;
   const cw = (W - L - R) / n, ch = (H - T - B) / ay.values.length, gap = 3;
   const fill = { pass: "var(--pass)", warn: "var(--warn)", fail: "var(--fail)", inconclusive: "var(--inconclusive)" };
   const word = { pass: "pass", warn: "warn", fail: "fail", inconclusive: "n/j" };
   const cx = (i) => L + i * cw, cy = (j) => T + (ay.values.length - 1 - j) * ch;
-  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Verdict for each pair of injected ${esc(ax.axis)} and ${esc(ay.axis)} errors">`;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${tr("Verdict for each pair of injected {x} and {y} errors", { x: esc(ax.axis), y: esc(ay.axis) })}">`;
   for (let j = 0; j < ay.values.length; j++) for (let i = 0; i < n; i++) {
     svg += `<rect x="${cx(i) + gap}" y="${cy(j) + gap}" width="${cw - 2 * gap}" height="${ch - 2 * gap}" rx="4" fill="none" stroke="var(--line)" stroke-dasharray="4 3"/>`;
   }
   for (const c of grid.cells) {
     const [px, py] = c.points, x = cx(c.i), y = cy(c.j);
     const line = (a, p) => `${a.axis} ${p.injected.toFixed(2)} ${unit(a)}: ` +
-      (p.measured === null ? `not judged${p.reason ? ` (${p.reason})` : ""}` : `measured ${p.measured.toFixed(2)} ± ${p.std.toFixed(2)}, ${p.status}`);
+      (p.measured === null ? tr("not judged") + (p.reason ? ` (${p.reason})` : "") : tr("measured {value}, {status}", { value: `${p.measured.toFixed(2)} ± ${p.std.toFixed(2)}`, status: p.status }));
     svg += `<g><title>${esc(line(ax, px))}
 ${esc(line(ay, py))}
-verdict: ${verdictText(c.verdict, c.share)} (${esc(TRUTH_WORDS[c.truth])})</title>` +
+${tr("verdict: {verdict} ({grade})", { verdict: verdictText(c.verdict, c.share), grade: esc(tr(TRUTH_WORDS[c.truth])) })}</title>` +
       `<rect x="${x + gap}" y="${y + gap}" width="${cw - 2 * gap}" height="${ch - 2 * gap}" rx="4" fill="${fill[c.verdict] || fill.inconclusive}" opacity=".85"/>` +
       (cw > 44 && ch > 22 ? `<text x="${x + cw / 2}" y="${y + ch / 2 + 4}" font-size="11" text-anchor="middle" fill="#fff" font-weight="700">${word[c.verdict] || esc(c.verdict)}${c.share && cw > 74 ? ` ${c.share}` : ""} ${TRUTH_MARK[c.truth] || ""}</text>` : "") + `</g>`;
   }
   const label = (a, v) => { const s = show(a, v); return Math.abs(s - Math.round(s)) < 1e-6 ? s.toFixed(0) : s.toFixed(s < 10 ? 2 : 1); };
   ax.values.forEach((v, i) => { svg += `<text x="${cx(i) + cw / 2}" y="${H - B + 16}" font-size="11" text-anchor="middle" fill="var(--muted)">${label(ax, v)}</text>`; });
   ay.values.forEach((v, j) => { svg += `<text x="${L - 6}" y="${cy(j) + ch / 2 + 4}" font-size="11" text-anchor="end" fill="var(--muted)">${label(ay, v)}</text>`; });
-  svg += `<text x="${L + (W - L - R) / 2}" y="${H - 8}" font-size="12" text-anchor="middle" fill="var(--muted)">injected ${esc(ax.axis)} error (${unit(ax)})</text>`;
-  svg += `<text x="14" y="${T + (H - T - B) / 2}" font-size="12" text-anchor="middle" fill="var(--muted)" transform="rotate(-90 14 ${T + (H - T - B) / 2})">injected ${esc(ay.axis)} error (${unit(ay)})</text>`;
+  svg += `<text x="${L + (W - L - R) / 2}" y="${H - 8}" font-size="12" text-anchor="middle" fill="var(--muted)">${tr("injected {axis} error ({unit})", { axis: esc(ax.axis), unit: unit(ax) })}</text>`;
+  svg += `<text x="14" y="${T + (H - T - B) / 2}" font-size="12" text-anchor="middle" fill="var(--muted)" transform="rotate(-90 14 ${T + (H - T - B) / 2})">${tr("injected {axis} error ({unit})", { axis: esc(ay.axis), unit: unit(ay) })}</text>`;
   svg += `</svg><div class="legend"><span><i style="background:var(--pass)"></i>pass</span><span><i style="background:var(--warn)"></i>warn</span>
-    <span><i style="background:var(--fail)"></i>fail</span><span><i style="background:var(--inconclusive)"></i>not judged (n/j)</span>
-    <span><i style="border:1px dashed var(--line)"></i>still to run</span></div>${TRUTH_LEGEND}`;
+    <span><i style="background:var(--fail)"></i>fail</span><span><i style="background:var(--inconclusive)"></i>${tr("not judged (n/j)")}</span>
+    <span><i style="border:1px dashed var(--line)"></i>${tr("still to run")}</span></div>${truthLegend()}`;
   $("sweep-plot").innerHTML = svg;
-  $("sweep-table").tHead.innerHTML = `<tr><th>${esc(ax.axis)}</th><th>${esc(ay.axis)}</th><th>${esc(ax.axis)} measured</th><th>${esc(ay.axis)} measured</th><th>Verdict</th><th>vs truth</th></tr>`;
-  const cell = (p) => p.measured === null ? `not judged` : `${fmt(p.measured)} ± ${p.std.toFixed(2)} (${p.status})`;
+  $("sweep-table").tHead.innerHTML = `<tr><th>${esc(ax.axis)}</th><th>${esc(ay.axis)}</th><th>${tr("{axis} measured", { axis: esc(ax.axis) })}</th><th>${tr("{axis} measured", { axis: esc(ay.axis) })}</th><th>${tr("Verdict")}</th><th>${tr("vs truth")}</th></tr>`;
+  const cell = (p) => p.measured === null ? tr("not judged") : `${fmt(p.measured)} ± ${p.std.toFixed(2)} (${p.status})`;
   $("sweep-table").tBodies[0].innerHTML = grid.cells.map((c) => `<tr><td>${fmt(c.points[0].injected)} ${unit(ax)}</td><td>${fmt(c.points[1].injected)} ${unit(ay)}</td>
-    <td>${esc(cell(c.points[0]))}</td><td>${esc(cell(c.points[1]))}</td><td class="v ${esc(c.verdict)}">${verdictText(c.verdict, c.share)}</td><td>${TRUTH_MARK[c.truth] || "–"} ${esc(TRUTH_WORDS[c.truth])}</td></tr>`).join("");
+    <td>${esc(cell(c.points[0]))}</td><td>${esc(cell(c.points[1]))}</td><td class="v ${esc(c.verdict)}">${verdictText(c.verdict, c.share)}</td><td>${TRUTH_MARK[c.truth] || "–"} ${esc(tr(TRUTH_WORDS[c.truth]))}</td></tr>`).join("");
 }
 
 // What one sweep step says about the swept axis: its status (pass, warn, fail, or unchecked with the
@@ -857,11 +884,11 @@ function renderSweep(sweep, total) {
   const tol = (pts.find((p) => p.tolerance !== null) || {}).tolerance;
   const first = (status) => pts.find((p) => p.status === status || (status === "unchecked" && p.verdict === "inconclusive"));
   const parts = [];
-  for (const [status, label] of [["warn", "first warn"], ["fail", "first fail"], ["unchecked", "first not judged"]]) {
-    const p = first(status); if (p) parts.push(`${label} at ${p.injected.toFixed(2)}${unit}`);
+  for (const [status, label] of [["warn", "first warn at {error}"], ["fail", "first fail at {error}"], ["unchecked", "first not judged at {error}"]]) {
+    const p = first(status); if (p) parts.push(tr(label, { error: p.injected.toFixed(2) + unit }));
   }
-  $("sweep-summary").innerHTML = gradeTally(pts) + `${esc(PAIRS[sweep.pair].label)} · <b>${esc(sweep.axis)}</b> swept over ${pts.length} of ${total} step(s)` +
-    (tol ? ` · tolerance ${tol.toFixed(2)}${unit}` : "") + (parts.length ? `<br>${esc(parts.join(" · "))}` : "");
+  $("sweep-summary").innerHTML = gradeTally(pts) + `${esc(tr(PAIRS[sweep.pair].label))} · ${tr("<b>{axis}</b> swept over {n} of {all} step(s)", { axis: esc(sweep.axis), n: pts.length, all: total })}` +
+    (tol ? ` · ${tr("tolerance {tolerance}", { tolerance: tol.toFixed(2) + unit })}` : "") + (parts.length ? `<br>${esc(parts.join(" · "))}` : "");
   // Plot: injected error (x) against the check's measured difference (y), with the truth line y = x,
   // the pass and warn bands of the measured value, and each step coloured by the axis's status.
   const W = 600, H = 300, L = 48, R = 12, T = 14, B = 40;
@@ -873,7 +900,7 @@ function renderSweep(sweep, total) {
   const yStep = niceStep(yHi - yLo), yMax = Math.ceil(yHi / yStep - 1e-9) * yStep, yMin = Math.floor(yLo / yStep + 1e-9) * yStep;
   const x = (v) => L + (v / xMax) * (W - L - R), y = (v) => T + (yMax - v) / ((yMax - yMin) || 1) * (H - T - B);
   const colour = { pass: "var(--pass)", warn: "var(--warn)", fail: "var(--fail)" };
-  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Measured ${esc(sweep.axis)} difference against the injected error">`;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${tr("Measured {axis} difference against the injected error", { axis: esc(sweep.axis) })}">`;
   if (tol) {
     const band = (lo, hi, fill, op) => { const a = Math.max(yMin, lo), b = Math.min(yMax, hi); if (b > a) svg += `<rect x="${L}" y="${y(b)}" width="${W - L - R}" height="${y(a) - y(b)}" fill="${fill}" opacity="${op}"/>`; };
     band(-2 * tol, 2 * tol, "var(--warn)", 0.16); band(-tol, tol, "var(--pass)", 0.26);
@@ -887,27 +914,27 @@ function renderSweep(sweep, total) {
     svg += `<line x1="${L}" x2="${W - R}" y1="${y(vy)}" y2="${y(vy)}" stroke="var(--line)" stroke-width="1"/>`;
   }
   svg += `<line x1="${x(0)}" y1="${y(0)}" x2="${x(xMax)}" y2="${y(Math.min(xMax, yMax))}" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
-  svg += `<text x="${W / 2}" y="${H - 6}" font-size="12" text-anchor="middle" fill="var(--muted)">injected ${esc(sweep.axis)} error (${unit.trim()})</text>`;
-  svg += `<text x="12" y="${T + (H - T - B) / 2}" font-size="12" text-anchor="middle" fill="var(--muted)" transform="rotate(-90 12 ${T + (H - T - B) / 2})">measured (${unit.trim()})</text>`;
+  svg += `<text x="${W / 2}" y="${H - 6}" font-size="12" text-anchor="middle" fill="var(--muted)">${tr("injected {axis} error ({unit})", { axis: esc(sweep.axis), unit: unit.trim() })}</text>`;
+  svg += `<text x="12" y="${T + (H - T - B) / 2}" font-size="12" text-anchor="middle" fill="var(--muted)" transform="rotate(-90 12 ${T + (H - T - B) / 2})">${tr("measured ({unit})", { unit: unit.trim() })}</text>`;
   for (const p of pts) {
     if (p.measured === null) {  // not judged: a hollow grey ring on the zero line
-      svg += `<circle cx="${x(p.injected)}" cy="${y(0)}" r="6" fill="var(--panel)" stroke="var(--inconclusive)" stroke-width="2"><title>${p.injected.toFixed(2)}${unit}: not judged (${esc(p.reason)})</title></circle>`;
+      svg += `<circle cx="${x(p.injected)}" cy="${y(0)}" r="6" fill="var(--panel)" stroke="var(--inconclusive)" stroke-width="2"><title>${p.injected.toFixed(2)}${unit}: ${tr("not judged")} (${esc(p.reason)})</title></circle>`;
       continue;
     }
     svg += `<line x1="${x(p.injected)}" x2="${x(p.injected)}" y1="${y(p.measured - p.std)}" y2="${y(p.measured + p.std)}" stroke="var(--text)" stroke-width="1.5"/>`;
-    svg += `<circle cx="${x(p.injected)}" cy="${y(p.measured)}" r="6" fill="${colour[p.status] || "var(--inconclusive)"}" stroke="var(--text)" stroke-width="1"><title>${p.injected.toFixed(2)}${unit}: measured ${p.measured.toFixed(2)} ± ${p.std.toFixed(2)}${unit}, ${esc(p.status)}</title></circle>`;
+    svg += `<circle cx="${x(p.injected)}" cy="${y(p.measured)}" r="6" fill="${colour[p.status] || "var(--inconclusive)"}" stroke="var(--text)" stroke-width="1"><title>${p.injected.toFixed(2)}${unit}: ${tr("measured {value}, {status}", { value: `${p.measured.toFixed(2)} ± ${p.std.toFixed(2)}${unit}`, status: esc(p.status) })}</title></circle>`;
   }
-  svg += `</svg><div class="legend"><span><i style="background:var(--pass);opacity:.5"></i>pass band</span>
-    <span><i style="background:var(--warn);opacity:.4"></i>warn band</span>
-    <span><i style="border-top:2px dashed var(--accent);height:0;border-radius:0;width:18px"></i>truth (measured = injected)</span>
-    <span><i style="background:var(--fail);border-radius:50%"></i>step, coloured by the axis's status</span>
-    <span><i style="border:2px solid var(--inconclusive);border-radius:50%"></i>not judged</span></div>${TRUTH_LEGEND}`;
+  svg += `</svg><div class="legend"><span><i style="background:var(--pass);opacity:.5"></i>${tr("pass band")}</span>
+    <span><i style="background:var(--warn);opacity:.4"></i>${tr("warn band")}</span>
+    <span><i style="border-top:2px dashed var(--accent);height:0;border-radius:0;width:18px"></i>${tr("truth (measured = injected)")}</span>
+    <span><i style="background:var(--fail);border-radius:50%"></i>${tr("step, coloured by the axis's status")}</span>
+    <span><i style="border:2px solid var(--inconclusive);border-radius:50%"></i>${tr("not judged")}</span></div>${truthLegend()}`;
   $("sweep-plot").innerHTML = svg;
-  $("sweep-table").tHead.innerHTML = "<tr><th>Injected</th><th>Measured ± 1σ</th><th>Axis</th><th>Verdict</th><th>vs truth</th></tr>";
+  $("sweep-table").tHead.innerHTML = `<tr><th>${tr("Injected")}</th><th>${tr("Measured ± 1σ")}</th><th>${tr("Axis")}</th><th>${tr("Verdict")}</th><th>${tr("vs truth")}</th></tr>`;
   $("sweep-table").tBodies[0].innerHTML = pts.map((p) => `<tr><td>${fmt(p.injected)}${unit}</td>
     <td>${p.measured === null ? "—" : `${fmt(p.measured)} ± ${p.std.toFixed(2)}${unit}`}</td>
-    <td>${esc(p.measured === null ? "not judged" + (p.reason ? ` (${p.reason})` : "") : p.status)}</td>
-    <td class="v ${esc(p.verdict)}">${verdictText(p.verdict, p.share)}</td><td>${TRUTH_MARK[p.truth] || "–"} ${esc(TRUTH_WORDS[p.truth])}</td></tr>`).join("");
+    <td>${esc(p.measured === null ? tr("not judged") + (p.reason ? ` (${p.reason})` : "") : p.status)}</td>
+    <td class="v ${esc(p.verdict)}">${verdictText(p.verdict, p.share)}</td><td>${TRUTH_MARK[p.truth] || "–"} ${esc(tr(TRUTH_WORDS[p.truth]))}</td></tr>`).join("");
 }
 
 // ------------------------------------------------------------------- links
@@ -969,16 +996,16 @@ function startRun(run) {
   pendingRun = null;
   if (!run) return;
   if (!ready) { pendingRun = run; setBusy(false); return; }
-  if (busy) { $("status").textContent = `Settings loaded from the link; press Run ${run} when this run ends.`; return; }
+  if (busy) { setStatus(() => run === "sweep" ? tr("Settings loaded from the link; press Run sweep when this run ends.") : tr("Settings loaded from the link; press Run check when this run ends.")); return; }
   $(run === "sweep" ? "sweep-run" : "run").click();
 }
 async function copyLink(button, run) {
   const url = location.href.split("#")[0] + "#" + linkParams(run).toString();
   try {
     await navigator.clipboard.writeText(url);
-    const label = button.textContent; button.textContent = "Copied"; setTimeout(() => { button.textContent = label; }, 1500);
+    button.textContent = tr("Copied"); setTimeout(() => { button.textContent = tr("Copy link"); }, 1500);
   } catch {
-    $("status").textContent = "Copy this link: " + url;
+    setStatus(() => tr("Copy this link: {url}", { url }));
   }
 }
 $("copy-link").addEventListener("click", () => copyLink($("copy-link"), "check"));
@@ -987,8 +1014,30 @@ window.addEventListener("hashchange", () => startRun(readHash()));
 for (const event of ["input", "click"]) $("settings-title").closest("section").addEventListener(event, (e) => {
   if (e.isTrusted && e.target.id !== "copy-link") showingExample = false;  // the user changed something
 });
+
+// ---------------------------------------------------------------- language
+// Everything on show, written again in the chosen language: the settings, the run, the sweep and the
+// 3D view stay as they are, and nothing is run again.
+function showLanguage() {
+  CalibrexI18n.page();
+  const other = CalibrexI18n.lang === "ja" ? ["en", "English"] : ["ja", "日本語"];
+  $("lang").lang = other[0]; $("lang").textContent = other[1];
+  $("nav-start").href = CalibrexI18n.lang === "ja" ? "../getting_started_ja/" : "../getting_started/";
+  showPairText();
+  $("sweep-axis2").options[0].textContent = tr("— (one axis)");
+  setSweepCount(); setBusy(busy);
+  if (statusText) $("status").textContent = statusText();
+  if (shownRun) renderResult(shownRun, true);
+  if (drawSweep) drawSweep();
+  if (runs.length) renderHistory();
+  $("scene-note").textContent = tr(PAIRS[scene.pair || pair].sceneNote);
+  scene.relabel();
+}
+$("lang").addEventListener("click", () => { CalibrexI18n.choose(CalibrexI18n.lang === "ja" ? "en" : "ja"); showLanguage(); });
+setStatus(() => trText("Loading Python and Calibrex (about 30 MB the first time)…"));
 showingExample = !location.hash.slice(1);
 startRun(readHash(showingExample ? EXAMPLE : undefined));
+showLanguage();
 
 function renderHistory() {
   $("history-empty").hidden = true;
@@ -997,8 +1046,8 @@ function renderHistory() {
   table.tBodies[0].innerHTML = runs.map((run, index) => {
     const sim = run.simulation, s = sim.settings, v = pairOf(run).verdict;
     const shift = sim.injected_error_m ? ` · ${fmt((s.x_error_m || 0) * 100, 1)} / ${fmt((s.y_error_m || 0) * 100, 1)} / ${fmt((s.z_error_m || 0) * 100, 1)} cm` : "";
-    const label = PAIRS[sim.pair].label + [s.scanner2 === "solid-state" && "solid-state", s.place === "corridor" && "corridor", s.sweep_s > 0 && (s.deskew === "both" ? "0.1 s sweeps, corrected" : "0.1 s sweeps")].filter(Boolean).map((w) => ` (${w})`).join("");
-    const clock = s.offset_s !== PAIRS[sim.pair].defaults.offset_s ? ` · clock ${fmt(s.offset_s * 1e3, 0)} ms` : "";
+    const label = tr(PAIRS[sim.pair].label) + [s.scanner2 === "solid-state" && tr("solid-state"), s.place === "corridor" && tr("corridor"), s.sweep_s > 0 && (s.deskew === "both" ? tr("0.1 s sweeps, corrected") : tr("0.1 s sweeps"))].filter(Boolean).map((w) => ` (${w})`).join("");
+    const clock = s.offset_s !== PAIRS[sim.pair].defaults.offset_s ? tr(" · clock {ms} ms", { ms: fmt(s.offset_s * 1e3, 0) }) : "";
     return `<tr data-index="${index}"><td>${index + 1}</td><td>${esc(label + clock)}</td>
       <td>${fmt(s.roll_error_deg, 1)} / ${fmt(s.pitch_error_deg, 1)} / ${fmt(s.yaw_error_deg, 1)}°${shift}</td>
       <td>${s.duration_s} s</td><td>${s.excitation}×</td><td>${esc(PAIRS[sim.pair].noise(s))}</td>
