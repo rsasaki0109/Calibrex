@@ -44,6 +44,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from copy import deepcopy
 from dataclasses import dataclass, field
+from functools import lru_cache
 from itertools import pairwise
 from pathlib import Path
 from typing import Any
@@ -87,6 +88,8 @@ from calibrex.data.ros_messages import (
 )
 
 MCAP_MAGIC = b"\x89MCAP0\r\n"
+MAX_MCAP_SUMMARY_BYTES = 256 * 1024 * 1024
+"""A larger summary is not read; the file is then read from its start."""
 
 OP_HEADER = 0x01
 OP_FOOTER = 0x02
@@ -94,8 +97,13 @@ OP_SCHEMA = 0x03
 OP_CHANNEL = 0x04
 OP_MESSAGE = 0x05
 OP_CHUNK = 0x06
+OP_CHUNK_INDEX = 0x08
 OP_STATISTICS = 0x0B
 OP_DATA_END = 0x0F
+SKIPPED_CHUNK = -1  # not a record of the format: a chunk left out by _iter_indexed_mcap_records
+_MCAP_DATA_RECORDS = frozenset(
+    {OP_SCHEMA, OP_CHANNEL, OP_MESSAGE, OP_CHUNK, OP_FOOTER, OP_DATA_END}
+)
 
 POINTCLOUD2_TYPE = "sensor_msgs/msg/PointCloud2"
 IMAGE_TYPE = "sensor_msgs/msg/Image"
@@ -478,9 +486,9 @@ def list_rosbag2_connections(
     """List ``(connection, message_count)`` per topic without reading messages.
 
     SQLite bags read the ``topics`` table; ``metadata.yaml`` (when present)
-    supplies message counts. MCAP bags without metadata are scanned for their
-    channel records, which reads the file once. The count is ``None`` when it
-    is not cheaply known.
+    supplies message counts. MCAP bags without metadata read the channels from the
+    summary at the file's end; a file without one is scanned, which reads it once.
+    The count is ``None`` when it is not cheaply known.
     """
 
     storage_path, storage_id = resolve_storage(path)
@@ -586,6 +594,9 @@ def _sqlite_connections(db_path: Path) -> list[Rosbag2Connection]:
 
 
 def _mcap_connections(mcap_path: Path) -> list[Rosbag2Connection]:
+    index = _mcap_index(mcap_path)
+    if index is not None:
+        return [index.channels[channel_id] for channel_id in sorted(index.channels)]
     channels: dict[int, Rosbag2Connection] = {}
     schemas: dict[int, str] = {}
     with _open_mcap(mcap_path) as source:
@@ -612,34 +623,177 @@ def _mcap_connections(mcap_path: Path) -> list[Rosbag2Connection]:
 def _mcap_duration_s(mcap_path: Path) -> float | None:
     """Seconds between the first and last message by the summary's Statistics record.
 
-    The footer says where the summary starts; its other records are stepped over, so
-    the messages are not read. ``None`` without a footer, a summary or statistics.
+    ``None`` without a footer, a summary or statistics.
+    """
+
+    with mcap_path.open("rb") as source:
+        for opcode, content in _iter_mcap_summary(source):
+            if opcode != OP_STATISTICS:
+                continue
+            if len(content) < 42:
+                return None
+            # message, schema, channel, attachment, metadata and chunk counts; first, last time
+            messages, *_, first, last = struct.unpack_from("<QHIIIIQQ", content)
+            return (last - first) / 1e9 if messages and last >= first else None
+    return None
+
+
+def _iter_mcap_summary(source: Any) -> Iterator[tuple[int, bytes]]:
+    """The records of an open MCAP file's summary: the footer says where it starts.
+
+    Nothing is yielded without a footer (the recording was cut off) or a summary; a
+    summary that does not fill its place exactly, or fails its CRC, ends early.
     """
 
     footer_size = 9 + 20 + len(MCAP_MAGIC)  # the last record, then the closing magic
+    size = source.seek(0, io.SEEK_END)
+    if size < len(MCAP_MAGIC) + footer_size:
+        return
+    footer_start = source.seek(size - footer_size)
+    footer = source.read(footer_size)
+    if footer[:9] != struct.pack("<BQ", OP_FOOTER, 20) or not footer.endswith(MCAP_MAGIC):
+        return
+    start, _offsets_start, crc = struct.unpack_from("<QQI", footer, 9)
+    if not len(MCAP_MAGIC) <= start <= footer_start:  # 0: the file has no summary
+        return
+    if footer_start - start > MAX_MCAP_SUMMARY_BYTES:
+        return
+    source.seek(start)
+    summary = source.read(footer_start - start)
+    if crc and zlib.crc32(footer[:25], zlib.crc32(summary)) != crc:
+        return
+    try:
+        yield from _iter_mcap_record_bytes(summary)
+    except DatasetError:
+        return
+
+
+@dataclass(frozen=True)
+class _McapChunk:
+    """Where a chunk lies, and which channels have messages in it."""
+
+    offset: int
+    end: int  # of the chunk record
+    index_end: int  # of the message index records after it
+    first_time_ns: int
+    channel_ids: frozenset[int]
+
+
+@dataclass(frozen=True)
+class _McapIndex:
+    """What an MCAP file's summary says of its data: every channel, and the indexed chunks."""
+
+    schemas: dict[int, str]
+    channels: dict[int, Rosbag2Connection]
+    chunks: dict[int, _McapChunk]  # by offset
+
+
+def _mcap_index(mcap_path: Path) -> _McapIndex | None:
+    """The file's index, or ``None`` when its summary does not hold a complete one."""
+
+    if mcap_path.suffix.lower() == ".zstd":
+        return None  # a stream: its end is not reachable without reading it
+    stat = mcap_path.stat()
+    return _read_mcap_index(mcap_path.absolute(), stat.st_size, stat.st_mtime_ns)
+
+
+@lru_cache(maxsize=8)
+def _read_mcap_index(mcap_path: Path, _size: int, _mtime_ns: int) -> _McapIndex | None:
+    schemas: dict[int, str] = {}
+    channels: dict[int, Rosbag2Connection] = {}
+    schema_ids: set[int] = set()  # the channels' own; 0 stands for none
+    chunks: list[_McapChunk] = []
+    statistics: tuple[int, ...] | None = None
     with mcap_path.open("rb") as source:
-        size = source.seek(0, io.SEEK_END)
-        if size < len(MCAP_MAGIC) + footer_size:
+        if source.read(len(MCAP_MAGIC)) != MCAP_MAGIC:
             return None
-        footer_start = source.seek(size - footer_size)
-        footer = source.read(footer_size)
-        if footer[:9] != struct.pack("<BQ", OP_FOOTER, 20) or not footer.endswith(MCAP_MAGIC):
+        try:
+            for opcode, content in _iter_mcap_summary(source):
+                if opcode == OP_SCHEMA:
+                    schema_id, schema_name = _parse_mcap_schema(content)
+                    schemas[schema_id] = schema_name
+                elif opcode == OP_CHANNEL:
+                    channel = _parse_mcap_channel(content, schemas)
+                    channels[channel.topic_id] = channel
+                    schema_ids.add(_read_mcap_uint16(content, 2)[0])
+                elif opcode == OP_CHUNK_INDEX:
+                    chunks.append(_parse_mcap_chunk_index(content))
+                elif opcode == OP_STATISTICS and len(content) >= 42:
+                    statistics = struct.unpack_from("<QHIIIIQQ", content)
+        except DatasetError:
             return None
-        (position,) = struct.unpack_from("<Q", footer, 9)
-        if position < len(MCAP_MAGIC):
-            return None  # 0: the file has no summary
-        while position + 9 <= footer_start:
-            source.seek(position)
-            opcode, length = struct.unpack("<BQ", source.read(9))
-            position += 9 + length
-            if opcode != OP_STATISTICS:
-                continue
-            if length < 42 or position > footer_start:
+        # A writer may leave any of these records out: use the summary only when it says itself
+        # that it lists every channel (with its schema) and every chunk.
+        if statistics is None or statistics[2] != len(channels) or statistics[5] != len(chunks):
+            return None
+        if schema_ids - {0} - schemas.keys():
+            return None
+        chunks.sort(key=lambda chunk: chunk.offset)
+        position = len(MCAP_MAGIC)
+        for chunk in chunks:
+            if not position <= chunk.offset < chunk.end <= chunk.index_end:
                 return None
-            # message, schema, channel, attachment, metadata and chunk counts; first, last time
-            messages, *_, first, last = struct.unpack("<QHIIIIQQ", source.read(42))
-            return (last - first) / 1e9 if messages and last >= first else None
-    return None
+            position = chunk.index_end
+        for chunk in (*chunks[:1], *chunks[-1:]):
+            source.seek(chunk.offset)
+            if source.read(9) != struct.pack("<BQ", OP_CHUNK, chunk.end - chunk.offset - 9):
+                return None
+    return _McapIndex(schemas, channels, {chunk.offset: chunk for chunk in chunks})
+
+
+def _parse_mcap_chunk_index(content: bytes) -> _McapChunk:
+    offset = 0
+    first_time_ns, offset = _read_mcap_uint64(content, offset)
+    _last_time_ns, offset = _read_mcap_uint64(content, offset)
+    start, offset = _read_mcap_uint64(content, offset)
+    length, offset = _read_mcap_uint64(content, offset)
+    entries, offset = _read_mcap_uint32(content, offset)  # bytes of (channel id, offset) pairs
+    _require_mcap_range(content, offset, entries)
+    if entries % 10:
+        raise DatasetError("malformed MCAP chunk index")
+    pairs = struct.iter_unpack("<HQ", content[offset : offset + entries])
+    index_length, _offset = _read_mcap_uint64(content, offset + entries)
+    return _McapChunk(
+        offset=start,
+        end=start + length,
+        index_end=start + length + index_length,
+        first_time_ns=first_time_ns,
+        channel_ids=frozenset(channel_id for channel_id, _ in pairs),
+    )
+
+
+def _iter_indexed_mcap_records(
+    source: Any, index: _McapIndex, topics: set[str]
+) -> Iterator[tuple[int, bytes]]:
+    """The data records of an open file, without reading the chunks that hold none of ``topics``.
+
+    Such a chunk is yielded as ``SKIPPED_CHUNK`` with its first time, so that messages come
+    out in the same order as from reading everything. A chunk is skipped only when its index
+    names its channels, all of them known, and none wanted.
+    """
+
+    others = frozenset(
+        channel_id for channel_id, channel in index.channels.items() if channel.topic not in topics
+    )
+    position = len(MCAP_MAGIC)
+    while True:
+        chunk = index.chunks.get(position)
+        if chunk is not None and chunk.channel_ids and chunk.channel_ids <= others:
+            yield SKIPPED_CHUNK, struct.pack("<Q", chunk.first_time_ns)
+            position = chunk.index_end
+            continue
+        source.seek(position)
+        header = source.read(9)
+        if len(header) != 9:
+            raise DatasetError("truncated MCAP record header")
+        opcode, length = struct.unpack("<BQ", header)
+        if chunk is not None and (opcode != OP_CHUNK or position + 9 + length != chunk.end):
+            raise DatasetError("the MCAP file's chunk index does not match its chunks")
+        if opcode in _MCAP_DATA_RECORDS:
+            yield opcode, _read_mcap_record_content(source, length)
+        if opcode in {OP_FOOTER, OP_DATA_END}:
+            return
+        position = position + 9 + length if chunk is None else chunk.index_end
 
 
 def iter_topic_messages(
@@ -1043,13 +1197,25 @@ def _iter_mcap_messages(
     schemas: dict[int, str] = {}
     ordered: list[tuple[int, int, Rosbag2Connection, int, bytes]] = []
     sequence = 0
+    # With some topics asked for, the file's own index tells which chunks need no reading.
+    index = _mcap_index(mcap_path) if topics is not None else None
     with _open_mcap(mcap_path) as source:
         magic = source.read(len(MCAP_MAGIC))
         if magic != MCAP_MAGIC:
             msg = "not an MCAP file (bad magic header)"
             raise DatasetError(msg)
-        for opcode, content in _iter_mcap_records(source):
-            if opcode == OP_SCHEMA:
+        if index is not None and index.chunks and topics is not None:
+            channels.update(index.channels)  # a skipped chunk can hold a channel's record
+            schemas.update(index.schemas)
+            stream = _iter_indexed_mcap_records(source, index, topics)
+        else:
+            stream = _iter_mcap_records(source)
+        for opcode, content in stream:
+            if opcode == SKIPPED_CHUNK:
+                chunk_start, _ = _read_mcap_uint64(content, 0)
+                while ordered and ordered[0][0] < chunk_start:
+                    yield heapq.heappop(ordered)[2:]
+            elif opcode == OP_SCHEMA:
                 schema_id, schema_name = _parse_mcap_schema(content)
                 schemas[schema_id] = schema_name
             elif opcode == OP_CHANNEL:
