@@ -1,16 +1,18 @@
 {
-  "calibrex_version": "0.7.4",
+  "calibrex_version": "0.7.5",
   "data": {
     "camera_imu": "Hilti SLAM Challenge 2022 exp21 (challenge terms)",
     "camera_lidar": "KITTI raw 2011_09_26 drive 0005 (CC BY-NC-SA 3.0, non-commercial)",
     "deskew": "RTK-SLAM construction_seq1 (CC BY 4.0)",
     "lidar_lidar": "NTU VIRAL tnp_01 (CC BY-NC-SA 4.0)",
+    "lidars_simulated": "simulated (calibrex.check.lidar_rig); not accuracy evidence",
+    "radar_imu": "simulated (calibrex.check.demo); not accuracy evidence",
     "sweep": "simulated (calibrex.check.camera_rig); not accuracy evidence"
   },
-  "duration_s": 17.6,
+  "duration_s": 23.73,
   "generator": "tools/readme_montage.py",
-  "generator_sha256": "f12a4841b6312cea9e59205463d01d68dd19e7914b215d1fcc8c54e322c01ff0",
-  "git_commit": "4eb191ef4",
+  "generator_sha256": "5a330c1d2bd83393fd3ca0edcf62c5919882d335b138053ae4f1522003b209e7",
+  "git_commit": "2c4fc1914",
   "inputs": {
     "docs/assets/calibrex-promo.json": "55f757f8f39af5ba947f25173bb2a7be4cc4eb8c3695e8f575346c403fab060b",
     "docs/assets/calibrex_check_camera_lidar/perturbed.json": "3155be3df947782367b330c8c753d5c702ecd930956a33c6ba46ed0deba0e919",
@@ -121,7 +123,7 @@
   ],
   "output": "docs/assets/calibrex-montage.webp",
   "schema": "calibrex.readme_montage/v0",
-  "sha256": "c9de7532edb5b715a055dbf87b550f6ff4a97b5c9a47ab824d29bd576bfe36f2",
+  "sha256": "1809dc8d69759c69d98f97f1f0bae682e93a9f9319ea2ef7a9bc0f5ba6582257",
   "shots": [
     {
       "frames": 135,
@@ -140,6 +142,14 @@
       "shot": "camera_imu"
     },
     {
+      "frames": 90,
+      "shot": "radar_imu"
+    },
+    {
+      "frames": 94,
+      "shot": "lidars_simulated"
+    },
+    {
       "frames": 57,
       "shot": "sweep"
     },
@@ -148,5 +158,221 @@
       "shot": "wall"
     }
   ],
-  "size_bytes": 4557536
+  "simulated_checks": {
+    "lidars_off": {
+      "axes": [
+        {
+          "error": 0.012438413623195987,
+          "name": "roll",
+          "status": "pass",
+          "std": 0.025079223858674473,
+          "tolerance": 0.5,
+          "unit": "deg"
+        },
+        {
+          "error": 0.08900155298421825,
+          "name": "pitch",
+          "status": "pass",
+          "std": 0.04308708806484864,
+          "tolerance": 0.5,
+          "unit": "deg"
+        },
+        {
+          "error": 4.008787783871835,
+          "name": "yaw",
+          "status": "fail",
+          "std": 0.0018097551602533077,
+          "tolerance": 0.5,
+          "unit": "deg"
+        },
+        {
+          "error": -0.0004796870542545517,
+          "name": "x",
+          "status": "pass",
+          "std": 0.0003273777334792394,
+          "tolerance": 0.03,
+          "unit": "m"
+        },
+        {
+          "error": 0.00033696573170632904,
+          "name": "y",
+          "status": "pass",
+          "std": 0.00013262732120096206,
+          "tolerance": 0.03,
+          "unit": "m"
+        },
+        {
+          "error": 0.00044541423460195406,
+          "name": "z",
+          "status": "pass",
+          "std": 0.0002480643410951336,
+          "tolerance": 0.03,
+          "unit": "m"
+        }
+      ],
+      "not_judged": [],
+      "request": {
+        "duration_s": 20.0,
+        "pair": "lidar-lidar",
+        "yaw_error_deg": 4.0
+      },
+      "time_offset": {
+        "estimate_s": -0.0010863685410260674,
+        "note": "reported only; not judged",
+        "std_s": 0.00409905066624806
+      },
+      "verdict": "fail"
+    },
+    "lidars_right": {
+      "axes": [
+        {
+          "error": 0.015534022260298392,
+          "name": "roll",
+          "status": "pass",
+          "std": 0.025078978611404755,
+          "tolerance": 0.5,
+          "unit": "deg"
+        },
+        {
+          "error": 0.08849515764788535,
+          "name": "pitch",
+          "status": "pass",
+          "std": 0.04308705744839055,
+          "tolerance": 0.5,
+          "unit": "deg"
+        },
+        {
+          "error": 0.008788649932430283,
+          "name": "yaw",
+          "status": "pass",
+          "std": 0.0018097161796116696,
+          "tolerance": 0.5,
+          "unit": "deg"
+        },
+        {
+          "error": -0.00047967786427921544,
+          "name": "x",
+          "status": "pass",
+          "std": 0.000327368543555806,
+          "tolerance": 0.03,
+          "unit": "m"
+        },
+        {
+          "error": 0.0003369737685419705,
+          "name": "y",
+          "status": "pass",
+          "std": 0.0001326244828363758,
+          "tolerance": 0.03,
+          "unit": "m"
+        },
+        {
+          "error": 0.0004453856422552971,
+          "name": "z",
+          "status": "pass",
+          "std": 0.0002480589988058949,
+          "tolerance": 0.03,
+          "unit": "m"
+        }
+      ],
+      "not_judged": [],
+      "request": {
+        "duration_s": 20.0,
+        "pair": "lidar-lidar"
+      },
+      "time_offset": {
+        "estimate_s": -0.0010863685410262755,
+        "note": "reported only; not judged",
+        "std_s": 0.004099050666247722
+      },
+      "verdict": "pass"
+    },
+    "radar_off": {
+      "axes": [
+        {
+          "error": -0.025440105359204716,
+          "name": "roll",
+          "status": "pass",
+          "std": 0.19190978115814752,
+          "tolerance": 0.5757293434744426,
+          "unit": "deg"
+        },
+        {
+          "error": 9.856293753542438,
+          "name": "pitch",
+          "status": "fail",
+          "std": 0.18910325784072995,
+          "tolerance": 0.5673097735221899,
+          "unit": "deg"
+        },
+        {
+          "error": -0.006250212707542944,
+          "name": "yaw",
+          "status": "pass",
+          "std": 0.217392932375342,
+          "tolerance": 0.652178797126026,
+          "unit": "deg"
+        }
+      ],
+      "not_judged": [],
+      "request": {
+        "duration_s": 60.0,
+        "pair": "radar-imu",
+        "pitch_error_deg": 10.0
+      },
+      "time_offset": {
+        "estimate_s": 0.013021515527717542,
+        "note": "reported only; not judged",
+        "std_s": 0.0017568901537771955
+      },
+      "verdict": "fail"
+    },
+    "radar_right": {
+      "axes": [
+        {
+          "error": -0.02476799678559911,
+          "name": "roll",
+          "status": "pass",
+          "std": 0.19190978115814752,
+          "tolerance": 0.5757293434744426,
+          "unit": "deg"
+        },
+        {
+          "error": -0.1437060725109399,
+          "name": "pitch",
+          "status": "pass",
+          "std": 0.18910325784072995,
+          "tolerance": 0.5673097735221899,
+          "unit": "deg"
+        },
+        {
+          "error": -0.00843327485821235,
+          "name": "yaw",
+          "status": "pass",
+          "std": 0.217392932375342,
+          "tolerance": 0.652178797126026,
+          "unit": "deg"
+        }
+      ],
+      "not_judged": [],
+      "request": {
+        "duration_s": 60.0,
+        "pair": "radar-imu"
+      },
+      "time_offset": {
+        "estimate_s": 0.013021515527717542,
+        "note": "reported only; not judged",
+        "std_s": 0.0017568901537771955
+      },
+      "verdict": "pass"
+    }
+  },
+  "simulated_generator_sha256": {
+    "docs/app/sim-night.js": "52804d0881a5b8c7f6ec6b35a36ba2884538807a7220bd80ecd9aef2d7aeaf88",
+    "docs/app/sim-scene.js": "cc0a4d1714972f60b04ba564c183f16e9d0a39eb8e7d3a519a8017bb75bddff5",
+    "tools/sim_video.py": "2bf0c96728517edb0d5af6ad3b0586e7173d1a2a43fcf6a299596410496177c7",
+    "tools/sim_video_capture.mjs": "e39f7b4af3483781ec5fdc6f7ce3a1a530a961296af2855312d2954a21dd65ec",
+    "tools/sim_video_scene.py": "cd70ea0a95403306ded23e8ad87fcbc728ddd291a8aa7f740dfbc428150b10e5",
+    "tools/sim_video_stage.html": "cd93165548d8d22cb10337b46848ef8cdbacbaf1ebc52da6231dea391b2b3b3c"
+  },
+  "size_bytes": 5532618
 }

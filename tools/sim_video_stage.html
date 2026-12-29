@@ -24,6 +24,7 @@
   #title h1 { font-size: 92px; line-height: 1.22; margin: 0; letter-spacing: -.01em; white-space: pre-line; }
   #title p { font-size: 36px; color: #cfe3f2; margin: 30px 0 0; white-space: pre-line; }
   #title .url { display: inline-block; justify-self: center; margin-top: 40px; padding: 16px 36px; border-radius: 16px; background: #14b8a6; color: #04211e; font-size: 40px; font-weight: 700; }
+  .bare > :not(canvas) { display: none; }
   #fade { position: absolute; inset: 0; background: #030810; opacity: 0; }
 </style>
 <div id="stage"><canvas id="view" width="1920" height="1080"></canvas><div class="shade"></div>
@@ -155,7 +156,9 @@ const DEPLOYED = {
   lidars: (s, deg) => mul(turn("z", deg), s.truthR),            // yaw, about the first LiDAR's axes
   radar: (s, deg) => mul(s.truthR, tr(turn("y", deg))),         // pitch, about the radar's axes
 };
-async function setup(lang) {
+// bare leaves out every caption, legend and card, for a picture other tools write on.
+async function setup(lang, bare = false) {
+  $("stage").classList.toggle("bare", bare);
   data = await (await fetch("/stage-data.json")).json(); text = TEXT[lang];
   for (const name of ["camera", "lidars", "radar", "corridor", "clock"]) {
     const s = data[name]; s.truthR = quatToR(s.truth.quat_xyzw); s.lever = s.truth.translation_m;
@@ -184,12 +187,13 @@ async function setup(lang) {
   ];
   let start = 0;
   for (const s of scenes) { s.start = start; start += s.cut.end; }
-  return { frames: start, poster: scenes[0].cut.fail + 30, scenes: scenes.map((s) => ({ name: s.name, start_s: +(s.start / data.fps).toFixed(2) })) };
+  return { frames: start, poster: scenes[0].cut.fail + 30, scenes: scenes.map((s) => ({ name: s.name, start_s: +(s.start / data.fps).toFixed(2), start: s.start, cut: s.cut })) };
 }
 // The arc of a scene that breaks the calibration: walk, the error, FAIL, the fix, PASS, pull back.
 const story = (walk, tail) => ({ cut: { walk, off: walk + 60, fail: walk + 100, fix: walk + 172, fixed: walk + 212, pass: walk + 220, back: walk + 262, end: walk + 262 + tail } });
 const errorAt = (s, cut, f) => s.error_deg * span(f, cut.walk + 38, cut.off + 25) * (1 - span(f, cut.fix, cut.fixed));
 
+// Returns how far off (deg) the calibration drawn in a scene that breaks it is, else null.
 function render(frame) {
   const s = scenes.findLast((x) => frame >= x.start), f = frame - s.start;
   for (const id of ["say", "key", "card", "title"]) $(id).style.opacity = 0;
@@ -197,6 +201,7 @@ function render(frame) {
   s.draw(f, s.cut);
   const first = s === scenes[0], last = s === scenes[scenes.length - 1];
   $("fade").style.opacity = Math.max(first ? 0 : 1 - span(f, 0, 9), last ? 0 : span(f, s.cut.end - 9, s.cut.end - 1));
+  return DEPLOYED[s.name] ? errorAt(data[s.name], s.cut, f) : null;
 }
 
 // ---- captions, legend, verdict card
