@@ -42,6 +42,8 @@ Result files are unchanged: 0.7.5 reads them and this version reads those of 0.7
   docs home page and the Japanese getting-started page play it; the earlier screen recording is linked below it.
 - The README's opening montage also shows two of these simulated scenes: a radar's velocity arrows leaving its path,
   and two LiDARs' walls doubling.
+- `tools/social_video.py` cuts the 3D simulation into silent 19-second clips for social media: wide and tall, in English
+  and Japanese.
 
 ### Next steps and notes
 
