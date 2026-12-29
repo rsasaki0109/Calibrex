@@ -1154,7 +1154,7 @@ def plan_bag_estimate(
 
     bag_path = Path(bag)
     if connections is None:
-        connections = list_rosbag2_connections(bag_path)
+        connections = list_rosbag2_connections(bag_path, check_data=False)
     sources: list[LoadedSource] = []
     bag_source = load_bag_tf_static(bag_path)
     if bag_source is not None:
@@ -1254,7 +1254,7 @@ def build_bag_estimate(
     bag_path = Path(bag)
     output_dir.mkdir(parents=True, exist_ok=True)
     input_sha256, scope, storage_id = bag_input_digest(bag_path)
-    connections = list_rosbag2_connections(bag_path)
+    connections = list_rosbag2_connections(bag_path, check_data=False)
 
     planned = plan_bag_estimate(
         bag_path,

@@ -354,7 +354,7 @@ def build_calibration_check(
 
     bag_path = Path(bag)
     input_sha256, scope, storage_id = bag_input_digest(bag_path)
-    connections = list_rosbag2_connections(bag_path)
+    connections = list_rosbag2_connections(bag_path, check_data=False)
 
     sources: list[LoadedSource] = []
     bag_source = load_bag_tf_static(bag_path)
