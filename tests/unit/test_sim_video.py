@@ -123,3 +123,12 @@ def test_the_docs_play_the_video() -> None:
     assert '<source src="../assets/calibrex-simulation-ja.mp4" type="video/mp4">' in japanese
     readme = (REPO / "README.md").read_text(encoding="utf-8")
     assert "Calibrex/#calibrex-in-a-minute" in readme
+
+
+def test_the_simulator_offers_full_screen_and_an_auto_camera_that_starts_off() -> None:
+    scene = (REPO / "docs/app/sim-scene.js").read_text(encoding="utf-8")
+    assert '<input type="checkbox" class="scene-tour-box"> Auto camera' in scene
+    assert '<button type="button" class="scene-full-button">Full screen</button>' in scene
+    page = (REPO / "docs/app/simulate.html").read_text(encoding="utf-8")
+    # Without the browser's full screen (iPhones), the page's own style fills the window.
+    assert ".scene-full { position: fixed; inset: 0;" in page

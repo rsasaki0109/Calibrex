@@ -79,10 +79,26 @@ details pre { max-height: 360px; overflow: auto; font-size: .76rem; background: 
 .scene-canvas { width: 100%; height: 420px; display: block; border: 1px solid var(--line); border-radius: 10px; touch-action: none; cursor: grab; }
 .scene-canvas:active { cursor: grabbing; }
 .scene-readout { position: absolute; left: 10px; top: 8px; font: .8rem/1.4 "JetBrains Mono", monospace; color: var(--text); background: color-mix(in srgb, var(--panel) 80%, transparent); padding: 4px 8px; border-radius: 6px; pointer-events: none; }
-.scene-controls { display: flex; gap: 10px; align-items: center; margin: 10px 0 4px; }
-.scene-controls input { flex: 1; min-width: 0; accent-color: var(--accent); }
+.scene-controls { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 10px 0 4px; }
+.scene-controls input { accent-color: var(--accent); }
+.scene-controls .scene-time { flex: 1 1 140px; min-width: 0; }
 .scene-controls button { padding: 4px 12px; min-width: 44px; }
 .scene-controls select { flex: none; width: auto; padding: 4px 8px; }
+.scene-full-button { position: absolute; right: 10px; bottom: 12px; padding: 4px 10px; font-size: .8rem; }
+.scene-full-open, .scene-full-open body { overflow: hidden; }
+.scene-full { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; padding: 10px 14px; background: var(--bg); color: var(--text); }
+.scene-full .scene-wrap { flex: 1; min-height: 0; }
+.scene-full .scene-canvas { height: 100%; }
+.scene-full .scene-overlay { position: absolute; right: 24px; top: 20px; width: min(30%, 420px); margin: 0; pointer-events: none; }
+.scene-full .scene-plot { flex: none; }
+.scene-full.scene-night { --bg: #050913; --panel: #111c31; --text: #e2e8f0; --muted: #94a3b8; --line: #24324a; color-scheme: dark; }
+@media (max-width: 700px) {
+  .scene-full .scene-overlay { position: static; flex: none; width: 60%; margin: 0 auto; }
+}
+@media (max-height: 500px) {
+  .scene-full .scene-overlay { position: absolute; width: 24%; }
+  .scene-full .scene-plot, .scene-full .scene-legend { display: none; }
+}
 .scene-plot { width: 100%; height: 70px; display: block; }
 .scene-overlay { width: 100%; display: block; margin-top: 10px; border-radius: 10px; border: 1px solid var(--line); }
 .scene-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .78rem; color: var(--muted); margin-top: 6px; }
