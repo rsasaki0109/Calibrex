@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import importlib.util
 import itertools
+import json
+import struct
 from pathlib import Path
 from typing import Any
 
@@ -33,6 +35,7 @@ from calibrex.data.rosbag2 import (
     iter_messages,
     iter_topic_messages,
     list_rosbag2_connections,
+    recording_duration_s,
     resolve_storage,
 )
 
@@ -478,7 +481,7 @@ def test_check_plan_of_a_ros1_bag_matches_the_rosbag2_plan(tmp_path: Path) -> No
 def test_check_plan_of_an_lz4_mcap_matches_the_rosbag2_plan(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # A bare MCAP file does not say how long it is, so the plan has no note on that for it.
+    # This MCAP file has no statistics that say how long it is, so its plan has no note on that.
     monkeypatch.setattr("calibrex.check.plan_skips.recording_duration_s", lambda bag: 0.0)
     pytest.importorskip("lz4.block")
     from tests.unit.test_rosbag2 import _write_mcap_bag
@@ -695,10 +698,97 @@ def test_mcap_chunks_with_overlapping_time_ranges_merge_in_global_order(tmp_path
 
 
 def test_recording_duration_reads_each_format(tmp_path: Path) -> None:
-    from calibrex.data.rosbag2 import recording_duration_s
-
     ros1 = _write_ros1_check_bag(tmp_path / "rig.bag")
     assert recording_duration_s(ros1) == pytest.approx((2_004 - 1_000) / 1e9)
     sqlite = write_check_bag(tmp_path / "rig.db3", tf_messages=[default_tf()])
     assert recording_duration_s(sqlite) == pytest.approx((3_000 - 1_000) / 1e9)
     assert recording_duration_s(tmp_path / "missing.db3") is None
+
+
+@pytest.mark.parametrize("compression", ["none", "zstd", "lz4"])
+def test_a_bare_mcap_of_the_mcap_library_says_how_long_it_is(
+    tmp_path: Path, compression: str
+) -> None:
+    path = tmp_path / "rig.mcap"
+    _write_library_mcap(path, compression)
+    assert recording_duration_s(path) == pytest.approx(59 / 1e9)
+
+
+def _mcap_with_statistics(
+    path: Path, first: int, last: int, *, messages: int = 2, before: bytes = b""
+) -> Path:
+    from tests.unit.test_rosbag2 import _mcap_message, _mcap_record
+
+    magic = b"\x89MCAP0\r\n"
+    data = magic + _mcap_message(1, first, b"") + _mcap_message(1, last, b"")
+    data += _mcap_record(0x0F, struct.pack("<I", 0))
+    summary = before + _mcap_record(
+        0x0B, struct.pack("<QHIIIIQQI", messages, 1, 1, 0, 0, 0, first, last, 0)
+    )
+    footer = _mcap_record(0x02, struct.pack("<QQI", len(data), 0, 0))
+    path.write_bytes(data + summary + footer + magic)
+    return path
+
+
+def test_a_bare_mcap_states_its_length_without_its_messages_being_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from tests.unit.test_rosbag2 import _mcap_schema
+
+    monkeypatch.setattr("calibrex.data.rosbag2._iter_mcap_records", None)
+    start = 1_700_000_000_000_000_000
+    path = _mcap_with_statistics(
+        tmp_path / "rig.mcap", start, start + 42_500_000_000, before=_mcap_schema(1, "std_msgs/X")
+    )
+    assert recording_duration_s(path) == pytest.approx(42.5)
+
+
+def test_an_mcap_without_usable_statistics_has_no_known_length(tmp_path: Path) -> None:
+    from tests.unit.test_rosbag2 import _mcap_record, _write_mcap_fixture
+
+    assert recording_duration_s(_write_mcap_fixture(tmp_path / "no-summary.mcap")) is None
+    whole = _mcap_with_statistics(tmp_path / "whole.mcap", 1_000, 2_000).read_bytes()
+    broken = {
+        "cut-off": whole[:-12],
+        "empty": b"",
+        # The summary said to start past the footer, and a record said to be longer than the file.
+        "far": whole[:-28] + struct.pack("<Q", 2**63) + whole[-20:],
+        "long": whole.replace(b"\x0b" + struct.pack("<Q", 46), b"\x0b" + struct.pack("<Q", 2**62)),
+    }
+    assert broken["long"] != whole
+    for name, data in broken.items():
+        (tmp_path / f"{name}.mcap").write_bytes(data)
+        assert recording_duration_s(tmp_path / f"{name}.mcap") is None, name
+    no_messages = _mcap_with_statistics(tmp_path / "none.mcap", 0, 0, messages=0)
+    assert recording_duration_s(no_messages) is None
+    backwards = _mcap_with_statistics(tmp_path / "backwards.mcap", 2_000, 1_000)
+    assert recording_duration_s(backwards) is None
+    long_schema = _mcap_record(0x03, b"")[:1] + struct.pack("<Q", 2**62)
+    skipped = _mcap_with_statistics(tmp_path / "skipped.mcap", 1_000, 2_000, before=long_schema)
+    assert recording_duration_s(skipped) is None
+
+
+def test_the_plan_of_a_short_bare_mcap_says_it_is_short(tmp_path: Path) -> None:
+    from tests.unit.test_rosbag2 import _mcap_record, _write_mcap_bag
+
+    db3 = write_check_bag(tmp_path / "ref.db3", tf_messages=[default_tf()])
+    messages = [
+        (c.topic_id, c.topic_id, c.topic, c.message_type, stamp, bytes(data))
+        for c, stamp, data in iter_messages(db3)
+    ]
+    mcap = tmp_path / "rig.mcap"
+    _write_mcap_bag(mcap, messages=messages)
+    data = mcap.read_bytes()
+    end = data.rindex(b"\x02" + struct.pack("<Q", 20))  # the footer: put the summary before it
+    stamps = [message[4] for message in messages]
+    summary = _mcap_record(
+        0x0B,
+        struct.pack("<QHIIIIQQI", len(stamps), 1, 1, 0, 0, 0, min(stamps), max(stamps), 0),
+    )
+    footer = _mcap_record(0x02, struct.pack("<QQI", end, 0, 0))
+    mcap.write_bytes(data[:end] + summary + footer + data[:8])
+    assert recording_duration_s(mcap) == recording_duration_s(db3)
+    plan, reference = _plan_view(mcap), _plan_view(db3)
+    assert (plan.pop("storage"), reference.pop("storage")) == ("mcap", "sqlite3")
+    assert plan == reference
+    assert "the recording is 0 s long, and camera-imu needs" in json.dumps(plan)
