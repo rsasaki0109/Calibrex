@@ -792,3 +792,249 @@ def test_the_plan_of_a_short_bare_mcap_says_it_is_short(tmp_path: Path) -> None:
     assert (plan.pop("storage"), reference.pop("storage")) == ("mcap", "sqlite3")
     assert plan == reference
     assert "the recording is 0 s long, and camera-imu needs" in json.dumps(plan)
+
+
+# -- MCAP: the summary's index in place of reading the whole file ---------------------------
+
+MCAP_TOPICS = ("/imu", "/points", "/camera", "/gnss")
+
+
+def _indexed_mcap(
+    path: Path,
+    groups: list[list[tuple[int, int]]],
+    *,
+    loose: dict[int, bytes] | None = None,
+    index: dict[int, set[int]] | None = None,
+    leave_out: tuple[int, ...] = (),
+    shift: int = 0,
+    crc: int | None = None,
+) -> Path:
+    """A chunk for each group of ``(channel, time)``, message indexes, and a summary.
+
+    Channel ``n`` is ``MCAP_TOPICS[n - 1]``; its record stands in the first chunk only.
+    ``loose`` puts records before a chunk, ``index`` replaces the channels named for one,
+    ``leave_out`` drops summary records and ``shift`` moves the offsets of all chunks but
+    the first and the last.
+    """
+
+    from tests.unit.test_rosbag2 import (
+        _mcap_channel,
+        _mcap_chunk,
+        _mcap_message,
+        _mcap_record,
+        _mcap_schema,
+        _mcap_string,
+    )
+
+    magic = b"\x89MCAP0\r\n"
+    schemas = b"".join(_mcap_schema(n, f"test/msg/T{n}") for n in range(1, 5))
+    channels = b"".join(_mcap_channel(n, n, t) for n, t in enumerate(MCAP_TOPICS, start=1))
+    data = magic + _mcap_record(0x01, _mcap_string("") + _mcap_string("test"))
+    entries = []
+    for number, group in enumerate(groups):
+        data += (loose or {}).get(number, b"")
+        times = [time for _channel, time in group]
+        records = (schemas + channels if number == 0 else b"") + b"".join(
+            _mcap_message(channel, time, f"{channel}:{time}".encode()) for channel, time in group
+        )
+        chunk = _mcap_chunk(records, start_time=min(times), end_time=max(times))
+        named = (index or {}).get(number, {channel for channel, _time in group})
+        after = b"".join(_mcap_record(0x07, struct.pack("<HI", n, 0)) for n in sorted(named))
+        middle = 0 < number < len(groups) - 1
+        content = struct.pack(
+            "<QQQQ", min(times), max(times), len(data) + (shift if middle else 0), len(chunk)
+        )
+        content += struct.pack("<I", 10 * len(named))
+        content += b"".join(struct.pack("<HQ", n, 0) for n in sorted(named))
+        content += struct.pack("<Q", len(after)) + _mcap_string("") + struct.pack("<QQ", 1, 1)
+        entries.append(_mcap_record(0x08, content))
+        data += chunk + after
+    data += _mcap_record(0x0F, struct.pack("<I", 0))
+    times = [time for group in groups for _channel, time in group]
+    statistics = struct.pack(
+        "<QHIIIIQQI", len(times), 4, 4, 0, 0, len(groups), min(times), max(times), 0
+    )
+    parts = {
+        0x03: schemas,
+        0x04: channels,
+        0x08: b"".join(entries),
+        0x0B: _mcap_record(0x0B, statistics),
+    }
+    summary = b"".join(part for opcode, part in parts.items() if opcode not in leave_out)
+    footer = _mcap_record(0x02, struct.pack("<QQI", len(data), 0, crc or 0))
+    path.write_bytes(data + summary + footer + magic)
+    return path
+
+
+def _read_both_ways(
+    path: Path, topics: set[str], monkeypatch: pytest.MonkeyPatch
+) -> tuple[list[Any], list[Any], int]:
+    """The messages through the index and from reading everything, and the chunks opened."""
+
+    from calibrex.data import rosbag2
+
+    opened = []
+    parse = rosbag2._parse_mcap_chunk
+    with monkeypatch.context() as patch:
+        patch.setattr(rosbag2, "_parse_mcap_chunk", lambda c: opened.append(1) or parse(c))
+        indexed = list(iter_messages(path, topics=topics))
+    with monkeypatch.context() as patch:
+        patch.setattr(rosbag2, "_mcap_index", lambda _path: None)
+        return indexed, list(iter_messages(path, topics=topics)), len(opened)
+
+
+GROUPS = [
+    [(1, 10), (3, 11)],
+    [(3, 14), (3, 15)],
+    [(2, 12), (3, 30)],  # overlaps the chunks around it
+    [(1, 20), (1, 13)],  # not in order inside, and starts before the previous one ends
+    [(4, 25)],
+    [(3, 31), (3, 32)],
+]
+
+
+def test_an_indexed_mcap_opens_only_the_chunks_of_the_topics_asked_for(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = _indexed_mcap(tmp_path / "rig.mcap", GROUPS)
+    opened = {}
+    for count in range(5):
+        for topics in itertools.combinations(MCAP_TOPICS, count):
+            indexed, whole, opened[topics] = _read_both_ways(path, set(topics), monkeypatch)
+            assert indexed == whole, topics
+            assert {c.topic for c, _t, _p in indexed} == set(topics)
+    assert opened[()] == 0
+    assert opened["/gnss",] == 1  # the first chunk, which has its channel record, is not needed
+    assert opened["/imu",] == 2
+    assert opened[MCAP_TOPICS] == len(GROUPS)
+
+
+def test_an_indexed_mcap_lists_its_topics_without_reading_its_messages(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from calibrex.data import rosbag2
+
+    path = _indexed_mcap(tmp_path / "rig.mcap", GROUPS)
+    with monkeypatch.context() as patch:
+        patch.setattr(rosbag2, "_mcap_index", lambda _path: None)
+        whole = list_rosbag2_connections(path)
+    monkeypatch.setattr(rosbag2, "_iter_mcap_records", None)
+    assert list_rosbag2_connections(path) == whole
+    assert [c.message_type for c, _n in whole] == [
+        "test/msg/T3",  # by topic: /camera, /gnss, /imu, /points
+        "test/msg/T4",
+        "test/msg/T1",
+        "test/msg/T2",
+    ]
+
+
+@pytest.mark.parametrize("missing", [0x03, 0x04, 0x08, 0x0B])
+def test_an_mcap_whose_summary_leaves_records_out_is_read_whole(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, missing: int
+) -> None:
+    path = _indexed_mcap(tmp_path / "rig.mcap", GROUPS, leave_out=(missing,))
+    indexed, whole, opened = _read_both_ways(path, {"/gnss"}, monkeypatch)
+    assert indexed == whole and len(whole) == 1
+    assert opened == len(GROUPS)
+    assert [c.topic for c, _n in list_rosbag2_connections(path)] == sorted(MCAP_TOPICS)
+
+
+def test_an_mcap_index_that_does_not_fit_the_file_is_not_followed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # a wrong checksum, and offsets that overlap: the summary is not used
+    for name, wrong in {"crc": {"crc": 1}, "overlap": {"shift": -40}}.items():
+        path = _indexed_mcap(tmp_path / f"{name}.mcap", GROUPS, **wrong)  # type: ignore[arg-type]
+        indexed, whole, opened = _read_both_ways(path, {"/gnss"}, monkeypatch)
+        assert (indexed, len(whole), opened) == (whole, 1, len(GROUPS)), name
+    # an offset that points between two chunks is never met: the chunk itself is read
+    from tests.unit.test_rosbag2 import _mcap_record
+
+    gap = _mcap_record(0x09, b"x" * 100)
+    path = _indexed_mcap(tmp_path / "gap.mcap", GROUPS[3:], loose={1: gap}, shift=-20)
+    indexed, whole, opened = _read_both_ways(path, {"/gnss"}, monkeypatch)
+    assert (indexed, len(whole), opened) == (whole, 1, 1)
+
+
+def test_an_mcap_that_was_cut_off_reads_as_before(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = _indexed_mcap(tmp_path / "rig.mcap", GROUPS).read_bytes()
+    in_summary = tmp_path / "in-summary.mcap"
+    in_summary.write_bytes(data[:-60])  # the data are complete
+    indexed, whole, opened = _read_both_ways(in_summary, {"/gnss"}, monkeypatch)
+    assert (indexed, len(whole), opened) == (whole, 1, len(GROUPS))
+    in_data = tmp_path / "in-data.mcap"
+    in_data.write_bytes(data[:600])
+    with pytest.raises(DatasetError, match="truncated"):
+        list(iter_messages(in_data, topics={"/gnss"}))
+
+
+def test_a_chunk_that_does_not_say_what_it_holds_is_opened(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # a writer that keeps no message index names no channels; 9 is a channel nobody declares
+    path = _indexed_mcap(tmp_path / "rig.mcap", GROUPS, index={1: set(), 5: {3, 9}})
+    indexed, whole, opened = _read_both_ways(path, {"/gnss"}, monkeypatch)
+    assert indexed == whole and len(whole) == 1
+    assert opened == 3
+
+
+def test_messages_between_the_chunks_of_an_indexed_mcap_are_kept(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from tests.unit.test_rosbag2 import _mcap_message, _mcap_record
+
+    attachment = _mcap_record(0x09, b"x" * 100)
+    path = _indexed_mcap(
+        tmp_path / "rig.mcap", GROUPS, loose={2: attachment + _mcap_message(4, 16, b"loose")}
+    )
+    indexed, whole, opened = _read_both_ways(path, {"/gnss"}, monkeypatch)
+    assert indexed == whole
+    assert [time for _c, time, _p in indexed] == [16, 25]
+    assert opened == 1
+
+
+@pytest.mark.parametrize("compression", ["NONE", "ZSTD", "LZ4"])
+@pytest.mark.parametrize("message_index", [True, False])
+def test_an_mcap_of_the_mcap_library_reads_the_same_through_its_index(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, compression: str, message_index: bool
+) -> None:
+    writer_module = pytest.importorskip("mcap.writer")
+    pytest.importorskip("lz4.frame")
+    pytest.importorskip("zstandard")
+    kinds = writer_module.IndexType
+    path = tmp_path / "rig.mcap"
+    rng = np.random.default_rng(0)
+    with path.open("wb") as stream:
+        writer = writer_module.Writer(
+            stream,
+            compression=getattr(writer_module.CompressionType, compression),
+            chunk_size=4096,
+            index_types=kinds.ALL if message_index else kinds.ALL & ~kinds.MESSAGE,
+        )
+        writer.start()
+        channels = [
+            writer.register_channel(
+                topic, "cdr", writer.register_schema(f"test/msg/T{n}", "ros2msg", b"")
+            )
+            for n, topic in enumerate(MCAP_TOPICS)
+        ]
+        channels.append(writer.register_channel("/log", "json", 0))  # a channel without a schema
+        for number in range(400):
+            # the camera fills its chunks, the GNSS is rare, and stamps jitter past each other
+            kind = 3 if number % 50 == 49 else int(rng.integers(0, 3))
+            kind = 4 if number == 7 else kind
+            stamp = 1_000 * number + int(rng.integers(0, 5_000))
+            size = 3_000 if kind == 2 else 40
+            writer.add_message(channels[kind], stamp, rng.bytes(size), stamp)
+        writer.finish()
+    opened = {}
+    for topic in (*MCAP_TOPICS, "/log"):
+        indexed, whole, opened[topic] = _read_both_ways(path, {topic}, monkeypatch)
+        assert indexed == whole and whole
+    if message_index:
+        assert opened["/log"] == 1 and opened["/gnss"] <= 8 < opened["/camera"]
+    else:
+        assert len(set(opened.values())) == 1
+    assert [c.topic for c, _n in list_rosbag2_connections(path)] == sorted([*MCAP_TOPICS, "/log"])

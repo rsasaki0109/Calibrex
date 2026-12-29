@@ -33,6 +33,11 @@ Outer MCAP payload reads use bounded blocks, including for `.mcap.zstd` streams,
 so declared lengths do not directly determine individual read allocations.
 ROS 1 inner record lengths are checked against the expanded chunk as well.
 
+When some topics of a `.mcap` file are asked for, the summary at
+the file's end says which chunks hold them, and the others are not read (so their CRCs
+are not checked either). The summary is used only when it lists every channel and
+chunk and its own CRC fits; otherwise the file is read from its start.
+
 ## Sensor messages
 
 The sensor messages it reads:

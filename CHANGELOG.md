@@ -35,6 +35,8 @@ Result files are unchanged: 0.7.5 reads them and this version reads those of 0.7
   every file path, so it can be given to someone else. The names of the bag and the files stay; links to
   files are left out.
 - `calibrex render` also renders a saved `calibration_drift.json`, without the recordings.
+- **Large `.mcap` files are read faster.** Where the file has its usual index, only the parts that hold the topics asked
+  for are read. `--plan` gains most: on a 0.8 GB test file it fell from 9 to 2 s. The messages read are the same.
 - A bare `.mcap` file without `metadata.yaml` now tells its length from the statistics at its end, without reading the
   messages. `--plan` can then say that a recording is too short, and estimate the time from its length.
 - The browser simulator is also in **Japanese**: a button in its header switches the page, its results and the 3D view,
