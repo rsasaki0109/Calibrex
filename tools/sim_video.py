@@ -46,13 +46,19 @@ WIDTH, HEIGHT, CRF = 1920, 1080, 30
 WORKERS = 3
 
 
-def capture(base: str, data: Path, frames_dir: Path, lang: str) -> dict[str, Any]:
-    """Draw every frame, ``WORKERS`` browsers side by side; returns the stage's description."""
+def capture(
+    base: str, data: Path, frames_dir: Path, lang: str, bare: list[str] | None = None
+) -> dict[str, Any]:
+    """Draw every frame, ``WORKERS`` browsers side by side; returns the stage's description.
+
+    ``bare`` draws only these frames (``"scene:frame"``), without words.
+    """
 
     script = str(REPO / "tools/sim_video_capture.mjs")
+    extra = [] if bare is None else ["bare", ",".join(bare)]
     workers = [
         subprocess.Popen(
-            ["node", script, base, str(data), str(frames_dir), lang, str(k), str(WORKERS)],
+            ["node", script, base, str(data), str(frames_dir), lang, str(k), str(WORKERS), *extra],
             stdin=subprocess.DEVNULL,
         )
         for k in range(WORKERS)
@@ -62,6 +68,26 @@ def capture(base: str, data: Path, frames_dir: Path, lang: str) -> dict[str, Any
         raise RuntimeError("a capture worker failed")
     stage: dict[str, Any] = json.loads((frames_dir / "stage.json").read_text("utf-8"))
     return stage
+
+
+def bare_frames(picks: list[str], folder: Path) -> tuple[list[float], dict[str, Any]]:
+    """These frames without words, as ``folder/00000.png`` ...; the calibration error (deg) drawn
+    in each, and the real verdicts of the recordings drawn. For ``tools/readme_montage.py``."""
+
+    from sim_video_scene import video_data
+
+    data = video_data()
+    path = folder / "data.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    server, base = serve(REPO / "docs")
+    try:
+        capture(base, path, folder, "en", picks)
+    finally:
+        server.shutdown()
+    drawn: dict[str, float] = {}
+    for k in range(WORKERS):
+        drawn |= json.loads((folder / f"errors-{k}.json").read_text("utf-8"))
+    return [drawn[str(k)] for k in range(len(picks))], data["checks"]
 
 
 def encode(frames_dir: Path, fps: int, output: Path) -> None:
@@ -101,7 +127,7 @@ def provenance(
         ),
         "video_format": {"codec": "h264", "width": WIDTH, "height": HEIGHT, "fps": fps, "crf": CRF},
         "duration_s": round(stage["frames"] / fps, 2),
-        "scenes": stage["scenes"],
+        "scenes": [{k: s[k] for k in ("name", "start_s")} for s in stage["scenes"]],
         "checks_shown": checks,
     }
 

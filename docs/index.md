@@ -23,10 +23,11 @@ hide:
 
 </div>
 
-<div class="cx-visual"><img src="assets/calibrex-montage.webp" width="960" height="540" alt="Montage: with the camera's calibration turned 3 degrees the LiDAR points miss a cyclist and a van on KITTI and calibrex check fails; with KITTI's own calibration they land on them and it passes. A second LiDAR snaps onto the first one's map, a MID-360 sweep bent by rotation is straightened by the gyro, camera and gyro turn rates lock together, and 25 of 25 simulated checks are right"></div>
+<div class="cx-visual"><img src="assets/calibrex-montage.webp" width="960" height="540" alt="Montage: with the camera's calibration turned 3 degrees the LiDAR points miss a cyclist and a van on KITTI and calibrex check fails; with KITTI's own calibration they land on them and it passes. A second LiDAR snaps onto the first one's map, a MID-360 sweep bent by rotation is straightened by the gyro, camera and gyro turn rates lock together. In simulation, a radar's velocity arrows leave its path at 10 degrees off and two LiDARs' walls double at 4, each failing and then passing once corrected, and 25 of 25 checks are right"></div>
 
 <p class="cx-caption">Real recordings: KITTI, NTU VIRAL and Hilti 2022 start from an error put in on purpose, and the
-RTK-SLAM sweep is bent by the sensor's own motion. The 25-cell sweep is simulated.
+RTK-SLAM sweep is bent by the sensor's own motion. The radar, the two LiDARs seen from above and the
+25-cell sweep are simulated.
 (<a href="assets/calibrex-montage.json">Provenance</a>)</p>
 
 </div>

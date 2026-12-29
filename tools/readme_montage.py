@@ -1,6 +1,6 @@
 """Render the README's opening montage from data and results already shown in the docs.
 
-About 18 seconds, looping, six shots:
+About 24 seconds, looping, eight shots:
 
 1. KITTI drive 0005 (real): LiDAR points over the moving camera image with the camera's
    calibration turned 3 deg, ``fail``; the points slide back to KITTI's calibration, ``pass``.
@@ -12,17 +12,21 @@ About 18 seconds, looping, six shots:
    gyro, with the surface thickness of ``tools/mid360_deskew_gif.py``;
 4. Hilti 2022 exp21 (real): gyro and camera rates lock together, with the RMSE of
    ``tools/generate_camera_imu_lock_gif.py``;
-5. the simulator's 5 x 5 pitch and yaw sweep (simulated, and labelled so): the verdicts
+5. a radar and an IMU (simulated, and labelled so): the velocity the radar measures leaves the
+   rig's path when the calibration is 10 deg off, ``fail``, and follows it when it is right,
+   ``pass``. Drawn by ``tools/sim_video.py``'s stage, with verdicts of real checks run here;
+6. two LiDARs from above (simulated, likewise): 4 deg off, and the walls double;
+7. the simulator's 5 x 5 pitch and yaw sweep (simulated, and labelled so): the verdicts
    stored in ``docs/assets/calibrex-promo.json``;
-6. shots 1 to 4 side by side, and the end card.
+8. shots 1 to 4 side by side, and the end card.
 
 Writes an animated WebP for the README (GitHub plays it in place; a GIF of the same moving
 pictures is several times larger) and the provenance JSON; ``--video FILE`` also writes a
 1080p MP4 with its provenance beside it, which are not committed. ``--lang ja`` gives the MP4
 Japanese captions; it needs a Japanese font (see ``tools/promo_video.py``).
 
-Usage (needs calibrex, numpy, scipy, Pillow, and ffmpeg with libx264; DRIVE is KITTI's
-``2011_09_26/2011_09_26_drive_0005_sync`` next to the date's calibration files)::
+Usage (needs calibrex, numpy, scipy, Pillow, Node with Playwright, and ffmpeg with libx264;
+DRIVE is KITTI's ``2011_09_26/2011_09_26_drive_0005_sync`` next to the date's calibration files)::
 
     python tools/readme_montage.py --drive-dir DRIVE
     python tools/readme_montage.py --drive-dir DRIVE --preview /tmp/sheet.png
@@ -53,6 +57,7 @@ import generate_camera_imu_lock_gif as lock
 import lidar_lidar_snap_gif as snap
 import mid360_deskew_gif as deskew
 import pointcloud_gif_common as pc
+import sim_video
 from PIL import Image, ImageDraw
 from promo_video import _font as _promo_font
 
@@ -69,7 +74,7 @@ WEBP_SIZE = (960, 540)
 WEBP_STEPS = {"camera_lidar": 3}  # KITTI's own 10 Hz; every other shot at 15 fps
 WEBP_STEP = 2
 WEBP_QUALITY = 20
-MAX_WEBP_BYTES = 5_000_000
+MAX_WEBP_BYTES = 7_000_000
 
 BG = (10, 14, 22)
 WHITE = (248, 250, 252)
@@ -88,9 +93,22 @@ SHOTS = (
     ("lidar_lidar", 93),
     ("deskew", 75),
     ("camera_imu", 72),
+    ("radar_imu", 90),
+    ("lidars_simulated", 94),
     ("sweep", 57),
     ("wall", 96),
 )
+# The simulation video's frames the two simulated shots show: its scene, (from, to, step) at the
+# scene's own frame numbers, and the part of the picture. The approach plays at double speed.
+SIMULATED = {
+    "radar_imu": ("radar", ((156, 212, 2), (240, 262, 1), (312, 352, 2), (356, 376, 1)), (0, 200)),
+    "lidars_simulated": (
+        "lidars",
+        ((156, 218, 2), (232, 254, 1), (302, 342, 2), (351, 372, 1)),
+        (0, 0),
+    ),
+}
+SIMULATED_SIZE = (1440, 810)
 Frame = Image.Image
 
 WORDS = {
@@ -116,6 +134,13 @@ WORDS = {
         "sweep": "{judged} of {cells} right.",
         "sweep_sub": "errors of 0 to 1.6° in pitch and yaw, each checked against the known truth",
         "simulated": "simulated data, nearly free of noise: not evidence of accuracy",
+        "drawn": "simulated data, sensors drawn enlarged · verdicts from real check runs",
+        "radar": "Radar ↔ IMU",
+        "radar_sub": "arrows: the velocity the radar measures, on the path it took · "
+        "{deg:.1f}° off",
+        "walls": "Walls double.",
+        "walls_sub": "two LiDARs from above, the second one's calibration {deg:.1f}° off",
+        "one": "One room again.",
         "question": "Is your robot's calibration still right?",
     },
     "ja": {
@@ -138,6 +163,12 @@ WORDS = {
         "sweep": "{cells}通り中、{judged}通り正解。",
         "sweep_sub": "ピッチとヨーを0〜1.6°ずらし、1つずつ真値と照合",
         "simulated": "シミュレーション（雑音はほぼなし）。精度の証拠ではありません",
+        "drawn": "シミュレーション・センサーは拡大表示・判定は本物のcheckの結果",
+        "radar": "レーダー ↔ IMU",
+        "radar_sub": "矢印：レーダーが測った速度。動いた道すじの上に表示・ずれ {deg:.1f}°",
+        "walls": "壁が二重に。",
+        "walls_sub": "真上から見た2台のLiDAR・2台目の校正のずれ {deg:.1f}°",
+        "one": "また1つの部屋に。",
         "question": "そのロボットの校正、まだ合っていますか？",
     },
 }
@@ -360,6 +391,50 @@ def sweep_shot(count: int) -> list[Frame]:
     return frames
 
 
+def simulated_picks(shot: str) -> list[str]:
+    scene, spans, _ = SIMULATED[shot]
+    return [f"{scene}:{k}" for span in spans for k in range(*span)]
+
+
+def simulated_shots(folder: Path) -> tuple[dict[str, list[Frame]], dict[str, Any]]:
+    """The two shots of the 3D simulation video's stage, and the checks whose verdicts they show."""
+
+    picks = {shot: simulated_picks(shot) for shot in SIMULATED}
+    assert all(len(picks[shot]) == dict(SHOTS)[shot] for shot in picks)
+    folder.mkdir()
+    errors, checks = sim_video.bare_frames([p for listed in picks.values() for p in listed], folder)
+    shots: dict[str, list[Frame]] = {}
+    number = 0
+    for shot, listed in picks.items():
+        scene, _, (left, top) = SIMULATED[shot]
+        box = (left, top, left + SIMULATED_SIZE[0], top + SIMULATED_SIZE[1])
+        off, right = checks[f"{scene}_off"], checks[f"{scene}_right"]
+        assert (off["verdict"], right["verdict"]) == ("fail", "pass")
+        frames, title, since = [], "", 0
+        # The verdict appears once the picture shows the calibration it was given.
+        worst = max(errors[number : number + len(listed)])
+        broken = False
+        for _ in listed:
+            image = Image.open(folder / f"{number:05d}.png").convert("RGB")
+            image = image.crop(box).resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS)
+            degrees = errors[number]
+            number += 1
+            # As written on the frame: within 0.05 deg of the calibration that was checked.
+            failing, fixed = degrees > worst - 0.05, degrees < 0.05
+            broken = broken or failing
+            pill = ("FAIL", RED) if failing else ("PASS", GREEN) if broken and fixed else None
+            words = say("radar")
+            if scene == "lidars":
+                words = say("lidars") if fixed else say("walls")
+                if broken and degrees < 0.5:
+                    words = say("one")
+            since, title = (since + 1 if words == title else 0), words
+            sub = say("radar_sub" if scene == "radar" else "walls_sub", deg=degrees)
+            frames.append(caption(image, since, title, sub, say("drawn"), pill))
+        shots[shot] = frames
+    return shots, checks
+
+
 def wall_shot(count: int, tiles: list[list[Frame]]) -> list[Frame]:
     """The four real-data shots side by side, then the end card over them."""
 
@@ -414,8 +489,8 @@ def _shot_job(shot: str, count: int, drive_dir: Path, folder: Path, lang: str) -
     _write(frames, folder, shot)
 
 
-def render(drive_dir: Path, folder: Path, lang: str = "en") -> list[Path]:
-    """Every frame at 1920x1080 as a PNG, in order."""
+def render(drive_dir: Path, folder: Path, lang: str = "en") -> tuple[list[Path], dict[str, Any]]:
+    """Every frame at 1920x1080 as a PNG, in order, and the checks the simulated shots show."""
 
     _use(lang)
     counts = dict(SHOTS)
@@ -423,10 +498,13 @@ def render(drive_dir: Path, folder: Path, lang: str = "en") -> list[Path]:
         jobs = [
             pool.submit(_shot_job, shot, count, drive_dir, folder, lang)
             for shot, count in SHOTS
-            if shot != "wall"
+            if shot != "wall" and shot not in SIMULATED
         ]
         for job in jobs:
             job.result()
+    shots, checks = simulated_shots(folder / "simulated")
+    for shot, frames in shots.items():
+        _write(frames, folder, shot)
     half = (WIDTH // 2, HEIGHT // 2)
     # The wall repeats the part of each shot in which its picture changes.
     tiles = [
@@ -443,7 +521,7 @@ def render(drive_dir: Path, folder: Path, lang: str = "en") -> list[Path]:
     _write(wall_shot(counts["wall"], tiles), folder, "wall")
     paths = [folder / f"{shot}-{k:04d}.png" for shot, count in SHOTS for k in range(count)]
     assert all(path.is_file() for path in paths)
-    return paths
+    return paths, checks
 
 
 def save_video(paths: list[Path], output: Path) -> None:
@@ -468,7 +546,7 @@ def save_webp(paths: list[Path], output: Path) -> None:
     frames[0].save(output, save_all=True, append_images=frames[1:], **options)
 
 
-def provenance(drive_dir: Path, output: Path) -> dict[str, Any]:
+def provenance(drive_dir: Path, output: Path, checks: dict[str, Any]) -> dict[str, Any]:
     from calibrex import __version__
 
     summaries = [kitti.OUT_DIR / f"{name}.json" for name in ("perturbed", "reference")]
@@ -498,7 +576,17 @@ def provenance(drive_dir: Path, output: Path) -> dict[str, Any]:
             "lidar_lidar": "NTU VIRAL tnp_01 (CC BY-NC-SA 4.0)",
             "deskew": "RTK-SLAM construction_seq1 (CC BY 4.0)",
             "camera_imu": "Hilti SLAM Challenge 2022 exp21 (challenge terms)",
+            "radar_imu": "simulated (calibrex.check.demo); not accuracy evidence",
+            "lidars_simulated": "simulated (calibrex.check.lidar_rig); not accuracy evidence",
             "sweep": "simulated (calibrex.check.camera_rig); not accuracy evidence",
+        },
+        "simulated_checks": {
+            f"{scene}_{state}": checks[f"{scene}_{state}"]
+            for scene, *_ in SIMULATED.values()
+            for state in ("off", "right")
+        },
+        "simulated_generator_sha256": {
+            name: pc.file_sha256(ROOT / name) for name in sim_video.GENERATORS
         },
         "notes": [
             "The KITTI verdicts are two stored calibrex check runs over the drive; the frames "
@@ -520,7 +608,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("only the English montage is committed: give --video for another language")
     drive_dir = args.drive_dir.resolve()
     with tempfile.TemporaryDirectory() as name:
-        paths = render(drive_dir, Path(name), args.lang)
+        paths, checks = render(drive_dir, Path(name), args.lang)
         if args.preview is not None:
             picks = paths[8::21]
             sheet = Image.new("RGB", (4 * 480, (len(picks) + 3) // 4 * 270))
@@ -532,14 +620,16 @@ def main(argv: list[str] | None = None) -> int:
         if args.video is not None:
             save_video(paths, args.video)
             beside = args.video.with_suffix(".json")
-            pc.write_json(beside, provenance(drive_dir, args.video) | {"captions": args.lang})
+            pc.write_json(
+                beside, provenance(drive_dir, args.video, checks) | {"captions": args.lang}
+            )
         if args.lang != "en":
             return 0
         save_webp(paths, WEBP)
     size = WEBP.stat().st_size
     if size > MAX_WEBP_BYTES:
         raise SystemExit(f"{WEBP.name} is {size} bytes, over {MAX_WEBP_BYTES}")
-    pc.write_json(PROVENANCE, provenance(drive_dir, WEBP))
+    pc.write_json(PROVENANCE, provenance(drive_dir, WEBP, checks))
     print(f"wrote {WEBP.name} ({size} bytes)")
     return 0
 

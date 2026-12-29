@@ -40,6 +40,8 @@ Result files are unchanged: 0.7.5 reads them and this version reads those of 0.7
 - `tools/sim_video.py` records a 3D video of the simulated rigs (camera + LiDAR, two LiDARs, radar + IMU, an empty
   corridor, a clock offset). It draws the simulator's own data and shows the verdicts of real checks on it. The
   docs home page and the Japanese getting-started page play it; the earlier screen recording is linked below it.
+- The README's opening montage also shows two of these simulated scenes: a radar's velocity arrows leaving its path,
+  and two LiDARs' walls doubling.
 
 ### Next steps and notes
 
