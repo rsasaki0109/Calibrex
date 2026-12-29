@@ -38,6 +38,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = "calibrex.social_video/v0"
 FPS = 30
 SIZES = {"wide": (1920, 1080), "tall": (1080, 1920)}
+MARGIN = 32  # px kept free of text at the sides
 
 BG = (10, 14, 22)
 WHITE = (248, 250, 252)
@@ -146,10 +147,18 @@ def _text(
     draw: ImageDraw.ImageDraw, at: tuple[float, float], text: str, size: int, lang: str,
     bold: bool = True, fill: Any = WHITE, anchor: str = "la",
 ) -> None:  # fmt: skip
+    """Lines of text, set smaller where they would come within ``MARGIN`` of the frame's side:
+    without the fonts the clips are made for, another one can be wider."""
+
+    lines, width = text.split("\n"), draw.im.size[0]
+    room = {"l": width - at[0], "r": at[0], "m": 2 * min(at[0], width - at[0])}[anchor[0]]
+    room -= MARGIN * (2 if anchor[0] == "m" else 1)
     font = _font(size, bold, lang)
-    step = size * 1.24
-    for number, line in enumerate(text.split("\n")):
-        draw.text((at[0], at[1] + number * step), line, font=font, fill=fill, anchor=anchor)
+    while size > 12 and max(draw.textlength(line, font=font) for line in lines) > room:
+        size -= 2
+        font = _font(size, bold, lang)
+    for number, line in enumerate(lines):
+        draw.text((at[0], at[1] + number * size * 1.24), line, font=font, fill=fill, anchor=anchor)
 
 
 def _pill(draw: ImageDraw.ImageDraw, at: tuple[float, float], verdict: str, size: int) -> None:

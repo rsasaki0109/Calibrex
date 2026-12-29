@@ -49,10 +49,16 @@ def test_both_languages_say_the_same_and_name_the_simulation(tool: ModuleType) -
 
 @pytest.mark.parametrize("shape", ["wide", "tall"])
 @pytest.mark.parametrize("lang", ["en", "ja"])
+@pytest.mark.parametrize("fonts", ["installed", "fallback"])
 def test_every_frame_has_the_size_and_the_words_fit(
-    tool: ModuleType, shape: str, lang: str
+    tool: ModuleType, shape: str, lang: str, fonts: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from PIL import Image
+
+    if fonts == "fallback":  # as on a machine without Inter, whose letters are narrower
+        import promo_video
+
+        monkeypatch.setattr(promo_video, "FONT_DIRS", ())
 
     picture = Image.new("RGB", (1920, 1080), tool.BG)
     width, height = tool.SIZES[shape]
