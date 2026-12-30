@@ -97,6 +97,7 @@ OP_SCHEMA = 0x03
 OP_CHANNEL = 0x04
 OP_MESSAGE = 0x05
 OP_CHUNK = 0x06
+OP_MESSAGE_INDEX = 0x07
 OP_CHUNK_INDEX = 0x08
 OP_STATISTICS = 0x0B
 OP_DATA_END = 0x0F
@@ -676,13 +677,13 @@ def _iter_mcap_summary(source: Any) -> Iterator[tuple[int, bytes]]:
 
 @dataclass(frozen=True)
 class _McapChunk:
-    """Where a chunk lies, and which channels have messages in it."""
+    """Where a chunk lies, which channels have messages in it, and where their indexes are."""
 
     offset: int
     end: int  # of the chunk record
     index_end: int  # of the message index records after it
     first_time_ns: int
-    channel_ids: frozenset[int]
+    index_offsets: dict[int, int]  # of the message index record, by channel id
 
 
 @dataclass(frozen=True)
@@ -704,7 +705,7 @@ def _mcap_index(mcap_path: Path) -> _McapIndex | None:
 
 
 @lru_cache(maxsize=8)
-def _read_mcap_index(mcap_path: Path, _size: int, _mtime_ns: int) -> _McapIndex | None:
+def _read_mcap_index(mcap_path: Path, size: int, _mtime_ns: int) -> _McapIndex | None:
     schemas: dict[int, str] = {}
     channels: dict[int, Rosbag2Connection] = {}
     schema_ids: set[int] = set()  # the channels' own; 0 stands for none
@@ -737,7 +738,7 @@ def _read_mcap_index(mcap_path: Path, _size: int, _mtime_ns: int) -> _McapIndex 
         chunks.sort(key=lambda chunk: chunk.offset)
         position = len(MCAP_MAGIC)
         for chunk in chunks:
-            if not position <= chunk.offset < chunk.end <= chunk.index_end:
+            if not position <= chunk.offset < chunk.end <= chunk.index_end <= size:
                 return None
             position = chunk.index_end
         for chunk in (*chunks[:1], *chunks[-1:]):
@@ -764,18 +765,20 @@ def _parse_mcap_chunk_index(content: bytes) -> _McapChunk:
         end=start + length,
         index_end=start + length + index_length,
         first_time_ns=first_time_ns,
-        channel_ids=frozenset(channel_id for channel_id, _ in pairs),
+        index_offsets=dict(pairs),
     )
 
 
 def _iter_indexed_mcap_records(
     source: Any, index: _McapIndex, topics: set[str]
 ) -> Iterator[tuple[int, bytes]]:
-    """The data records of an open file, without reading the chunks that hold none of ``topics``.
+    """The data records of an open file, reading only what ``topics`` need as far as it can tell.
 
-    Such a chunk is yielded as ``SKIPPED_CHUNK`` with its first time, so that messages come
-    out in the same order as from reading everything. A chunk is skipped only when its index
-    names its channels, all of them known, and none wanted.
+    A chunk that holds none of them is yielded as ``SKIPPED_CHUNK`` with its first time, so
+    that messages come out in the same order as from reading everything. A chunk is skipped
+    only when its index names its channels, all of them known, and none wanted. A chunk that
+    also holds other topics is yielded without their messages where
+    :func:`_read_mcap_chunk_messages` can tell them apart.
     """
 
     others = frozenset(
@@ -784,10 +787,16 @@ def _iter_indexed_mcap_records(
     position = len(MCAP_MAGIC)
     while True:
         chunk = index.chunks.get(position)
-        if chunk is not None and chunk.channel_ids and chunk.channel_ids <= others:
+        if chunk is not None and chunk.index_offsets and chunk.index_offsets.keys() <= others:
             yield SKIPPED_CHUNK, struct.pack("<Q", chunk.first_time_ns)
             position = chunk.index_end
             continue
+        if chunk is not None and chunk.index_offsets.keys() & others:
+            part = _read_mcap_chunk_messages(source, chunk, chunk.index_offsets.keys() - others)
+            if part is not None:
+                yield OP_CHUNK, part
+                position = chunk.index_end
+                continue
         source.seek(position)
         header = source.read(9)
         if len(header) != 9:
@@ -800,6 +809,64 @@ def _iter_indexed_mcap_records(
         if opcode in {OP_FOOTER, OP_DATA_END}:
             return
         position = position + 9 + length if chunk is None else chunk.index_end
+
+
+def _read_mcap_chunk_messages(
+    source: Any, chunk: _McapChunk, channel_ids: set[int]
+) -> bytes | None:
+    """The content of a chunk record with only the messages of ``channel_ids``.
+
+    ``None`` when the chunk has to be read whole: it is compressed, has a CRC to check (which
+    covers all of it), is mostly wanted anyway, or its message indexes do not match it.
+    """
+
+    head_size = 40  # of a chunk without compression: times, size, CRC, "", length
+    source.seek(chunk.offset)
+    head = source.read(9 + head_size)
+    size = chunk.end - chunk.offset - len(head)
+    if len(head) != 9 + head_size or size < 0:
+        return None
+    opcode, length, first_ns, last_ns, raw_size, crc, compression, stored_size = struct.unpack(
+        "<BQQQQIIQ", head
+    )
+    if (opcode, length) != (OP_CHUNK, head_size + size) or compression or crc:
+        return None
+    if raw_size != size or stored_size != size:
+        return None
+    wanted: list[tuple[int, int, int]] = []  # offset in the chunk, time, channel id
+    for channel_id in channel_ids:
+        offset = chunk.index_offsets[channel_id]
+        if not chunk.end <= offset <= chunk.index_end - 15:
+            return None
+        source.seek(offset)
+        opcode, length, indexed_id, entries = struct.unpack("<BQHI", source.read(15))
+        if (opcode, length, indexed_id) != (OP_MESSAGE_INDEX, 6 + entries, channel_id):
+            return None
+        if entries % 16 or offset + 15 + entries > chunk.index_end:
+            return None
+        wanted.extend(
+            (at, time_ns, channel_id)
+            for time_ns, at in struct.iter_unpack("<QQ", source.read(entries))
+        )
+    if not wanted or len(wanted) * io.DEFAULT_BUFFER_SIZE >= size:
+        return None
+    wanted.sort()  # the order in the file decides between messages of the same time
+    records: list[bytes] = []
+    position = 0
+    for at, time_ns, channel_id in wanted:
+        if not position <= at <= size - 31:
+            return None
+        source.seek(chunk.offset + len(head) + at)
+        message = source.read(31)
+        opcode, length, found_id, _sequence, log_time_ns = struct.unpack_from("<BQHIQ", message)
+        position = at + 9 + length
+        if (opcode, found_id, log_time_ns) != (OP_MESSAGE, channel_id, time_ns):
+            return None
+        if length < 22 or position > size:
+            return None
+        records += [message, _read_mcap_record_content(source, length - 22)]
+    data = b"".join(records)
+    return struct.pack("<QQQIIQ", first_ns, last_ns, len(data), 0, 0, len(data)) + data
 
 
 def iter_topic_messages(

@@ -35,7 +35,9 @@ ROS 1 inner record lengths are checked against the expanded chunk as well.
 
 When some topics of a `.mcap` file are asked for, the summary at
 the file's end says which chunks hold them, and the others are not read (so their CRCs
-are not checked either). The summary is used only when it lists every channel and
+are not checked either). In an uncompressed chunk without a CRC, which is what `ros2 bag record`
+writes unless told otherwise, only the messages of those topics are read, by the chunk's own
+message index. A chunk that is compressed or has a CRC is read whole. The summary is used only when it lists every channel and
 chunk and its own CRC fits; otherwise the file is read from its start.
 `calibrex check` lists the topics from it too. In Python, `list_rosbag2_connections(path)` reads
 the whole file and checks every CRC, and `check_data=False` uses the summary.
