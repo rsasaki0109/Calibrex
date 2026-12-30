@@ -155,7 +155,7 @@ CalibrexI18n.add({
   "<b>Why no verdict:</b>": "<b>判定できない理由:</b>",
   "<b>Not judged on this recording</b>: the verdict does not cover it": "<b>この記録では判定できなかった軸</b>(判定の対象外)",
   "<b>Not judged by this pair</b> (by design, not an error)": "<b>この組では判定しない軸</b>(仕様です。エラーではありません)",
-  "Download check report (HTML)": "チェックのレポート(HTML、英語)を保存",
+  "Download check report (HTML)": "チェックのレポート(HTML)を保存",
   "Download result JSON": "結果の JSON を保存",
   "Download deployed frames.yaml": "設定されている値の frames.yaml を保存",
   "calibrex check output": "calibrex check の出力(英語)",

@@ -215,6 +215,7 @@
 <script src="i18n.js"></script>
 <script src="check-i18n.js"></script>
 <script src="check-sentences-ja.js"></script>
+<script src="check-reasons-ja.js"></script>
 <script src="check-pairs.js"></script>
 <script src="check-pool.js?v=2"></script>
 <script src="check-dashboard.js"></script>
@@ -589,7 +590,7 @@ function finishRun(payload) {
   $("axis-results").innerHTML = CalibrexDashboard.resultHTML(artifact, payload.mode);
   const frame = $("run-report");
   frame.hidden = !payload.html;
-  if (payload.html) frame.srcdoc = payload.html;
+  showReport();
   $("run-text").textContent = payload.text;
   // Pairs the browser could not run (a missing package or an estimator error) get the CLI command.
   const failing = isCheck ? CalibrexPairs.browserFailures(artifact.pairs) : [];
@@ -616,7 +617,7 @@ $("run-downloads").addEventListener("click", (event) => {
   if (!button || !lastRun) return;
   const kind = button.dataset.dl;
   if (kind === "json") download(lastRun.mode === "check" ? "check.json" : "estimate.json", JSON.stringify(lastRun.artifact, null, 2) + "\n", "application/json");
-  else if (kind === "html") download("check.html", lastRun.html, "text/html");
+  else if (kind === "html") download("check.html", reportHTML(lastRun), "text/html");
   else if (kind === "file") download(button.dataset.name, lastRun.files[button.dataset.name], "text/plain");
   else if (kind === "cmd") copy(lastRun.command, button);
 });
@@ -741,12 +742,17 @@ $("download").addEventListener("click", () => {
 // ---------------------------------------------------------------- language
 // Everything above writes English; CalibrexI18n.watch() shows it in Japanese (check-i18n.js). Pair
 // and frame names, verdicts, commands, the text summary, the report and the JSON stay as they are.
+// The HTML report comes in both languages.
+function reportHTML(run) { return (CalibrexI18n.lang === "ja" && run.html_ja) || run.html; }
+function showReport() { if (lastRun?.html) $("run-report").srcdoc = reportHTML(lastRun); }
+
 function showLanguage() {
   CalibrexI18n.page();
   CalibrexI18n.watch(document.body);
   const other = CalibrexI18n.lang === "ja" ? ["en", "English"] : ["ja", "日本語"];
   $("lang").lang = other[0]; $("lang").textContent = other[1];
   $("nav-start").href = CalibrexI18n.lang === "ja" ? "../getting_started_ja/" : "../getting_started/";
+  showReport();
 }
 $("lang").addEventListener("click", () => { CalibrexI18n.choose(CalibrexI18n.lang === "ja" ? "en" : "ja"); showLanguage(); });
 

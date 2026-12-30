@@ -30,6 +30,7 @@ from calibrex.core.calibration_check import (
     CheckPairRecord,
     partial_pass_count,
 )
+from calibrex.visualization.japanese import ReportLanguage, japanese_report
 from calibrex.visualization.redaction import PathRedactor, argument_paths
 
 ARROW = " \u2192 "
@@ -584,6 +585,7 @@ def render_check_html(
     artifact_dir: Path | None = None,
     html_dir: Path | None = None,
     redact_paths: bool = False,
+    language: ReportLanguage = "en",
 ) -> str:
     """Render a calibration check artifact as one self-contained HTML page.
 
@@ -591,7 +593,7 @@ def render_check_html(
     ``html_dir`` make the evidence file names links. With ``redact_paths``
     the paths in free text and in the provenance are shortened to their final
     component, so a report can be published without local paths; the names of
-    the bag and of the files themselves stay.
+    the bag and of the files themselves stay. ``language="ja"`` gives the page in Japanese.
     """
 
     options = artifact.options
@@ -699,7 +701,8 @@ def render_check_html(
         "<ul>" + "".join(f"<li>{escape(redact(n))}</li>" for n in provenance.notes) + "</ul>",
         "</main></body></html>",
     ]
-    return "\n".join(parts) + "\n"
+    page = "\n".join(parts) + "\n"
+    return japanese_report(page) if language == "ja" else page
 
 
 def write_check_html(
@@ -708,13 +711,18 @@ def write_check_html(
     *,
     artifact_dir: Path | None = None,
     redact_paths: bool = False,
+    language: ReportLanguage = "en",
 ) -> Path:
     """Write :func:`render_check_html` to ``path`` (parent directories are created)."""
 
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
         render_check_html(
-            artifact, artifact_dir=artifact_dir, html_dir=path.parent, redact_paths=redact_paths
+            artifact,
+            artifact_dir=artifact_dir,
+            html_dir=path.parent,
+            redact_paths=redact_paths,
+            language=language,
         ),
         encoding="utf-8",
         newline="\n",

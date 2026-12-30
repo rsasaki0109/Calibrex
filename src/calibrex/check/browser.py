@@ -384,7 +384,7 @@ def run_request_json(
     (``"check"`` by default, or ``"estimate"``), ``pairs``, ``max_duration_s``,
     ``camera`` and ``lidar_lidar_deskew``. ``emit`` receives the :class:`EventProgress`
     events as JSON strings.
-    The reply is ``{"ok": true, "mode", "artifact", "text", "html"?, "files", "command",
+    The reply is ``{"ok": true, "mode", "artifact", "text", "html"?, "html_ja"?, "files", "command",
     "seconds"}`` or ``{"ok": false, "error"}``. ``files`` maps an export name
     (``frames.yaml``) to its text. A pair that cannot run reports itself in the
     artifact (skipped or inconclusive); it does not fail the call.
@@ -471,7 +471,9 @@ def run_request_json(
                     reply.update(closure_inputs=closure_inputs, **shard_metadata(request))
                 else:
                     reply.update(
-                        text=format_check_table(artifact), html=render_check_html(artifact)
+                        text=format_check_table(artifact),
+                        html=render_check_html(artifact),
+                        html_ja=render_check_html(artifact, language="ja"),
                     )
             else:
                 from calibrex.check.estimate import build_bag_estimate, format_estimate_text

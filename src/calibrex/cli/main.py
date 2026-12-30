@@ -703,7 +703,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     render.add_argument("--output-dir", type=Path)
     render.add_argument("--html", type=Path, help="HTML report path or filename")
-    _add_redact_paths(render)
+    _add_report_options(render)
     render.add_argument("--output", type=Path, help="evidence-card SVG path or filename")
     render.add_argument("--json", action="store_true")
     render.set_defaults(func=_cmd_render)
@@ -3655,7 +3655,7 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         help="also write a self-contained HTML report (evidence links are relative to it)",
     )
-    _add_redact_paths(check)
+    _add_report_options(check)
     check.add_argument("--json", action="store_true", help="emit machine-readable JSON")
     check.add_argument(
         "--quiet",
@@ -3746,7 +3746,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "(file links are relative to it); calibrex render DIR/bag_estimate.json --format html "
         "renders it again later",
     )
-    _add_redact_paths(estimate)
+    _add_report_options(estimate)
     estimate.add_argument("--json", action="store_true", help="emit machine-readable JSON")
     estimate.add_argument(
         "--quiet",
@@ -3816,7 +3816,7 @@ def _build_parser() -> argparse.ArgumentParser:
     drift.add_argument(
         "--html", type=Path, metavar="FILE", help="write a self-contained HTML report"
     )
-    _add_redact_paths(drift)
+    _add_report_options(drift)
     drift.add_argument(
         "--sigma-k",
         type=float,
@@ -4832,16 +4832,16 @@ def _render_bag_report(args: argparse.Namespace) -> int | None:
     target = args.html or args.result.with_suffix(".html")
     if not target.is_absolute() and target.parent == Path("."):
         target = (args.output_dir or args.result.parent) / target.name
-    base, redact = args.result.parent, args.redact_paths
+    base, redact, lang = args.result.parent, args.redact_paths, args.report_lang
     if version == CALIBRATION_CHECK_SCHEMA_VERSION:
         check = CalibrationCheckArtifact.model_validate(payload)
-        write_check_html(check, target, artifact_dir=base, redact_paths=redact)
+        write_check_html(check, target, artifact_dir=base, redact_paths=redact, language=lang)
     elif version == BAG_ESTIMATE_SCHEMA_VERSION:
         estimate = BagEstimateArtifact.model_validate(payload)
-        write_estimate_html(estimate, target, artifact_dir=base, redact_paths=redact)
+        write_estimate_html(estimate, target, artifact_dir=base, redact_paths=redact, language=lang)
     else:
         drift = CalibrationDriftArtifact.model_validate(payload)
-        write_drift_html(drift, target, redact_paths=redact)
+        write_drift_html(drift, target, redact_paths=redact, language=lang)
     _emit(
         {
             "status": "ok",
@@ -4866,6 +4866,8 @@ def _cmd_render(args: argparse.Namespace) -> int:
         return rendered
     if args.redact_paths:
         _die("--redact-paths is for the reports of calibrex check, estimate and drift")
+    if args.report_lang != "en":
+        _die("--report-lang is for the reports of calibrex check, estimate and drift")
     if args.format == "evidence-card":
         if args.html is not None:
             _die("--html cannot be used with --format evidence-card")
@@ -5231,8 +5233,7 @@ def _cmd_estimate(args: argparse.Namespace) -> int:
     from calibrex.check.runner import CheckRunOptions, parse_frame_map
     from calibrex.core.io import write_mapping
 
-    if args.redact_paths and args.html is None:
-        _die("--redact-paths needs --html FILE: it is about that report")
+    _need_html_for_report_options(args)
     pairs = None
     if args.pairs is not None:
         pairs = tuple(item.strip() for item in args.pairs.split(",") if item.strip())
@@ -5295,7 +5296,11 @@ def _cmd_estimate(args: argparse.Namespace) -> int:
         from calibrex.visualization.estimate_report import write_estimate_html
 
         write_estimate_html(
-            artifact, args.html, artifact_dir=output_dir, redact_paths=args.redact_paths
+            artifact,
+            args.html,
+            artifact_dir=output_dir,
+            redact_paths=args.redact_paths,
+            language=args.report_lang,
         )
     if args.json:
         print(json.dumps(payload, indent=2, sort_keys=True))
@@ -5323,8 +5328,7 @@ def _cmd_drift(args: argparse.Namespace) -> int:
     from calibrex.check.runner import CheckRunOptions, parse_frame_map
     from calibrex.core.io import write_mapping
 
-    if args.redact_paths and args.html is None:
-        _die("--redact-paths needs --html FILE: it is about that report")
+    _need_html_for_report_options(args)
     if len(args.bags) < 2:
         raise CalibrexError("calibrex drift needs at least two bags of the same rig")
     pairs = None
@@ -5394,7 +5398,9 @@ def _cmd_drift(args: argparse.Namespace) -> int:
     if args.html:
         from calibrex.visualization.drift_report import write_drift_html
 
-        write_drift_html(artifact, args.html, redact_paths=args.redact_paths)
+        write_drift_html(
+            artifact, args.html, redact_paths=args.redact_paths, language=args.report_lang
+        )
     if args.json:
         print(json.dumps(payload, indent=2, sort_keys=True))
     else:
@@ -5423,8 +5429,7 @@ def _cmd_check(args: argparse.Namespace) -> int:
     from calibrex.core.calibration_check import CHECK_PAIR_NAMES
     from calibrex.core.io import write_mapping
 
-    if args.redact_paths and args.html is None:
-        _die("--redact-paths needs --html FILE: it is about that report")
+    _need_html_for_report_options(args)
     run_options = None
     if not args.plan:
         pairs = None
@@ -5526,6 +5531,7 @@ def _cmd_check(args: argparse.Namespace) -> int:
             args.html,
             artifact_dir=args.output.parent if args.output else Path.cwd(),
             redact_paths=args.redact_paths,
+            language=args.report_lang,
         )
     if args.json:
         print(json.dumps(payload, indent=2, sort_keys=True))
@@ -11385,7 +11391,7 @@ def _format_value(value: object) -> str:
     return str(value)
 
 
-def _add_redact_paths(parser: argparse.ArgumentParser) -> None:
+def _add_report_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--redact-paths",
         action="store_true",
@@ -11393,6 +11399,22 @@ def _add_redact_paths(parser: argparse.ArgumentParser) -> None:
         "give to someone else; the names of the bag and the files stay, links to files are "
         "left out",
     )
+    parser.add_argument(
+        "--report-lang",
+        choices=["en", "ja"],
+        default="en",
+        help="language of the HTML report: en (default) or ja (Japanese); the other outputs stay "
+        "in English",
+    )
+
+
+def _need_html_for_report_options(args: argparse.Namespace) -> None:
+    if args.html is not None:
+        return
+    if args.redact_paths:
+        _die("--redact-paths needs --html FILE: it is about that report")
+    if args.report_lang != "en":
+        _die("--report-lang needs --html FILE: it is about that report")
 
 
 def _die(message: str) -> NoReturn:

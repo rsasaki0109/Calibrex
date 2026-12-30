@@ -17,6 +17,7 @@ from calibrex.core.calibration_drift import (
     DriftAxisRecord,
     DriftPairRecord,
 )
+from calibrex.visualization.japanese import ReportLanguage, japanese_report
 from calibrex.visualization.redaction import PathRedactor, argument_paths
 
 _STYLE = """
@@ -156,11 +157,16 @@ def _pair_card(pair: DriftPairRecord, bag_names: list[str], redact: PathRedactor
     )
 
 
-def render_drift_html(artifact: CalibrationDriftArtifact, *, redact_paths: bool = False) -> str:
+def render_drift_html(
+    artifact: CalibrationDriftArtifact,
+    *,
+    redact_paths: bool = False,
+    language: ReportLanguage = "en",
+) -> str:
     """The report as one HTML string.
 
     With ``redact_paths`` the paths in it are shortened to their last part; the names of the
-    recordings stay.
+    recordings stay. ``language="ja"`` gives the page in Japanese.
     """
 
     redact = PathRedactor(
@@ -169,7 +175,7 @@ def render_drift_html(artifact: CalibrationDriftArtifact, *, redact_paths: bool 
     )
     names = [b.name for b in artifact.bags]
     steps = "".join(f"<li>{html.escape(redact(s))}</li>" for s in artifact.next_steps)
-    return (
+    page = (
         "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
         "<meta name='viewport' content='width=device-width,initial-scale=1'>"
         f"<title>Calibration drift</title><style>{_STYLE}</style></head><body>"
@@ -193,12 +199,18 @@ def render_drift_html(artifact: CalibrationDriftArtifact, *, redact_paths: bool 
         )
         + "</ul></body></html>"
     )
+    return japanese_report(page) if language == "ja" else page
 
 
 def write_drift_html(
-    artifact: CalibrationDriftArtifact, path: Path, *, redact_paths: bool = False
+    artifact: CalibrationDriftArtifact,
+    path: Path,
+    *,
+    redact_paths: bool = False,
+    language: ReportLanguage = "en",
 ) -> None:
     """Write the report to ``path``."""
 
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(render_drift_html(artifact, redact_paths=redact_paths), encoding="utf-8")
+    page = render_drift_html(artifact, redact_paths=redact_paths, language=language)
+    path.write_text(page, encoding="utf-8")

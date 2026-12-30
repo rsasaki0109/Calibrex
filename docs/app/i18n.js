@@ -1,6 +1,7 @@
 // The languages of the browser apps. The pages are written in English and the English text itself is
-// the key to its Japanese (sim-i18n.js, check-i18n.js, imu-i18n.js, check-sentences-ja.js), so a text nobody has
-// translated is shown as it was written.
+// the key to its Japanese (sim-i18n.js, check-i18n.js, imu-i18n.js, check-sentences-ja.js,
+// check-reasons-ja.js), so a text nobody has translated is shown as it was written. The HTML reports
+// work the same way: src/calibrex/visualization/japanese.py.
 (function () {
   "use strict";
   const JA = {}, CHECK_JA = {}, RULES = [];
