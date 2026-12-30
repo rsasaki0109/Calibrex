@@ -1,5 +1,7 @@
 # Check a deployed calibration (`calibrex check`)
 
+[日本語(使い方のまとめ)](calibrex_check_ja.md)
+
 `check` is the second of three chained commands: [`calibrex estimate`](workflow.md#1-estimate-no-calibration-yet)
 produces a calibration when there is none, `check` judges it on another recording, and
 [`calibrex drift`](calibrex_drift.md) compares recordings over time. [The workflow page](workflow.md)
