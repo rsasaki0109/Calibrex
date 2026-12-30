@@ -18,10 +18,11 @@
     <a class="brand" href="../">Calibrex</a>
     <a class="nav" href="check.html">Check a bag</a>
     <a class="nav" href="simulate.html">Simulate</a>
-    <a class="nav" href="../getting_started/">Get started</a>
+    <a class="nav" id="nav-start" href="../getting_started/">Get started</a>
     <a class="nav" href="../benchmarks/sota_leaderboard/">Leaderboard</a>
     <a class="nav" href="../">Docs</a>
     <a class="nav" href="https://github.com/rsasaki0109/Calibrex">GitHub</a>
+    <button id="lang" type="button" lang="ja" data-verbatim>日本語</button>
   </div>
 </header>
 <main>
@@ -76,6 +77,7 @@
     <h3>Extrinsic</h3>
     <p class="muted">T_lidar_imu maps IMU-frame vectors into the trajectory's sensor frame; the clock offset is <code>t_imu = t_sensor + dt</code>.</p>
     <pre id="matrix" class="matrix"></pre>
+    <p id="no-matrix" hidden>No extrinsic: the rotation could not be solved.</p>
     <div class="actions">
       <button id="download-rotation">Download rotation artifact (YAML)</button>
       <button id="download-translation">Download lever-arm artifact (YAML)</button>
@@ -85,10 +87,12 @@
   </section>
 </main>
 
+<script src="i18n.js"></script>
+<script src="imu-i18n.js"></script>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
-const log = (text) => { $("log").textContent += "\n" + text; $("log").scrollTop = 1e9; };
+const log = (text) => { $("log").append("\n" + text); $("log").scrollTop = 1e9; };
 let pyodide = null;
 let example = null;
 let artifacts = {};
@@ -186,12 +190,11 @@ function render(summary) {
         `<td class="num">${(axis.std_m * 1000).toFixed(1)}</td><td>${axis.status}</td><td>${control(axis.control_detected)}</td></tr>`).join("");
   }
   $("download-translation").hidden = !artifacts.translation;
+  $("matrix").hidden = !summary.T_lidar_imu; $("no-matrix").hidden = Boolean(summary.T_lidar_imu);
   if (summary.T_lidar_imu) {
     $("matrix").textContent = "T_lidar_imu =\n" + summary.T_lidar_imu.map((row) =>
       row.map((value) => value.toFixed(6).padStart(11)).join(" ")).join("\n") +
       "\n\ndt = " + (summary.time_offset_s * 1000).toFixed(2) + " ms";
-  } else {
-    $("matrix").textContent = "No extrinsic: the rotation could not be solved.";
   }
   $("results").scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -225,6 +228,18 @@ json.dumps({"imu": data.imu_csv, "trajectory": data.trajectory_tum})
 $("download-rotation").addEventListener("click", () => download("imu_lidar_rotation.yaml", artifacts.rotation));
 $("download-translation").addEventListener("click", () => download("imu_lidar_translation.yaml", artifacts.translation));
 
+// Everything above writes English; CalibrexI18n.watch() shows it in Japanese (imu-i18n.js). Names of
+// quantities, verdicts, the matrix and the artifacts stay as they are.
+function showLanguage() {
+  CalibrexI18n.page();
+  CalibrexI18n.watch(document.body);
+  const other = CalibrexI18n.lang === "ja" ? ["en", "English"] : ["ja", "日本語"];
+  $("lang").lang = other[0]; $("lang").textContent = other[1];
+  $("nav-start").href = CalibrexI18n.lang === "ja" ? "../getting_started_ja/" : "../getting_started/";
+}
+$("lang").addEventListener("click", () => { CalibrexI18n.choose(CalibrexI18n.lang === "ja" ? "en" : "ja"); showLanguage(); });
+
+showLanguage();
 boot();
 </script>
 </body>

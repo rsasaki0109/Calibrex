@@ -9,7 +9,7 @@ description: Calibrex のインストールから、最初のチェック、結�
 
 Calibrex は、ロボットに設定されているセンサーのキャリブレーションが今も正しいかを、記録データ(bag)と比べて判定するツールです。ここでいう**キャリブレーション**とは、センサー同士の位置関係のことで、向き(roll、pitch、yaw)と位置(x、y、z)からなります。必要なのは Python 3.10 以降だけで、ROS は要りません。
 
-コマンドの出力と、このページ、[シミュレーター](app/simulate.html?lang=ja)、[bag のチェックページ](app/check.html?lang=ja)以外のほとんどのドキュメントは英語です。
+コマンドの出力と、このページ、[シミュレーター](app/simulate.html?lang=ja)、[bag のチェックページ](app/check.html?lang=ja)、[IMU の校正ページ](app/index.html?lang=ja)以外のほとんどのドキュメントは英語です。
 
 <div class="cx-visual"><video controls muted playsinline preload="none" poster="../assets/calibrex-simulation-ja-poster.jpg" aria-label="Calibrex の1分紹介動画(日本語字幕)。キャリブレーションのずれが 3D でどう見えるかと、calibrex check の判定"><source src="../assets/calibrex-simulation-ja.mp4" type="video/mp4"></video></div>
 

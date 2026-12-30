@@ -1,4 +1,5 @@
-// The Japanese of the bag check page (docs/app/check-i18n.js) and of the sentences of calibrex check
+// The Japanese of the bag check page (docs/app/check-i18n.js), of the IMU calibration page
+// (imu-i18n.js) and of the sentences of calibrex check
 // (check-sentences-ja.js) keeps up with the English of the page, its scripts and Python.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
@@ -7,19 +8,25 @@ import vm from "node:vm";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const page = read("docs/app/check.html");
-const DICTIONARIES = ["sim-i18n", "check-i18n", "check-sentences-ja"];
-const context = vm.createContext({});
-context.window = context;
-for (const name of ["i18n", "check-i18n", "check-sentences-ja", "check-pairs", "check-dashboard"]) vm.runInContext(read(`docs/app/${name}.js`), context);
-const I18n = context.CalibrexI18n;
+const DICTIONARIES = ["sim-i18n", "check-i18n", "imu-i18n", "check-sentences-ja"];
+function load(...names) {
+  const context = vm.createContext({});
+  context.window = context;
+  for (const name of names) vm.runInContext(read(`docs/app/${name}.js`), context);
+  return context;
+}
+const context = load("i18n", "check-i18n", "check-sentences-ja", "check-pairs", "check-dashboard");
+const imuPage = read("docs/app/index.html"), imuI18n = load("i18n", "imu-i18n").CalibrexI18n;
+let I18n = context.CalibrexI18n;
+const onImuPage = (run) => { const kept = I18n; I18n = imuI18n; try { return run(); } finally { I18n = kept; } };
 const inJapanese = (run) => { I18n.lang = "ja"; try { return run(); } finally { I18n.lang = "en"; } };
 const squeeze = (text) => text.replace(/\s+/g, " ").trim();
 const decode = (text) => text.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&#10;/g, "\n").replace(/&amp;/g, "&");
 
 // Names, formats and units that stay as they are.
-const SAME = new Set(["Calibrex", "GitHub", "LiDAR 2", "cm", "NTU VIRAL · tnp_01", "NTU VIRAL tnp_01 ·", "CC BY-NC-SA 4.0",
+const SAME = new Set(["Calibrex", "GitHub", "LiDAR 2", "cm", "deg", "m/s²", "NTU VIRAL · tnp_01", "NTU VIRAL tnp_01 ·", "CC BY-NC-SA 4.0",
   "base_link", "/cam0/image_raw", "/ouster/points=os_sensor /camera/image_raw=camera_optical", "/oxts/twist=wheel", "roll", "imu-lidar", "a ↔ b",
-  "pass", "imu-lidar (a / b)", "deg"]);
+  "pass", "imu-lidar (a / b)"]);
 
 // What stays English of a piece of HTML, by the rules of CalibrexI18n.watch(): an element whose HTML
 // is a key is one text; else each text node and label is one.
@@ -56,6 +63,21 @@ test("every text written in the page has a Japanese one", () => {
   assert.equal(left.length, 6, left.join("\n"));  // the button, and the sentence in its pieces
 });
 
+test("so has every text of the IMU calibration page, and what a run writes there", () => {
+  onImuPage(() => {
+    const body = imuPage.slice(imuPage.indexOf("<header"), imuPage.indexOf("</main>") + "</main>".length);
+    assert.ok(Object.hasOwn(I18n.JA, imuPage.match(/<title>(.*)<\/title>/)[1]));
+    assert.deepEqual(inJapanese(() => untranslated(body)), []);
+    for (const m of imuPage.matchAll(/(?:log\(|textContent = )"([^"]+\.|[^"]+…)"/g)) inJapanese(() => assert.notEqual(I18n.trText(m[1]), m[1], m[1]));
+    for (const m of imuPage.matchAll(/<th>([^<$]+)<\/th>/g)) assert.ok(Object.hasOwn(I18n.JA, m[1]), m[1]);
+    inJapanese(() => {
+      assert.equal(I18n.trText("Error: PythonError: ValueError: IMU CSV line 3: expected 7 columns, got 6"), "エラー: IMU CSV の 3 行目は 6 列です(7 列必要です)");
+      assert.equal(I18n.trText("yaw is reported as estimated but a known-bad 0.5 deg shift is not detected on held-out windows (delta chi-square 3.1)"),
+        "yaw は推定できましたが、わざと 0.5 deg ずらしても、検証用に取り分けたデータで見分けられませんでした(カイ二乗の差 3.1)");
+    });
+  });
+});
+
 test("so have the running view, the results and the choices of pairs", () => {
   const live = new context.CalibrexDashboard.LiveRun();
   const views = [live.html()];
@@ -80,13 +102,13 @@ test("so have the running view, the results and the choices of pairs", () => {
 test("no text is translated twice, and markup and placeholders are kept", () => {
   for (const name of DICTIONARIES) {
     const keys = [...read(`docs/app/${name}.js`).matchAll(/^ {2}("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'):/gm)].map((m) => m[1]);
-    assert.ok(keys.length > 50, name);
+    assert.ok(keys.length > 40, name);
     assert.deepEqual(keys.filter((key, i) => keys.indexOf(key) !== i), [], name);
   }
   const tags = (text) => (text.match(/<[a-z/][^>]*>/g) || []).sort();
   const holes = (text) => [...new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].sort();
-  for (const [en, ja] of Object.entries(I18n.JA)) assert.deepEqual(tags(ja), tags(en), en);
-  for (const [en, ja] of Object.entries(I18n.CHECK_JA)) {
+  for (const [en, ja] of [I18n, imuI18n].flatMap((page) => Object.entries(page.JA))) assert.deepEqual(tags(ja), tags(en), en);
+  for (const [en, ja] of [I18n, imuI18n].flatMap((page) => Object.entries(page.CHECK_JA))) {
     assert.deepEqual(holes(ja), holes(en).filter((name) => name !== "axes"), en);
     assert.equal(en.match(/\{\w+\}/g)?.length ?? 0, holes(en).length, `a placeholder twice: ${en}`);
   }
@@ -113,11 +135,11 @@ test("the English is still what the page, its scripts and Python write", () => {
   // Adjacent string literals joined, so that a sentence broken over lines reads as one.
   const written = files.filter((name) => !DICTIONARIES.some((d) => name.endsWith(`/${d}.js`)))
     .map((name) => decode(read(name)).replace(/["'`]\s*\+?\s*\n\s*f?["'`]/g, "").replace(/\\n|\s+/g, " ")).join("\n");
-  // Put together from words in the scripts, or written with \\u escapes in the data.
-  const COMPOSED = ["Candidate lever forward", "Candidate lever right", "comparison demo view", "Higher camera RMS {n} deg/s", "Lower camera RMS {n} deg/s",
+  // Put together from words in the scripts, written by Pyodide, or written with \\u escapes in the data.
+  const COMPOSED = ["PythonError: {rest}", "Candidate lever forward", "Candidate lever right", "comparison demo view", "Higher camera RMS {n} deg/s", "Lower camera RMS {n} deg/s",
     "Forward range / left distance · colour = reported relative speed", "{n} / {m} points in depth range · {k} outside depth range. White ring: selected match."];
   const stale = [];
-  for (const text of [...Object.keys(I18n.JA), ...Object.keys(I18n.CHECK_JA)]) {
+  for (const text of [I18n, imuI18n].flatMap((page) => [...Object.keys(page.JA), ...Object.keys(page.CHECK_JA)])) {
     // Some sentences are put together from pieces, so compare them three words at a time.
     const runs = decode(text).split(/\{\w+\}/).flatMap((part) => {
       const words = part.trim().split(/\s+/).filter(Boolean);

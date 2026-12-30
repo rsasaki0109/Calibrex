@@ -1,5 +1,5 @@
 // The languages of the browser apps. The pages are written in English and the English text itself is
-// the key to its Japanese (sim-i18n.js, check-i18n.js, check-sentences-ja.js), so a text nobody has
+// the key to its Japanese (sim-i18n.js, check-i18n.js, imu-i18n.js, check-sentences-ja.js), so a text nobody has
 // translated is shown as it was written.
 (function () {
   "use strict";
