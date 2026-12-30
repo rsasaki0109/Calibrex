@@ -9,7 +9,7 @@ description: Calibrex のインストールから、最初のチェック、結�
 
 Calibrex は、ロボットに設定されているセンサーのキャリブレーションが今も正しいかを、記録データ(bag)と比べて判定するツールです。ここでいう**キャリブレーション**とは、センサー同士の位置関係のことで、向き(roll、pitch、yaw)と位置(x、y、z)からなります。必要なのは Python 3.10 以降だけで、ROS は要りません。
 
-コマンドの出力と、このページ、[シミュレーター](app/simulate.html?lang=ja)、[bag のチェックページ](app/check.html?lang=ja)、[IMU の校正ページ](app/index.html?lang=ja)以外のほとんどのドキュメントは英語です。
+コマンドの出力と、このページ、[シミュレーター](app/simulate.html?lang=ja)、[bag のチェックページ](app/check.html?lang=ja)、[IMU の校正ページ](app/index.html?lang=ja)、[`calibrex check` の使い方](tutorials/calibrex_check_ja.md)以外のほとんどのドキュメントは英語です。
 
 <div class="cx-visual"><video controls muted playsinline preload="none" poster="../assets/calibrex-simulation-ja-poster.jpg" aria-label="Calibrex の1分紹介動画(日本語字幕)。キャリブレーションのずれが 3D でどう見えるかと、calibrex check の判定"><source src="../assets/calibrex-simulation-ja.mp4" type="video/mp4"></video></div>
 
@@ -118,7 +118,7 @@ calibrex estimate my_bag/ --tf rough.yaml --output est/ --html est.html
 | `inconclusive` | このデータでは判定できなかった。**合格ではありません** | 多くの場合、動きを増やして記録し直す。必要な動きは `next steps` に出る |
 | `skipped` | トピック、フレーム、キャリブレーションのどれかがない | 足りないものは `next steps` に出る |
 
-出力の最後にある `next steps` は必ず読んでください。追加するオプションや、記録し直すときに必要な動きが書かれています。
+出力の最後にある `next steps` は必ず読んでください。追加するオプションや、記録し直すときに必要な動きが書かれています。判定の決まり方とスキップの理由の一覧は、[`calibrex check` の使い方](tutorials/calibrex_check_ja.md#verdicts)にあります。
 
 よく出てくる言葉:
 
@@ -151,10 +151,14 @@ bag は変換せずにそのまま読めます。形式はファイルから自�
 
 **Autoware の bag** には、Velodyne の生パケットが記録されています。リポジトリにある`tools/velodyne_scan_to_pointcloud2.py` でセンサーごとの点群に変換すると、`lidar-lidar` を判定できます([Autoware の節](tutorials/calibrex_check.md#autoware-all-sensors-bag1))。
 
-## 次に読むもの(英語) { #next }
+## 次に読むもの { #next }
+
+- [`calibrex check` の使い方](tutorials/calibrex_check_ja.md)(日本語): 調べられる組、記録のしかた、判定の決まり方、CI での使い方
+
+英語のページ:
 
 - [estimate、check、drift の流れ](tutorials/workflow.md): 3つのコマンドを、実際の出力つきで順に説明
-- [`check` の詳しい説明](tutorials/calibrex_check.md)
+- [`check` の全項目](tutorials/calibrex_check.md)
 - [カメラの内部パラメータの求め方](tutorials/intrinsics_guide.md)
 - [CI で使う](tutorials/calibration_ci.md)
 - [SOTA リーダーボード](benchmarks/sota_leaderboard.md): 主張していることと、していないこと。Calibrex はアルファ版の研究用ソフトウェアです
