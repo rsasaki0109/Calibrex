@@ -101,7 +101,10 @@ OP_MESSAGE_INDEX = 0x07
 OP_CHUNK_INDEX = 0x08
 OP_STATISTICS = 0x0B
 OP_DATA_END = 0x0F
-SKIPPED_CHUNK = -1  # not a record of the format: a chunk left out by _iter_indexed_mcap_records
+# Not records of the format, but what _iter_indexed_mcap_records makes of a chunk. The content
+# is the chunk's first time, and for an expanded one its records.
+SKIPPED_CHUNK = -1
+EXPANDED_CHUNK = -2
 _MCAP_DATA_RECORDS = frozenset(
     {OP_SCHEMA, OP_CHANNEL, OP_MESSAGE, OP_CHUNK, OP_FOOTER, OP_DATA_END}
 )
@@ -686,6 +689,57 @@ class _McapChunk:
     index_offsets: dict[int, int]  # of the message index record, by channel id
 
 
+class _SmallMessages:
+    """The small messages of the chunks of one file that had to be read whole.
+
+    An IMU or odometry message shares its chunk with images and clouds, and every estimator
+    reads its topics again: this saves expanding the chunk each time for a few of its bytes.
+    """
+
+    MAX_MESSAGE_BYTES = 4096
+    MAX_CHUNK_SHARE = 8  # keep at most 1/8 of a chunk: else reading it again costs little more
+    MAX_TOTAL_BYTES = 32 * 2**20  # of one file
+
+    def __init__(self) -> None:
+        self._records: dict[int, tuple[frozenset[int], bytes]] = {}  # by offset of the chunk
+        self._total_bytes = 0
+
+    def records(self, chunk: _McapChunk, wanted: set[int]) -> bytes | None:
+        """The kept records of a chunk, if they hold every message of the ``wanted`` channels."""
+
+        large, records = self._records.get(chunk.offset, (None, b""))
+        return None if large is None or large & wanted else records
+
+    def keep(self, chunk: _McapChunk, records: bytes) -> None:
+        """Keep the records of a chunk but for the channels that have a large message in it."""
+
+        if chunk.offset in self._records:
+            return
+        large: set[int] = set()
+        small: list[tuple[int | None, int, int]] = []  # channel of a message, start, end
+        position = 0
+        while position + 9 <= len(records):
+            opcode, length = struct.unpack_from("<BQ", records, position)
+            end = position + 9 + length
+            if end > len(records) or (opcode == OP_MESSAGE and length < 2):
+                return  # malformed: the reader reports it
+            channel = _read_mcap_uint16(records, position + 9)[0] if opcode == OP_MESSAGE else None
+            if channel is not None and length > self.MAX_MESSAGE_BYTES:
+                large.add(channel)
+            else:
+                small.append((channel, position, end))
+            position = end
+        kept = [(start, end) for channel, start, end in small if channel not in large]
+        size = sum(end - start for start, end in kept)
+        if size * self.MAX_CHUNK_SHARE > len(records):
+            return
+        if self._total_bytes + size > self.MAX_TOTAL_BYTES:
+            return
+        data = b"".join(records[start:end] for start, end in kept)
+        self._records[chunk.offset] = (frozenset(large), data)
+        self._total_bytes += size
+
+
 @dataclass(frozen=True)
 class _McapIndex:
     """What an MCAP file's summary says of its data: every channel, and the indexed chunks."""
@@ -693,6 +747,7 @@ class _McapIndex:
     schemas: dict[int, str]
     channels: dict[int, Rosbag2Connection]
     chunks: dict[int, _McapChunk]  # by offset
+    small_messages: _SmallMessages = field(default_factory=_SmallMessages, compare=False)
 
 
 def _mcap_index(mcap_path: Path) -> _McapIndex | None:
@@ -778,7 +833,8 @@ def _iter_indexed_mcap_records(
     that messages come out in the same order as from reading everything. A chunk is skipped
     only when its index names its channels, all of them known, and none wanted. A chunk that
     also holds other topics is yielded without their messages where
-    :func:`_read_mcap_chunk_messages` can tell them apart.
+    :func:`_read_mcap_chunk_messages` can tell them apart. Where it cannot, as in a compressed
+    chunk, the chunk is read whole, and its small messages are kept for the next reader.
     """
 
     others = frozenset(
@@ -791,8 +847,15 @@ def _iter_indexed_mcap_records(
             yield SKIPPED_CHUNK, struct.pack("<Q", chunk.first_time_ns)
             position = chunk.index_end
             continue
-        if chunk is not None and chunk.index_offsets.keys() & others:
-            part = _read_mcap_chunk_messages(source, chunk, chunk.index_offsets.keys() - others)
+        mixed = chunk is not None and bool(chunk.index_offsets.keys() & others)
+        if chunk is not None and mixed:
+            wanted = chunk.index_offsets.keys() - others
+            kept = index.small_messages.records(chunk, wanted)
+            if kept is not None:
+                yield EXPANDED_CHUNK, struct.pack("<Q", chunk.first_time_ns) + kept
+                position = chunk.index_end
+                continue
+            part = _read_mcap_chunk_messages(source, chunk, wanted)
             if part is not None:
                 yield OP_CHUNK, part
                 position = chunk.index_end
@@ -804,7 +867,12 @@ def _iter_indexed_mcap_records(
         opcode, length = struct.unpack("<BQ", header)
         if chunk is not None and (opcode != OP_CHUNK or position + 9 + length != chunk.end):
             raise DatasetError("the MCAP file's chunk index does not match its chunks")
-        if opcode in _MCAP_DATA_RECORDS:
+        if chunk is not None and mixed:
+            content = _read_mcap_record_content(source, length)
+            _compression, records = _parse_mcap_chunk(content)
+            index.small_messages.keep(chunk, records)
+            yield EXPANDED_CHUNK, content[:8] + records
+        elif opcode in _MCAP_DATA_RECORDS:
             yield opcode, _read_mcap_record_content(source, length)
         if opcode in {OP_FOOTER, OP_DATA_END}:
             return
@@ -1294,13 +1362,13 @@ def _iter_mcap_messages(
             elif opcode == OP_CHANNEL:
                 channel = _parse_mcap_channel(content, schemas)
                 channels[channel.topic_id] = channel
-            elif opcode == OP_CHUNK:
+            elif opcode in {OP_CHUNK, EXPANDED_CHUNK}:
                 # Chunks may overlap in time: hold messages in a heap and release those
                 # older than the next chunk's start so the output stays time-ordered.
                 chunk_start, _ = _read_mcap_uint64(content, 0)
                 while ordered and ordered[0][0] < chunk_start:
                     yield heapq.heappop(ordered)[2:]
-                _compression, records = _parse_mcap_chunk(content)
+                records = content[8:] if opcode == EXPANDED_CHUNK else _parse_mcap_chunk(content)[1]
                 for inner_opcode, inner_content in _iter_mcap_record_bytes(records):
                     if inner_opcode == OP_SCHEMA:
                         schema_id, schema_name = _parse_mcap_schema(inner_content)
