@@ -263,6 +263,7 @@ html[lang=ja] .pair-switch span { word-break: keep-all; overflow-wrap: anywhere;
 <script src="i18n.js"></script>
 <script src="sim-i18n.js"></script>
 <script src="check-sentences-ja.js"></script>
+<script src="check-reasons-ja.js"></script>
 <script src="sim-scene.js"></script>
 <script src="sim-night.js"></script>
 <script>
@@ -690,7 +691,7 @@ function renderResult(payload, again = false) {
     setSweepAxes(); apply(s);
     $("run").click();
   };
-  $("dl-report").onclick = () => save("check.html", payload.html || "", "text/html");
+  $("dl-report").onclick = () => save("check.html", (CalibrexI18n.lang === "ja" && payload.html_ja) || payload.html || "", "text/html");
   $("dl-json").onclick = () => save("check_simulation.json", JSON.stringify({ simulation: sim, artifact: payload.artifact }, null, 2), "application/json");
   $("dl-frames").onclick = () => save("deployed.yaml", sim.deployed_frames_yaml, "application/yaml");
 }

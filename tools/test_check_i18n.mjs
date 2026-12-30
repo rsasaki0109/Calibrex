@@ -1,6 +1,6 @@
 // The Japanese of the bag check page (docs/app/check-i18n.js), of the IMU calibration page
 // (imu-i18n.js) and of the sentences of calibrex check
-// (check-sentences-ja.js) keeps up with the English of the page, its scripts and Python.
+// (check-sentences-ja.js, check-reasons-ja.js) keeps up with the English of the page, its scripts and Python.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
@@ -8,15 +8,15 @@ import vm from "node:vm";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const page = read("docs/app/check.html");
-const DICTIONARIES = ["sim-i18n", "check-i18n", "imu-i18n", "check-sentences-ja"];
+const DICTIONARIES = ["sim-i18n", "check-i18n", "imu-i18n", "check-sentences-ja", "check-reasons-ja"];
 function load(...names) {
   const context = vm.createContext({});
   context.window = context;
   for (const name of names) vm.runInContext(read(`docs/app/${name}.js`), context);
   return context;
 }
-const context = load("i18n", "check-i18n", "check-sentences-ja", "check-pairs", "check-dashboard");
-const imuPage = read("docs/app/index.html"), imuI18n = load("i18n", "imu-i18n").CalibrexI18n;
+const context = load("i18n", "check-i18n", "check-sentences-ja", "check-reasons-ja", "check-pairs", "check-dashboard");
+const imuPage = read("docs/app/index.html"), imuI18n = load("i18n", "imu-i18n", "check-reasons-ja").CalibrexI18n;
 let I18n = context.CalibrexI18n;
 const onImuPage = (run) => { const kept = I18n; I18n = imuI18n; try { return run(); } finally { I18n = kept; } };
 const inJapanese = (run) => { I18n.lang = "ja"; try { return run(); } finally { I18n.lang = "en"; } };
@@ -102,7 +102,7 @@ test("so have the running view, the results and the choices of pairs", () => {
 test("no text is translated twice, and markup and placeholders are kept", () => {
   for (const name of DICTIONARIES) {
     const keys = [...read(`docs/app/${name}.js`).matchAll(/^ {2}("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'):/gm)].map((m) => m[1]);
-    assert.ok(keys.length > 40, name);
+    assert.ok(keys.length > 30, `${name}: ${keys.length}`);
     assert.deepEqual(keys.filter((key, i) => keys.indexOf(key) !== i), [], name);
   }
   const tags = (text) => (text.match(/<[a-z/][^>]*>/g) || []).sort();
@@ -136,7 +136,8 @@ test("the English is still what the page, its scripts and Python write", () => {
   const written = files.filter((name) => !DICTIONARIES.some((d) => name.endsWith(`/${d}.js`)))
     .map((name) => decode(read(name)).replace(/["'`]\s*\+?\s*\n\s*f?["'`]/g, "").replace(/\\n|\s+/g, " ")).join("\n");
   // Put together from words in the scripts, written by Pyodide, or written with \\u escapes in the data.
-  const COMPOSED = ["PythonError: {rest}", "Candidate lever forward", "Candidate lever right", "comparison demo view", "Higher camera RMS {n} deg/s", "Lower camera RMS {n} deg/s",
+  const COMPOSED = ["translation not closed: {pairs} do not estimate it", "turned by an undetermined rotation deg about its own axes",
+    "PythonError: {rest}", "Candidate lever forward", "Candidate lever right", "comparison demo view", "Higher camera RMS {n} deg/s", "Lower camera RMS {n} deg/s",
     "Forward range / left distance · colour = reported relative speed", "{n} / {m} points in depth range · {k} outside depth range. White ring: selected match."];
   const stale = [];
   for (const text of [I18n, imuI18n].flatMap((page) => [...Object.keys(page.JA), ...Object.keys(page.CHECK_JA)])) {

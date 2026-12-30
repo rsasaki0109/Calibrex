@@ -9,7 +9,7 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf
 const page = read("docs/app/simulate.html"), scene = read("docs/app/sim-scene.js");
 const context = vm.createContext({});
 context.window = context;
-for (const name of ["i18n", "sim-i18n", "check-sentences-ja"]) vm.runInContext(read(`docs/app/${name}.js`), context);
+for (const name of ["i18n", "sim-i18n", "check-sentences-ja", "check-reasons-ja"]) vm.runInContext(read(`docs/app/${name}.js`), context);
 const I18n = context.window.CalibrexI18n;
 const holes = (text) => [...new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].sort();
 const inJapanese = (run) => { I18n.lang = "ja"; try { return run(); } finally { I18n.lang = "en"; } };

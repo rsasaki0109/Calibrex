@@ -24,6 +24,7 @@ from calibrex.core.bag_estimate import (
 )
 from calibrex.visualization.check_report import _CSS as _CHECK_CSS
 from calibrex.visualization.check_report import _html_table, _link, _number
+from calibrex.visualization.japanese import ReportLanguage, japanese_report
 from calibrex.visualization.redaction import PathRedactor, argument_paths
 
 _AXIS_ORDER = ("roll", "pitch", "yaw", "x", "y", "z")
@@ -92,7 +93,8 @@ document.addEventListener('click', function (event) {
   if (!button) { return; }
   var text = button.getAttribute('data-copy');
   var done = function () {
-    var old = button.textContent; button.textContent = 'copied';
+    var old = button.textContent, japanese = document.documentElement.lang === 'ja';
+    button.textContent = japanese ? 'コピーしました' : 'copied';
     setTimeout(function () { button.textContent = old; }, 1200);
   };
   if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -424,12 +426,13 @@ def render_estimate_html(
     artifact_dir: Path | None = None,
     html_dir: Path | None = None,
     redact_paths: bool = False,
+    language: ReportLanguage = "en",
 ) -> str:
     """Render a bag estimate artifact as one self-contained HTML page.
 
     ``artifact_dir`` (where the exported and evidence paths are relative to) and
     ``html_dir`` make the file names links. With ``redact_paths`` paths
-    are shortened to their final component.
+    are shortened to their final component. ``language="ja"`` gives the page in Japanese.
     """
 
     provenance = artifact.provenance
@@ -532,7 +535,8 @@ def render_estimate_html(
         "<ul>" + "".join(f"<li>{escape(redact(n))}</li>" for n in provenance.notes) + "</ul>",
         f"</main><script>{_SCRIPT}</script></body></html>",
     ]
-    return "\n".join(parts) + "\n"
+    page = "\n".join(parts) + "\n"
+    return japanese_report(page) if language == "ja" else page
 
 
 def write_estimate_html(
@@ -541,13 +545,18 @@ def write_estimate_html(
     *,
     artifact_dir: Path | None = None,
     redact_paths: bool = False,
+    language: ReportLanguage = "en",
 ) -> Path:
     """Write :func:`render_estimate_html` to ``path`` (parent directories are created)."""
 
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
         render_estimate_html(
-            artifact, artifact_dir=artifact_dir, html_dir=path.parent, redact_paths=redact_paths
+            artifact,
+            artifact_dir=artifact_dir,
+            html_dir=path.parent,
+            redact_paths=redact_paths,
+            language=language,
         ),
         encoding="utf-8",
         newline="\n",

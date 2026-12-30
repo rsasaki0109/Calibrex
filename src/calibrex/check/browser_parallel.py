@@ -353,6 +353,7 @@ def merge_check_shards_json(request_json: str, shards_json: str) -> str:
                     "artifact": artifact.model_dump(mode="json", exclude_none=True),
                     "text": format_check_table(artifact),
                     "html": render_check_html(artifact),
+                    "html_ja": render_check_html(artifact, language="ja"),
                     "files": {},
                 }
             )

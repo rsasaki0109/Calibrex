@@ -63,10 +63,6 @@ CalibrexI18n.add({
   "Download lever-arm artifact (YAML)": "位置の結果(YAML)を保存",
   "The artifacts are schema-valid <code>slac.imu_lidar_rotation/v0.1</code> and <code>slac.imu_lidar_translation/v0.1</code> files with provenance; check them with <code>calibrex validate</code>.":
     "保存されるのは、来歴の入った <code>slac.imu_lidar_rotation/v0.1</code> と <code>slac.imu_lidar_translation/v0.1</code> 形式のファイルです。<code>calibrex validate</code> で検証できます。",
-  "every rotation axis is estimated and held-out windows detect every control": "向きの3軸すべてを推定でき、わざとずらした値も、検証用に取り分けたデータですべて見分けられました",
-  "every lever-arm axis is estimated and held-out windows detect every control": "位置の3軸すべてを推定でき、わざとずらした値も、検証用に取り分けたデータですべて見分けられました",
-  "too few held-out rate intervals; holdout evidence is missing": "検証用に取り分けた角速度の区間が少なすぎて、確かめられません",
-  "too few held-out scans; holdout evidence is missing": "検証用に取り分けたスキャンが少なすぎて、確かめられません",
 });
 
 // Texts with values in them.
@@ -84,11 +80,4 @@ CalibrexI18n.addSentences({
   "{what} contains non-finite values": "{what} に、無限大や NaN が含まれています",
   "trajectory contains a zero quaternion": "軌跡に、すべて0のクォータニオンがあります",
   "the trajectory yields {n} windows of {m} s; at least 3 are needed": "軌跡から {m} 秒の区間が {n} 個しか取れません(少なくとも 3 個必要です)",
-  "not constrained by the data, so not calibrated: {names}": "データから絞り込めないため、校正していない項目: {names}",
-  "{axis} is reported as estimated but a known-bad {amount} shift is not detected on held-out windows (delta chi-square {n})":
-    "{axis} は推定できましたが、わざと {amount} ずらしても、検証用に取り分けたデータで見分けられませんでした(カイ二乗の差 {n})",
-  "held-out median rate residual {n} rad/s exceeds three times the training residual {m} rad/s":
-    "検証用データでの角速度の残差の中央値 {n} rad/s が、当てはめ用データでの {m} rad/s の3倍を超えています",
-  "held-out median position residual {n} mm exceeds three times the training residual {m} mm":
-    "検証用データでの位置の残差の中央値 {n} mm が、当てはめ用データでの {m} mm の3倍を超えています",
 });

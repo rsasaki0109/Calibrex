@@ -34,17 +34,20 @@ Result files are unchanged: 0.7.5 reads them and this version reads those of 0.7
 - `--redact-paths` for `check`, `estimate`, `drift` and `render`: the HTML report keeps only the last part of
   every file path, so it can be given to someone else. The names of the bag and the files stay; links to
   files are left out.
+- **HTML reports in Japanese.** `--report-lang ja` for `check`, `estimate`, `drift` and `render` writes the report in
+  Japanese; without it the report is in English as before. Verdicts, pair, frame and topic names, commands, the JSON
+  and the terminal output stay in English. A text nobody has translated yet is shown in English.
 - `calibrex render` also renders a saved `calibration_drift.json`, without the recordings.
 - **Large `.mcap` files are read faster.** Where the file has its usual index, only the parts that hold the topics asked
   for are read. `--plan` gains most: on a 0.8 GB test file it fell from 9 to 2 s. The messages read are the same.
 - A bare `.mcap` file without `metadata.yaml` now tells its length from the statistics at its end, without reading the
   messages. `--plan` can then say that a recording is too short, and estimate the time from its length.
 - The browser simulator is also in **Japanese**: a button in its header switches the page, its results and the 3D view,
-  and a browser set to Japanese opens it that way (`?lang=ja` or `?lang=en` in a link decides). Command output and the
-  downloaded report stay in English.
+  and a browser set to Japanese opens it that way (`?lang=ja` or `?lang=en` in a link decides). Command output stays
+  in English; the downloaded report is in the page's language.
 - The browser's **bag check page** is in Japanese too, with the same button: its texts, the demos, the plan, the
-  progress and the reasons for a skipped or unchecked pair. Reasons nobody has translated yet, the text summary, the
-  report and the JSON stay in English.
+  progress and the reasons for a skipped or unchecked pair. The HTML report is in the
+  page's language. Reasons nobody has translated yet, the text summary and the JSON stay in English.
 - So is the browser's **IMU calibration page**. All three browser pages now have the language button.
 - The browser simulator has a **Night view** switch: the same 3D scene on a dark background, with solid walls and
   boxes, and the camera rig's scan coloured by height. The bright view stays the default.

@@ -70,16 +70,18 @@ calibrex check my_bag/ --plan
 **次に、チェックを実行します。** 最初の2分間を調べ、ブラウザで開けるレポートを書き出します。
 
 ```bash
-calibrex check my_bag/ --max-duration-s 120 --html check.html
+calibrex check my_bag/ --max-duration-s 120 --html check.html --report-lang ja
 ```
+
+レポートは `--report-lang ja` で日本語になります(付けなければ英語です)。端末の表示と JSON は英語のままです。
 
 キャリブレーションは bag の `/tf_static` から読みます。入っていない場合は、普段使っているファイルを`--tf` で渡してください。URDF、Kalibr の `camchain-imucam.yaml`、FAST-LIO や FAST-LIVO の設定、`frames.yaml` が使えます。
 
 ```bash
-calibrex check my_bag/ --max-duration-s 120 --tf rig.urdf --html check.html
+calibrex check my_bag/ --max-duration-s 120 --tf rig.urdf --html check.html --report-lang ja
 ```
 
-レポートを人に渡すときは `--redact-paths` を付けてください。ファイルのパスが最後の名前だけになります。`calibrex estimate` と `calibrex drift` でも使えます。
+レポートを人に渡すときは `--redact-paths` を付けてください。ファイルのパスが最後の名前だけになります。どちらのオプションも、`calibrex estimate` と `calibrex drift` でも使えます。
 
 !!! note "時間がかかるのは初回だけです"
     LiDAR とカメラの組み合わせでは、全スキャンの位置合わせや全フレームの追跡を行います。共有 CPU での実測では、Hesai LiDAR + IMU の 40 秒分に 8.5 分、Livox MID360 の 180 秒分(位置も推定)に 28 分かかりました([計測の詳細](tutorials/calibrex_check.md#runtime-after-the-speed-up))。結果はキャッシュされるので、同じ bag で別のキャリブレーションを調べるときは数秒で済みます。早く終わらせたいときは、`--pairs imu-lidar` のように組み合わせを絞ってください。
@@ -91,7 +93,7 @@ bag から推定し、**別の** bag でチェックします。同じ bag で�
 ```bash
 calibrex estimate my_bag/ --plan      # 数秒。何を推定できるか確認
 calibrex estimate my_bag/ --output est/ --html est.html
-calibrex check other_bag/ --tf est/frames.yaml --html check.html
+calibrex check other_bag/ --tf est/frames.yaml --html check.html --report-lang ja
 ```
 
 `est/` には、`frames.yaml`、ROS 2 の static transform、URDF の joint が書き出されます。
