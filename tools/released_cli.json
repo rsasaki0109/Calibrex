@@ -1,0 +1,1556 @@
+{
+ "commands": {
+  "": [
+   "--help",
+   "--version"
+  ],
+  "assess": [
+   "--enforce",
+   "--help",
+   "--json",
+   "--output",
+   "--policy"
+  ],
+  "autoware": [
+   "--help"
+  ],
+  "autoware promotion": [
+   "--help"
+  ],
+  "autoware promotion apply": [
+   "--help",
+   "--json",
+   "--output",
+   "--smoke-artifact"
+  ],
+  "autoware promotion plan": [
+   "--allow-warnings",
+   "--allowed-file",
+   "--allowed-frame",
+   "--allowed-topic",
+   "--base-frame",
+   "--baseline-manifest-sha256",
+   "--help",
+   "--individual-params-root",
+   "--json",
+   "--output",
+   "--package-root",
+   "--profile",
+   "--require-smoke-for-apply",
+   "--required-file",
+   "--sensor-kit-base-frame",
+   "--sensor-kit-description-root",
+   "--sensor-kit-id",
+   "--vehicle-id",
+   "--workspace-root"
+  ],
+  "autoware promotion rollback": [
+   "--help",
+   "--json",
+   "--output"
+  ],
+  "autoware promotion verify": [
+   "--help",
+   "--json",
+   "--output"
+  ],
+  "autoware smoke": [
+   "--help"
+  ],
+  "autoware smoke import": [
+   "--help",
+   "--json",
+   "--output",
+   "--plan"
+  ],
+  "autoware smoke run": [
+   "--container-digest",
+   "--environment-digest",
+   "--help",
+   "--json",
+   "--mode",
+   "--output",
+   "--precomputed",
+   "--profile",
+   "--stage-command",
+   "--timeout",
+   "--tool-digest"
+  ],
+  "autoware smoke verify": [
+   "--help",
+   "--json",
+   "--plan"
+  ],
+  "benchmark": [
+   "--help",
+   "--json",
+   "--markdown-output",
+   "--output",
+   "--update-markdown"
+  ],
+  "calibrate": [
+   "--accumulation-batches",
+   "--batch-size",
+   "--candidate-extrinsics",
+   "--dry-run",
+   "--help",
+   "--holdout-ratio",
+   "--json",
+   "--max-accumulated-train-points",
+   "--online",
+   "--output-dir",
+   "--rolling-window",
+   "--seed",
+   "--strict"
+  ],
+  "calibration-readiness": [
+   "--enforce",
+   "--help",
+   "--json",
+   "--output"
+  ],
+  "camera-imu": [
+   "--help"
+  ],
+  "camera-imu focal": [
+   "--camchain",
+   "--camera",
+   "--dataset-family",
+   "--dataset-license",
+   "--frame-stride",
+   "--help",
+   "--image-topic",
+   "--imu-topic",
+   "--json",
+   "--output",
+   "--rotation"
+  ],
+  "camera-imu rotation": [
+   "--acceleration-unit",
+   "--camchain",
+   "--camera",
+   "--dataset-family",
+   "--dataset-license",
+   "--frame-stride",
+   "--help",
+   "--image-topic",
+   "--imu-topic",
+   "--json",
+   "--max-seconds",
+   "--min-window-rotation-deg",
+   "--no-reference",
+   "--observable-rotation-std-deg",
+   "--output"
+  ],
+  "camera-imu-service": [
+   "--help"
+  ],
+  "camera-imu-service evaluate": [
+   "--candidate-replay",
+   "--evaluation-id",
+   "--help",
+   "--json",
+   "--output"
+  ],
+  "camera-imu-service plan": [
+   "--help",
+   "--json",
+   "--output"
+  ],
+  "camera-imu-service verify": [
+   "--help",
+   "--json",
+   "--plan"
+  ],
+  "camera-lidar": [
+   "--help"
+  ],
+  "camera-lidar attach-continuous-trajectory": [
+   "--help",
+   "--json",
+   "--output",
+   "--problem-id"
+  ],
+  "camera-lidar audit-external-baselines": [
+   "--help",
+   "--json",
+   "--koide-source-commit",
+   "--output-dir",
+   "--unicalib-source-commit"
+  ],
+  "camera-lidar audit-sota": [
+   "--audit-id",
+   "--help",
+   "--json",
+   "--output"
+  ],
+  "camera-lidar benchmark-continuous-time-ablation": [
+   "--bootstrap-samples",
+   "--definition-output",
+   "--help",
+   "--json",
+   "--output",
+   "--result-dir",
+   "--split-seeds"
+  ],
+  "camera-lidar benchmark-koide-pilot": [
+   "--camera-frame",
+   "--camera-stream",
+   "--candidate",
+   "--config",
+   "--container-digest",
+   "--help",
+   "--holdout-ratio",
+   "--input-manifest",
+   "--json",
+   "--known-bad-min-metric-delta",
+   "--lidar-frame",
+   "--lidar-stream",
+   "--max-frames",
+   "--max-points",
+   "--min-holdout-depth-edge-alignment",
+   "--min-holdout-edge-alignment",
+   "--min-holdout-projection-ratio",
+   "--official-command",
+   "--output-dir",
+   "--readiness",
+   "--split-seed",
+   "--tool-source-commit"
+  ],
+  "camera-lidar benchmark-probabilistic-ablation": [
+   "--bootstrap-samples",
+   "--definition-output",
+   "--evaluation-backend",
+   "--help",
+   "--initial-trace",
+   "--json",
+   "--output",
+   "--result-dir",
+   "--split-seeds"
+  ],
+  "camera-lidar benchmark-probabilistic-falsification": [
+   "--bootstrap-samples",
+   "--help",
+   "--initial-trace",
+   "--json",
+   "--known-bad-min-holdout-rmse-delta-px",
+   "--known-bad-rotation-deg",
+   "--known-bad-translation-m",
+   "--max-final-holdout-rmse-px",
+   "--output-dir",
+   "--protocol",
+   "--split-seeds",
+   "--trace-dir"
+  ],
+  "camera-lidar benchmark-rotation": [
+   "--bootstrap-samples",
+   "--bullseye-artifact-output",
+   "--bullseye-output",
+   "--definition-output",
+   "--help",
+   "--json",
+   "--output",
+   "--required-hit-rate",
+   "--resume",
+   "--trace-dir",
+   "--workers"
+  ],
+  "camera-lidar benchmark-six-dof": [
+   "--bootstrap-samples",
+   "--cuda-cache-mib",
+   "--definition-output",
+   "--help",
+   "--json",
+   "--output",
+   "--projection-backend",
+   "--required-hit-rate",
+   "--resume",
+   "--trace-dir",
+   "--workers"
+  ],
+  "camera-lidar build-a2d2-problem": [
+   "--help",
+   "--json",
+   "--lidar-manifest-output",
+   "--lidar-output-directory",
+   "--output",
+   "--problem-id",
+   "--rotation-bound-deg"
+  ],
+  "camera-lidar build-kitti-problem": [
+   "--camera-stream",
+   "--dataset-id",
+   "--help",
+   "--json",
+   "--lidar-directory",
+   "--lidar-manifest",
+   "--output",
+   "--problem-id",
+   "--rotation-bound-deg",
+   "--translation-bound-m"
+  ],
+  "camera-lidar build-kitti360-problem": [
+   "--calibration-root",
+   "--camera-stream",
+   "--dataset-id",
+   "--help",
+   "--json",
+   "--lidar-directory",
+   "--lidar-manifest",
+   "--output",
+   "--problem-id",
+   "--rotation-bound-deg",
+   "--split-id",
+   "--translation-bound-m"
+  ],
+  "camera-lidar build-probabilistic-correspondence": [
+   "--help",
+   "--json",
+   "--output"
+  ],
+  "camera-lidar calibrate-probabilistic-confidence": [
+   "--calibration-id",
+   "--calibration-split-seeds",
+   "--development-reprojection-inlier-threshold-px",
+   "--evaluation-split-seeds",
+   "--excluded-evaluation-dataset-ids",
+   "--help",
+   "--holdout-ratio",
+   "--json",
+   "--minimum-frame-correspondences",
+   "--minimum-frame-geometric-inlier-count",
+   "--minimum-frame-geometric-support-rate",
+   "--minimum-frame-support-rate",
+   "--minimum-full-rank-frame-rate",
+   "--minimum-geometric-inlier-rate",
+   "--minimum-holdout-correspondences",
+   "--minimum-train-correspondences",
+   "--output",
+   "--thresholds"
+  ],
+  "camera-lidar calibrate-probabilistic-pnp-initializer": [
+   "--calibration-id",
+   "--confidence-thresholds",
+   "--excluded-evaluation-dataset-ids",
+   "--gate-maximum-ransac-inlier-rmse-px",
+   "--gate-maximum-seed-rotation-delta-deg",
+   "--gate-maximum-seed-translation-delta-m",
+   "--gate-minimum-ransac-inlier-count",
+   "--gate-minimum-selected-correspondence-count",
+   "--gate-minimum-selected-frame-count",
+   "--help",
+   "--json",
+   "--mahalanobis-inlier-threshold",
+   "--minimum-correspondences",
+   "--minimum-frame-correspondences",
+   "--minimum-frames",
+   "--output",
+   "--random-seeds",
+   "--ransac-confidence",
+   "--ransac-iterations",
+   "--ransac-reprojection-thresholds-px",
+   "--rotation-error-max-deg",
+   "--translation-error-max-m"
+  ],
+  "camera-lidar compare-probabilistic-provider-support": [
+   "--comparison-id",
+   "--help",
+   "--json",
+   "--output"
+  ],
+  "camera-lidar diagnose-probabilistic-correspondence": [
+   "--help",
+   "--json",
+   "--minimum-frame-correspondences",
+   "--output",
+   "--pose-role",
+   "--report-id"
+  ],
+  "camera-lidar empirical-uncertainty": [
+   "--block-length",
+   "--fit-block-ratio",
+   "--help",
+   "--json",
+   "--output",
+   "--overconfidence-scale",
+   "--resample-count",
+   "--result-dir",
+   "--seed",
+   "--stability-only",
+   "--target-coverage",
+   "--uncertainty-id",
+   "--workers"
+  ],
+  "camera-lidar estimate-six-dof": [
+   "--cuda-cache-mib",
+   "--frame-workers",
+   "--help",
+   "--histogram-bins",
+   "--holdout-frame-id",
+   "--improvement-tolerance",
+   "--initial-result",
+   "--initial-rotation-step-deg",
+   "--initial-translation-step-m",
+   "--json",
+   "--max-evaluations",
+   "--min-visible-points",
+   "--minimum-rotation-step-deg",
+   "--minimum-translation-step-m",
+   "--objective",
+   "--output",
+   "--projection-backend",
+   "--rotation-bound-deg",
+   "--translation-bound-m"
+  ],
+  "camera-lidar export-koide-pilot": [
+   "--base-frame",
+   "--force",
+   "--help",
+   "--json",
+   "--manifest-output",
+   "--output",
+   "--sensor-frame",
+   "--static-tf-output"
+  ],
+  "camera-lidar freeze-rotation-protocol": [
+   "--bound-deg",
+   "--help",
+   "--histogram-bins",
+   "--initial-step-deg",
+   "--json",
+   "--max-evaluations",
+   "--min-visible-points",
+   "--minimum-step-deg",
+   "--output",
+   "--perturbation-count",
+   "--rotation-deg"
+  ],
+  "camera-lidar freeze-six-dof-protocol": [
+   "--help",
+   "--histogram-bins",
+   "--initial-rotation-step-deg",
+   "--initial-translation-step-m",
+   "--json",
+   "--max-evaluations",
+   "--min-visible-points",
+   "--minimum-rotation-step-deg",
+   "--minimum-translation-step-m",
+   "--output",
+   "--perturbation-count",
+   "--rotation-bound-deg",
+   "--rotation-deg",
+   "--translation-bound-m",
+   "--translation-m"
+  ],
+  "camera-lidar koide-handoff": [
+   "--help",
+   "--json",
+   "--lock"
+  ],
+  "camera-lidar koide-real-finalize": [
+   "--evidence-label",
+   "--help",
+   "--json",
+   "--output",
+   "--pilot"
+  ],
+  "camera-lidar koide-real-pilot-finalize": [
+   "--evidence-label",
+   "--help",
+   "--json",
+   "--output",
+   "--pilot"
+  ],
+  "camera-lidar koide-real-pilot-plan": [
+   "--camera-frame",
+   "--help",
+   "--json",
+   "--lidar-frame",
+   "--output"
+  ],
+  "camera-lidar koide-real-pilot-verify": [
+   "--archive",
+   "--candidate",
+   "--config",
+   "--dataset",
+   "--environment",
+   "--evidence-label",
+   "--execution-log",
+   "--external-run",
+   "--help",
+   "--input-manifest",
+   "--json",
+   "--output",
+   "--readiness"
+  ],
+  "camera-lidar koide-real-plan": [
+   "--camera-frame",
+   "--help",
+   "--json",
+   "--lidar-frame",
+   "--output"
+  ],
+  "camera-lidar koide-real-verify": [
+   "--archive",
+   "--candidate",
+   "--config",
+   "--dataset",
+   "--environment",
+   "--evidence-label",
+   "--execution-log",
+   "--external-run",
+   "--help",
+   "--input-manifest",
+   "--json",
+   "--output",
+   "--readiness"
+  ],
+  "camera-lidar refine-continuous-time": [
+   "--help",
+   "--json",
+   "--output",
+   "--result-id"
+  ],
+  "camera-lidar refine-probabilistic-multiframe": [
+   "--confidence-calibration",
+   "--evaluation-backend",
+   "--help",
+   "--holdout-ratio",
+   "--initial-trace",
+   "--json",
+   "--max-evaluations",
+   "--maximum-accepted-bound-fraction",
+   "--maximum-train-correspondence-loss-fraction",
+   "--minimum-absolute-train-objective-improvement",
+   "--minimum-confidence",
+   "--minimum-holdout-correspondences",
+   "--minimum-relative-train-objective-improvement",
+   "--minimum-train-correspondences",
+   "--output",
+   "--result-id",
+   "--split-seed",
+   "--without-covariance",
+   "--without-outlier-probability",
+   "--without-reliability"
+  ],
+  "camera-lidar refine-probabilistic-pnp": [
+   "--help",
+   "--initial-problem",
+   "--json",
+   "--mahalanobis-inlier-threshold",
+   "--minimum-confidence",
+   "--minimum-correspondences",
+   "--output",
+   "--random-seed",
+   "--ransac-confidence",
+   "--ransac-iterations",
+   "--ransac-reprojection-threshold-px",
+   "--result-id"
+  ],
+  "camera-lidar refine-probabilistic-pnp-aggregate": [
+   "--help",
+   "--initial-problem",
+   "--initializer-calibration",
+   "--json",
+   "--mahalanobis-inlier-threshold",
+   "--minimum-confidence",
+   "--minimum-correspondences",
+   "--minimum-frame-correspondences",
+   "--minimum-frames",
+   "--output",
+   "--random-seed",
+   "--ransac-confidence",
+   "--ransac-iterations",
+   "--ransac-reprojection-threshold-px",
+   "--result-id"
+  ],
+  "capture": [
+   "--help"
+  ],
+  "capture inspect": [
+   "--capture-id",
+   "--config",
+   "--help",
+   "--json",
+   "--optional-stream",
+   "--output",
+   "--readiness-profile",
+   "--required-kind",
+   "--required-stream",
+   "--sample-limit",
+   "--sensor",
+   "--sensor-kit-id",
+   "--session-id",
+   "--type",
+   "--vehicle-id"
+  ],
+  "capture verify": [
+   "--help",
+   "--json"
+  ],
+  "check": [
+   "--acceleration-unit",
+   "--board",
+   "--cache-dir",
+   "--camera",
+   "--camera-lidar-edge-agreement-deg",
+   "--camera-lidar-far-control-t",
+   "--camera-lidar-lidar-agreement-deg",
+   "--camera-lidar-motion",
+   "--camera-lidar-start-agreement-deg",
+   "--camera-source",
+   "--detection-probe-deg",
+   "--evidence-dir",
+   "--fail-on",
+   "--focal-scale-floor",
+   "--frame-map",
+   "--gnss-lidar-deskew",
+   "--gnss-max-duration-s",
+   "--help",
+   "--html",
+   "--imu-lidar-deskew",
+   "--intrinsics",
+   "--json",
+   "--lidar-lidar-deskew",
+   "--max-duration-s",
+   "--no-cache",
+   "--no-imu-lidar-translation",
+   "--output",
+   "--pairs",
+   "--plan",
+   "--quiet",
+   "--rigid-scan-rotation-floor-deg",
+   "--rotation-floor-deg",
+   "--scan-memory-mb",
+   "--sigma-k",
+   "--tf",
+   "--threads",
+   "--topic-kind",
+   "--translation-floor-m",
+   "--vehicle-frame",
+   "--write-frames-template"
+  ],
+  "ci": [
+   "--allow-incompatible-protocol",
+   "--baseline",
+   "--enforce",
+   "--help",
+   "--json",
+   "--output-dir",
+   "--policy"
+  ],
+  "compare": [
+   "--enforce-compatible",
+   "--format",
+   "--help",
+   "--json",
+   "--left-label",
+   "--output",
+   "--right-label"
+  ],
+  "compile": [
+   "--help",
+   "--json",
+   "--output"
+  ],
+  "continuous-time-lidar-pair": [
+   "--enforce",
+   "--help",
+   "--json",
+   "--output"
+  ],
+  "convert": [
+   "--help"
+  ],
+  "convert av2": [
+   "--camera",
+   "--extra-lidar",
+   "--help",
+   "--image-format",
+   "--json",
+   "--lidar",
+   "--max-seconds",
+   "--output",
+   "--overwrite",
+   "--point-time",
+   "--start-s"
+  ],
+  "convert kitti-360": [
+   "--calib-dir",
+   "--camera",
+   "--help",
+   "--json",
+   "--max-frames",
+   "--motion-source",
+   "--output",
+   "--overwrite",
+   "--scan-period",
+   "--sequence",
+   "--start-frame",
+   "--velodyne-time"
+  ],
+  "convert kitti-raw": [
+   "--calib-dir",
+   "--camera",
+   "--help",
+   "--json",
+   "--output",
+   "--overwrite",
+   "--velodyne-time"
+  ],
+  "demo": [
+   "--help"
+  ],
+  "demo check": [
+   "--help",
+   "--output-dir"
+  ],
+  "demo kitti-check": [
+   "--help",
+   "--keep-download",
+   "--output-dir"
+  ],
+  "demo kitti-falsification-benchmark": [
+   "--config",
+   "--enforce",
+   "--help",
+   "--json",
+   "--max-frames",
+   "--output-dir",
+   "--projection-sample-points",
+   "--seed",
+   "--source-note",
+   "--source-url"
+  ],
+  "demo kitti-lidar-camera-evidence": [
+   "--config",
+   "--dataset-path",
+   "--help",
+   "--json",
+   "--output-dir",
+   "--seed",
+   "--strict-assessment"
+  ],
+  "demo kitti-six-dof": [
+   "--candidate-backend",
+   "--candidate-frame-workers",
+   "--cuda-cache-mib",
+   "--help",
+   "--json",
+   "--max-evaluations",
+   "--output-dir",
+   "--repetitions",
+   "--reuse-verified-inputs",
+   "--rotation-offset-deg",
+   "--translation-offset-m"
+  ],
+  "demo kitti-six-dof-sweep": [
+   "--candidate-backend",
+   "--candidate-frame-workers",
+   "--cuda-cache-mib",
+   "--help",
+   "--json",
+   "--max-evaluations",
+   "--output-dir",
+   "--repetitions",
+   "--reuse-verified-inputs",
+   "--rotation-deg",
+   "--translation-m",
+   "--workers"
+  ],
+  "demo livox-evidence": [
+   "--config",
+   "--data-dir",
+   "--help",
+   "--json",
+   "--no-download",
+   "--output-dir",
+   "--seed",
+   "--strict-assessment"
+  ],
+  "doctor": [
+   "--config",
+   "--help",
+   "--json",
+   "--output",
+   "--sample-limit",
+   "--type",
+   "--workflow"
+  ],
+  "drift": [
+   "--acceleration-unit",
+   "--cache-dir",
+   "--camera",
+   "--camera-lidar-edge-agreement-deg",
+   "--camera-lidar-far-control-t",
+   "--camera-lidar-motion",
+   "--camera-lidar-start-agreement-deg",
+   "--chi2-alpha",
+   "--fail-on",
+   "--frame-map",
+   "--gnss-lidar-deskew",
+   "--gnss-max-duration-s",
+   "--help",
+   "--html",
+   "--imu-lidar-deskew",
+   "--intrinsics",
+   "--json",
+   "--lidar-lidar-deskew",
+   "--max-duration-s",
+   "--no-cache",
+   "--no-imu-lidar-translation",
+   "--output",
+   "--pairs",
+   "--quiet",
+   "--rigid-scan-rotation-floor-deg",
+   "--rotation-floor-deg",
+   "--scan-memory-mb",
+   "--sigma-k",
+   "--tf",
+   "--threads",
+   "--time-offset-floor-ms",
+   "--topic-kind",
+   "--translation-floor-m",
+   "--vehicle-frame"
+  ],
+  "estimate": [
+   "--acceleration-unit",
+   "--board",
+   "--cache-dir",
+   "--camera",
+   "--camera-lidar-edge-agreement-deg",
+   "--camera-lidar-far-control-t",
+   "--camera-lidar-motion",
+   "--camera-lidar-start-agreement-deg",
+   "--frame-map",
+   "--gnss-lidar-deskew",
+   "--gnss-max-duration-s",
+   "--help",
+   "--html",
+   "--imu-lidar-deskew",
+   "--intrinsics",
+   "--json",
+   "--lidar-lidar-deskew",
+   "--max-duration-s",
+   "--no-cache",
+   "--no-imu-lidar-translation",
+   "--output",
+   "--pairs",
+   "--plan",
+   "--quiet",
+   "--scan-memory-mb",
+   "--tf",
+   "--threads",
+   "--topic-kind",
+   "--vehicle-frame"
+  ],
+  "evaluate": [
+   "--export-html",
+   "--help",
+   "--json",
+   "--output-dir",
+   "--strict",
+   "--threshold-profile"
+  ],
+  "evidence": [
+   "--help",
+   "--json",
+   "--output",
+   "--sidecars-dir"
+  ],
+  "export": [
+   "--base-frame",
+   "--force",
+   "--format",
+   "--help",
+   "--invert",
+   "--json",
+   "--kind",
+   "--manifest-output",
+   "--output",
+   "--sensor-frame",
+   "--static-tf-output",
+   "--transform"
+  ],
+  "external-run": [
+   "--help"
+  ],
+  "external-run evaluate-camera-imu": [
+   "--camera",
+   "--evaluation-id",
+   "--help",
+   "--json",
+   "--output",
+   "--recording"
+  ],
+  "external-run import-kalibr": [
+   "--expected-source-sha256",
+   "--help",
+   "--input-artifact",
+   "--json",
+   "--license-spdx",
+   "--output",
+   "--source-commit",
+   "--tool-version",
+   "--training-isolation-declared",
+   "--training-isolation-evidence"
+  ],
+  "external-run import-koide": [
+   "--camera-frame",
+   "--expected-source-sha256",
+   "--help",
+   "--holdout-data-ids-sha256",
+   "--input-artifact",
+   "--json",
+   "--license-spdx",
+   "--lidar-frame",
+   "--output",
+   "--source-commit",
+   "--tool-version",
+   "--training-data-ids-sha256",
+   "--training-isolation-declared",
+   "--training-isolation-evidence"
+  ],
+  "external-run import-sensor-calib-tas": [
+   "--help",
+   "--json",
+   "--output",
+   "--tool-version"
+  ],
+  "external-run run-koide": [
+   "--help",
+   "--input-artifact",
+   "--json",
+   "--output"
+  ],
+  "external-run synthesize-camera-imu-fixture": [
+   "--help",
+   "--json",
+   "--motion",
+   "--no-accelerometer",
+   "--output-dir",
+   "--rotation-error-deg",
+   "--seed",
+   "--timeshift-error-sec",
+   "--translation-error-m"
+  ],
+  "gnss-imu": [
+   "--help"
+  ],
+  "gnss-imu compose": [
+   "--gnss-lidar",
+   "--help",
+   "--imu-lidar-rotation",
+   "--imu-lidar-translation",
+   "--json",
+   "--output",
+   "--reference",
+   "--reference-name"
+  ],
+  "gnss-lidar": [
+   "--help"
+  ],
+  "gnss-lidar rtk-slam": [
+   "--bag",
+   "--calib",
+   "--help",
+   "--json",
+   "--max-scans",
+   "--max-seconds",
+   "--output",
+   "--rtk",
+   "--topic"
+  ],
+  "imu-lidar": [
+   "--help"
+  ],
+  "imu-lidar joint": [
+   "--acceleration-unit",
+   "--dataset-family",
+   "--dataset-license",
+   "--fit-plane-backend",
+   "--help",
+   "--imu-lowpass-hz",
+   "--imu-topic",
+   "--json",
+   "--lidar-topic",
+   "--max-rounds",
+   "--max-seconds",
+   "--odometry-backend",
+   "--odometry-geometry-quantum-m",
+   "--odometry-local-map-scans",
+   "--odometry-motion-rotation-quantum-rad",
+   "--odometry-motion-translation-quantum-m",
+   "--odometry-query-workers",
+   "--odometry-voxel-size-m",
+   "--output",
+   "--resident-odometry"
+  ],
+  "imu-lidar livox": [
+   "--dataset-family",
+   "--dataset-license",
+   "--help",
+   "--json",
+   "--max-scans",
+   "--no-mid360-reference",
+   "--output",
+   "--profile"
+  ],
+  "imu-lidar livox-translation": [
+   "--dataset-family",
+   "--dataset-license",
+   "--help",
+   "--json",
+   "--max-scans",
+   "--no-mid360-reference",
+   "--output",
+   "--profile",
+   "--rotation"
+  ],
+  "imu-lidar trajectory": [
+   "--acceleration-unit",
+   "--dataset-family",
+   "--dataset-license",
+   "--help",
+   "--imu",
+   "--json",
+   "--mid360-reference",
+   "--output-rotation",
+   "--output-translation",
+   "--rotation-only",
+   "--trajectory"
+  ],
+  "imu-vehicle": [
+   "--help"
+  ],
+  "imu-vehicle kitti": [
+   "--help",
+   "--json",
+   "--lidar-vehicle",
+   "--output"
+  ],
+  "init": [
+   "--help",
+   "--json",
+   "--list-templates",
+   "--output",
+   "--template"
+  ],
+  "ins-lidar": [
+   "--help"
+  ],
+  "ins-lidar kitti": [
+   "--block-duration",
+   "--help",
+   "--json",
+   "--max-frames",
+   "--output",
+   "--prior"
+  ],
+  "inspect": [
+   "--help",
+   "--json",
+   "--sample-limit",
+   "--type"
+  ],
+  "intrinsics": [
+   "--help"
+  ],
+  "intrinsics guide": [
+   "--bag",
+   "--board",
+   "--camera",
+   "--camera-name",
+   "--distortion",
+   "--grid",
+   "--help",
+   "--json",
+   "--no-window",
+   "--output",
+   "--record",
+   "--resolution",
+   "--right-camera",
+   "--right-topic",
+   "--right-video",
+   "--side-by-side",
+   "--topic",
+   "--video"
+  ],
+  "intrinsics rotate": [
+   "--bag",
+   "--baseline-m",
+   "--camera",
+   "--camera-name",
+   "--distortion",
+   "--guide",
+   "--help",
+   "--json",
+   "--no-window",
+   "--output",
+   "--record",
+   "--resolution",
+   "--right-camera",
+   "--right-topic",
+   "--right-video",
+   "--rolling-shutter",
+   "--seconds",
+   "--side-by-side",
+   "--start-seconds",
+   "--stride",
+   "--topic",
+   "--video"
+  ],
+  "kitti": [
+   "--help"
+  ],
+  "kitti benchmark-i2i": [
+   "--definition-output",
+   "--help",
+   "--json",
+   "--max-iterations",
+   "--max-points-per-frame",
+   "--output",
+   "--sequence-path"
+  ],
+  "kitti import-calib": [
+   "--help",
+   "--json",
+   "--output"
+  ],
+  "kitti lock-benchmark-input": [
+   "--help",
+   "--json",
+   "--output"
+  ],
+  "lidar-lidar": [
+   "--help"
+  ],
+  "lidar-lidar ros2": [
+   "--body-transforms",
+   "--dataset-family",
+   "--dataset-license",
+   "--help",
+   "--initial",
+   "--json",
+   "--map-half-window-scans",
+   "--max-seconds",
+   "--odometry-backend",
+   "--output",
+   "--point-time-encoding",
+   "--point-time-field",
+   "--preset",
+   "--reference-topic",
+   "--registration-backend",
+   "--registration-query-workers",
+   "--target-accumulate-scans",
+   "--target-max-range",
+   "--target-min-range",
+   "--target-motion",
+   "--target-point-time-encoding",
+   "--target-point-time-field",
+   "--target-time-offset",
+   "--target-topic",
+   "--target-voxel-size",
+   "--time-offset-search",
+   "--window-sensitivity"
+  ],
+  "lidar-vehicle": [
+   "--help"
+  ],
+  "lidar-vehicle kitti": [
+   "--help",
+   "--json",
+   "--output"
+  ],
+  "lidar-wheel": [
+   "--help"
+  ],
+  "lidar-wheel kitti": [
+   "--help",
+   "--json",
+   "--lidar-vehicle",
+   "--output"
+  ],
+  "lidar-wheel trajectory": [
+   "--dataset-family",
+   "--dataset-license",
+   "--help",
+   "--json",
+   "--output",
+   "--trajectory",
+   "--wheel"
+  ],
+  "lifecycle": [
+   "--help"
+  ],
+  "lifecycle capture": [
+   "--capture-manifest",
+   "--help",
+   "--json",
+   "--operator",
+   "--reason",
+   "--registry-root",
+   "--timestamp"
+  ],
+  "lifecycle evaluate": [
+   "--assessment",
+   "--candidate-pilot",
+   "--candidate-result",
+   "--candidate-transform",
+   "--capture-manifest",
+   "--edge-id",
+   "--evidence",
+   "--help",
+   "--json",
+   "--operator",
+   "--output",
+   "--policy",
+   "--promotion",
+   "--reason",
+   "--registry-root",
+   "--smoke",
+   "--timestamp"
+  ],
+  "lifecycle init": [
+   "--help",
+   "--json",
+   "--operator",
+   "--reason",
+   "--registry-id",
+   "--registry-root",
+   "--timestamp"
+  ],
+  "lifecycle promote": [
+   "--edge-id",
+   "--evaluation",
+   "--help",
+   "--json",
+   "--operator",
+   "--promotion",
+   "--reason",
+   "--registry-root",
+   "--smoke",
+   "--timestamp"
+  ],
+  "lifecycle record-ci": [
+   "--capture-manifest",
+   "--edge-id",
+   "--help",
+   "--json",
+   "--operator",
+   "--output",
+   "--promote",
+   "--promotion",
+   "--registry-root",
+   "--rollback-on-fail",
+   "--smoke",
+   "--timestamp"
+  ],
+  "lifecycle register-edge": [
+   "--child-frame",
+   "--edge-id",
+   "--help",
+   "--incumbent-result",
+   "--incumbent-transform",
+   "--json",
+   "--operator",
+   "--parent-frame",
+   "--reason",
+   "--registry-root",
+   "--sensor-kit-id",
+   "--timestamp",
+   "--vehicle-id"
+  ],
+  "lifecycle register-sensor": [
+   "--firmware",
+   "--frame",
+   "--help",
+   "--install",
+   "--json",
+   "--model",
+   "--mount",
+   "--operator",
+   "--reason",
+   "--registry-root",
+   "--sensor-id",
+   "--sensor-kit-id",
+   "--serial",
+   "--timestamp",
+   "--vehicle-id"
+  ],
+  "lifecycle rollback": [
+   "--edge-id",
+   "--help",
+   "--json",
+   "--operator",
+   "--promotion",
+   "--reason",
+   "--registry-root",
+   "--target-event-sha256",
+   "--target-sequence",
+   "--timestamp"
+  ],
+  "lifecycle simulate": [
+   "--help",
+   "--json",
+   "--lifecycle-id",
+   "--output",
+   "--seed"
+  ],
+  "lifecycle status": [
+   "--help",
+   "--json",
+   "--registry-root"
+  ],
+  "lifecycle verify": [
+   "--help",
+   "--json",
+   "--no-verify-sources",
+   "--registry-root"
+  ],
+  "metrics": [
+   "--help",
+   "--json"
+  ],
+  "multi-lidar-service": [
+   "--help"
+  ],
+  "multi-lidar-service evaluate": [
+   "--candidate-replay",
+   "--evaluation-id",
+   "--help",
+   "--json",
+   "--output"
+  ],
+  "multi-lidar-service plan": [
+   "--help",
+   "--json",
+   "--output"
+  ],
+  "multi-lidar-service verify": [
+   "--help",
+   "--json",
+   "--plan"
+  ],
+  "public-datasets": [
+   "--help"
+  ],
+  "public-datasets list": [
+   "--help",
+   "--json"
+  ],
+  "public-datasets show": [
+   "--help",
+   "--json"
+  ],
+  "radar-service": [
+   "--help"
+  ],
+  "radar-service evaluate": [
+   "--candidate-replay",
+   "--evaluation-id",
+   "--help",
+   "--json",
+   "--output"
+  ],
+  "radar-service plan": [
+   "--help",
+   "--json",
+   "--output"
+  ],
+  "radar-service verify": [
+   "--help",
+   "--json",
+   "--plan"
+  ],
+  "render": [
+   "--format",
+   "--help",
+   "--html",
+   "--json",
+   "--output",
+   "--output-dir"
+  ],
+  "replay": [
+   "--help"
+  ],
+  "replay compare": [
+   "--help",
+   "--json",
+   "--output"
+  ],
+  "replay field-replacement": [
+   "--help",
+   "--json",
+   "--output-dir"
+  ],
+  "replay plan": [
+   "--help",
+   "--json",
+   "--output"
+  ],
+  "replay run": [
+   "--field-replacement",
+   "--help",
+   "--json",
+   "--output-dir"
+  ],
+  "replay verify": [
+   "--definition",
+   "--help",
+   "--json"
+  ],
+  "report": [
+   "--help",
+   "--html",
+   "--json",
+   "--output-dir"
+  ],
+  "report-compare": [
+   "--enforce-compatible",
+   "--help",
+   "--json",
+   "--output",
+   "--reference"
+  ],
+  "schema": [
+   "--help",
+   "--output",
+   "--output-dir"
+  ],
+  "sota": [
+   "--help"
+  ],
+  "sota audit": [
+   "--audit-id",
+   "--help",
+   "--json",
+   "--output"
+  ],
+  "sota leaderboard": [
+   "--help",
+   "--json",
+   "--markdown",
+   "--output",
+   "--target-pair"
+  ],
+  "trajectory": [
+   "--help"
+  ],
+  "trajectory build-contract": [
+   "--body-frame",
+   "--help",
+   "--interpolation",
+   "--json",
+   "--output",
+   "--trajectory-id",
+   "--world-frame"
+  ],
+  "trajectory fit": [
+   "--fit-id",
+   "--help",
+   "--initial-damping",
+   "--json",
+   "--max-iterations",
+   "--output"
+  ],
+  "trajectory recover-imu-accel-bias": [
+   "--help",
+   "--json",
+   "--output",
+   "--recovery-id",
+   "--seed"
+  ],
+  "trajectory recover-imu-clock-offset": [
+   "--help",
+   "--json",
+   "--output",
+   "--recovery-id",
+   "--seed"
+  ],
+  "trajectory recover-imu-intrinsics": [
+   "--help",
+   "--json",
+   "--output",
+   "--recovery-id",
+   "--seed"
+  ],
+  "trajectory recover-imu-lever-arm": [
+   "--help",
+   "--json",
+   "--output",
+   "--recovery-id",
+   "--seed"
+  ],
+  "trajectory recover-imu-preintegration": [
+   "--help",
+   "--json",
+   "--output",
+   "--recovery-id",
+   "--seed"
+  ],
+  "trajectory recover-lidar-imu-joint": [
+   "--help",
+   "--json",
+   "--output",
+   "--recovery-id",
+   "--seed",
+   "--trajectory"
+  ],
+  "trajectory recover-point-to-plane": [
+   "--help",
+   "--json",
+   "--output",
+   "--recovery-id",
+   "--seed"
+  ],
+  "trajectory recover-sliding-window": [
+   "--help",
+   "--json",
+   "--output",
+   "--project-observable-subspace",
+   "--recovery-id",
+   "--seed",
+   "--square-root-marginalization"
+  ],
+  "trajectory-window-drift": [
+   "--deskew",
+   "--help",
+   "--json",
+   "--odometry-burst-min-interval-s",
+   "--odometry-burst-policy",
+   "--output",
+   "--reference-result"
+  ],
+  "validate": [
+   "--help",
+   "--json",
+   "--kind",
+   "--verify-inputs"
+  ],
+  "verify": [
+   "--help",
+   "--json",
+   "--output",
+   "--require-raw-recomputed"
+  ],
+  "visualize": [
+   "--export-html",
+   "--help",
+   "--json",
+   "--output-dir",
+   "--reference-result"
+  ],
+  "window-consistency": [
+   "--enforce",
+   "--help",
+   "--json",
+   "--max-rotation-delta-deg",
+   "--max-translation-delta-m",
+   "--output",
+   "--reference",
+   "--transform"
+  ]
+ },
+ "version": "0.7.5"
+}

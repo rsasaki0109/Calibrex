@@ -163,6 +163,11 @@ workflow builds wheel/sdist artifacts, installs the wheel in a clean virtual
 environment, runs `calibrex doctor --json`, regenerates schemas, and creates a
 draft prerelease on GitHub.
 
+The commit that raises the version also runs `python3 tools/released_cli.py`, which records the
+commands and options of the release. The site shows the pages of `main` while `pip install` gives
+the release, so a test fails when a command to copy uses something newer than that record, or when
+a page names a newer option without saying "after" the released version.
+
 Before tagging, run the local release smoke when GitHub Actions is unavailable
 or when package metadata changed:
 
