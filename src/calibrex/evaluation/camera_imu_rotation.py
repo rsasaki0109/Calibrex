@@ -34,6 +34,7 @@ from calibrex.core.imu_lidar_rotation import (
 )
 from calibrex.core.provenance import git_commit
 from calibrex.data.external_camera import ExternalCameraSource, iter_external_gray
+from calibrex.data.imu_read_end import imu_read_end_s
 from calibrex.data.livox_ros2 import ImuSamples, bag_input_digest
 from calibrex.data.ros2_camera_imu import image_header, iter_gray_images, load_ros2_imu
 from calibrex.data.rosbag2 import iter_messages, require_cdr_connection
@@ -193,7 +194,15 @@ def run_ros2_camera_imu_rotation(
     opts = options or CameraImuRunOptions()
     if not bags:
         raise ValueError("at least one bag is required")
-    samples = [load_ros2_imu(bag, imu_topic, acceleration_unit=acceleration_unit) for bag in bags]
+    samples = [
+        load_ros2_imu(
+            bag,
+            imu_topic,
+            acceleration_unit=acceleration_unit,
+            read_end_s=imu_read_end_s(bag, image_topic, opts.max_seconds),
+        )
+        for bag in bags
+    ]
     times = np.concatenate([sample.times_s for sample in samples])
     order = np.argsort(times, kind="stable")
     keep = np.r_[True, np.diff(times[order]) > 0.0]

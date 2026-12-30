@@ -712,9 +712,10 @@ def _require_lidar_topic(ctx: PairContext, topics: Sequence[str]) -> str:
 # ----------------------------------------------------------------- imu-lidar
 
 
-def _require_gyro_rate(ctx: PairContext, imu_topic: str) -> ImuSamples:
+def _require_gyro_rate(ctx: PairContext, lidar_topic: str, imu_topic: str) -> ImuSamples:
     """The IMU samples; skips imu-lidar when they are too slow for the gyro coverage rule."""
 
+    from calibrex.data.imu_read_end import imu_read_end_s
     from calibrex.data.livox_ros2 import LivoxStreamProfile, load_livox_imu
     from calibrex.solvers.imu_lidar_rotation_solver import MAX_GYRO_GAP_S
 
@@ -727,7 +728,9 @@ def _require_gyro_rate(ctx: PairContext, imu_topic: str) -> ImuSamples:
         acceleration_unit=assumed_acceleration_unit(ctx.controls.acceleration_unit),
     )
     store = ctx.controls.scan_store
-    samples = store.imu(ctx.bag, profile) if store is not None else load_livox_imu(ctx.bag, profile)
+    read_end_s = imu_read_end_s(ctx.bag, lidar_topic, ctx.controls.max_duration_s)
+    read = load_livox_imu if store is None else store.imu
+    samples = read(ctx.bag, profile, read_end_s=read_end_s)
     if len(samples.times_s) < 2:
         return samples
     interval = float(np.median(np.diff(samples.times_s)))
@@ -764,7 +767,7 @@ def run_imu_lidar(ctx: PairContext) -> EstimatorRun:
     if not imu_topics:
         raise CheckSkipError("missing_topic", "no IMU topic for the pair")
     imu_topic = imu_topics[0]
-    imu_samples = _require_gyro_rate(ctx, imu_topic)
+    imu_samples = _require_gyro_rate(ctx, lidar_topic, imu_topic)
     unit_problem: str | None = None
     unit_note: str | None = None
     if ctx.controls.acceleration_unit == "auto":
@@ -3674,6 +3677,7 @@ def run_radar_imu(ctx: PairContext) -> EstimatorRun:
     """``T_radar_imu`` rotation from the radar's Doppler ego velocity against the IMU."""
 
     from calibrex.core.imu_lidar_rotation import load_imu_lidar_rotation
+    from calibrex.data.imu_read_end import imu_read_end_s
     from calibrex.data.ros2_camera_imu import load_ros2_imu
     from calibrex.evaluation.imu_lidar_rotation import rebase_rotation_reference
     from calibrex.evaluation.radar_imu_rotation import RadarImuOptions, run_radar_imu_rotation
@@ -3686,7 +3690,12 @@ def run_radar_imu(ctx: PairContext) -> EstimatorRun:
     ctx.controls.progress(f"radar-imu: {radar_topic} + {imu_topic}")
     unit = assumed_acceleration_unit(ctx.controls.acceleration_unit)
     try:
-        imu = load_ros2_imu(ctx.bag, imu_topic, acceleration_unit=unit)
+        imu = load_ros2_imu(
+            ctx.bag,
+            imu_topic,
+            acceleration_unit=unit,
+            read_end_s=imu_read_end_s(ctx.bag, radar_topic, ctx.controls.max_duration_s),
+        )
     except ValueError as exc:
         raise CheckInconclusiveError("estimator_failed", str(exc)) from exc
     unit_note: str | None = None

@@ -34,6 +34,7 @@ from calibrex.core.imu_lidar_rotation import (
 )
 from calibrex.core.progress import emit_stage
 from calibrex.core.provenance import git_commit
+from calibrex.data.imu_read_end import imu_read_end_s
 from calibrex.data.livox_ros2 import (
     MID360_T_LIDAR_IMU,
     ImuSamples,
@@ -290,7 +291,7 @@ def run_livox_imu_lidar_rotation(
     if rigid:
         # Rigid scans: ignore any per-point time field, so no pass deskews.
         stream = replace(stream, point_time_field=None)
-    samples = [_load_imu(bag, stream, scan_store) for bag in bags]
+    samples = [_load_imu(bag, stream, max_seconds, scan_store) for bag in bags]
     imu = _concatenate(samples)
     gyro = GyroSeries(imu.times_s, imu.gyro_rps)
     margin = opts.coverage_margin_s
@@ -942,8 +943,16 @@ def score_imu_lidar_candidate(
     )
 
 
-def _load_imu(bag: str | Path, stream: LivoxStreamProfile, store: ScanStore | None) -> ImuSamples:
-    return load_livox_imu(bag, stream) if store is None else store.imu(bag, stream)
+def _load_imu(
+    bag: str | Path,
+    stream: LivoxStreamProfile,
+    max_seconds: float | None,
+    store: ScanStore | None,
+) -> ImuSamples:
+    end_s = imu_read_end_s(bag, stream.point_topic, max_seconds)
+    if store is None:
+        return load_livox_imu(bag, stream, read_end_s=end_s)
+    return store.imu(bag, stream, read_end_s=end_s)
 
 
 def _iter_scans(
@@ -977,7 +986,7 @@ def collect_livox_windows(
 
     opts = options or ImuLidarRunOptions()
     stream = resolve_profile(profile)
-    imu = _concatenate([_load_imu(bag, stream, scan_store) for bag in bags])
+    imu = _concatenate([_load_imu(bag, stream, max_seconds, scan_store) for bag in bags])
     gyro = GyroSeries(imu.times_s, imu.gyro_rps)
     early, late = search_centre_s - opts.coverage_margin_s, search_centre_s + opts.coverage_margin_s
     segmenter: OdometrySegmenter | None = None

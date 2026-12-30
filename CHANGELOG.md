@@ -45,6 +45,10 @@ Result files are unchanged: 0.7.5 reads them and this version reads those of 0.7
   for are read. `--plan` gains most: on a 0.8 GB test file it fell from 9 to 2 s. The messages read are the same.
   In a file as `ros2 bag record` writes it (uncompressed, no CRC) the IMU is read without the images and clouds around
   it: a 60 s `radar-imu` check of a synthetic 50 GB file fell from 41 to 8 s and reads 0.5 GB instead of 52 GB.
+- **`--max-duration-s` no longer reads the IMU to the end of the recording**, only 10 to 20 s past the span analysed.
+  This helps most on long compressed `.mcap` and ROS 1 files. Verdicts and estimates were bit for bit the same on the
+  recordings tested; the number of IMU samples written in the evidence is smaller, and the unit of the acceleration is
+  told from the samples read.
 - A bare `.mcap` file without `metadata.yaml` now tells its length from the statistics at its end, without reading the
   messages. `--plan` can then say that a recording is too short, and estimate the time from its length.
 - The browser simulator is also in **Japanese**: a button in its header switches the page, its results and the 3D view,

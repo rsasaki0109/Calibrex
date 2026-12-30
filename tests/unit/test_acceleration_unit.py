@@ -91,7 +91,7 @@ def _run(
     monkeypatch.setattr(
         livox_ros2,
         "load_livox_imu",
-        lambda bag, profile: _samples(recorded, profile.acceleration_unit),
+        lambda bag, profile, **_kwargs: _samples(recorded, profile.acceleration_unit),
     )
     monkeypatch.setattr(
         rotation_module,
@@ -175,8 +175,10 @@ def _demo_in_g(monkeypatch: pytest.MonkeyPatch) -> None:
 
     load = ros2_camera_imu.load_ros2_imu
 
-    def in_g(bag: Any, topic: str, *, acceleration_unit: Unit = "mps2") -> ImuSamples:
-        samples = load(bag, topic, acceleration_unit=acceleration_unit)
+    def in_g(
+        bag: Any, topic: str, *, acceleration_unit: Unit = "mps2", **options: Any
+    ) -> ImuSamples:
+        samples = load(bag, topic, acceleration_unit=acceleration_unit, **options)
         return dataclasses.replace(samples, accel_mps2=samples.accel_mps2 / STANDARD_GRAVITY_MPS2)
 
     monkeypatch.setattr(ros2_camera_imu, "load_ros2_imu", in_g)

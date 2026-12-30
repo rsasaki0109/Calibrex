@@ -1268,7 +1268,8 @@ much more of the same motion would reach the bound (the same text is stored as
 `--pairs a,b` restricts pairs; `--camera TOPIC` restricts `camera-imu` to one
 image topic (or camera frame); `--max-duration-s S` analyses the first `S`
 seconds of each sensor stream (images, scans, IMU samples within that window;
-the IMU is still read in full but only the covered span is used);
+the IMU is read 10 to 20 s further, for clock offsets, or in full when its clock does not
+overlap that window);
 `--scan-memory-mb MB` bounds the memory that keeps decoded LiDAR scans across
 the estimator's passes (default 2048; `0` re-reads the bag every pass);
 `--acceleration-unit` is `auto` by default: whether an IMU records m/s² or g (Livox

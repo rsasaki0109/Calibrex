@@ -1002,6 +1002,14 @@ def decode_ros2_navsatfix(topic: str, timestamp_ns: int, data: bytes) -> NavSatF
     )
 
 
+def decode_ros2_header_stamp_ns(timestamp_ns: int, data: bytes) -> int:
+    """The stamp of any message that starts with ``std_msgs/Header``; ``timestamp_ns`` if zero."""
+
+    reader = CdrReader(data)
+    seconds = reader.read_int32()
+    return int(seconds) * 1_000_000_000 + int(reader.read_uint32()) or timestamp_ns
+
+
 def decode_ros2_header_frame_id(data: bytes) -> str:
     """Read ``header.frame_id`` from any message that starts with ``std_msgs/Header``."""
 
