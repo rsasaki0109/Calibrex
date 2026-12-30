@@ -9,7 +9,7 @@ description: Calibrex のインストールから、最初のチェック、結�
 
 Calibrex は、ロボットに設定されているセンサーのキャリブレーションが今も正しいかを、記録データ(bag)と比べて判定するツールです。ここでいう**キャリブレーション**とは、センサー同士の位置関係のことで、向き(roll、pitch、yaw)と位置(x、y、z)からなります。必要なのは Python 3.10 以降だけで、ROS は要りません。
 
-コマンドの出力と、このページ、[シミュレーター](app/simulate.html?lang=ja)、[bag のチェックページ](app/check.html?lang=ja)、[IMU の校正ページ](app/index.html?lang=ja)、[`calibrex check` の使い方](tutorials/calibrex_check_ja.md)以外のほとんどのドキュメントは英語です。
+コマンドの出力と、このページ、[シミュレーター](app/simulate.html?lang=ja)、[bag のチェックページ](app/check.html?lang=ja)、[IMU の校正ページ](app/index.html?lang=ja)、下の[使い方のページ](#next)以外のほとんどのドキュメントは英語です。
 
 <div class="cx-visual"><video controls muted playsinline preload="none" poster="../assets/calibrex-simulation-ja-poster.jpg" aria-label="Calibrex の1分紹介動画(日本語字幕)。キャリブレーションのずれが 3D でどう見えるかと、calibrex check の判定"><source src="../assets/calibrex-simulation-ja.mp4" type="video/mp4"></video></div>
 
@@ -22,7 +22,7 @@ Calibrex は、ロボットに設定されているセンサーのキャリブ�
 | まだ何もない。まず見てみたい | [ブラウザのシミュレーター](app/simulate.html?lang=ja)(日本語表示、インストール不要)か、[デモ](#demo) | 1分 |
 | bag **と**キャリブレーション(`/tf_static`、URDF、Kalibr、FAST-LIO の設定) | [自分の bag をチェックする](#check) | 確認は数秒、実行は数分から |
 | bag はあるが、キャリブレーションが**ない** | [bag から推定する](#estimate) | 数分から |
-| 同じロボットの bag が複数ある | [`calibrex drift`](tutorials/calibrex_drift.md) | bag 1つにつき数分から |
+| 同じロボットの bag が複数ある | [`calibrex drift`](tutorials/calibrex_drift_ja.md) | bag 1つにつき数分から |
 | rosbag2 はあるが、インストールできない | [ブラウザのチェックページ](app/check.html?lang=ja)(日本語表示)。データは外部に送信されません | 数分から |
 
 ## 1. インストール { #install }
@@ -154,6 +154,8 @@ bag は変換せずにそのまま読めます。形式はファイルから自�
 ## 次に読むもの { #next }
 
 - [`calibrex check` の使い方](tutorials/calibrex_check_ja.md)(日本語): 調べられる組、記録のしかた、判定の決まり方、CI での使い方
+- [`calibrex estimate` の使い方](tutorials/estimate_ja.md)(日本語): 結果の読み方、足りない軸の補い方、書き出されるファイル
+- [`calibrex drift` の使い方](tutorials/calibrex_drift_ja.md)(日本語): 取り付けが途中で変わっていないかを調べる
 
 英語のページ:
 

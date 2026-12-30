@@ -1,5 +1,7 @@
 # Detect calibration drift (`calibrex drift`)
 
+[日本語(使い方のまとめ)](calibrex_drift_ja.md)
+
 `calibrex check` judges a bag against a calibration you hand it. `calibrex drift`
 answers a different question when you have several recordings of the **same
 rig** (different days, after a service, after a bump): did the extrinsic
