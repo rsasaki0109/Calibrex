@@ -11,9 +11,11 @@ description: キャリブレーションがないときに、bag のデータか
 
 ```bash
 calibrex estimate my_bag/ --plan                                # 数秒。何を推定できるか確認
-calibrex estimate my_bag/ --output est/ --html est.html --report-lang ja
+calibrex estimate my_bag/ --output est/ --html est.html
 calibrex check other_bag/ --tf est/frames.yaml                  # 別の記録で確かめる
 ```
+
+0.7.5 より後の版では、`--report-lang ja` を付けると、レポートが日本語になります。
 
 同じ bag で確かめても、推定に使ったデータに合うことしか分かりません。
 
@@ -97,7 +99,7 @@ calibrex estimate board_bag/ --board 7x5x0.08 --pairs camera-lidar --output est_
 レポートは、後からでも作れます。
 
 ```bash
-calibrex render est/bag_estimate.json --html est.html --report-lang ja
+calibrex render est/bag_estimate.json --html est.html
 ```
 
 ## うまくいかないとき { #trouble }

@@ -102,12 +102,6 @@ class ImuLidarRunOptions:
 
     holdout_every: int = 3
     jackknife_groups: int = 8
-    # Leave out blocks of about this length instead of whole windows (None), so that a
-    # recording of a few windows still has enough groups.
-    jackknife_block_s: float | None = None
-    # Also scale the analytic std of the rotation axes by one factor, the RMS over the axes
-    # of jackknife over analytic std: a few groups give each axis a noisy std of its own.
-    jackknife_pooled_rotation: bool = False
     rotation_control_deg: float = 1.0
     time_control_s: float = 0.01
     detection_delta_chi2: float = 9.0
@@ -127,6 +121,12 @@ class ImuLidarRunOptions:
     solver: RotationOptions = field(default_factory=RotationOptions)
     # Look for a clock offset beyond the solver's search, and record it (calibrex check).
     scan_clock_offset: bool = False
+    # Leave out blocks of about this length instead of whole windows (None), so that a
+    # recording of a few windows still has enough groups.
+    jackknife_block_s: float | None = None
+    # Also scale the analytic std of the rotation axes by one factor, the RMS over the axes
+    # of jackknife over analytic std: a few groups give each axis a noisy std of its own.
+    jackknife_pooled_rotation: bool = False
 
 
 @dataclass(frozen=True)

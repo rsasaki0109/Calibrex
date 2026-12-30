@@ -215,13 +215,13 @@ LiDAR の計算は、標準ですべての CPU を使います。推定値の保
 | オプション | 中身 |
 |---|---|
 | `--output check.json` | 判定、数値、前提、来歴。推定の根拠のファイルも `check_evidence/` に入ります |
-| `--html check.html` | ブラウザで読めるレポート。`--report-lang ja` で日本語になります |
-| `--redact-paths` | レポートの中のファイルのパスを、最後の名前だけにします |
+| `--html check.html` | ブラウザで読めるレポート。0.7.5 より後の版では、`--report-lang ja` で日本語になります |
+| `--redact-paths` | レポートの中のファイルのパスを、最後の名前だけにします(0.7.5 より後の版) |
 
 保存した結果からも、レポートを作れます。
 
 ```bash
-calibrex render check.json --html check.html --report-lang ja
+calibrex render check.json --html check.html
 ```
 
 ## 次に読むもの { #next }

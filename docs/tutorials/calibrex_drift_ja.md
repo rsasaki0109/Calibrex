@@ -10,9 +10,11 @@ description: 同じロボットの複数の記録から、センサーの取り�
 `calibrex drift` は、**同じロボット**の複数の記録(bag)を比べて、センサーの取り付けが途中で変わっていないかを調べます。別の日の記録や、整備・衝突の前後の記録に使います。基準になるキャリブレーションは要りません。
 
 ```bash
-calibrex drift day1/ day2/ day3/ --output drift/ --html drift.html --report-lang ja
+calibrex drift day1/ day2/ day3/ --output drift/ --html drift.html
 calibrex drift day1/ day2/ day3/ --pairs imu-lidar --max-duration-s 120 --output drift/
 ```
+
+0.7.5 より後の版では、`--report-lang ja` を付けると、レポートが日本語になります。
 
 - bag は、記録した順に並べてください。
 - **3つ以上**あると、どの記録で変わったのかを調べられます。2つだけでは、違いがあっても、どちらが変わったのかは分かりません。
@@ -86,8 +88,10 @@ yaw だけが変わっていて、外れているのは `sg1_z1p0` だと分か�
 `--output drift/` に、比べた結果の `calibration_drift.json` と、記録ごとの推定値(`記録の名前/bag_estimate.json`)が入ります。レポートは後からでも作れ、元の bag は要りません。
 
 ```bash
-calibrex render drift/calibration_drift.json --html drift.html --report-lang ja
+calibrex render drift/calibration_drift.json --html drift.html
 ```
+
+`drift` の結果に `calibrex render` を使えるのは、0.7.5 より後の版です。
 
 ## 限界 { #limits }
 

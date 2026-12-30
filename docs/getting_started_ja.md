@@ -81,7 +81,7 @@ calibrex check my_bag/ --max-duration-s 120 --html check.html
 calibrex check my_bag/ --max-duration-s 120 --tf rig.urdf --html check.html
 ```
 
-レポートを人に渡すときは `--redact-paths` を付けてください。ファイルのパスが最後の名前だけになります。どちらのオプションも、`calibrex estimate` と `calibrex drift` でも使えます。
+レポートを人に渡すときは `--redact-paths` を付けてください。ファイルのパスが最後の名前だけになります。どちらのオプションも、`calibrex estimate` と `calibrex drift` でも使えます。 なお、`--redact-paths` と `--report-lang` は、0.7.5 より後の版で使えます。0.7.5 では `unrecognized arguments` というエラーになります。
 
 !!! note "時間がかかるのは初回だけです"
     LiDAR とカメラの組み合わせでは、全スキャンの位置合わせや全フレームの追跡を行います。共有 CPU での実測では、Hesai LiDAR + IMU の 40 秒分に 8.5 分、Livox MID360 の 180 秒分(位置も推定)に 28 分かかりました([計測の詳細](tutorials/calibrex_check.md#runtime-after-the-speed-up))。結果はキャッシュされるので、同じ bag で別のキャリブレーションを調べるときは数秒で済みます。早く終わらせたいときは、`--pairs imu-lidar` のように組み合わせを絞ってください。
