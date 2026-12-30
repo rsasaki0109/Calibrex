@@ -1200,3 +1200,84 @@ def test_a_chunk_with_a_crc_is_read_whole_and_checked(
     path.write_bytes(data)
     with pytest.raises(DatasetError, match="CRC"):
         list(iter_messages(path, topics={"/imu"}))
+
+
+# -- MCAP: the small messages of a chunk that had to be read whole are kept ------------------
+
+
+def test_the_small_messages_of_a_chunk_read_whole_are_not_read_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "rig.mcap"
+    big = _rosbag2_mcap(path, crc=True)
+    parsed = {}
+    for number, topics in enumerate(
+        [{"/camera"}, {"/imu"}, {"/gnss", "/imu"}, {"/camera", "/imu"}]
+    ):
+        indexed, whole, parsed[number] = _bytes_of_chunks(path, topics, monkeypatch)
+        assert indexed == whole and whole
+    assert parsed[0] > 12 * BIG and parsed[3] > 12 * BIG  # images are never kept
+    assert parsed[1] == 0 and parsed[2] < BIG
+    # another file under the same name is read anew, and its CRC checked
+    data = bytearray(path.read_bytes())
+    data[big[4] + 100] ^= 0xFF
+    path.write_bytes(data)
+    with pytest.raises(DatasetError, match="CRC"):
+        list(iter_messages(path, topics={"/imu"}))
+
+
+@pytest.mark.parametrize("compression", ["ZSTD", "LZ4", "NONE"])
+def test_an_mcap_of_the_mcap_library_reads_the_same_the_second_time(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, compression: str
+) -> None:
+    from calibrex.data import rosbag2
+
+    writer_module = pytest.importorskip("mcap.writer")
+    pytest.importorskip("lz4.frame")
+    pytest.importorskip("zstandard")
+    path = tmp_path / "rig.mcap"
+    rng = np.random.default_rng(1)
+    with path.open("wb") as stream:
+        kind = getattr(writer_module.CompressionType, compression)
+        writer = writer_module.Writer(stream, compression=kind, chunk_size=200_000)
+        writer.start()
+        schema = writer.register_schema("test/msg/T", "ros2msg", b"")
+        channels = [writer.register_channel(topic, "cdr", schema) for topic in MCAP_TOPICS]
+        for number in range(900):
+            # /gnss is small in most chunks and large in some; stamps jitter past each other
+            which = 2 if number % 9 == 0 else 3 if number % 40 == 1 else number % 2
+            size = 30_000 if which == 2 else 6_000 if which == 3 and number > 600 else 60
+            stamp = 1_000 * number + int(rng.integers(0, 5_000))
+            writer.add_message(channels[which], stamp, rng.bytes(size), stamp)
+        writer.finish()
+    with monkeypatch.context() as patch:
+        patch.setattr(rosbag2, "_mcap_index", lambda _path: None)
+        whole = list(iter_messages(path))
+    for _round in range(2):
+        for count in range(1, 5):
+            for topics in itertools.combinations(MCAP_TOPICS, count):
+                expected = [m for m in whole if m[0].topic in topics]
+                assert expected and list(iter_messages(path, topics=set(topics))) == expected
+    _again, _whole, parsed = _bytes_of_chunks(path, {MCAP_TOPICS[0], MCAP_TOPICS[1]}, monkeypatch)
+    assert parsed == 0
+    assert _bytes_of_chunks(path, {MCAP_TOPICS[3]}, monkeypatch)[2] > 0
+
+
+def test_only_so_many_small_messages_of_a_file_are_kept(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from calibrex.data import rosbag2
+
+    path = tmp_path / "rig.mcap"
+    _rosbag2_mcap(path, crc=True)
+    first, _whole, all_chunks = _bytes_of_chunks(path, {"/imu"}, monkeypatch)
+    index = rosbag2._mcap_index(path)
+    assert index is not None
+    kept = index.small_messages._total_bytes
+    assert 0 < kept < BIG
+    rosbag2._read_mcap_index.cache_clear()
+    monkeypatch.setattr(rosbag2._SmallMessages, "MAX_TOTAL_BYTES", kept // 2)
+    for expected in (all_chunks, all_chunks // 2):
+        again, _whole, parsed = _bytes_of_chunks(path, {"/imu"}, monkeypatch)
+        assert again == first
+        assert expected * 0.7 < parsed < expected * 1.6
