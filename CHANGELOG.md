@@ -10,8 +10,10 @@ Highlights:
   so a CI gate can too. If you keep their results, run them again. The other pairs' estimates do not change.
 - **`camera-focal` can now warn because of the gyro.** A gyro scale off by about 1 % looks like a wrong focal
   length. Read the next steps, which say what the run can tell, before you change a focal length.
-- **`drift` hints at small moves.** It names the two groups when a camera's recordings split into two that differ by
-  less than it can call a change.
+- **Large recordings are read faster.** `--plan` on a large `.mcap` and `--max-duration-s` read only the parts they
+  need: a 60 s `radar-imu` check of a synthetic 50 GB file fell from 41 to 8 s.
+- **Japanese.** `--report-lang ja` writes the HTML reports in Japanese, the three browser pages have a language button,
+  and there are guides to `check`, `estimate` and `drift`.
 - **HTML reports you can pass on.** `--redact-paths` leaves out your folder names, and the reports fit a phone.
 
 Result files are unchanged: 0.7.5 reads them and this version reads those of 0.7.5.
@@ -29,18 +31,8 @@ Result files are unchanged: 0.7.5 reads them and this version reads those of 0.7
 - `camera-focal` can now warn on a gyro whose scale is off by about 1 %, as on Hilti's rig. The next steps say
   whether the gyro may be the cause (see below).
 
-### New
+### Faster reading
 
-- `--redact-paths` for `check`, `estimate`, `drift` and `render`: the HTML report keeps only the last part of
-  every file path, so it can be given to someone else. The names of the bag and the files stay; links to
-  files are left out.
-- **HTML reports in Japanese.** `--report-lang ja` for `check`, `estimate`, `drift` and `render` writes the report in
-  Japanese; without it the report is in English as before. Verdicts, pair, frame and topic names, commands, the JSON
-  and the terminal output stay in English. A text nobody has translated yet is shown in English.
-- **Japanese guides to `calibrex check`, `estimate` and `drift`**: the pairs, how to record, how verdicts are decided,
-  the skip reasons, how to fill in unobserved axes, and `--fail-on` for CI. The English pages stay the full reference.
-  The README and the site's front page link to all Japanese pages at the top.
-- `calibrex render` also renders a saved `calibration_drift.json`, without the recordings.
 - **Large `.mcap` files are read faster.** Where the file has its usual index, only the parts that hold the topics asked
   for are read. `--plan` gains most: on a 0.8 GB test file it fell from 9 to 2 s. The messages read are the same.
   In a file as `ros2 bag record` writes it (uncompressed, no CRC) the IMU is read without the images and clouds around
@@ -51,6 +43,27 @@ Result files are unchanged: 0.7.5 reads them and this version reads those of 0.7
   told from the samples read.
 - A bare `.mcap` file without `metadata.yaml` now tells its length from the statistics at its end, without reading the
   messages. `--plan` can then say that a recording is too short, and estimate the time from its length.
+
+### Reports
+
+- `--redact-paths` for `check`, `estimate`, `drift` and `render`: the HTML report keeps only the last part of
+  every file path, so it can be given to someone else. The names of the bag and the files stay; links to
+  files are left out.
+- **HTML reports in Japanese.** `--report-lang ja` for `check`, `estimate`, `drift` and `render` writes the report in
+  Japanese; without it the report is in English as before. Verdicts, pair, frame and topic names, commands, the JSON
+  and the terminal output stay in English. A text nobody has translated yet is shown in English.
+- `calibrex render` also renders a saved `calibration_drift.json`, without the recordings.
+- The reports of `check`, `estimate` and `drift` fit a phone: each table row becomes a block whose cells name
+  their column. On a wider screen nothing changes.
+- They show the notes that only the text output or the JSON had: the acceleration unit, an external camera with
+  its clock offset, and scans treated as rigid. `estimate` shows its notes under the axes instead of folded.
+- `drift` shows each recording's full name and its estimate; names used to be cut at 16 characters.
+
+### Browser pages and guides
+
+- **Japanese guides to `calibrex check`, `estimate` and `drift`**: the pairs, how to record, how verdicts are decided,
+  the skip reasons, how to fill in unobserved axes, and `--fail-on` for CI. The English pages stay the full reference.
+  The README and the site's front page link to all Japanese pages at the top.
 - The browser simulator is also in **Japanese**: a button in its header switches the page, its results and the 3D view,
   and a browser set to Japanese opens it that way (`?lang=ja` or `?lang=en` in a link decides). Command output stays
   in English; the downloaded report is in the page's language.
@@ -62,13 +75,13 @@ Result files are unchanged: 0.7.5 reads them and this version reads those of 0.7
   boxes, and the camera rig's scan coloured by height. The bright view stays the default.
 - The simulator's 3D view opens in **full screen**, with its controls and the camera's image. **Auto camera** circles
   the rig and rises over the whole scene, as in the videos; dragging the view takes over where it is.
-- `tools/sim_video.py` records a 3D video of the simulated rigs (camera + LiDAR, two LiDARs, radar + IMU, an empty
-  corridor, a clock offset). It draws the simulator's own data and shows the verdicts of real checks on it. The
-  docs home page and the Japanese getting-started page play it; the earlier screen recording is linked below it.
-- The README's opening montage also shows two of these simulated scenes: a radar's velocity arrows leaving its path,
-  and two LiDARs' walls doubling.
-- `tools/social_video.py` cuts the 3D simulation into silent 19-second clips for social media: wide and tall, in English
-  and Japanese.
+- The [bag check page](https://rsasaki0109.github.io/Calibrex/app/check.html):
+  - `radar-imu`, `camera-lidar` and `camera-camera` can be run. The plan said that they could be checked, but the
+    list of pairs to run did not have them.
+  - A bag without a calibration gets a link to estimate one, and an estimate offers only the pairs the bag has
+    topics for.
+  - A pair that a run would skip because of its data is marked and left unticked.
+  - The command line is offered only for a pair the browser itself could not run, with the pairs it depends on.
 
 ### Next steps and notes
 
@@ -93,32 +106,20 @@ Verdicts and exit codes do not change through these.
   - One command per deviating recording, with its path instead of its name.
 - `drift` and `check` say which sensors they mean when a pair type ran more than once (two LiDARs).
 
-- Found by following the getting-started page from the start:
-  - `estimate` says that `frames.yaml` was not written, and how to give rough values for the axes the data do not
-    measure. The page has that step too: it used to go on as if the file were always there.
-  - When a pair is skipped for its data (an IMU at 10 Hz, no RTK fix) or for another pair's result, the steps give that
-    reason. They used to blame the sensor type or a missing package.
-  - `camera-imu` on a recording too short to judge asks for a longer one. It used to say that the estimator
-    crashed and to ask for a shorter one.
-  - `--plan` says when a run would skip a pair because the IMU or the camera is too slow or no GNSS fix is accurate
-    enough, and leaves the pair out of the run time. It used to promise minutes of work. It also says when the
-    recording is too short for `camera-imu` to be judged.
-  - `check` that could run no pair says so, instead of that a pair could not judge any axis.
-- The [bag check page](https://rsasaki0109.github.io/Calibrex/app/check.html):
-  - `radar-imu`, `camera-lidar` and `camera-camera` can be run. The plan said that they could be checked, but the
-    list of pairs to run did not have them.
-  - A bag without a calibration gets a link to estimate one, and an estimate offers only the pairs the bag has
-    topics for.
-  - A pair that a run would skip for such a reason is marked and left unticked.
-  - The command line is offered only for a pair the browser itself could not run, with the pairs it depends on.
+### Fixes
 
-### HTML reports
+Found by following the getting-started page from the start:
 
-- The reports of `check`, `estimate` and `drift` fit a phone: each table row becomes a block whose cells name
-  their column. On a wider screen nothing changes.
-- They show the notes that only the text output or the JSON had: the acceleration unit, an external camera with
-  its clock offset, and scans treated as rigid. `estimate` shows its notes under the axes instead of folded.
-- `drift` shows each recording's full name and its estimate; names used to be cut at 16 characters.
+- `estimate` says that `frames.yaml` was not written, and how to give rough values for the axes the data do not
+  measure. The page has that step too: it used to go on as if the file were always there.
+- When a pair is skipped for its data (an IMU at 10 Hz, no RTK fix) or for another pair's result, the steps give that
+  reason. They used to blame the sensor type or a missing package.
+- `camera-imu` on a recording too short to judge asks for a longer one. It used to say that the estimator
+  crashed and to ask for a shorter one.
+- `--plan` says when a run would skip a pair because the IMU or the camera is too slow or no GNSS fix is accurate
+  enough, and leaves the pair out of the run time. It used to promise minutes of work. It also says when the
+  recording is too short for `camera-imu` to be judged.
+- `check` that could run no pair says so, instead of that a pair could not judge any axis.
 
 ### Measurements
 
@@ -132,6 +133,16 @@ Nothing changes in the results through these.
 - Snail-Radar: the std of `imu-lidar` is too small on an e-bike (yaw about 3 times) and right on an SUV.
 - GrandTour: seven ways to change the std of `imu-lidar` were tried and none adopted. Yaw on a walking robot
   still spreads about twice as much as reported.
+
+### Videos
+
+- `tools/sim_video.py` records a 3D video of the simulated rigs (camera + LiDAR, two LiDARs, radar + IMU, an empty
+  corridor, a clock offset). It draws the simulator's own data and shows the verdicts of real checks on it. The
+  docs home page and the Japanese getting-started page play it; the earlier screen recording is linked below it.
+- The README's opening montage also shows two of these simulated scenes: a radar's velocity arrows leaving its path,
+  and two LiDARs' walls doubling.
+- `tools/social_video.py` cuts the 3D simulation into silent 19-second clips for social media: wide and tall, in English
+  and Japanese.
 
 ## 0.7.5 - 2026-12-26
 
