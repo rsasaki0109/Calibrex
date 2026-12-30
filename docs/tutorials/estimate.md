@@ -1,5 +1,7 @@
 # Estimate a calibration (`calibrex estimate`)
 
+[日本語](estimate_ja.md)
+
 `calibrex check` judges a candidate calibration. With a bag but none, every pair is
 `skipped (no_candidate_calibration)`; `calibrex estimate` is the one-command path to one, and
 `check` then verifies it on a different recording:

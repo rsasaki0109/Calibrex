@@ -161,7 +161,7 @@ radar-imu  fail   |delta|/tolerance
 | コード | 意味 | どうするか |
 |---|---|---|
 | `missing_topic` | 必要なトピックがない | そのセンサーがなければ、そのままで構いません |
-| `no_candidate_calibration` | キャリブレーションがない | `--tf` で渡すか、`calibrex estimate` で推定する |
+| `no_candidate_calibration` | キャリブレーションがない | `--tf` で渡すか、[`calibrex estimate`](estimate_ja.md) で推定する |
 | `frame_not_in_tree` | センサーのフレームが、キャリブレーションにない | `--frame-map` で対応付けるか、`--tf` に加える |
 | `frames_not_connected` | 2つのフレームがつながっていない | 間をつなぐ変換を `--tf` に加える |
 | `degenerate_frames` | 2つのセンサーに同じフレームが付いている | `--frame-map` で、本来のフレームを指定する |
@@ -228,5 +228,7 @@ calibrex render check.json --html check.html --report-lang ja
 
 - [bag のチェックページ](../app/check.html?lang=ja)(日本語表示): インストールせずに、ブラウザで同じチェックを実行できます。データは外部に送信されません
 - [`calibrex check` の全項目(英語)](calibrex_check.md): 計算方法、実データでの結果、分かっている限界
-- [estimate、check、drift の流れ(英語)](workflow.md)
+- [`calibrex estimate` の使い方](estimate_ja.md): キャリブレーションがないときに、bag から求める
+- [`calibrex drift` の使い方](calibrex_drift_ja.md): 時間がたって変わっていないかを調べる
+- [3つのコマンドの流れ(英語)](workflow.md)
 - [位置(x、y、z)が分かる動き(英語)](../concepts/translation_observability.md)
