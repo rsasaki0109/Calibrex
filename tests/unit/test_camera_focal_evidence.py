@@ -79,7 +79,7 @@ def test_artifacts_require_finite_evidence_and_preserve_provenance(
     monkeypatch.setattr(visual_rotation, "track_camera_rotations",
                         lambda *args: SimpleNamespace(windows=lambda: windows))
     monkeypatch.setattr(ros2_camera_imu, "iter_gray_images", lambda *args, **kwargs: iter(()))
-    monkeypatch.setattr(ros2_camera_imu, "load_ros2_imu", lambda *args: SimpleNamespace(
+    monkeypatch.setattr(ros2_camera_imu, "load_ros2_imu", lambda *args, **kwargs: SimpleNamespace(
         times_s=gyro.times_s, gyro_rps=gyro.gyro_rps,
     ))
 

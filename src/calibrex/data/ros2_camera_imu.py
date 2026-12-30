@@ -18,6 +18,7 @@ from numpy.typing import NDArray
 
 from calibrex.core.progress import emit_tick
 from calibrex.data import ros_cdr
+from calibrex.data.imu_read_end import ImuReadEnd, bag_files_key
 from calibrex.data.livox_ros2 import STANDARD_GRAVITY_MPS2, ImuSamples
 from calibrex.data.rosbag2 import iter_messages, require_cdr_connection
 
@@ -36,17 +37,21 @@ def load_ros2_imu(
     topic: str,
     *,
     acceleration_unit: Literal["mps2", "g"] = "mps2",
+    read_end_s: float | None = None,
 ) -> ImuSamples:
     """Read every ``sensor_msgs/msg/Imu`` sample of a topic into SI units, time-sorted.
+
+    With ``read_end_s`` (see :func:`~calibrex.data.imu_read_end.imu_read_end_s`) the reading
+    stops a little after that time.
 
     A repeat read of an unchanged bag returns the samples of the last read; their arrays
     are read-only.
     """
 
-    key = (_bag_files_key(Path(bag_dir)), topic, acceleration_unit)
+    key = (bag_files_key(Path(bag_dir)), topic, acceleration_unit, read_end_s)
     cached = _IMU_READS.get(key)
     if cached is None:
-        cached = _read_ros2_imu(bag_dir, topic, acceleration_unit)
+        cached = _read_ros2_imu(bag_dir, topic, acceleration_unit, read_end_s)
         for array in (cached.times_s, cached.gyro_rps, cached.accel_mps2):
             array.setflags(write=False)
         _IMU_READS[key] = cached
@@ -55,24 +60,23 @@ def load_ros2_imu(
     return cached
 
 
-def _bag_files_key(root: Path) -> tuple[object, ...]:
-    files = sorted(item for item in root.iterdir() if item.is_file()) if root.is_dir() else [root]
-    return (
-        str(root.resolve()),
-        *((item.name, item.stat().st_size, item.stat().st_mtime_ns) for item in files),
-    )
-
-
 def _read_ros2_imu(
-    bag_dir: str | Path, topic: str, acceleration_unit: Literal["mps2", "g"]
+    bag_dir: str | Path,
+    topic: str,
+    acceleration_unit: Literal["mps2", "g"],
+    read_end_s: float | None,
 ) -> ImuSamples:
+    end = ImuReadEnd(read_end_s)
     times: list[float] = []
     gyro: list[tuple[float, float, float]] = []
     accel: list[tuple[float, float, float]] = []
     for connection, timestamp_ns, payload in iter_messages(bag_dir, topics={topic}):
         require_cdr_connection(connection)
         message = ros_cdr.decode_ros2_imu(topic, timestamp_ns, payload)
-        times.append(message.timestamp_ns * 1.0e-9)
+        time_s = message.timestamp_ns * 1.0e-9
+        if end.passed(time_s):
+            break
+        times.append(time_s)
         gyro.append(message.angular_velocity)
         accel.append(message.linear_acceleration)
     if len(times) < 2:

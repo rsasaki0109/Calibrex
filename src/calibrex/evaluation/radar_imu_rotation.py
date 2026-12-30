@@ -808,6 +808,7 @@ def run_radar_imu_rotation(
 ) -> ImuLidarRotationArtifact:
     """Read a bag's radar and IMU topics and return the rotation evidence."""
 
+    from calibrex.data.imu_read_end import imu_read_end_s
     from calibrex.data.ros2_camera_imu import load_ros2_imu
     from calibrex.data.ros_cdr import decode_ros2_pointcloud2
     from calibrex.data.rosbag2 import iter_messages
@@ -826,7 +827,12 @@ def run_radar_imu_rotation(
     velocities = read_radar_velocities(
         bag, radar_topic, field_name=field_name, options=opts, max_seconds=max_seconds
     )
-    imu = load_ros2_imu(bag, imu_topic, acceleration_unit=acceleration_unit)
+    imu = load_ros2_imu(
+        bag,
+        imu_topic,
+        acceleration_unit=acceleration_unit,
+        read_end_s=imu_read_end_s(bag, radar_topic, max_seconds),
+    )
     bias, still_s = still_start_gyro_bias(imu, opts)
     evaluation = evaluate_radar_imu_rotation(
         velocities, imu, opts, reference_rotation=reference_rotation, gyro_bias=bias

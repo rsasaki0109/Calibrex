@@ -559,7 +559,7 @@ def test_imu_lidar_skips_an_imu_too_slow_for_the_gyro_coverage_rule(
 def test_imu_rate_gate_passes_a_fast_enough_imu(monkeypatch: pytest.MonkeyPatch) -> None:
     samples = _imu_at(25.0)
     monkeypatch.setattr(livox_ros2, "load_livox_imu", lambda *a, **k: samples)
-    estimators._require_gyro_rate(_imu_lidar_context(np.eye(4), None), "/imu")
+    estimators._require_gyro_rate(_imu_lidar_context(np.eye(4), None), "/lidar", "/imu")
 
 
 def test_the_rate_gate_matches_the_solvers_coverage_rule() -> None:

@@ -33,6 +33,7 @@ from numpy.typing import NDArray
 
 from calibrex.core.progress import emit_stage, emit_tick
 from calibrex.data import ros_cdr
+from calibrex.data.imu_read_end import ImuReadEnd
 from calibrex.data.livox_profile_fields import LIVOX_PROFILE_FIELDS
 from calibrex.data.rosbag2 import LIVOX_CUSTOMMSG_TYPES, iter_messages, require_cdr_connection
 
@@ -247,13 +248,20 @@ class ScanStore:
                 self._scans[key] = collected
                 self.bytes_held += size
 
-    def imu(self, bag_dir: str | Path, profile: LivoxStreamProfile) -> ImuSamples:
-        """Return the IMU samples of a bag, reading them once."""
+    def imu(
+        self, bag_dir: str | Path, profile: LivoxStreamProfile, *, read_end_s: float | None = None
+    ) -> ImuSamples:
+        """Return the IMU samples of a bag (up to ``read_end_s``), reading them once."""
 
-        key: tuple[object, ...] = (str(bag_dir), profile.imu_topic, profile.acceleration_unit)
+        key: tuple[object, ...] = (
+            str(bag_dir),
+            profile.imu_topic,
+            profile.acceleration_unit,
+            read_end_s,
+        )
         samples = self._imu.get(key)
         if samples is None:
-            samples = load_livox_imu(bag_dir, profile)
+            samples = load_livox_imu(bag_dir, profile, read_end_s=read_end_s)
             self._imu[key] = samples
         return samples
 
@@ -267,16 +275,26 @@ def _pack_points(xyz: FloatArray) -> FloatArray:
     return xyz
 
 
-def load_livox_imu(bag_dir: str | Path, profile: LivoxStreamProfile) -> ImuSamples:
-    """Read every IMU sample of a bag into SI units."""
+def load_livox_imu(
+    bag_dir: str | Path, profile: LivoxStreamProfile, *, read_end_s: float | None = None
+) -> ImuSamples:
+    """Read every IMU sample of a bag into SI units.
 
+    With ``read_end_s`` (see :func:`~calibrex.data.imu_read_end.imu_read_end_s`) the reading
+    stops a little after that time.
+    """
+
+    end = ImuReadEnd(read_end_s)
     times: list[float] = []
     gyro: list[tuple[float, float, float]] = []
     accel: list[tuple[float, float, float]] = []
     for connection, timestamp_ns, payload in iter_messages(bag_dir, topics={profile.imu_topic}):
         require_cdr_connection(connection)
         message = ros_cdr.decode_ros2_imu(profile.imu_topic, timestamp_ns, payload)
-        times.append(message.timestamp_ns * 1.0e-9)
+        time_s = message.timestamp_ns * 1.0e-9
+        if end.passed(time_s):
+            break
+        times.append(time_s)
         gyro.append(message.angular_velocity)
         accel.append(message.linear_acceleration)
     if len(times) < 2:

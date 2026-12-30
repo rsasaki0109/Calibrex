@@ -50,12 +50,12 @@ from calibrex.data.livox_ros2 import (
     LivoxStreamProfile,
     ScanStore,
     bag_input_digest,
-    load_livox_imu,
     resolve_profile,
 )
 from calibrex.evaluation.imu_lidar_rotation import (
     ImuLidarRunOptions,
     _concatenate,
+    _load_imu,
     collect_livox_windows,
 )
 from calibrex.evaluation.odometry_windows import WindowingOptions
@@ -225,10 +225,7 @@ def run_livox_imu_lidar_translation(
     if rigid:
         stream = replace(stream, point_time_field=None)
     samples = _concatenate(
-        [
-            load_livox_imu(bag, stream) if scan_store is None else scan_store.imu(bag, stream)
-            for bag in bags
-        ]
+[_load_imu(bag, stream, max_seconds, scan_store) for bag in bags]
     )
     gyro = GyroSeries(samples.times_s, samples.gyro_rps)
     run_options = ImuLidarRunOptions(

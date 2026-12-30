@@ -260,7 +260,7 @@ def run_camera_focal_check(
 
     The rotation, clock offset and gyro bias come from ``rotation_artifact``
     (digest ``rotation_artifact_sha256``); ``max_seconds`` limits the images
-    tracked (the whole IMU stream is kept: only the tracked windows are read).
+    tracked, and the IMU to what they need.
     Raises ``ValueError`` if missing excitation leaves nonfinite evidence that
     cannot be represented by the numeric fields of the artifact schema.
     """
@@ -273,6 +273,7 @@ def run_camera_focal_check(
     from calibrex import __version__
     from calibrex.core.camera_focal_scale import CameraFocalProvenance, CameraFocalScaleArtifact
     from calibrex.core.provenance import git_commit
+    from calibrex.data.imu_read_end import imu_read_end_s
     from calibrex.data.livox_ros2 import bag_input_digest
     from calibrex.data.ros2_camera_imu import iter_gray_images, load_ros2_imu
     from calibrex.evaluation.visual_rotation import track_camera_rotations
@@ -286,7 +287,9 @@ def run_camera_focal_check(
         else iter_gray_images(bag, image_topic, stride=frame_stride, max_seconds=max_seconds),
         camera,
     )
-    imu = load_ros2_imu(bag, imu_topic)
+    # images from elsewhere can be stamped by another clock: their IMU is read whole
+    read_end_s = None if frames is not None else imu_read_end_s(bag, image_topic, max_seconds)
+    imu = load_ros2_imu(bag, imu_topic, read_end_s=read_end_s)
     result = estimate_focal_scale(
         GyroSeries(imu.times_s, imu.gyro_rps),
         track.windows(),
