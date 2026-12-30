@@ -33,6 +33,17 @@
   (<a href="https://rsasaki0109.github.io/Calibrex/#calibrex-in-a-minute">one-minute video</a>).
 </p>
 
+<p align="center" lang="ja">
+  <b>日本語</b>:
+  <a href="https://rsasaki0109.github.io/Calibrex/getting_started_ja/">はじめに</a> ·
+  <a href="https://rsasaki0109.github.io/Calibrex/app/simulate.html?lang=ja">シミュレーター</a> ·
+  使い方
+  (<a href="https://rsasaki0109.github.io/Calibrex/tutorials/calibrex_check_ja/">check</a>,
+  <a href="https://rsasaki0109.github.io/Calibrex/tutorials/estimate_ja/">estimate</a>,
+  <a href="https://rsasaki0109.github.io/Calibrex/tutorials/calibrex_drift_ja/">drift</a>) ·
+  <a href="https://rsasaki0109.github.io/Calibrex/app/check.html?lang=ja">ブラウザで bag をチェック</a>
+</p>
+
 ## Where to start
 
 | You have | Start with |

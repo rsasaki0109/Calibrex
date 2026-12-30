@@ -39,6 +39,7 @@ Result files are unchanged: 0.7.5 reads them and this version reads those of 0.7
   and the terminal output stay in English. A text nobody has translated yet is shown in English.
 - **Japanese guides to `calibrex check`, `estimate` and `drift`**: the pairs, how to record, how verdicts are decided,
   the skip reasons, how to fill in unobserved axes, and `--fail-on` for CI. The English pages stay the full reference.
+  The README and the site's front page link to all Japanese pages at the top.
 - `calibrex render` also renders a saved `calibration_drift.json`, without the recordings.
 - **Large `.mcap` files are read faster.** Where the file has its usual index, only the parts that hold the topics asked
   for are read. `--plan` gains most: on a 0.8 GB test file it fell from 9 to 2 s. The messages read are the same.
