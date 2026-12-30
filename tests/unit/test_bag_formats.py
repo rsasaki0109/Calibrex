@@ -6,6 +6,7 @@ import importlib.util
 import itertools
 import json
 import struct
+import zlib
 from pathlib import Path
 from typing import Any
 
@@ -1060,3 +1061,142 @@ def test_an_mcap_of_the_mcap_library_reads_the_same_through_its_index(
     for check_data in (True, False):
         listed = list_rosbag2_connections(path, check_data=check_data)
         assert [c.topic for c, _n in listed] == sorted([*MCAP_TOPICS, "/log"])
+
+
+# -- MCAP: the message indexes in place of reading whole chunks ------------------------------
+
+BIG = 40_000
+
+
+def _rosbag2_mcap(path: Path, *, crc: bool = False, wrong: str = "") -> list[int]:
+    """Chunks as ``ros2 bag record`` writes them: uncompressed, no CRC, topics mixed.
+
+    ``wrong`` spoils one thing of the second chunk's index of ``/imu``. Returns where the big
+    messages' payloads start.
+    """
+
+    from tests.unit.test_rosbag2 import (
+        _mcap_channel,
+        _mcap_message,
+        _mcap_record,
+        _mcap_schema,
+        _mcap_string,
+    )
+
+    magic = b"\x89MCAP0\r\n"
+    names = b"".join(
+        _mcap_schema(n, f"test/msg/T{n}") + _mcap_channel(n, n, topic)
+        for n, topic in enumerate(MCAP_TOPICS, start=1)
+    )
+    rng = np.random.default_rng(3)
+    data = magic + _mcap_record(0x01, _mcap_string("") + _mcap_string("test")) + names
+    entries, big, stamps = b"", [], []
+    for number in range(4):
+        records, index = b"", {}
+        start = len(data) + 9 + 40
+        for step in range(12):
+            channel = 3 if step % 4 == 3 else 4 if (number, step) == (2, 5) else 1 + step % 2
+            stamp = 100 * number + 10 * (step // 2) + int(rng.integers(0, 60))
+            payload = rng.bytes(BIG if channel == 3 else 24)
+            index.setdefault(channel, []).append((stamp, len(records)))
+            stamps.append(stamp)
+            message = _mcap_message(channel, stamp, payload)
+            if channel == 3:
+                big.append(start + len(records) + len(message) - BIG)
+            records += message
+        head = struct.pack("<QQQI", min(stamps[-12:]), max(stamps[-12:]), len(records), 0)
+        if crc:
+            head = head[:-4] + struct.pack("<I", zlib.crc32(records))
+        chunk = _mcap_record(0x06, head + _mcap_string("") + struct.pack("<Q", len(records)))
+        chunk = chunk[:1] + struct.pack("<Q", 40 + len(records)) + chunk[9:] + records
+        after, offsets = b"", b""
+        for channel, rows in index.items():
+            named, spoil = channel, wrong if (number, channel) == (1, 1) else ""
+            if spoil == "time":
+                rows[0] = (rows[0][0] + 1, rows[0][1])
+            elif spoil == "offset":
+                rows[1] = (rows[1][0], rows[1][1] + 7)
+            elif spoil == "outside":
+                rows[-1] = (rows[-1][0], len(records) + 5)
+            elif spoil == "twice":
+                rows.append(rows[0])
+            elif spoil == "channel":
+                named = 2
+            place = len(data) + len(chunk) + len(after) + (3 if spoil == "place" else 0)
+            offsets += struct.pack("<HQ", channel, 1 if spoil == "far" else place)
+            pairs = b"".join(struct.pack("<QQ", *row) for row in rows)
+            if spoil == "uneven":
+                pairs = pairs[:-1]
+            after += _mcap_record(0x07, struct.pack("<HI", named, len(pairs)) + pairs)
+        content = struct.pack("<QQQQ", *struct.unpack("<QQ", head[:16]), len(data), len(chunk))
+        content += struct.pack("<I", len(offsets)) + offsets + struct.pack("<Q", len(after))
+        content += _mcap_string("") + struct.pack("<QQ", len(records), len(records))
+        entries += _mcap_record(0x08, content)
+        data += chunk + after
+    data += _mcap_record(0x0F, struct.pack("<I", 0))
+    statistics = struct.pack("<QHIIIIQQI", 48, 4, 4, 0, 0, 4, min(stamps), max(stamps), 0)
+    summary = names + entries + _mcap_record(0x0B, statistics)
+    path.write_bytes(
+        data + summary + _mcap_record(0x02, struct.pack("<QQI", len(data), 0, 0)) + magic
+    )
+    return big
+
+
+def _bytes_of_chunks(
+    path: Path, topics: set[str], monkeypatch: pytest.MonkeyPatch
+) -> tuple[list[Any], list[Any], int]:
+    """The messages through the index and from reading everything, and the chunk bytes parsed."""
+
+    from calibrex.data import rosbag2
+
+    sizes = []
+    parse = rosbag2._parse_mcap_chunk
+    with monkeypatch.context() as patch:
+        patch.setattr(rosbag2, "_parse_mcap_chunk", lambda c: sizes.append(len(c)) or parse(c))
+        indexed = list(iter_messages(path, topics=topics))
+    with monkeypatch.context() as patch:
+        patch.setattr(rosbag2, "_mcap_index", lambda _path: None)
+        return indexed, list(iter_messages(path, topics=topics)), sum(sizes)
+
+
+def test_only_the_messages_asked_for_are_read_from_a_mixed_chunk(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "rig.mcap"
+    _rosbag2_mcap(path)
+    parsed = {}
+    for count in range(1, 5):
+        for topics in itertools.combinations(MCAP_TOPICS, count):
+            indexed, whole, parsed[topics] = _bytes_of_chunks(path, set(topics), monkeypatch)
+            assert indexed == whole and whole, topics
+            assert {c.topic for c, _t, _p in indexed} == set(topics)
+    assert parsed["/gnss",] < 200
+    assert parsed["/imu",] < 2_000 < 12 * BIG < parsed["/camera",]
+    assert parsed["/camera",] < parsed[MCAP_TOPICS]
+
+
+@pytest.mark.parametrize(
+    "wrong", ["time", "offset", "outside", "twice", "channel", "place", "far", "uneven"]
+)
+def test_a_message_index_that_does_not_fit_its_chunk_is_not_followed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, wrong: str
+) -> None:
+    path = tmp_path / "rig.mcap"
+    _rosbag2_mcap(path, wrong=wrong)
+    indexed, whole, parsed = _bytes_of_chunks(path, {"/imu"}, monkeypatch)
+    assert indexed == whole and whole
+    assert 3 * BIG < parsed < 4 * BIG  # that chunk is read whole, the other three are not
+
+
+def test_a_chunk_with_a_crc_is_read_whole_and_checked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "rig.mcap"
+    big = _rosbag2_mcap(path, crc=True)
+    indexed, whole, parsed = _bytes_of_chunks(path, {"/imu"}, monkeypatch)
+    assert indexed == whole and parsed > 12 * BIG
+    data = bytearray(path.read_bytes())
+    data[big[4] + 100] ^= 0xFF  # damage in a topic nobody asked for
+    path.write_bytes(data)
+    with pytest.raises(DatasetError, match="CRC"):
+        list(iter_messages(path, topics={"/imu"}))
